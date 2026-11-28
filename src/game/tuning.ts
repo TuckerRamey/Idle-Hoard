@@ -122,9 +122,26 @@ export const TUNING = {
   elderHours: 12,
   /** An elder's room works this much better from the start... */
   elderBase: 0.1,
-  /** ...plus this much per day in the seat, up to elderMax. */
-  elderPerDay: 0.05,
-  elderMax: 0.5,
+  /** An elder earns a perk on taking the seat, then one every this many days... */
+  elderPerkDays: 2,
+  /** ...up to this many. */
+  elderPerks: 4,
+  /** What each perk does. */
+  perk: {
+    taskmaster: 0.1,
+    roomy: 0.2,
+    tunneler: 0.5,
+    thrifty: 0.25,
+    snug: 0.1,
+    lightEaters: 0.5,
+    fatGrubs: 0.25,
+    packer: 0.5,
+    lucky: 0.5,
+    magpie: 0.25,
+    steadyHands: 0.5,
+    quickHands: 0.25,
+    scrapSaver: 0.2,
+  },
 
   // ---------- crafting ----------
   /** What the crafter makes per hour, and what each one costs. */

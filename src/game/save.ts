@@ -9,6 +9,7 @@
 // `normalize` fills in defaults.
 
 import type { Chief } from './chief';
+import { perkDef } from './perks';
 import { DISCOVERY_KINDS, RESOURCES, type ResourceId } from './data';
 import { RESEARCH } from './research';
 import { CHRONICLE_MAX, emptyRes, newGame, type DragonState, type GameState, type NamedKobold } from './state';
@@ -115,6 +116,8 @@ function normalizeNamed(v: unknown): NamedKobold[] {
         elderSince: typeof k.elderSince === 'number' && Number.isFinite(k.elderSince) ? k.elderSince : null,
         look: Math.floor(num(k.look, 0)) % 6,
         traits: Array.isArray(k.traits) ? k.traits.filter((x: unknown) => typeof x === 'string') : [],
+        perks: Array.isArray(k.perks) ? k.perks.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
+        offer: Array.isArray(k.offer) ? k.offer.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
         history: Array.isArray(k.history) ? k.history.filter((h: any) => h && typeof h.text === 'string').map((h: any) => ({ t: num(h.t, 0), text: h.text })).slice(-30) : [],
       };
     });

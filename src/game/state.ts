@@ -51,6 +51,10 @@ export interface NamedKobold {
   look: number;
   traits: string[];
   history: { t: number; text: string }[];
+  /** Elder perks taken (ids; Taskmaster can repeat). Cleared when the seat is given up. */
+  perks: string[];
+  /** Perks on offer right now, waiting for the player to pick one. */
+  offer: string[];
 }
 
 export interface FearRecord {

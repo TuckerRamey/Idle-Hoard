@@ -192,3 +192,9 @@ button.star[aria-pressed='true'], button.star[aria-pressed='true']:hover:not(:di
 .list li.locked .go { display: none; }
 .room .dig { color: var(--copper); }
 .hint.info.danger { color: var(--muted); }
+.perk-offer { display: grid; gap: 6px; margin-top: 4px; }
+.perk-offer p { margin: 0; }
+.perk-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+button.perk { display: grid; gap: 2px; text-align: left; padding: 8px 10px; white-space: normal; height: auto; }
+button.perk .desc { font-size: 12px; }
+li.named.news > details > summary b::after { content: ' •'; color: var(--accent); }

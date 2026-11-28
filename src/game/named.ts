@@ -10,6 +10,7 @@ import { ROOMS, roomDef } from './data';
 import { mult, unlocked } from './research';
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
+import { offerPerk, perkCount } from './perks';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -50,8 +51,8 @@ export function canName(state: GameState): boolean {
 export function elderBonus(state: GameState, seat: string, now: number): number {
   const k = elderOf(state, seat);
   if (!k || k.elderSince === null) return 1;
-  const days = Math.max(0, now - k.elderSince) / 86_400_000;
-  const b = Math.min(TUNING.elderMax, TUNING.elderBase + TUNING.elderPerDay * days);
+  void now;
+  const b = TUNING.elderBase + TUNING.perk.taskmaster * perkCount(state, seat, 'taskmaster');
   return 1 + b * mult(state, 'elder');
 }
 
@@ -98,6 +99,8 @@ export function nameKobold(state: GameState, room: string, title: string, story:
     look: Math.floor(rand() * HAT_COUNT) % HAT_COUNT,
     traits: [],
     history: [],
+    perks: [],
+    offer: [],
   };
   if (story) addHistory(k, t, story);
   state.named.push(k);
@@ -125,6 +128,8 @@ export function moveNamed(state: GameState, id: number, room: string, t: number)
   if (room === CRAFTER && (!unlocked(state, 'crafter') || elderOf(state, CRAFTER))) return false;
   if (k.elderSince !== null) addHistory(k, t, `Gave up the seat as ${seatName(k.room).toLowerCase()}.`);
   k.elderSince = null;
+  k.perks = [];
+  k.offer = [];
   k.room = room;
   if (room === CRAFTER) {
     k.elderSince = t;
@@ -138,7 +143,7 @@ export function moveNamed(state: GameState, id: number, room: string, t: number)
  * their room long enough takes its seat if it's free. The crafter's seat is
  * filled by the longest-serving named kobold not already an elder.
  */
-export function namedStep(state: GameState, dt: number, t: number): string[] {
+export function namedStep(state: GameState, dt: number, t: number, rand: () => number = Math.random): string[] {
   const lines: string[] = [];
   for (const k of state.named) {
     if (k.room === 'idle') continue;
@@ -159,5 +164,6 @@ export function namedStep(state: GameState, dt: number, t: number): string[] {
       lines.push(`${fullName(free)} took the seat at the crafting bench. They have opinions about iron.`);
     }
   }
+  for (const k of state.named) if (offerPerk(k, t, rand)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }

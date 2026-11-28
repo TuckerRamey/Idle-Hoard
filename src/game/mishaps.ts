@@ -1,5 +1,6 @@
 // Lab mishaps: loud, sometimes deadly, and how most kobolds get their names.
 
+import { perkCount } from './perks';
 import { recordDeath } from './fears';
 import { addHistory, fullName, nameOrCredit } from './named';
 import { addPoints, mult } from './research';
@@ -32,7 +33,7 @@ export const MISHAPS: Mishap[] = [
 export function mishapStep(state: GameState, hours: number, t: number, rand: () => number): { lines: string[]; died: number } {
   const out = { lines: [] as string[], died: 0 };
   if (!(hours > 0)) return out;
-  state.losses.mishapAcc += hours / (TUNING.mishapHours / mult(state, 'mishap'));
+  state.losses.mishapAcc += (hours / (TUNING.mishapHours / mult(state, 'mishap'))) * Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
   while (state.losses.mishapAcc >= 1) {
     state.losses.mishapAcc -= 1;
     const m = MISHAPS[Math.floor(rand() * MISHAPS.length) % MISHAPS.length];

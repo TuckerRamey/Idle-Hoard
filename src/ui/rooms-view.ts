@@ -97,7 +97,7 @@ export class RoomsView {
     let dig = '';
     if (sp > 0) {
       const blocked = digBlocked(s, r.id);
-      const c = digCost(s, size);
+      const c = digCost(s, size, r.id);
       dig = blocked
         ? `${formatNumber(sp)} digging, but out of ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
         : `${formatNumber(sp)} digging: ${formatNumber(digRate(s, r.id))} paces an hour, each ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone.`;

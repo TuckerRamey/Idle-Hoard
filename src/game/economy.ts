@@ -6,6 +6,7 @@ import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, namedIn, namedStep, roomOpen } from './named';
+import { perkCount } from './perks';
 import { ODDITIES } from './oddities';
 import { addPoints, flat, mult } from './research';
 import { mishapStep } from './mishaps';
@@ -36,7 +37,7 @@ export function roomSize(state: GameState, room: string): number {
 export function fits(state: GameState, room: string): number {
   const def = roomDef(room);
   if (!def?.makes) return 0;
-  return Math.floor(roomSize(state, room) / TUNING.pacesPerWorker + 1e-9);
+  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
 }
 
 export function working(state: GameState, room: string): number {
@@ -49,7 +50,7 @@ export function spare(state: GameState, room: string): number {
 }
 
 export function beds(state: GameState): number {
-  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') + 1e-9);
+  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) + 1e-9);
 }
 
 /**
@@ -133,7 +134,8 @@ export function shinyRate(state: GameState, now = state.lastTick): number {
     TUNING.perWorkerPerHour.shinies *
     generalMult(state) *
     elderBonus(state, 'expedition', now) *
-    mult(state, 'mult', 'shinies')
+    mult(state, 'mult', 'shinies') *
+    (1 + TUNING.perk.magpie * perkCount(state, 'expedition', 'magpie'))
   );
 }
 
@@ -159,7 +161,7 @@ export function storeRoom(res: ResourceId): string {
 export function capacity(state: GameState, res: ResourceId): number {
   const s = STORE[res];
   if (!s) return Infinity;
-  const m = mult(state, 'storage');
+  const m = mult(state, 'storage') * (1 + TUNING.perk.packer * perkCount(state, s.room, 'packer'));
   const fit = Math.max(1, fits(state, s.room));
   return Math.floor(TUNING.storageHours * fit * s.rate * m);
 }
@@ -194,11 +196,12 @@ export interface FoodPicture {
 }
 
 export function greensEaten(state: GameState): number {
-  return population(state) * TUNING.greensPerKobold * mult(state, 'eat');
+  const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, 'fields', 'light-eaters'));
+  return (population(state) - inRoom(state, 'fields') * light) * TUNING.greensPerKobold * mult(state, 'eat');
 }
 
 export function pensGreens(state: GameState): number {
-  return working(state, 'pens') * TUNING.pensGreensPerHerder;
+  return working(state, 'pens') * TUNING.pensGreensPerHerder * (1 - TUNING.perk.fatGrubs * perkCount(state, 'pens', 'fat-grubs'));
 }
 
 /**
@@ -218,19 +221,19 @@ export function food(state: GameState, dt = 0): FoodPicture {
 // ---------- digging ----------
 
 /** Wood and stone for one more cubic pace of a room this big. */
-export function digCost(state: GameState, size: number): { wood: number; stone: number } {
-  const k = (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) * mult(state, 'digCost');
+export function digCost(state: GameState, size: number, room = ''): { wood: number; stone: number } {
+  const k = (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) * mult(state, 'digCost') * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
-  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state);
+  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
 }
 
 /** Why a room's diggers are stuck, or null. */
 export function digBlocked(state: GameState, room: string): 'wood' | 'stone' | null {
-  const c = digCost(state, roomSize(state, room));
+  const c = digCost(state, roomSize(state, room), room);
   if (state.res.wood < c.wood) return 'wood';
   if (state.res.stone < c.stone) return 'stone';
   return null;
@@ -239,7 +242,7 @@ export function digBlocked(state: GameState, room: string): 'wood' | 'stone' | n
 function dig(state: GameState, room: string, paces: number): number {
   const r = state.rooms[room];
   if (!r || !(paces > 0)) return 0;
-  const c = digCost(state, r.size);
+  const c = digCost(state, r.size, room);
   const can = Math.min(paces, state.res.wood / c.wood, state.res.stone / c.stone);
   if (!(can > 0)) return 0;
   state.res.wood -= can * c.wood;
@@ -445,7 +448,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...d.lines);
   r.died += d.died;
   if (d.hatched) r.hatched = true;
-  r.events.push(...namedStep(state, dt, at));
+  r.events.push(...namedStep(state, dt, at, rand));
 }
 
 export function offlineCap(): number {

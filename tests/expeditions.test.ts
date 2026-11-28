@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { assign, population, tick } from '../src/game/economy';
+import { assign, digCost, fits, population, tick } from '../src/game/economy';
+import { choosePerk, offerPerk } from '../src/game/perks';
 import { assignDiscovery, discover, discoveryStep, exploreStep, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';
-import { canName, elderBonus, nameKobold, namedStep, seats } from '../src/game/named';
+import { canName, elderBonus, moveNamed, nameKobold, namedStep, seats } from '../src/game/named';
 import { craftStep } from '../src/game/craft';
 import { rng, type Discovery } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
@@ -100,7 +101,51 @@ describe('named kobolds and elders', () => {
     namedStep(s, TUNING.elderHours * 3600, T0);
     expect(k.elderSince).toBe(T0);
     expect(elderBonus(s, 'quarry', T0)).toBeCloseTo(1 + TUNING.elderBase);
-    expect(elderBonus(s, 'quarry', T0 + 100 * 24 * H)).toBeCloseTo(1 + TUNING.elderMax);
+  });
+
+  it('an elder earns perks to pick from, one on taking the seat and more over the days', () => {
+    const s = game();
+    s.idle = 1;
+    assign(s, 'quarry', 1);
+    const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
+    namedStep(s, TUNING.elderHours * 3600, T0, rng(s));
+    expect(k.offer.length).toBe(2);
+    expect(new Set(k.offer).size).toBe(2);
+    expect(choosePerk(s, k.id, 'lair-magic')).toBe(false);
+    k.offer = ['taskmaster', 'roomy'];
+    expect(choosePerk(s, k.id, 'taskmaster')).toBe(true);
+    expect(k.offer).toEqual([]);
+    expect(elderBonus(s, 'quarry', T0)).toBeCloseTo(1 + TUNING.elderBase + TUNING.perk.taskmaster);
+    // nothing new until the next perk is due
+    namedStep(s, 60, T0 + H, rng(s));
+    expect(k.offer).toEqual([]);
+    namedStep(s, 60, T0 + TUNING.elderPerkDays * 24 * H, rng(s));
+    expect(k.offer.length).toBe(2);
+    // a perk that doesn't stack is never offered twice
+    k.offer = ['roomy', 'thrifty'];
+    choosePerk(s, k.id, 'roomy');
+    for (let i = 0; i < 20; i++) {
+      k.offer = [];
+      k.perks = k.perks.slice(0, 2);
+      offerPerk(k, T0 + 100 * 24 * H, rng(s));
+      expect(k.offer).not.toContain('roomy');
+    }
+    // giving up the seat loses the perks
+    moveNamed(s, k.id, 'idle', T0);
+    expect(k.perks).toEqual([]);
+  });
+
+  it('perks change their room', () => {
+    const s = game();
+    s.idle = 1;
+    assign(s, 'quarry', 1);
+    const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
+    k.elderSince = T0;
+    s.rooms.quarry.size = 100;
+    const before = { fits: fits(s, 'quarry'), cost: digCost(s, 100, 'quarry').wood };
+    k.perks = ['roomy', 'thrifty'];
+    expect(fits(s, 'quarry')).toBe(Math.floor(before.fits * (1 + TUNING.perk.roomy)));
+    expect(digCost(s, 100, 'quarry').wood).toBeCloseTo(before.cost * (1 - TUNING.perk.thrifty));
   });
 
   it('the crafting elder makes kits from iron and wood', () => {

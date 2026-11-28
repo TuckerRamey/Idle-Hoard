@@ -15,6 +15,7 @@ import { newGame, type GameState } from '../src/game/state';
 import { hoardValue } from '../src/game/economy';
 import { setCraft } from '../src/game/craft';
 import { unlocked } from '../src/game/research';
+import { choosePerk } from '../src/game/perks';
 
 export interface SimReport {
   hatchHours: number | null;
@@ -61,6 +62,8 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   const hours = (now - start) / 3_600_000;
   if (log.firstRaidHours === null && s.dragon.raid) log.firstRaidHours = hours;
   arrange(s);
+  // elder perks: Taskmaster when offered, else whatever comes first
+  for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]);
   // research: the cheapest project it can afford
   if (!s.research.current) {
     const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort((a, b) => projectCost(s, a).points - projectCost(s, b).points);

@@ -45,7 +45,7 @@ export class ExpeditionsView {
     const c = crafter(s);
     setHidden(this.craftBox, !unlocked(s, 'crafter'));
     if (unlocked(s, 'crafter')) {
-      const cost = craftCost(s.craft.mode);
+      const cost = craftCost(s.craft.mode, s);
       const b = craftBlocked(s);
       const what = s.craft.mode === 'kits' ? 'expedition kits' : 'raid gear';
       setText(

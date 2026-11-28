@@ -8,7 +8,9 @@ import { roomOpen } from '../game/named';
 import type { GameState, NamedKobold } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { timeAgo } from './chronicle';
-import { $, html, setText, syncList } from './dom';
+import { $, html, setHidden, setText, syncList } from './dom';
+import { choosePerk, perkDef, perksEarned } from '../game/perks';
+import { formatHours } from '../game/format-time';
 
 export class KoboldsView {
   private line = $('#named-line');
@@ -48,7 +50,7 @@ export class KoboldsView {
   }
 
   private row(k: NamedKobold): HTMLElement {
-    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Works in <select class="room"></select></label></div><ul class="history"></ul></div></details></li>`);
+    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Works in <select class="room"></select></label></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
     const sel = li.querySelector('select') as HTMLSelectElement;
     sel.addEventListener('change', () => {
       if (moveNamed(this.getState(), k.id, sel.value, Date.now())) this.onChange();
@@ -59,9 +61,45 @@ export class KoboldsView {
   private fill(li: HTMLElement, k: NamedKobold, now: number) {
     const s = this.getState();
     setText(li.querySelector('b')!, fullName(k));
-    const where = k.elderSince !== null ? `${seatName(k.room)}, +${Math.round((elderBonus(s, k.room, now) - 1) * 100)}%` : `${roomName(k.room)}, ${Math.floor(k.hours)}h worked`;
+    const bonus = k.room === CRAFTER || k.room === 'den' ? '' : `, +${Math.round((elderBonus(s, k.room, now) - 1) * 100)}%`;
+    const where = k.elderSince !== null ? `${seatName(k.room)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}` : `${roomName(k.room)}, ${Math.floor(k.hours)}h worked`;
     setText(li.querySelector('.where')!, where);
     setText(li.querySelector('.traits')!, k.traits.join(' · '));
+    li.classList.toggle('news', k.offer.length > 0);
+    const perks = li.querySelector('.perks') as HTMLElement;
+    const counts = new Map<string, number>();
+    for (const p of k.perks) counts.set(p, (counts.get(p) ?? 0) + 1);
+    const earned = perksEarned(k, now);
+    const next = k.elderSince !== null && earned < TUNING.elderPerks ? ` Next trick in ${formatHours((k.elderSince + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
+    setText(
+      perks,
+      k.elderSince === null
+        ? ''
+        : `${k.perks.length ? `Tricks: ${[...counts].map(([p, n]) => `${perkDef(p)?.name ?? p}${n > 1 ? ` ×${n}` : ''}`).join(', ')}.` : 'No tricks yet.'}${next}`,
+    );
+    setHidden(perks, k.elderSince === null);
+    const box = li.querySelector('.perk-offer') as HTMLElement;
+    setHidden(box, !k.offer.length);
+    const btns = box.querySelector('.perk-buttons') as HTMLElement;
+    const okey = k.offer.join();
+    if (btns.dataset.key !== okey) {
+      btns.dataset.key = okey;
+      btns.replaceChildren(
+        ...k.offer.map((id) => {
+          const def = perkDef(id)!;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'perk';
+          b.innerHTML = '<b></b><span class="desc"></span>';
+          b.querySelector('b')!.textContent = def.name;
+          b.querySelector('.desc')!.textContent = def.text;
+          b.addEventListener('click', () => {
+            if (choosePerk(this.getState(), k.id, id)) this.onChange();
+          });
+          return b;
+        }),
+      );
+    }
     const sel = li.querySelector('select') as HTMLSelectElement;
     const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id)).map((r) => r.id), ...(k.room === CRAFTER ? [CRAFTER] : [])];
     const key = opts.join();
