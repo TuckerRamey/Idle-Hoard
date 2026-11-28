@@ -26,7 +26,7 @@ export const PERKS: PerkDef[] = [
   { id: 'thrifty', name: 'Thrifty', text: `Digging this room costs ${TUNING.perk.thrifty * 100}% less wood and stone.`, seats: DUG },
   { id: 'snug', name: 'Snug', text: `The den sleeps ${TUNING.perk.snug * 100}% more.`, seats: ['den'], stacks: true },
   { id: 'light-eaters', name: 'Light eaters', text: `Kobolds working the fields eat ${TUNING.perk.lightEaters * 100}% less.`, seats: ['fields'] },
-  { id: 'fat-grubs', name: 'Grub whisperer', text: `The grubs eat ${TUNING.perk.fatGrubs * 100}% fewer greens.`, seats: ['pens'] },
+  { id: 'careful-feeder', name: 'Careful feeder', text: `Knows just how much the grubs need, so they're fed ${TUNING.perk.carefulFeeder * 100}% fewer greens.`, seats: ['pens'] },
   { id: 'packer', name: 'Packer', text: `This room's store holds ${TUNING.perk.packer * 100}% more.`, seats: ['fields', 'pens', 'grove', 'quarry'] },
   { id: 'lucky', name: 'Lucky', text: `Explorers turn up oddities and gems ${TUNING.perk.lucky * 100}% more often.`, seats: ['expedition'] },
   { id: 'magpie', name: 'Magpie', text: `Explorers bring back ${TUNING.perk.magpie * 100}% more shinies.`, seats: ['expedition'] },

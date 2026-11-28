@@ -134,7 +134,7 @@ export const TUNING = {
     thrifty: 0.25,
     snug: 0.1,
     lightEaters: 0.5,
-    fatGrubs: 0.25,
+    carefulFeeder: 0.25,
     packer: 0.5,
     lucky: 0.5,
     magpie: 0.25,

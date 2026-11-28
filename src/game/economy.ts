@@ -201,7 +201,7 @@ export function greensEaten(state: GameState): number {
 }
 
 export function pensGreens(state: GameState): number {
-  return working(state, 'pens') * TUNING.pensGreensPerHerder * (1 - TUNING.perk.fatGrubs * perkCount(state, 'pens', 'fat-grubs'));
+  return working(state, 'pens') * TUNING.pensGreensPerHerder * (1 - TUNING.perk.carefulFeeder * perkCount(state, 'pens', 'careful-feeder'));
 }
 
 /**
