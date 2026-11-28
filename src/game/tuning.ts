@@ -1,0 +1,154 @@
+// Every number that controls how fast the game moves, in one place.
+// Rates are per hour here (easier to think about); the game converts them.
+// Change these to tune progression; the rules read them, never copy them.
+
+export const TUNING = {
+  // ---------- the start ----------
+  /** Copper per hour the Chief scavenges personally. */
+  chiefCopperPerHour: 600,
+  /** Hoard worth that hatches the egg. */
+  hatchWorth: 500,
+  /** What a new game starts with, so the first digs can happen. */
+  startStock: { wood: 60, stone: 60, greens: 200 },
+
+  // ---------- rooms ----------
+  /** Hours of full-capacity work a room's store holds. */
+  storageHours: 24,
+  /** Cubic paces each worker needs in a work room. */
+  pacesPerWorker: 10,
+  /** Cubic paces per bed in the den. */
+  pacesPerBed: 5,
+  /** Size every room starts at. */
+  roomStart: 20,
+  /** The den starts big enough for a first squabble. */
+  denStart: 50,
+  /** The lair starts bigger: the dragon and its hoard live there. */
+  lairStart: 100,
+
+  // ---------- digging ----------
+  /** Paces each spare kobold digs per hour, before costs. */
+  digPacesPerHour: 3,
+  /** Wood and stone per pace dug in a tiny room... */
+  digCostBase: { wood: 1, stone: 1 },
+  /** ...growing by this share... */
+  digCostRise: 0.5,
+  /** ...for every this many paces the room already has: cost = base × (1 + rise) ^ (size / step). */
+  digCostStep: 100,
+
+  // ---------- work ----------
+  /** What one worker makes per hour at full pace. */
+  perWorkerPerHour: { greens: 30, meat: 10, wood: 20, stone: 20, research: 1, explore: 1, shinies: 90 },
+  /** Greens a herder's animals eat per hour. */
+  pensGreensPerHerder: 15,
+
+  // ---------- food ----------
+  /** Greens each kobold eats per hour. A field kobold's 30 feed 3 kobolds. */
+  greensPerKobold: 10,
+
+  // ---------- kobolds arriving ----------
+  /** Appeal from the egg or dragon simply being there. */
+  baseAppeal: 10,
+  /** Appeal per tenfold of hoard worth. */
+  appealPerWorthDecade: 4,
+  /** Appeal per cubic pace of dragon. */
+  appealPerDragonPace: 0.05,
+  /** Appeal per kind of oddity found. */
+  appealPerOddity: 2,
+  /** Seconds between arrivals = this ÷ appeal × crowd ÷ food. */
+  secondsPerAppeal: 30_000,
+  minArrivalSeconds: 120,
+  /** At this many kobolds arrivals are half as fast, at twice it a fifth. */
+  crowdScale: 45,
+  /**
+   * Food in the formula: greens made ÷ greens needed. At 1 (just enough)
+   * nobody new comes; at 1 + this margin or more they come at full speed.
+   */
+  arrivalFoodMargin: 0.3,
+
+  // ---------- the dragon ----------
+  /** Size when it hatches (cubic paces). */
+  hatchSize: 10,
+  /** Paces it grows per hour while happy. */
+  growPerHour: 2,
+  /** Meat it eats per hour: this × size ^ meatExponent. */
+  meatPerPace: 1,
+  meatExponent: 0.75,
+  /** Hoard it needs to keep growing: base × growth ^ ((size − hatchSize) ÷ step). */
+  hoardNeedBase: 500,
+  hoardNeedGrowth: 1.4,
+  hoardNeedStep: 10,
+  /** It can fill at most this share of the lair. */
+  lairShare: 0.8,
+
+  // ---------- research ----------
+  /** Hours after hatching that the dragon teaches the scientific method. */
+  researchOpensAfterHours: 3,
+  /** Each project done makes the rest take this much more research... */
+  researchCostRise: 0.18,
+  /** ...and this much more of their resources. */
+  researchResourceRise: 0.08,
+  /** Lab mishaps: one per this many researcher-hours... */
+  mishapHours: 40,
+  /** ...and this share of them kill the researcher (named ones are only singed). */
+  mishapDeathShare: 0.25,
+
+  // ---------- shamans ----------
+  /** Hoard worth each shaman refines per hour (input). */
+  shamanWorthPerHour: 1_000,
+  /** How many of a metal make one of the next: worth goes up by 10 ÷ ratio. */
+  refineRatio: 8,
+
+  // ---------- expeditions and discoveries ----------
+  /** Exploring points for the first discovery... */
+  discoveryPoints: 3,
+  /** ...and each one after costs this much more. */
+  discoveryRise: 1.12,
+  /** Most discoveries open at once. Finds of a kind already open merge into it. */
+  maxDiscoveries: 12,
+  /** Chance per exploring point of an oddity coming back. */
+  oddityPerPoint: 0.04,
+  /** A kit lowers a discovery's danger to this share. */
+  kitDanger: 0.6,
+
+  // ---------- named kobolds and elders ----------
+  /** Hours a named kobold works their room before they can become its elder. */
+  elderHours: 12,
+  /** An elder's room works this much better from the start... */
+  elderBase: 0.1,
+  /** ...plus this much per day in the seat, up to elderMax. */
+  elderPerDay: 0.05,
+  elderMax: 0.5,
+
+  // ---------- crafting ----------
+  /** What the crafter makes per hour, and what each one costs. */
+  craftPerHour: 1,
+  kitCost: { iron: 10, wood: 5 },
+  gearCost: { iron: 25, wood: 5 },
+
+  // ---------- raids ----------
+  /** Size the dragon must reach before it can raid. */
+  raidSize: 50,
+  /** Power per cubic pace of dragon, and per tenfold of hoard worth (as a multiplier: 1 + this × decades). */
+  powerPerPace: 1,
+  powerPerWorthDecade: 0.1,
+  /** Power of one kobold going along, and with gear. */
+  koboldPower: 1,
+  gearedPower: 3,
+  /** Share of the kobolds who go that are lost when the target is as strong as the raid. */
+  raidLossBase: 0.3,
+  /** Kobolds with gear are lost at this share of the rate of those without. */
+  gearLoss: 0.5,
+  /** Hours the dragon rests after a raid, and after a bad one (× how badly it was outmatched). */
+  raidRestHours: 1,
+  hurtRestHours: 6,
+  /** Hours before the same place can be raided again. */
+  targetCooldownHours: 12,
+
+  // ---------- general ----------
+  /** The longest absence credited, in hours. */
+  offlineCapHours: 24,
+  /** Absences longer than this (seconds) show a "while you were away" card. */
+  awayNoticeSeconds: 5 * 60,
+};
+
+export const HOUR = 3600;

@@ -1,108 +1,94 @@
-// The research list: what the lab could work on next, what it's on now, and
-// what each project still needs. Every project keeps its own progress.
+// The Research tab: what's being worked on, what can be picked now, the next
+// locked projects and what they need, and what's done.
 
-import type { ResourceId } from '../game/data';
-import { researchRate, resourceDef } from '../game/economy';
-import {
-  availableResearch,
-  chooseResearch,
-  researchDef,
-  researchProgress,
-  researchShortOf,
-  spillTarget,
-  type ResearchDef,
-} from '../game/research';
+import { resourceDef, type ResourceId } from '../game/data';
+import { researchIn } from '../game/dragon';
+import { food, roomOutput } from '../game/economy';
+import { formatHours } from '../game/format-time';
+import { available, BRANCHES, cancelResearch, isDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
 import type { GameState } from '../game/state';
-import { $, setText, setBar } from './dom';
-import { formatDuration, formatNumber } from './format';
-import { row } from './hud';
+import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
+import { formatNumber } from './format';
 
-const resName = (id: ResourceId) => resourceDef(id).name.toLowerCase();
-
-/** "150 wood (40 to go)" for each resource a project uses. */
-function resourceLine(s: GameState, r: ResearchDef): string {
-  const entries = Object.entries(r.resources ?? {}) as [ResourceId, number][];
-  if (!entries.length) return '';
-  const done = researchProgress(s, r.id) / r.cost;
-  return (
-    'Uses ' +
-    entries
-      .map(([res, n]) => {
-        const left = n * (1 - done);
-        return done > 0 ? `${formatNumber(n)} ${resName(res)} (${formatNumber(Math.ceil(left))} to go)` : `${formatNumber(n)} ${resName(res)}`;
-      })
-      .join(' and ') +
-    ', a little with every point.'
-  );
-}
+const branchName = (b: string) => BRANCHES.find((x) => x.id === b)?.name ?? '';
 
 export class ResearchView {
-  private section = $('#research-section');
+  private line = $('#research-line');
+  private cur = $('#research-current');
+  private curName = $('#research-name');
+  private curEta = $('#research-eta');
+  private curBar = $('#research-current .bar > div');
   private list = $('#research');
-  private status = $('#research-status');
-  private key = '';
-  private bars = new Map<string, { bar: HTMLElement; wrap: HTMLElement; btn: HTMLButtonElement; sub: HTMLElement; uses: HTMLElement }>();
+  private doneBox = $('#research-done-box');
+  private doneSummary = $('#research-done-summary');
+  private doneList = $('#research-done');
 
   constructor(
     private getState: () => GameState,
-    private onChoose: (id: string | null) => void,
-  ) {}
+    private onChange: () => void,
+  ) {
+    $('#research-cancel').addEventListener('click', () => {
+      if (cancelResearch(this.getState())) this.onChange();
+    });
+  }
 
-  update() {
+  update(now: number) {
     const s = this.getState();
-    const avail = availableResearch(s);
-    this.section.hidden = avail.length === 0 && s.research.done.length === 0;
-    const rate = researchRate(s);
-    const cur = s.research.current ? researchDef(s.research.current) : undefined;
-    let status: string;
-    if (rate <= 0) status = 'Put some kobolds on research to start.';
-    else if (!cur) status = `${formatNumber(rate)} research / s, with nothing chosen. Pick a project to use it.`;
-    else {
-      const short = researchShortOf(s, cur);
-      if (short.length) {
-        const other = spillTarget(s);
-        status = `${cur.name} is waiting for ${short.map(resName).join(' and ')}. ${other ? `Meanwhile the lab works on ${other.name.toLowerCase()}.` : 'Nothing else can be worked on meanwhile.'}`;
-      } else status = `${formatNumber(rate)} research / s. ${cur.name} done in about ${formatDuration(Math.max(0, cur.cost - researchProgress(s, cur.id)) / rate)}.`;
-    }
-    if (!avail.length) status = 'Everything known has been worked out, for now.';
-    setText(this.status, `${status} ${s.research.done.length} discoveries so far.`);
-
-    const key = avail.map((r) => r.id).join() + '|' + s.research.current;
-    if (key !== this.key) {
-      this.key = key;
-      this.bars.clear();
-      this.list.replaceChildren(
-        ...avail.map((r) => {
-          const li = row(
-            `<div class="row-main"><b></b><div class="desc"></div><div class="uses desc"></div><div class="sub"></div><div class="bar"><div></div></div></div><button type="button"></button>`,
-          );
-          li.querySelector('b')!.textContent = r.name;
-          li.querySelector('.desc')!.textContent = r.description;
-          const btn = li.querySelector('button')!;
-          btn.textContent = s.research.current === r.id ? 'Stop' : 'Research';
-          btn.addEventListener('click', () => {
-            const st = this.getState();
-            const next = st.research.current === r.id ? null : r.id;
-            if (chooseResearch(st, next)) this.onChoose(next);
-          });
-          this.bars.set(r.id, {
-            bar: li.querySelector('.bar > div')!,
-            wrap: li.querySelector<HTMLElement>('.bar')!,
-            btn,
-            sub: li.querySelector('.sub')!,
-            uses: li.querySelector('.uses')!,
-          });
-          return li;
-        }),
+    const rate = roomOutput(s, 'lab') * food(s).factor;
+    if (!researchOpen(s)) {
+      const r = researchIn(s, now);
+      setText(this.line, r === null ? 'Once the egg hatches, the dragon will teach the kobolds how to find things out.' : `In ${formatHours(r)} the dragon will teach the kobolds the scientific method.`);
+    } else
+      setText(
+        this.line,
+        `The lab makes ${formatNumber(rate)} research an hour.${s.research.banked >= 0.1 ? ` ${formatNumber(s.research.banked)} saved up for the next project.` : ''} Every project done makes the rest take longer.`,
       );
+    const c = s.research.current;
+    setHidden(this.cur, !c);
+    if (c) {
+      const def = researchDef(c.id)!;
+      setText(this.curName, def.name);
+      const left = c.need - c.have - s.research.banked;
+      setText(this.curEta, rate > 0 ? `about ${formatHours((Math.max(0, left) / rate) * 3600)} to go` : 'nobody in the lab');
+      setBar(this.curBar, c.have / c.need);
     }
-    for (const r of avail) {
-      const b = this.bars.get(r.id)!;
-      const p = researchProgress(s, r.id);
-      b.wrap.hidden = p <= 0 && s.research.current !== r.id;
-      setBar(b.bar, p / r.cost);
-      setText(b.sub, p > 0 ? `${formatNumber(Math.min(p, r.cost))} / ${formatNumber(r.cost)} research` : `${formatNumber(r.cost)} research`);
-      setText(b.uses, resourceLine(s, r));
+    const open = researchOpen(s) ? RESEARCH.filter((p) => available(s, p) && p.id !== c?.id) : [];
+    // the next locked projects: anything with at least one of its needs done
+    const next = researchOpen(s) ? RESEARCH.filter((p) => !isDone(s, p.id) && !available(s, p) && p.requires.some((r) => isDone(s, r))) : [];
+    syncList(this.list, [...open, ...next], (p) => p.id, (p) => this.row(p), (el, p) => this.fill(el, p, rate));
+    const done = RESEARCH.filter((p) => isDone(s, p.id) && p.id !== 'scientific-method');
+    setHidden(this.doneBox, !done.length);
+    setText(this.doneSummary, `Done · ${done.length} of ${RESEARCH.length - 1}`);
+    syncList(this.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}: ${p.description}`));
+  }
+
+  private row(p: ResearchDef): HTMLElement {
+    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc branch"></span></div><div class="desc what"></div><div class="sub cost"></div></div><button type="button" class="small go">Start</button></li>`);
+    li.querySelector('b')!.textContent = p.name;
+    li.querySelector('.branch')!.textContent = branchName(p.branch);
+    li.querySelector('.what')!.textContent = p.description;
+    li.querySelector('.go')!.addEventListener('click', () => {
+      if (startResearch(this.getState(), p.id)) this.onChange();
+    });
+    return li;
+  }
+
+  private fill(li: HTMLElement, p: ResearchDef, rate: number) {
+    const s = this.getState();
+    const ok = available(s, p);
+    li.classList.toggle('locked', !ok);
+    const { points, cost } = projectCost(s, p);
+    const res = (Object.entries(cost) as [ResourceId, number][]).map(([r, n]) => `${formatNumber(n)} ${resourceDef(r).name.toLowerCase()}`).join(', ');
+    const time = rate > 0 ? `about ${formatHours((Math.max(0, points - s.research.banked) / rate) * 3600)}` : `${formatNumber(points)} research`;
+    let text: string;
+    if (!ok) text = `Needs ${p.requires.filter((r) => !isDone(s, r)).map((r) => researchDef(r)?.name ?? r).join(' and ')} first.`;
+    else {
+      const short = shortOf(s, p);
+      text = `${time}${res ? `, and ${res} up front` : ''}.${short.length ? ` Short of ${short.map((r) => resourceDef(r).name.toLowerCase()).join(' and ')}.` : ''}`;
     }
+    setText(li.querySelector('.cost')!, text);
+    const go = li.querySelector('.go') as HTMLButtonElement;
+    setHidden(go, !ok);
+    setDisabled(go, !ok || !!s.research.current || shortOf(s, p).length > 0);
   }
 }

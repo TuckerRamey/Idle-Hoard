@@ -22,7 +22,9 @@ export const STATS: { id: StatId; name: string; effect: string }[] = [
 export const STAT_POINTS = 6;
 
 export type QuirkEffect =
-  | { kind: 'jobMult'; job: string; mult: number }
+  | { kind: 'roomMult'; room: string; mult: number }
+  | { kind: 'copperMult'; mult: number }
+  | { kind: 'digMult'; mult: number }
   | { kind: 'appealMult'; mult: number }
   | { kind: 'storageMult'; mult: number };
 
@@ -35,10 +37,10 @@ export interface QuirkDef {
 
 /** One quirk per Chief. They are meant to be worth about the same. */
 export const QUIRKS: QuirkDef[] = [
-  { id: 'copper-nosed', name: 'Copper-nosed', description: 'Can smell copper through rock. Scavengers +25%.', effect: { kind: 'jobMult', job: 'scavenger', mult: 1.25 } },
-  { id: 'stonecutter', name: 'Stonecutter', description: 'Grew up in the deep mines. Miners +25%.', effect: { kind: 'jobMult', job: 'miner', mult: 1.25 } },
-  { id: 'mushroom-sniffer', name: 'Mushroom-sniffer', description: 'Knows every mushroom by smell. Woodcutters +25%.', effect: { kind: 'jobMult', job: 'woodcutter', mult: 1.25 } },
-  { id: 'tunnel-rat', name: 'Tunnel-rat', description: 'Happiest with dirt on their snout. Diggers +25%.', effect: { kind: 'jobMult', job: 'digger', mult: 1.25 } },
+  { id: 'copper-nosed', name: 'Copper-nosed', description: 'Can smell copper through rock. The Chief and explorers bring back 25% more copper.', effect: { kind: 'copperMult', mult: 1.25 } },
+  { id: 'stonecutter', name: 'Stonecutter', description: 'Grew up in the deep mines. Quarriers +25%.', effect: { kind: 'roomMult', room: 'quarry', mult: 1.25 } },
+  { id: 'mushroom-sniffer', name: 'Mushroom-sniffer', description: 'Knows every mushroom by smell. Woodcutters +25%.', effect: { kind: 'roomMult', room: 'grove', mult: 1.25 } },
+  { id: 'tunnel-rat', name: 'Tunnel-rat', description: 'Happiest with dirt on their snout. Digging +25%.', effect: { kind: 'digMult', mult: 1.25 } },
   { id: 'silver-tongued', name: 'Silver-tongued', description: 'Talks kobolds into anything. Kobolds arrive 25% faster.', effect: { kind: 'appealMult', mult: 1.25 } },
   { id: 'packrat', name: 'Packrat', description: 'Can fit anything anywhere. Rooms hold 25% more.', effect: { kind: 'storageMult', mult: 1.25 } },
 ];

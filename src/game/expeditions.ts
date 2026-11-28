@@ -1,0 +1,204 @@
+// Expeditions and discoveries. Explorers bring back shiny things, the odd
+// oddity or gem, and now and then a discovery: a place with a set amount of
+// something in it and a danger rated when it's found. Kobolds sent there take
+// from it until it runs out. They can die doing it, at that place's danger.
+// A find of a kind already open merges into it.
+
+import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
+import { recordDeath, pickCause } from './fears';
+import { generalMult } from './economy';
+import { addHistory, fullName, nameOrCredit } from './named';
+import { ODDITIES } from './oddities';
+import { mult, unlocked } from './research';
+import type { Discovery, GameState } from './state';
+import { TUNING } from './tuning';
+
+const PLACES = [
+  'under the Drip',
+  'past the Long Crawl',
+  'behind the Grinning Rock',
+  'below the old dwarf stair',
+  'in the Echo Hall',
+  'by the Black Pool',
+  'at the bottom of the Chute',
+  'beyond the Narrow Bit',
+  'in the Fungus Deeps',
+  'near the Hot Wall',
+];
+
+/** Exploring points for the next discovery. */
+export function pointsForNext(state: GameState): number {
+  return TUNING.discoveryPoints * TUNING.discoveryRise ** state.explore.found;
+}
+
+/** A discovery's danger right now, with research. Deaths per kobold-hour. */
+export function danger(state: GameState, d: Discovery): number {
+  return d.danger * mult(state, 'danger');
+}
+
+/** "Low", "Risky"... for a danger, with how many kobold-hours per death. */
+export function dangerLabel(dpkh: number): string {
+  const word = dpkh < 0.004 ? 'Low' : dpkh < 0.01 ? 'Some' : dpkh < 0.02 ? 'Risky' : dpkh < 0.035 ? 'Dangerous' : 'Deadly';
+  return `${word} danger (about 1 lost per ${Math.round(1 / Math.max(dpkh, 1e-6)).toLocaleString('en-US')} kobold-hours)`;
+}
+
+export function kindsOpen(state: GameState) {
+  return DISCOVERY_KINDS.filter((k) => !k.requires || state.research.done.includes(k.requires));
+}
+
+function roll(lo: number, hi: number, rand: () => number) {
+  return lo + (hi - lo) * rand();
+}
+
+/** Turn up a new discovery (or more of one already open). Returns a chronicle line. */
+export function discover(state: GameState, t: number, rand: () => number): { line: string; kind: string } | null {
+  const kinds = kindsOpen(state);
+  if (!kinds.length) return null;
+  let w = rand() * kinds.reduce((a, k) => a + k.weight, 0);
+  let kind = kinds[kinds.length - 1];
+  for (const k of kinds) {
+    w -= k.weight;
+    if (w <= 0) {
+      kind = k;
+      break;
+    }
+  }
+  const deep = unlocked(state, 'deep');
+  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1));
+  let dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
+  let kit = false;
+  if (state.kits >= 1) {
+    state.kits -= 1;
+    dpkh *= TUNING.kitDanger;
+    kit = true;
+  }
+  state.explore.found += 1;
+  const same = state.discoveries.find((d) => d.kind === kind.id);
+  const who = nameOrCredit(state, 'expedition', 'Pathfinder', t, rand);
+  const finder = who ? (who.fresh ? `an explorer, now ${fullName(who.k)},` : fullName(who.k)) : 'the explorers';
+  if (same) {
+    // merge: the amounts add up and the danger is averaged by amount
+    same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
+    same.left += amount;
+    same.total += amount;
+    if (who) addHistory(who.k, t, `Found more of the ${same.name.toLowerCase()}.`);
+    return { line: `${cap(finder)} found more of the ${same.name.toLowerCase()}: about ${amount.toLocaleString('en-US')} more to take.`, kind: kind.id };
+  }
+  if (state.discoveries.length >= TUNING.maxDiscoveries) {
+    return { line: `${cap(finder)} found a ${kind.name.toLowerCase()}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
+  }
+  const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
+  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0 });
+  if (who) addHistory(who.k, t, `Found the ${name.toLowerCase()}.`);
+  return {
+    line: `${cap(finder)} found a ${name.toLowerCase()}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
+    kind: kind.id,
+  };
+}
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function resName(r: ResourceId) {
+  return r === 'wood' ? 'mushroom wood' : r;
+}
+
+/** Explorers' exploring points: discoveries, gems and oddities. */
+export function exploreStep(state: GameState, points: number, t: number, rand: () => number): { lines: string[]; found: string[] } {
+  const out = { lines: [] as string[], found: [] as string[] };
+  if (!(points > 0)) return out;
+  state.explore.points += points;
+  while (state.explore.points >= pointsForNext(state)) {
+    state.explore.points -= pointsForNext(state);
+    const d = discover(state, t, rand);
+    if (!d) break;
+    out.lines.push(d.line);
+    out.found.push(d.kind);
+  }
+  if (rand() < points * TUNING.oddityPerPoint) {
+    const line = expeditionOddity(state, t, rand);
+    if (line) out.lines.push(line);
+  }
+  if (rand() < points * TUNING.oddityPerPoint) out.lines.push(gemFind(state, t, rand));
+  return out;
+}
+
+function expeditionOddity(state: GameState, t: number, rand: () => number): string | null {
+  const pool = ODDITIES.filter((o) => o.expedition && (o.stacks || !state.oddities[o.id]));
+  if (!pool.length) return null;
+  const o = pool[Math.floor(rand() * pool.length) % pool.length];
+  const n = o.stacks ? 1 + Math.floor(rand() * 3) : 1;
+  const rec = state.oddities[o.id];
+  if (rec) rec.count += n;
+  else state.oddities[o.id] = { count: n, firstAt: t };
+  return `The explorers brought back ${o.stacks ? `${n} more for the shelf: ${o.name.toLowerCase()}` : o.name.charAt(0).toLowerCase() + o.name.slice(1)}.`;
+}
+
+function gemFind(state: GameState, t: number, rand: () => number): string {
+  // cheap gems are common; each step up is about a third as likely
+  let i = 0;
+  while (i < GEMS.length - 1 && rand() < 0.35) i++;
+  const g = GEMS[i];
+  const first = !state.gems[g.id];
+  state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
+  state.totalEarned += g.value;
+  if (first) {
+    const rec = state.oddities['first-gems'];
+    if (rec) rec.count++;
+    else state.oddities['first-gems'] = { count: 1, firstAt: t };
+  }
+  return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()} for the hoard.${first ? ' The first one ever: it goes on the shelf.' : ''}`;
+}
+
+/** What one kobold takes from a discovery per hour. */
+export function mineRate(state: GameState, d: Discovery): number {
+  return (discoveryKind(d.kind)?.rate ?? 0) * mult(state, 'mult', 'mining') * generalMult(state);
+}
+
+/** Work the discoveries for `hours` (already slowed by food). Kobolds can die; spent places close. */
+export function discoveryStep(state: GameState, hours: number, t: number, rand: () => number) {
+  const out = { gained: {} as Partial<Record<ResourceId, number>>, lines: [] as string[], died: 0 };
+  if (!(hours > 0)) return out;
+  for (const d of [...state.discoveries]) {
+    const kind = discoveryKind(d.kind);
+    if (!kind || d.n <= 0) continue;
+    const take = Math.min(d.left, d.n * mineRate(state, d) * hours);
+    d.left -= take;
+    out.gained[kind.gives] = (out.gained[kind.gives] ?? 0) + take;
+    d.deathAcc += d.n * danger(state, d) * hours;
+    while (d.deathAcc >= 1 && d.n > 0) {
+      d.deathAcc -= 1;
+      d.n -= 1;
+      out.died++;
+      const line = recordDeath(state, pickCause(kind.fears, rand), d.name, t);
+      if (line) out.lines.push(line);
+    }
+    if (d.left <= 1e-6) {
+      state.idle += d.n;
+      state.discoveries.splice(state.discoveries.indexOf(d), 1);
+      out.lines.push(`The ${d.name.toLowerCase()} is worked out.${d.n ? ` Its ${d.n} kobold${d.n === 1 ? '' : 's'} came home.` : ''}`);
+    }
+  }
+  return out;
+}
+
+/** Send idle kobolds to a discovery (k > 0) or bring some home (k < 0). */
+export function assignDiscovery(state: GameState, id: number, k: number): number {
+  const d = state.discoveries.find((x) => x.id === id);
+  if (!d || !Number.isFinite(k) || k === 0) return 0;
+  if (k > 0) {
+    const n = Math.min(Math.floor(k), state.idle);
+    state.idle -= n;
+    d.n += n;
+    return n;
+  }
+  const n = Math.min(Math.floor(-k), d.n);
+  d.n -= n;
+  state.idle += n;
+  return -n;
+}
+
+export function onDiscoveries(state: GameState): number {
+  return state.discoveries.reduce((a, d) => a + d.n, 0);
+}

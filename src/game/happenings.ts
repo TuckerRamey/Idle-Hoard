@@ -3,10 +3,10 @@
 
 import { KOBOLD_NAMES, MAX_PIPS, raiseStat, statName, type StatId } from './chief';
 import { ODDITIES } from './oddities';
-import { IDLE, JOBS } from './data';
-import { incomePerSecond, population, store, workers } from './economy';
-import { addHistory, canName, fullName, nameKobold, namedIn, type NamedKobold } from './kobolds';
-import { addChronicle, type GameState } from './state';
+import { ROOMS } from './data';
+import { chiefRate, inRoom, population, shinyRate, store } from './economy';
+import { addHistory, canName, fullName, nameKobold, namedIn } from './named';
+import { addChronicle, type GameState, type NamedKobold } from './state';
 
 export interface HappeningDef {
   id: string;
@@ -14,8 +14,11 @@ export interface HappeningDef {
   text: string;
   /** Copper reward, as this many seconds of current income. 0 for none. */
   rewardSeconds: number;
+  /** 1: only once hatched. 2: only once a young dragon (60 paces). */
   minStage?: number;
+  /** 0: only while it's still an egg. */
   maxStage?: number;
+  /** A room id someone must be working. */
   needsJob?: string;
   /** Oddity left behind for the shelf. One-off oddities make this happening once-only. */
   oddity?: string;
@@ -28,28 +31,28 @@ export interface HappeningDef {
 export const HAPPENINGS: HappeningDef[] = [
   { id: 'egg-apology', text: '{chief} tripped over the egg, apologized to it for an hour, and found three coins underneath.', rewardSeconds: 20, maxStage: 0 },
   { id: 'egg-warm', text: 'The egg felt warm today. {chief} told everyone it purred. Nobody believes this.', rewardSeconds: 0, maxStage: 0 },
-  { id: 'well', text: '{kobold} fell down a well and climbed out holding a bucket of copper.', rewardSeconds: 60, needsJob: 'scavenger' },
-  { id: 'cave-in', text: 'A small cave-in buried {kobold}. They dug out the other side, straight into a copper seam.', rewardSeconds: 90, needsJob: 'miner' },
-  { id: 'sneeze', text: '{kobold} sneezed so hard a loose stone fell out of the wall, along with a forgotten coin purse.', rewardSeconds: 45, needsJob: 'scavenger' },
+  { id: 'well', text: '{kobold} fell down a well and climbed out holding a bucket of copper.', rewardSeconds: 60, needsJob: 'expedition' },
+  { id: 'cave-in', text: 'A small cave-in buried {kobold}. They dug out the other side, straight into a copper seam.', rewardSeconds: 90, needsJob: 'quarry' },
+  { id: 'sneeze', text: '{kobold} sneezed so hard a loose stone fell out of the wall, along with a forgotten coin purse.', rewardSeconds: 45, needsJob: 'expedition' },
   { id: 'goat', text: 'A lost goat wandered into the warren. It is now an honorary kobold: the Kogoat.', rewardSeconds: 0, oddity: 'kogoat' },
   { id: 'lantern', text: '{chief} came back with {n} more broken lanterns and would not explain.', rewardSeconds: 0, oddity: 'lanterns', oddityCount: [2, 25] },
   { id: 'crab-rock', text: '{kobold} found a rock shaped exactly like a crab. It is not a crab. They checked several times.', rewardSeconds: 0, oddity: 'crab-rock' },
   { id: 'tiny-sword', text: '{kobold} pulled a tiny sword out of a stone. Nobody knows who left it there.', rewardSeconds: 0, oddity: 'tiny-sword' },
   { id: 'first-scale', text: 'The dragon shed its first scale in its sleep. {chief} polished it for an hour.', rewardSeconds: 0, minStage: 1, oddity: 'first-scale' },
-  { id: 'bat', text: 'A bat stole a coin from the hoard. {kobold} stole three back from the bat.', rewardSeconds: 30, needsJob: 'scavenger' },
+  { id: 'bat', text: 'A bat stole a coin from the hoard. {kobold} stole three back from the bat.', rewardSeconds: 30, needsJob: 'expedition' },
   { id: 'singed', text: "The dragon sneezed a tiny flame and singed {kobold}'s tail. {kobold} says it was on purpose.", rewardSeconds: 0, minStage: 1 },
   { id: 'lunch', text: "{kobold} got lost for a whole afternoon and came back with someone else's lunch and a silver spoon.", rewardSeconds: 60, minStage: 1, oddity: 'silver-spoon' },
-  { id: 'mine-cart', text: '{kobold} tried riding a mine cart. It went well, then very badly, then well again. They found ore at the bottom.', rewardSeconds: 90, needsJob: 'miner' },
+  { id: 'mine-cart', text: '{kobold} tried riding a mine cart. It went well, then very badly, then well again. They found ore at the bottom.', rewardSeconds: 90, needsJob: 'quarry' },
   { id: 'hat', text: '{kobold} found a hat. It is far too big. They are wearing it anyway and refuse to discuss it.', rewardSeconds: 0, oddity: 'big-hat' },
   { id: 'tip', text: 'An adventurer peeked into the cave, saw the dragon snoring, and quietly left a tip.', rewardSeconds: 120, minStage: 2 },
-  { id: 'toad', text: '{kobold} chopped at a giant mushroom. It was a very surprised toad. They apologized and it moved out of the way.', rewardSeconds: 0, needsJob: 'woodcutter' },
-  { id: 'spores', text: '{kobold} sneezed in a cloud of mushroom spores and glowed faintly green for a day. Night shifts were never easier.', rewardSeconds: 30, needsJob: 'woodcutter' },
-  { id: 'window', text: '{kobold} dug into the den from the wrong side. The hole is now called a window, and everyone agrees it was the plan.', rewardSeconds: 0, needsJob: 'digger' },
-  { id: 'old-coins', text: '{kobold} dug into a forgotten stash of somebody else\'s coins. Finders keepers.', rewardSeconds: 120, needsJob: 'digger' },
+  { id: 'toad', text: '{kobold} chopped at a giant mushroom. It was a very surprised toad. They apologized and it moved out of the way.', rewardSeconds: 0, needsJob: 'grove' },
+  { id: 'spores', text: '{kobold} sneezed in a cloud of mushroom spores and glowed faintly green for a day. Night shifts were never easier.', rewardSeconds: 30, needsJob: 'grove' },
+  { id: 'window', text: '{kobold} dug into the den from the wrong side. The hole is now called a window, and everyone agrees it was the plan.', rewardSeconds: 0, needsJob: 'den' },
+  { id: 'old-coins', text: '{kobold} dug into a forgotten stash of somebody else\'s coins. Finders keepers.', rewardSeconds: 120, needsJob: 'den' },
   { id: 'rival-band', text: 'A rival band of kobolds crept in to steal the egg. {chief} talked them out of it, and then into staying.', rewardSeconds: 0, chiefPip: 'voice' },
   { id: 'old-trap', text: '{chief} found an old dwarf trap in a side tunnel, worked out how it ticked, and turned it round to guard the hoard.', rewardSeconds: 0, chiefPip: 'cunning' },
   { id: 'big-cave-in', text: 'A big cave-in shook the warren. {chief} held a beam up while everyone scrambled out. Nobody was hurt, but it was close.', rewardSeconds: 0, minStage: 1, chiefPip: 'nerve' },
-  { id: 'wrong-sack', text: '{kobold} hauled home the wrong sack. It was full of silver. Nobody is giving it back.', rewardSeconds: 120, needsJob: 'scavenger' },
+  { id: 'wrong-sack', text: '{kobold} hauled home the wrong sack. It was full of silver. Nobody is giving it back.', rewardSeconds: 120, needsJob: 'expedition' },
 ];
 
 /** Average seconds between happenings while the game is open, with 10 kobolds. More kobolds, more happens. */
@@ -72,12 +75,18 @@ export function awayHappenings(seconds: number): number {
   return Math.min(HAPPENING_AWAY_MAX, Math.max(1, Math.floor(seconds / HAPPENING_AWAY_SECONDS)));
 }
 
+/** 0 egg, 1 hatched, 2 young dragon or bigger. */
+function stageOf(state: GameState): number {
+  return !state.dragon.hatched ? 0 : state.dragon.size >= 60 ? 2 : 1;
+}
+
 export function eligible(state: GameState): HappeningDef[] {
+  const stage = stageOf(state);
   return HAPPENINGS.filter(
     (h) =>
-      (h.minStage === undefined || state.stage >= h.minStage) &&
-      (h.maxStage === undefined || state.stage <= h.maxStage) &&
-      (!h.needsJob || workers(state, h.needsJob) > 0) &&
+      (h.minStage === undefined || stage >= h.minStage) &&
+      (h.maxStage === undefined || stage <= h.maxStage) &&
+      (!h.needsJob || inRoom(state, h.needsJob) > 0) &&
       // a one-off oddity can only be found once
       !(h.oddity && state.oddities[h.oddity] && !ODDITIES.find((o) => o.id === h.oddity)?.stacks) &&
       (h.text.includes('{kobold}') ? population(state) > 0 : true) &&
@@ -134,7 +143,7 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
     if (pool.length && rand() < 0.4) named = pool[Math.floor(rand() * pool.length) % pool.length];
     else if (naming && !canName(state) && pool.length) named = pool[Math.floor(rand() * pool.length) % pool.length];
     else if (naming && rand() < 0.5) {
-      const jobs = h.needsJob ? [h.needsJob] : [...JOBS.map((j) => j.id).filter((j) => (state.crews[j]?.n ?? 0) > 0), ...(state.idle > 0 ? [IDLE] : [])];
+      const jobs = h.needsJob ? [h.needsJob] : [...ROOMS.map((j) => j.id).filter((j) => (state.crews[j] ?? 0) > 0), ...(state.idle > 0 ? ['idle'] : [])];
       if (jobs.length) {
         const job = jobs[Math.floor(rand() * jobs.length) % jobs.length];
         named = nameKobold(state, job, naming[0], '', now, rand);
@@ -147,7 +156,7 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
     }
     if (named) kobold = named.name;
   }
-  const gain = store(state, 'copper', h.rewardSeconds * incomePerSecond(state));
+  const gain = store(state, 'copper', (h.rewardSeconds * (chiefRate(state) + shinyRate(state))) / 3600);
   let found = 0;
   if (h.oddity) {
     const [lo, hi] = h.oddityCount ?? [1, 1];

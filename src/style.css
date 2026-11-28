@@ -185,3 +185,17 @@ button.star[aria-pressed='true'], button.star[aria-pressed='true']:hover:not(:di
 .area-list li { padding: 6px 0; }
 .debug-tools { margin-top: 12px; }
 .speed-badge { font-size: 11px; font-weight: 700; color: #1c1524; background: var(--accent); border-radius: 4px; padding: 1px 5px; }
+
+/* plan v2 */
+.facts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.current { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); display: grid; gap: 4px; }
+.current button { justify-self: start; }
+.folded { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.folded > summary { cursor: pointer; color: var(--muted); }
+.list.compact li { padding: 5px 0; font-size: 12.5px; color: var(--muted); }
+.craft { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.num { font-variant-numeric: tabular-nums; }
+#raid-n { min-width: 28px; text-align: center; align-self: center; }
+.list li.locked .go { display: none; }
+.room .dig { color: var(--copper); }
+.hint.info.danger { color: var(--muted); }

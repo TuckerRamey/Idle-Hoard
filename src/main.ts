@@ -1,13 +1,11 @@
 import './style.css';
-import { RitualsView } from './ui/rituals-view';
 import type { Chief } from './game/chief';
-import { CONFIG, DRAGON_STAGES, JOBS, RESOURCES, ROOMS } from './game/data';
-import { advanceTo, beds, cached, emptyAdvance, mergeResult, hoardValue, offlineCap, population, roomCapacity, stageFor, workers, type AdvanceResult } from './game/economy';
+import { ROOMS } from './game/data';
+import { advanceTo, beds, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
-import { nextGoal } from './game/goals';
-import { ColoniesView } from './ui/colonies-view';
 import { browserStore, exportSave, importSave, load, write } from './game/save';
 import { addChronicle, newGame, type GameState } from './game/state';
+import { TUNING } from './game/tuning';
 import { Renderer } from './render/renderer';
 import { ChiefPanel } from './ui/chief-panel';
 import { ChronicleView } from './ui/chronicle';
@@ -17,13 +15,12 @@ import { Hud } from './ui/hud';
 import { OdditiesView } from './ui/oddities-view';
 import { DragonView } from './ui/dragon-view';
 import { ResearchView } from './ui/research-view';
-import { ForgeView } from './ui/forge-view';
-import { ExploreView } from './ui/explore-view';
-import { areaDef } from './game/areas';
-import { ArtView } from './ui/art-view';
-import { NamedView } from './ui/named-view';
+import { ExpeditionsView } from './ui/expeditions-view';
+import { RoomsView } from './ui/rooms-view';
+import { KoboldsView } from './ui/kobolds-view';
 import { TabsView } from './ui/tabs';
 import { researchDef } from './game/research';
+import { inRoom } from './game/economy';
 
 const TICK_MS = 1000;
 const AUTOSAVE_MS = 60_000;
@@ -34,62 +31,31 @@ let state: GameState = loaded.state;
 const getState = () => state;
 
 const chiefName = () => state.chief?.name ?? 'The Chief';
-/** Add a line to the chronicle. */
 function tell(text: string) {
   addChronicle(state, Date.now(), text.replaceAll('{chief}', chiefName()));
 }
-/** Add a line only if the chronicle doesn't already have it (for "first ..." lines). */
 function tellOnce(text: string) {
   const filled = text.replaceAll('{chief}', chiefName());
   if (!state.chronicle.some((e) => e.text === filled)) tell(filled);
 }
 
-/** "First woodcutter" style lines, once per job. */
-function firstOnJobs() {
-  for (const def of JOBS) if (workers(state, def.id) > 0) tellOnce(def.firstText);
+/** "First woodcutter" style lines, once per room. */
+function firstInRooms() {
+  for (const def of ROOMS) if (inRoom(state, def.id) > 0) tellOnce(def.firstText);
 }
 
-// The chronicle is for things that happen, not for what you just did: moving
-// kobolds, picking research or a herd, making lieutenants and so on get no line.
-const hud = new Hud(getState, (e) => {
-  if (e.kind === 'assign' || e.kind === 'dig') firstOnJobs();
-  refresh();
-});
-const dragonView = new DragonView(getState, (line) => {
-  if (line) tell(line);
+const changed = () => {
+  firstInRooms();
   refresh();
   save();
-});
-const researchView = new ResearchView(getState, () => refresh());
-const exploreView = new ExploreView(getState, () => {
-  refresh();
-  save();
-});
-const forgeView = new ForgeView(getState, () => {
-  refresh();
-  save();
-});
-const namedView = new NamedView(getState, (_k, _what, line) => {
-  if (line) tell(line);
-  refresh();
-  save();
-});
-const chiefPanel = new ChiefPanel(
-  getState,
-  (chief) => foundChief(chief),
-  () => {
-    refresh();
-    save();
-  },
-);
-const artView = new ArtView(getState);
-const coloniesView = new ColoniesView(getState);
-const ritualsView = new RitualsView(getState, (line) => {
-  tell(line);
-  refresh();
-  save();
-});
-const goalEl = document.querySelector('#goal') as HTMLElement;
+};
+const hud = new Hud(getState);
+const roomsView = new RoomsView(getState, changed);
+const expeditionsView = new ExpeditionsView(getState, changed);
+const dragonView = new DragonView(getState, changed);
+const researchView = new ResearchView(getState, changed);
+const koboldsView = new KoboldsView(getState, changed);
+const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief), changed);
 const awayEl = document.querySelector('#away') as HTMLElement;
 const awayTitle = document.querySelector('#away-title') as HTMLElement;
 const awayList = document.querySelector('#away-list') as HTMLElement;
@@ -101,23 +67,13 @@ document.querySelector('#settings-open')!.addEventListener('click', () => tabs.t
 const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState);
 
 function updatePanels() {
-  // the panels ask for the same job outputs many times over; work them out once per update
-  cached(updatePanelsNow);
-}
-
-function updatePanelsNow() {
-  hud.update();
-  dragonView.update();
-  researchView.update();
-  exploreView.update();
-  forgeView.update();
-  artView.update(Date.now());
-  namedView.update(Date.now());
-  coloniesView.update(Date.now());
-  ritualsView.update();
-  const goal = state.settings.goal ? nextGoal(state) : null;
-  goalEl.hidden = !goal;
-  if (goal && goalEl.textContent !== goal) goalEl.textContent = goal;
+  const now = Date.now();
+  hud.update(now);
+  roomsView.update();
+  expeditionsView.update();
+  dragonView.update(now);
+  researchView.update(now);
+  koboldsView.update(now);
 }
 
 function refresh() {
@@ -135,13 +91,10 @@ function save() {
 
 function foundChief(chief: Chief) {
   state.chief = chief;
-  // a brand new game starts ticking from the moment the Chief exists
   if (state.totalEarned === 0) {
     state.lastTick = Date.now();
-    tell('{chief} found a warm egg in the dark and began burying it in copper, hoping to hatch it.');
-  } else {
-    tell('{chief} took charge of the warren.');
-  }
+    tell('{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it.');
+  } else tell('{chief} took charge of the warren.');
   save();
   refresh();
 }
@@ -149,10 +102,8 @@ function foundChief(chief: Chief) {
 // ---------- opening + offline progress ----------
 if (loaded.kind === 'error') {
   tell(`Your old save couldn't be read (${loaded.error}). It was kept as a backup and a new game started.`);
-} else if (loaded.kind === 'loaded' && loaded.migratedFrom === 1) {
-  tell('The warren was rebuilt for a new way of working: crews, rooms and storage. {chief}, the chronicle and the oddities shelf came along, and the egg is back in the copper. A backup of the old save was kept.');
-} else if (loaded.kind === 'loaded' && loaded.migratedFrom === 2) {
-  tell('The warren was dug out again, measured in cubic paces this time, with separate stores and a place for a forge. {chief}, the chronicle and the oddities shelf came along, and the egg is back in the copper. A backup of the old save was kept.');
+} else if (loaded.kind === 'loaded' && loaded.migratedFrom && loaded.migratedFrom < 4) {
+  tell('The warren has been rebuilt from scratch for a new version of the game, so this is a fresh start. Your old save was kept as a backup.');
 } else if (loaded.kind === 'loaded' && loaded.migratedFrom) {
   tell(`Save updated from version ${loaded.migratedFrom}. A backup of the old one was kept.`);
 }
@@ -185,7 +136,7 @@ function catchUp(): Promise<void> {
     return Promise.resolve();
   }
   const s = state;
-  const credited = Math.min(elapsed, offlineCap(s));
+  const credited = Math.min(elapsed, offlineCap());
   s.lastTick = now - credited * 1000;
   const before = population(s);
   const total = emptyAdvance(elapsed, credited);
@@ -220,69 +171,47 @@ function catchUp(): Promise<void> {
 /** Chronicle lines and the away card for a stretch of credited time. */
 function report(r: AdvanceResult, before: number, isReturn: boolean) {
   const after = population(state);
-  if (after > before) firstOnJobs();
+  if (after > before) firstInRooms();
   for (let m = Math.floor(before / 10) * 10 + 10; m <= after; m += 10) tell(`The warren has grown to ${m} kobolds.`);
-  if (before < beds(state) && after >= beds(state) && after > 0) tell('Every bed in the den is taken. Newcomers will have to wait until it is dug bigger.');
-  for (const d of r.dug) {
-    const room = ROOMS.find((x) => x.id === d.room)!;
-    const cap = roomCapacity(state, room, d.volume);
-    const holds = room.holds === 'beds' ? `: ${cap} beds` : room.holds === 'herders' ? `: room for ${cap} herders` : room.holds === 'smiths' ? `: room for ${cap} blacksmiths` : '';
-    tell(`The ${room.name.toLowerCase()} was dug out to ${formatNumber(d.volume)} cubic paces${holds}.`);
-  }
-  // research, mishaps and the dragon; after a long absence keep only the latest few
+  if (before < beds(state) && after >= beds(state) && after > 0) tell('Every bed in the den is taken. Put a few kobolds in the den to dig it bigger.');
+  const dug = new Map<string, number>();
+  for (const d of r.dug) dug.set(d.room, d.size);
+  for (const [room, size] of dug) tell(`The ${roomName(room).toLowerCase()} was dug out to ${formatNumber(size)} cubic paces.`);
   for (const line of r.events.slice(-12)) tell(line);
   if (r.arrived > 0 || r.dug.length || r.events.length) renderer.invalidate();
-  if (isReturn && r.credited >= CONFIG.awayNoticeSeconds) {
-    // something silly probably happened while you were gone, more the longer it was
+  if (isReturn && r.credited >= TUNING.awayNoticeSeconds) {
     const n = awayHappenings(r.credited);
     let happened = 0;
     for (let i = 0; i < n; i++) if (maybeHappen()) happened++;
     showAway(r, happened);
   }
-  if (r.newStage === 1) {
-    tell(DRAGON_STAGES[1].flavor);
-    renderer.invalidate();
-  }
 }
 
-/** A silly happening; a reward can tip the egg into hatching. */
 function maybeHappen(): boolean {
   if (!happen(state, Date.now(), Math.random)) return false;
-  const s = stageFor(hoardValue(state));
-  if (s > state.stage) {
-    state.stage = s;
-    tell(DRAGON_STAGES[s].flavor);
-  }
   renderer.invalidate();
   return true;
 }
 
-/** The "while you were away" card: what was gathered, lost, dug, learned and finished. */
+const GOODS = ['copper', 'silver', 'gold', 'platinum', 'wood', 'stone', 'iron', 'greens', 'meat'] as const;
+
+/** The "while you were away" card. */
 function showAway(r: AdvanceResult, happened: number) {
   const items: string[] = [];
-  const made = RESOURCES.filter((x) => r.gained[x.id] >= 1).map((x) => `${formatNumber(r.gained[x.id])} ${x.name.toLowerCase()}`);
+  const made = GOODS.filter((x) => r.gained[x] >= 1).map((x) => `${formatNumber(r.gained[x])} ${x === 'wood' ? 'mushroom wood' : x}`);
   if (made.length) items.push(`Gathered ${made.join(', ')}.`);
-  const lost = RESOURCES.filter((x) => r.lost[x.id] >= 1).map((x) => `${formatNumber(r.lost[x.id])} ${x.name.toLowerCase()}`);
-  if (lost.length) items.push(`Lost for want of room: ${lost.join(', ')}.`);
+  const lost = GOODS.filter((x) => r.lost[x] >= 1).map((x) => `${formatNumber(r.lost[x])} ${x === 'wood' ? 'mushroom wood' : x}`);
+  if (lost.length) items.push(`Lost for want of room: ${lost.join(', ')}. Dig those rooms bigger.`);
   if (r.arrived > 0) items.push(`${r.arrived} new kobold${r.arrived === 1 ? '' : 's'} moved in.`);
-  if (r.explored.length) items.push(`Kobolds looking for work found ${r.explored.map((id) => (areaDef(id)?.name ?? id).replace(/^\w/, (c) => c.toLowerCase())).join(', ')}.`);
-  const lostJobs = Object.entries(r.died).filter(([, n]) => n > 0);
-  if (lostJobs.length) items.push(`Lost ${lostJobs.map(([job, n]) => `${n} ${job}${n === 1 ? '' : 's'}`).join(' and ')} on dangerous work.`);
-  if (r.starved > 0) items.push(`${r.starved} hungry kobold${r.starved === 1 ? '' : 's'} left to find food elsewhere. Put more on farming.`);
-  if (r.wandered > 0) items.push(`${r.wandered} idle kobold${r.wandered === 1 ? '' : 's'} wandered off for want of work.`);
-  const dug = new Map<string, number>();
-  for (const d of r.dug) dug.set(d.room, d.volume);
-  if (dug.size)
-    items.push(`Dug out ${[...dug].map(([id, v]) => `the ${ROOMS.find((x) => x.id === id)?.name.toLowerCase() ?? id} to ${formatNumber(v)} cubic paces`).join(', ')}.`);
+  if (r.hatched) items.push('The egg hatched!');
+  if (r.found.length) items.push(`The explorers made ${r.found.length} discover${r.found.length === 1 ? 'y' : 'ies'}.`);
+  if (r.died > 0) items.push(`${r.died} kobold${r.died === 1 ? ' was' : 's were'} lost. The fear wall has the details.`);
+  if (r.hungry < 0.99) items.push(`Greens ran short, and work slowed to ${Math.round(r.hungry * 100)}% at worst. Put more kobolds in the moss fields.`);
   const learned = r.learned.map((id) => researchDef(id)?.name).filter(Boolean);
   if (learned.length) items.push(`Learned ${learned.join(', ')}.`);
-  const molted = r.events.filter((e) => e.startsWith('The dragon molted')).length;
-  if (molted) items.push('The dragon molted!');
-  const art = r.events.filter((e) => / finished (an|a) /.test(e) && e.includes('hoard room')).length;
-  if (art) items.push(`${art} piece${art === 1 ? '' : 's'} of art finished.`);
-  const other = r.events.length + happened - r.learned.length - molted - art;
+  const other = r.events.length + happened - r.learned.length;
   if (other > 0) items.push(`${other} other thing${other === 1 ? '' : 's'} happened. The chronicle has the stories.`);
-  if (r.elapsed > r.credited + 60) items.push(`Only the first ${formatDuration(offlineCap(state))} counted.`);
+  if (r.elapsed > r.credited + 60) items.push(`Only the first ${formatDuration(offlineCap())} counted.`);
   if (!items.length) return;
   awayTitle.textContent = `While you were away (${formatDuration(r.elapsed)})`;
   awayList.replaceChildren(
@@ -457,7 +386,7 @@ for (const b of speedBtns)
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
   b.addEventListener('click', async () => {
     if (catching || !state.chief) return;
-    const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap(state));
+    const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
     creditTime(false);
     state.lastTick -= secs * 1000;
     debugStatus.textContent = `Skipping ${formatDuration(secs)}…`;

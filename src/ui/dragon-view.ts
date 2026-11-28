@@ -1,182 +1,83 @@
-// The dragon's part of the panel once it hatches: how it feels, what it
-// craves, what it wants right now, and what its next molt needs.
+// The Dragon tab: what it needs, and raids. Before a raid goes, every place
+// shows the odds and the likely losses for the kobolds you'd send.
 
-import { meatOnHand } from '../game/hunting';
-import { nextRaid, RAID, raidDef, raidForecast, raidTarget } from '../game/raids';
-import { animalName, boostLeft, dragonStat, STATS, trainCap, dismissRequest, FAVOR, favorJobs, favorName, grantRequest, mood, moltNeeds, DIET, refineRates, sizeCap, SIZE, useFavor } from '../game/dragon';
-import { hoardValue, resourceDef, resourceOpen } from '../game/economy';
-import { rng, type GameState } from '../game/state';
-import { $, setDisabled, setText } from './dom';
-import { formatDuration, formatNumber } from './format';
-import { syncOptions } from './hud';
-
-const MORE_KEY = 'idle-hoard-dragon-open';
-const MOOD_SHORT = { egg: '', hungry: 'Hungry', fed: 'Fed and content', delighted: 'Delighted' } as const;
+import { TARGETS, type TargetDef } from '../game/data';
+import { hoardNeed, lairRoom, look, meatNeed } from '../game/dragon';
+import { food, hoardValue, roomOutput } from '../game/economy';
+import { formatHours } from '../game/format-time';
+import { dragonPower, raidBlocked, raidOdds, raidsOpen, sendRaid } from '../game/raids';
+import type { GameState } from '../game/state';
+import { TUNING } from '../game/tuning';
+import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
+import { formatNumber } from './format';
 
 export class DragonView {
-  private box = $('#dragon');
-  private moodEl = $('#dragon-mood');
-  private sizeEl = $('#dragon-size');
-  private statsEl = $('#dragon-stats');
-  private raidEl = $('#dragon-raid');
-  private crave = $('#dragon-craving');
-  private req = $('#dragon-request');
-  private reqText = $('#request-text');
-  private grant = $<HTMLButtonElement>('#request-grant');
-  private dismiss = $<HTMLButtonElement>('#request-dismiss');
-  private molt = $('#molt-needs');
-  private favor = $('#dragon-favor');
-  private favorText = $('#favor-text');
-  private favorJob = $<HTMLSelectElement>('#favor-job');
-  private favorUse = $<HTMLButtonElement>('#favor-use');
-  private boosts = $('#dragon-boosts');
-  private more = $<HTMLDetailsElement>('#dragon-more');
-  private summary = $('#dragon-summary');
-  private moltKey = '';
+  private facts = $('#dragon-facts');
+  private line = $('#raid-line');
+  private send = $('#raid-send');
+  private count = $('#raid-n');
+  private list = $('#targets');
+  private n = 0;
 
   constructor(
     private getState: () => GameState,
-    private onLine: (text: string) => void,
+    private onChange: () => void,
   ) {
-    // the long read-out folds away behind a one-line summary; open or shut is remembered in this browser
-    try {
-      this.more.open = localStorage.getItem(MORE_KEY) === '1';
-    } catch {
-      /* no storage: start folded */
-    }
-    this.more.addEventListener('toggle', () => {
-      try {
-        localStorage.setItem(MORE_KEY, this.more.open ? '1' : '0');
-      } catch {
-        /* fine */
-      }
-    });
-    this.grant.addEventListener('click', () => {
-      const s = this.getState();
-      const line = grantRequest(s, Date.now(), rng(s));
-      if (line) this.onLine(line);
-    });
-    this.favorUse.addEventListener('click', () => {
-      // what you just asked for shows in the panel; it doesn't need a chronicle line
-      if (useFavor(this.getState(), this.favorJob.value)) this.onLine('');
-    });
-    this.dismiss.addEventListener('click', () => {
-      const line = dismissRequest(this.getState());
-      if (line) this.onLine(line);
-    });
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-raid]'))
+      b.addEventListener('click', () => {
+        this.n = Math.max(0, Math.min(this.getState().idle, this.n + Number(b.dataset.raid)));
+        this.update(Date.now());
+      });
   }
 
-  update() {
+  update(now: number) {
     const s = this.getState();
-    this.box.hidden = s.stage === 0;
-    if (s.stage === 0) return;
     const d = s.dragon;
-    const m = mood(s);
-    const meatOpen = resourceOpen(s, 'meat');
-    const moodText = {
-      egg: '',
-      hungry: meatOpen ? 'Hungry: no meat in the stores. It won’t grow until it’s fed.' : 'Hungry. Research crab wrangling to start a pasture and feed it.',
-      fed: `Fed and content. Everything +${Math.round((DIET.fedMult - 1) * 100)}%.`,
-      delighted: `Delighted: eating the ${animalName(s.herd)} it craves. Everything +${Math.round((DIET.delightedMult - 1) * 100)}%.`,
-    }[m];
-    setText(this.moodEl, moodText);
-    this.moodEl.classList.toggle('warn', m === 'hungry');
-
-    let crave = '';
-    if (meatOpen) {
-      crave = `Craves ${animalName(d.craving)}.`;
-      if (d.warned && d.next !== d.craving) crave += ` In about ${formatDuration(Math.max(0, d.changeAt - d.clock))} it will crave ${animalName(d.next)}.`;
+    const facts: string[] = [];
+    if (!d.hatched) facts.push(`Still an egg. It hatches once the hoard is worth ${formatNumber(TUNING.hatchWorth)} (${formatNumber(hoardValue(s))} now).`);
+    else {
+      facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${TUNING.growPerHour} paces an hour while it's happy.`);
+      facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
+      facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
+      facts.push(`Lair: room to grow to ${formatNumber(lairRoom(s))} paces.`);
+      facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
     }
-    setText(this.crave, crave);
+    syncList(this.facts, facts, (_f) => String(facts.indexOf(_f)), () => document.createElement('li'), (el, f) => setText(el, f));
+    const open = raidsOpen(s);
+    setHidden(this.send, !open);
+    this.n = Math.min(this.n, s.idle);
+    setText(this.count, String(this.n));
+    if (!open) setText(this.line, d.hatched ? `Once the dragon reaches ${TUNING.raidSize} paces it can raid the settlements above (${formatNumber(d.size)} now).` : 'The egg has to hatch first.');
+    else if (d.raid) setText(this.line, `Away raiding, back in ${formatHours((d.raid.until - now) / 1000)} with ${d.raid.sent} kobold${d.raid.sent === 1 ? '' : 's'}.`);
+    else if (now < d.restUntil) setText(this.line, `Resting for another ${formatHours((d.restUntil - now) / 1000)}.`);
+    else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
+    syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+  }
 
-    const room = sizeCap(s);
-    const rates = refineRates(s);
-    let size = `${formatNumber(d.size)} cubic paces, room to grow to ${formatNumber(room)}${d.size >= room - 0.5 ? (room >= (SIZE.capByStage[s.stage] ?? 0) ? ' (as big as it gets until it evolves)' : ' (dig the hoard room bigger)') : ''}.`;
-    if (rates.copper > 0) size += ` It eats ${formatNumber(rates.copper * 3600)} copper an hour and sheds silver${rates.silver > 0 ? `, and ${formatNumber(rates.silver * 3600)} silver an hour into gold` : ''}. Hoard worth ${formatNumber(hoardValue(s))} copper.`;
-    else if (s.stage > 0) size += ` Once it's fed and content, it grows and turns copper into silver.`;
-    setText(this.sizeEl, size);
-
-    // stats, and what they're good for
-    const cap = trainCap(s);
-    setText(
-      this.statsEl,
-      STATS.map((x) => `${x.name} ${dragonStat(s, x.id)}`).join(' · ') +
-        `. Monster meat trains each by up to ${formatNumber(cap)} at this size (${STATS.map((x) => `${formatNumber(Math.min(d.trained[x.id], cap))}`).join(' / ')} so far)` +
-        (meatOnHand(s) >= 1 ? `; ${formatNumber(meatOnHand(s))} bites of monster meat waiting.` : '.'),
-    );
-    this.statsEl.title = STATS.map((x) => `${x.name}: ${x.text}`).join('\n');
-    let raid = '';
-    if (d.raid) {
-      const def = raidDef(d.raid.target);
-      raid = `Away raiding a ${def?.name ?? 'somewhere'}, back in about ${formatDuration(Math.max(0, d.raid.until - d.clock))}.`;
-    } else if (s.stage >= RAID.fromStage) {
-      const target = raidTarget(s);
-      const next = nextRaid(s);
-      const when = d.nextRaidAt > d.clock ? ` in about ${formatDuration(d.nextRaidAt - d.clock)}` : ' once it’s fed and content';
-      raid = target ? `Next raid: a ${target.name}${when}${s.magic.blessed ? ', blessed' : ''}.` : '';
-      if (target && s.magic.vision > 0) raid += ` The bones say it will bring back ${raidForecast(s, target)}.`;
-      if (next) raid += ` A ${next.def.name} needs ${next.needs.join(' and ')}.`;
-    } else raid = 'Once it’s a young dragon, it will go raiding on its own.';
-    setText(this.raidEl, raid.trim());
-
-    this.favor.hidden = d.boons < 1;
-    if (d.boons > 0) {
-      const jobs = favorJobs(s);
-      setText(this.favorText, `It owes you ${d.boons === 1 ? 'a favor' : `${d.boons} favors`} (up to ${FAVOR.max}): one job works twice as fast for an hour.`);
-      syncOptions(this.favorJob, jobs.map((j) => [j, favorName(j)]), jobs.includes(this.favorJob.value) ? this.favorJob.value : (jobs[0] ?? ''));
-      setDisabled(this.favorUse, jobs.length === 0);
-    }
-    setText(
-      this.boosts,
-      d.boosts
-        .filter((b) => boostLeft(s, b.job) > 0)
-        .map((b) => `${favorName(b.job)}: ${formatDuration(boostLeft(s, b.job))} left.`)
-        .join(' '),
-    );
-
-    const r = d.raid ? null : d.request;
-    this.req.hidden = !r;
-    if (r) {
-      const left = `Fades in ${formatDuration(Math.max(0, r.until - d.clock))}.`;
-      if (r.kind === 'give') {
-        setText(this.reqText, `${r.text} It wants ${formatNumber(r.amount)} ${resourceDef(r.resource).name.toLowerCase()}. ${left}`);
-        setText(this.grant, 'Give it');
-        setDisabled(this.grant, s.res[r.resource] < r.amount);
-      } else {
-        setText(this.reqText, `The dragon wants to speak with ${r.name}. ${left}`);
-        setText(this.grant, 'Send them');
-        setDisabled(this.grant, false);
+  private row(t: TargetDef): HTMLElement {
+    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc power"></span></div><div class="desc loot"></div><div class="sub odds"></div></div><button type="button" class="small go">Raid</button></li>`);
+    li.querySelector('b')!.textContent = t.name;
+    const loot = Object.entries(t.loot)
+      .map(([k, n]) => `${formatNumber(n ?? 0)} ${k === 'gems' ? 'worth of gems' : k}`)
+      .join(', ');
+    li.querySelector('.loot')!.textContent = `${loot}. Takes ${t.hours}h.`;
+    li.querySelector('.go')!.addEventListener('click', () => {
+      if (sendRaid(this.getState(), t.id, this.n, Date.now())) {
+        this.n = 0;
+        this.onChange();
       }
-    }
+    });
+    return li;
+  }
 
-    const needs = moltNeeds(s);
-
-    // the folded line: mood, craving, raid and molt at a glance
-    const bits: string[] = [MOOD_SHORT[m]];
-    if (meatOpen) bits.push(`craves ${animalName(d.craving)}`);
-    if (d.raid) bits.push(`raiding, back in ${formatDuration(Math.max(0, d.raid.until - d.clock))}`);
-    else if (s.stage >= RAID.fromStage && raidTarget(s) && d.nextRaidAt > d.clock) bits.push(`raids in ${formatDuration(d.nextRaidAt - d.clock)}`);
-    bits.push(needs ? `molt ${needs.filter((n) => n.met).length} of ${needs.length}` : 'fully grown');
-    setText(this.summary, bits.filter(Boolean).join(' · '));
-    this.summary.classList.toggle('warn', m === 'hungry');
-
-    const key = needs ? needs.map((n) => `${n.label}:${n.have}:${n.met}`).join('|') : 'none';
-    if (key !== this.moltKey) {
-      this.moltKey = key;
-      if (!needs) {
-        this.molt.replaceChildren();
-        const li = document.createElement('li');
-        li.textContent = 'Fully grown.';
-        this.molt.append(li);
-      } else
-        this.molt.replaceChildren(
-          ...needs.map((n) => {
-            const li = document.createElement('li');
-            li.className = n.met ? 'met' : '';
-            li.textContent = `${n.met ? '✓' : '○'} ${n.label}${n.met ? '' : ` (${n.have} so far)`}`;
-            return li;
-          }),
-        );
-    }
+  private fill(li: HTMLElement, t: TargetDef, now: number) {
+    const s = this.getState();
+    const o = raidOdds(s, t, this.n);
+    setText(li.querySelector('.power')!, `power ${formatNumber(t.power)}`);
+    const blocked = raidBlocked(s, t, now);
+    const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
+    const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? blocked : `${Math.round(o.chance * 100)}% to win (ours ${formatNumber(o.power)}).${losses}${hurt}`);
+    setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }
