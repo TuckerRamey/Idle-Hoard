@@ -39,10 +39,11 @@ export function look(size: number) {
 }
 
 /** Seconds until research opens, or 0 once it has (or null before hatching). */
-export function researchIn(state: GameState, now: number): number | null {
+/** Paces the dragon must still grow before it teaches science: 0 once taught, null while an egg. */
+export function researchPacesLeft(state: GameState): number | null {
   if (researchOpen(state)) return 0;
   if (!state.dragon.hatched) return null;
-  return Math.max(0, (state.dragon.hatchedAt + TUNING.researchOpensAfterHours * HOUR * 1000 - now) / 1000);
+  return Math.max(0, TUNING.researchSize - state.dragon.size);
 }
 
 export interface DragonStepResult {
@@ -63,10 +64,6 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       out.lines.push('The egg cracks! A wyrmling curls up on the copper, and looks around for something to eat.');
     }
     return out;
-  }
-  if (!researchOpen(state) && t >= d.hatchedAt + TUNING.researchOpensAfterHours * HOUR * 1000) {
-    openResearch(state);
-    out.lines.push('The dragon explained the scientific method. The kobolds took notes, ate some of the notes, and opened a laboratory.');
   }
   if (d.raid) {
     if (t >= d.raid.until) {
@@ -96,6 +93,10 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}.`);
     }
     if (d.why === 'resting') d.why = null;
+  }
+  if (!researchOpen(state) && d.size >= TUNING.researchSize - 1e-9) {
+    openResearch(state);
+    out.lines.push('The dragon explained the scientific method. The kobolds took notes, ate some of the notes, and opened a laboratory.');
   }
   return out;
 }

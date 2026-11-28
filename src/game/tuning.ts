@@ -88,8 +88,8 @@ export const TUNING = {
   lairShare: 0.8,
 
   // ---------- research ----------
-  /** Hours after hatching that the dragon teaches the scientific method. */
-  researchOpensAfterHours: 3,
+  /** Dragon size (cubic paces) at which it teaches the scientific method. */
+  researchSize: 16,
   /** Each project done makes the rest take this much more research... */
   researchCostRise: 0.18,
   /** ...and this much more of their resources. */

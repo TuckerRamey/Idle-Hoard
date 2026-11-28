@@ -2,11 +2,12 @@
 // locked projects and what they need, and what's done.
 
 import { resourceDef, type ResourceId } from '../game/data';
-import { researchIn } from '../game/dragon';
+import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { available, BRANCHES, cancelResearch, isDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
 import type { GameState } from '../game/state';
+import { TUNING } from '../game/tuning';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
@@ -32,12 +33,12 @@ export class ResearchView {
     });
   }
 
-  update(now: number) {
+  update(_now: number) {
     const s = this.getState();
     const rate = roomOutput(s, 'lab') * food(s).factor;
     if (!researchOpen(s)) {
-      const r = researchIn(s, now);
-      setText(this.line, r === null ? 'Once the egg hatches, the dragon will teach the kobolds how to find things out.' : `In ${formatHours(r)} the dragon will teach the kobolds the scientific method.`);
+      const r = researchPacesLeft(s);
+      setText(this.line, r === null ? 'Once the egg hatches and grows a little, the dragon will teach the kobolds how to find things out.' : `When the dragon reaches ${TUNING.researchSize} paces (${formatNumber(s.dragon.size)} now) it will teach the kobolds the scientific method.`);
     } else
       setText(
         this.line,

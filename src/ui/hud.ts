@@ -2,7 +2,7 @@
 // food warning when there is one, and the next goal.
 
 import { GEMS, METALS, resourceDef } from '../game/data';
-import { hoardNeed, lairRoom, look, meatNeed, researchIn } from '../game/dragon';
+import { hoardNeed, lairRoom, look, meatNeed, researchPacesLeft } from '../game/dragon';
 import { arrivalSeconds, chiefRate, food, greensEaten, hoardValue, nextArrival, pensGreens, shinyRate } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
@@ -86,8 +86,8 @@ export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
   if (d.raid) return `Away raiding the ${targetDef(d.raid.target)?.name.toLowerCase() ?? 'neighbours'}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNeed(s))} meat an hour`;
-  const r = researchIn(s, now);
-  const lesson = r !== null && r > 0 ? ` Starts teaching science in ${formatHours(r)}.` : '';
+  const r = researchPacesLeft(s);
+  const lesson = r !== null && r > 0 ? ` Teaches science at ${TUNING.researchSize} paces.` : '';
   switch (d.why) {
     case 'hungry':
       return `Hungry, so not growing. It ${meat}.${lesson}`;

@@ -1,8 +1,7 @@
 // The one-line "what to aim for next" under the dragon.
 
-import { hoardNeed, lairRoom, researchIn } from './dragon';
+import { hoardNeed, lairRoom, researchPacesLeft } from './dragon';
 import { food, hoardValue, population, beds } from './economy';
-import { formatHours } from './format-time';
 import { researchOpen } from './research';
 import { raidsOpen } from './raids';
 import type { GameState } from './state';
@@ -10,7 +9,7 @@ import { TUNING } from './tuning';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-US');
 
-export function nextGoal(state: GameState, now: number): string | null {
+export function nextGoal(state: GameState, _now: number): string | null {
   if (!state.chief) return null;
   const d = state.dragon;
   const worth = hoardValue(state);
@@ -23,8 +22,8 @@ export function nextGoal(state: GameState, now: number): string | null {
   if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the animal pens.';
   if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardNeed(d.size))} before it grows again (${n(worth)} now).`;
   if (d.why === 'lair') return `Next: dig the dragon lair bigger. The dragon has filled it (${n(lairRoom(state))} paces).`;
-  const r = researchIn(state, now);
-  if (r !== null && r > 0) return `Next: in ${formatHours(r)} the dragon will start teaching the kobolds about science.`;
+  const r = researchPacesLeft(state);
+  if (r !== null && r > 0) return `Next: keep the dragon fed and growing. At ${TUNING.researchSize} paces it will teach the kobolds about science (${Math.floor(d.size)} now).`;
   if (researchOpen(state) && !state.research.current) return 'Next: pick something to research in the Research tab.';
   if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
   if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;

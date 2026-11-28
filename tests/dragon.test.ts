@@ -61,14 +61,18 @@ describe('the dragon', () => {
     expect(s.dragon.why).toBe('lair');
   });
 
-  it('opens research a few hours after hatching', () => {
+  it('opens research once the dragon grows to the research size', () => {
     const s = game();
     s.res.copper = TUNING.hatchWorth;
     s.res.meat = 1e6;
     advanceTo(s, T0 + 60_000);
     expect(s.dragon.hatched).toBe(true);
     expect(researchOpen(s)).toBe(false);
-    advanceTo(s, T0 + 60_000 + TUNING.researchOpensAfterHours * H);
+    s.res.copper = 1e9;
+    const hours = (TUNING.researchSize - s.dragon.size) / TUNING.growPerHour;
+    advanceTo(s, T0 + 60_000 + (hours - 0.2) * H);
+    expect(researchOpen(s)).toBe(false);
+    advanceTo(s, T0 + 60_000 + (hours + 0.2) * H);
     expect(researchOpen(s)).toBe(true);
   });
 
