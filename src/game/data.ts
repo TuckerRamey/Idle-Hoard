@@ -107,9 +107,9 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'pens',
-    name: 'Grub pens',
+    name: 'Animal pens',
     worker: 'herder',
-    description: 'Brave kobold herders raise giant cave grubs here for the dragon to eat. The grubs eat greens, so the pens lean on the moss fields.',
+    description: 'Kobold herders keep cave beasts here, mostly giant grubs, and fatten them up for the dragon. The beasts eat greens too.',
     makes: 'meat',
     seat: true,
     sprite: 'kobold-herder',

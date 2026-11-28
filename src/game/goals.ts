@@ -19,7 +19,7 @@ export function nextGoal(state: GameState, _now: number): string | null {
   const fd = food(state);
   if (fd.factor < 1 || (fd.made < fd.wanted && state.res.greens < fd.wanted * 2))
     return 'Next: put more kobolds in the moss fields. Greens are running short, so everyone else is slowing down.';
-  if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the grub pens.';
+  if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the animal pens.';
   if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardNeed(d.size))} before it grows again (${n(worth)} now).`;
   if (d.why === 'lair') return `Next: dig the dragon lair bigger. The dragon has filled it (${n(lairRoom(state))} paces).`;
   const r = researchPacesLeft(state);
