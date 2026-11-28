@@ -38,3 +38,46 @@ export function confirmTap(btn: HTMLButtonElement, prompt: string): boolean {
   }, 4000);
   return false;
 }
+
+/**
+ * Keep a list's rows in step with `items`: rows are made once per key and
+ * then only updated, so a list that changes every second costs no rebuild.
+ */
+export function syncList<T>(
+  list: HTMLElement,
+  items: T[],
+  key: (item: T) => string,
+  make: (item: T) => HTMLElement,
+  update: (el: HTMLElement, item: T) => void,
+) {
+  const have = new Map<string, HTMLElement>();
+  for (const el of Array.from(list.children) as HTMLElement[]) if (el.dataset.key) have.set(el.dataset.key, el);
+  const want: HTMLElement[] = [];
+  for (const item of items) {
+    const k = key(item);
+    let el = have.get(k);
+    if (!el) {
+      el = make(item);
+      el.dataset.key = k;
+    }
+    have.delete(k);
+    update(el, item);
+    want.push(el);
+  }
+  for (const el of have.values()) el.remove();
+  // put rows in order without touching ones already in place
+  want.forEach((el, i) => {
+    if (list.children[i] !== el) list.insertBefore(el, list.children[i] ?? null);
+  });
+}
+
+/** Make an element from a little HTML, for row templates. */
+export function html<T extends HTMLElement = HTMLElement>(markup: string): T {
+  const t = document.createElement('template');
+  t.innerHTML = markup.trim();
+  return t.content.firstElementChild as T;
+}
+
+export function setHidden(el: HTMLElement, v: boolean) {
+  if (el.hidden !== v) el.hidden = v;
+}

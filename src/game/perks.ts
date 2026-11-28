@@ -1,0 +1,77 @@
+// Elder perks. An elder earns a perk on taking their seat and another every
+// few days, up to a handful. Each time the player picks one of two, drawn
+// from what suits that seat. Taskmaster stacks, so always taking it matches
+// a plain, steady bonus. Every perk only changes the elder's own room.
+
+import type { GameState, NamedKobold } from './state';
+import { TUNING } from './tuning';
+
+export interface PerkDef {
+  id: string;
+  name: string;
+  text: string;
+  /** Seats it can be offered for. */
+  seats: string[];
+  /** Can be taken more than once. */
+  stacks?: boolean;
+}
+
+const WORK = ['fields', 'pens', 'grove', 'quarry', 'expedition', 'lab', 'shrine'];
+const DUG = ['den', ...WORK];
+
+export const PERKS: PerkDef[] = [
+  { id: 'taskmaster', name: 'Taskmaster', text: `The room works ${TUNING.perk.taskmaster * 100}% better.`, seats: WORK, stacks: true },
+  { id: 'roomy', name: 'Roomy', text: `The room fits ${TUNING.perk.roomy * 100}% more workers.`, seats: WORK },
+  { id: 'tunneler', name: 'Tunneler', text: `Diggers in this room dig ${TUNING.perk.tunneler * 100}% faster.`, seats: DUG },
+  { id: 'thrifty', name: 'Thrifty', text: `Digging this room costs ${TUNING.perk.thrifty * 100}% less wood and stone.`, seats: DUG },
+  { id: 'snug', name: 'Snug', text: `The den sleeps ${TUNING.perk.snug * 100}% more.`, seats: ['den'], stacks: true },
+  { id: 'light-eaters', name: 'Light eaters', text: `Kobolds working the fields eat ${TUNING.perk.lightEaters * 100}% less.`, seats: ['fields'] },
+  { id: 'careful-feeder', name: 'Careful feeder', text: `Knows just how much the grubs need, so they're fed ${TUNING.perk.carefulFeeder * 100}% fewer greens.`, seats: ['pens'] },
+  { id: 'packer', name: 'Packer', text: `This room's store holds ${TUNING.perk.packer * 100}% more.`, seats: ['fields', 'pens', 'grove', 'quarry'] },
+  { id: 'lucky', name: 'Lucky', text: `Explorers turn up oddities and gems ${TUNING.perk.lucky * 100}% more often.`, seats: ['expedition'] },
+  { id: 'magpie', name: 'Magpie', text: `Explorers bring back ${TUNING.perk.magpie * 100}% more shinies.`, seats: ['expedition'] },
+  { id: 'steady-hands', name: 'Steady hands', text: `Lab mishaps happen ${TUNING.perk.steadyHands * 100}% less often.`, seats: ['lab'] },
+  { id: 'quick-hands', name: 'Quick hands', text: `Crafts ${TUNING.perk.quickHands * 100}% faster.`, seats: ['crafter'], stacks: true },
+  { id: 'scrap-saver', name: 'Scrap saver', text: `Kits and gear take ${TUNING.perk.scrapSaver * 100}% less iron.`, seats: ['crafter'] },
+];
+
+export function perkDef(id: string): PerkDef | undefined {
+  return PERKS.find((p) => p.id === id);
+}
+
+/** How many times the elder of `seat` has taken `perk`. */
+export function perkCount(state: GameState, seat: string, perk: string): number {
+  const k = state.named.find((x) => x.elderSince !== null && x.room === seat);
+  return k ? k.perks.filter((p) => p === perk).length : 0;
+}
+
+/** Perks an elder has earned by now (one on taking the seat, then one every few days). */
+export function perksEarned(k: NamedKobold, now: number): number {
+  if (k.elderSince === null) return 0;
+  const days = Math.max(0, now - k.elderSince) / 86_400_000;
+  return Math.min(TUNING.elderPerks, 1 + Math.floor(days / TUNING.elderPerkDays));
+}
+
+export function perkChoices(k: NamedKobold): PerkDef[] {
+  return PERKS.filter((p) => p.seats.includes(k.room) && (p.stacks || !k.perks.includes(p.id)));
+}
+
+/** Put two perks in front of the player if the elder has earned one. Returns whether a new offer was made. */
+export function offerPerk(k: NamedKobold, now: number, rand: () => number): boolean {
+  if (k.offer.length || k.perks.length >= perksEarned(k, now)) return false;
+  const pool = perkChoices(k);
+  if (!pool.length) return false;
+  const a = pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0];
+  const b = pool.length ? pool[Math.floor(rand() * pool.length) % pool.length] : undefined;
+  k.offer = b ? [a.id, b.id] : [a.id];
+  return true;
+}
+
+/** The player picks one of the offered perks. */
+export function choosePerk(state: GameState, id: number, perk: string): boolean {
+  const k = state.named.find((x) => x.id === id);
+  if (!k || k.elderSince === null || !k.offer.includes(perk)) return false;
+  k.perks.push(perk);
+  k.offer = [];
+  return true;
+}

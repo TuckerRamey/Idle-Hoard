@@ -1,36 +1,31 @@
-// The next-goal line: one short suggestion of what to aim for next. It only
-// reads the state; it never changes anything.
+// The one-line "what to aim for next" under the dragon.
 
-import { DRAGON_STAGES } from './data';
-import { moltNeeds } from './dragon';
-import { kindKnown } from './areas';
-import { beds, diggersIn, hoardValue, population, workers } from './economy';
-import { hungry } from './losses';
-import { opened } from './research';
+import { hoardNeed, lairRoom, researchPacesLeft } from './dragon';
+import { food, hoardValue, population, beds } from './economy';
+import { researchOpen } from './research';
+import { raidsOpen } from './raids';
 import type { GameState } from './state';
+import { TUNING } from './tuning';
 
-export function nextGoal(state: GameState): string | null {
+const n = (x: number) => Math.round(x).toLocaleString('en-US');
+
+export function nextGoal(state: GameState, _now: number): string | null {
   if (!state.chief) return null;
-  const full = population(state) >= beds(state);
-  if (hungry(state) > 0) return 'Next: the kobolds are going hungry. Put more on farming (Gathering tab).';
-  if (!kindKnown(state, 'wood') || !kindKnown(state, 'stone')) {
-    const what = !kindKnown(state, 'wood') && !kindKnown(state, 'stone') ? 'woodland and stone' : !kindKnown(state, 'wood') ? 'woodland' : 'stone';
-    const job = !kindKnown(state, 'wood') ? 'woodcutter' : 'miner';
-    if (workers(state, job) === 0) return `Next: put a kobold or two on ${job === 'woodcutter' ? 'woodcutting' : 'mining'} (Gathering tab). With nowhere to work yet, they go looking for ${what}.`;
-  }
-  if (state.stage === 0) {
-    if (full && diggersIn(state, 'den') === 0) return 'Next: put some diggers on the den, so more kobolds can move in.';
-    const hatch = DRAGON_STAGES[1].threshold ?? 0;
-    return `Next: a hoard worth ${hatch.toLocaleString('en-US')} copper hatches the egg (${Math.floor(hoardValue(state)).toLocaleString('en-US')} so far).`;
-  }
-  if (!opened(state, 'crab-wrangling'))
-    return workers(state, 'researcher') > 0
-      ? 'Next: research crab wrangling, so the dragon has something to eat.'
-      : 'Next: put some kobolds on research and work toward crab wrangling, so the dragon has something to eat.';
-  if (state.dragon.hungry) return 'Next: the dragon is hungry. Put more kobolds on herding.';
-  const needs = moltNeeds(state);
-  const need = needs?.find((n) => !n.met);
-  if (need) return `Next molt: ${need.label.charAt(0).toLowerCase()}${need.label.slice(1)} (${need.have.toLocaleString('en-US')} so far).`;
-  if (needs) return 'Next: everything is ready. The dragon will molt any moment.';
-  return 'The dragon is fully grown. Keep the hoard growing.';
+  const d = state.dragon;
+  const worth = hoardValue(state);
+  if (!d.hatched && state.idle > 0 && population(state) <= TUNING.startKobolds)
+    return 'Next: put your idle kobolds to work in the Rooms tab. The moss fields grow food, and the mushroom field and deep hole bring wood and stone for digging.';
+  if (!d.hatched) return `Next: bury ${n(TUNING.hatchWorth)} worth of copper to hatch the egg (${n(worth)} so far).`;
+  const fd = food(state);
+  if (fd.factor < 1 || (fd.made < fd.wanted && state.res.greens < fd.wanted * 2))
+    return 'Next: put more kobolds in the moss fields. Greens are running short, so everyone else is slowing down.';
+  if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the animal pens.';
+  if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardNeed(d.size))} before it grows again (${n(worth)} now).`;
+  if (d.why === 'lair') return `Next: dig the dragon lair bigger. The dragon has filled it (${n(lairRoom(state))} paces).`;
+  const r = researchPacesLeft(state);
+  if (r !== null && r > 0) return `Next: keep the dragon fed and growing. At ${TUNING.researchSize} paces it will teach the kobolds about science (${Math.floor(d.size)} now).`;
+  if (researchOpen(state) && !state.research.current) return 'Next: pick something to research in the Research tab.';
+  if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
+  if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;
+  return null;
 }
