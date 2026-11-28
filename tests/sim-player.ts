@@ -4,7 +4,7 @@
 // are dug when they fill, the cheapest research is picked, discoveries are
 // worked, and the dragon raids the strongest place it can win at.
 
-import { advanceTo, assign, beds, digBlocked, fits, food, inRoom, perWorker, population } from '../src/game/economy';
+import { advanceTo, assign, foundWarren, beds, digBlocked, fits, food, inRoom, perWorker, population } from '../src/game/economy';
 import { meatNeed } from '../src/game/dragon';
 import { assignDiscovery, danger } from '../src/game/expeditions';
 import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src/game/research';
@@ -78,7 +78,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
 
 export function simulate(days: number, every = 1800, seed = 7): SimReport {
   const s = newGame(T0);
-  s.chief = { name: 'Snik' };
+  foundWarren(s, { name: 'Snik' });
   s.seed = seed;
   const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, days: [], researchTimes: [], state: s };
   let now = T0;

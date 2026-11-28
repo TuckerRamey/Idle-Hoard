@@ -1,7 +1,7 @@
 import './style.css';
 import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
-import { advanceTo, beds, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
+import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { browserStore, exportSave, importSave, load, write } from './game/save';
 import { addChronicle, newGame, type GameState } from './game/state';
@@ -90,10 +90,11 @@ function save() {
 }
 
 function foundChief(chief: Chief) {
-  state.chief = chief;
-  if (state.totalEarned === 0) {
+  const fresh = state.totalEarned === 0;
+  foundWarren(state, chief);
+  if (fresh) {
     state.lastTick = Date.now();
-    tell('{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it.');
+    tell(`{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${TUNING.startKobolds} friends came along to help.`);
   } else tell('{chief} took charge of the warren.');
   save();
   refresh();

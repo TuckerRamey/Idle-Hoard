@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival } from '../src/game/economy';
+import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival, foundWarren } from '../src/game/economy';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
@@ -125,5 +125,20 @@ describe('next arrival', () => {
     s.idle = 3;
     s.res.greens = 0;
     expect(nextArrival(s)).toEqual({ why: 'food' });
+  });
+});
+
+describe('a new warren', () => {
+  it('starts with a few idle kobolds, and a small warren fills fast', () => {
+    const s = game();
+    s.chief = null;
+    foundWarren(s, { name: 'Snik' });
+    expect(s.idle).toBe(TUNING.startKobolds);
+    s.res.greens = 5000;
+    const small = arrivalSeconds(s);
+    s.idle = TUNING.earlyKobolds;
+    s.rooms.den.size = 1000;
+    expect(small).toBeLessThan(arrivalSeconds(s) / 4);
+    expect(small).toBeLessThan(5 * 60);
   });
 });

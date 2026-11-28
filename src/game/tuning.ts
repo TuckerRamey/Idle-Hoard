@@ -56,7 +56,14 @@ export const TUNING = {
   appealPerOddity: 2,
   /** Seconds between arrivals = this ÷ appeal × crowd ÷ food. */
   secondsPerAppeal: 25_000,
-  minArrivalSeconds: 120,
+  minArrivalSeconds: 60,
+  /** Kobolds who come with the Chief at the start, idle for the player to place. */
+  startKobolds: 3,
+  /**
+   * A small warren fills fast: below this many kobolds the wait is cut by
+   * (kobolds ÷ this)², so the first few come every minute or two.
+   */
+  earlyKobolds: 16,
   /** At this many kobolds arrivals are half as fast, at twice it a fifth. */
   crowdScale: 45,
   /**

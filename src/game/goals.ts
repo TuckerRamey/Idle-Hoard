@@ -14,6 +14,8 @@ export function nextGoal(state: GameState, now: number): string | null {
   if (!state.chief) return null;
   const d = state.dragon;
   const worth = hoardValue(state);
+  if (!d.hatched && state.idle > 0 && population(state) <= TUNING.startKobolds)
+    return 'Next: put your idle kobolds to work in the Rooms tab. The moss fields grow food, and the mushroom field and deep hole bring wood and stone for digging.';
   if (!d.hatched) return `Next: bury ${n(TUNING.hatchWorth)} worth of copper to hatch the egg (${n(worth)} so far).`;
   const fd = food(state);
   if (fd.factor < 1 || (fd.made < fd.wanted && state.res.greens < fd.wanted * 2))

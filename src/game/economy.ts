@@ -287,7 +287,8 @@ export function arrivalFood(state: GameState): number {
 export function arrivalSeconds(state: GameState): number {
   const f = arrivalFood(state);
   if (f <= 0) return Infinity;
-  const crowd = 1 + (population(state) / TUNING.crowdScale) ** 2;
+  const pop = population(state);
+  const crowd = (1 + (pop / TUNING.crowdScale) ** 2) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd) / f;
 }
 
@@ -320,6 +321,12 @@ export function autoRoom(state: GameState): string {
 }
 
 /** Let `seconds` of arrivals happen, while there are beds. Nobody comes before there's a Chief. */
+/** A new warren: the Chief and the few kobolds who came with them, idle. */
+export function foundWarren(state: GameState, chief: { name: string }) {
+  state.chief = chief;
+  if (state.totalEarned === 0 && population(state) === 0) state.idle += TUNING.startKobolds;
+}
+
 /** When the next kobold turns up, in seconds, or why nobody can. */
 export function nextArrival(state: GameState): { seconds: number } | { why: 'beds' | 'food' } {
   if (beds(state) - population(state) <= 0) return { why: 'beds' };
