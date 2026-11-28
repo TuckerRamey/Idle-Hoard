@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds } from '../src/game/economy';
+import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival } from '../src/game/economy';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
@@ -109,5 +109,21 @@ describe('food', () => {
     s.res.greens = 5000;
     advanceTo(s, T0 + 3 * H);
     expect(inRoom(s, 'fields')).toBeGreaterThan(0);
+  });
+});
+
+describe('next arrival', () => {
+  it('counts down to the next kobold, or says why nobody can come', () => {
+    const s = game();
+    s.res.greens = 5000;
+    const every = arrivalSeconds(s);
+    s.arrivalProgress = every / 4;
+    const a = nextArrival(s);
+    expect('seconds' in a && a.seconds).toBeCloseTo(every * 0.75, 5);
+    s.idle = beds(s);
+    expect(nextArrival(s)).toEqual({ why: 'beds' });
+    s.idle = 3;
+    s.res.greens = 0;
+    expect(nextArrival(s)).toEqual({ why: 'food' });
   });
 });

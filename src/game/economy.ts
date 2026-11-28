@@ -320,6 +320,14 @@ export function autoRoom(state: GameState): string {
 }
 
 /** Let `seconds` of arrivals happen, while there are beds. Nobody comes before there's a Chief. */
+/** When the next kobold turns up, in seconds, or why nobody can. */
+export function nextArrival(state: GameState): { seconds: number } | { why: 'beds' | 'food' } {
+  if (beds(state) - population(state) <= 0) return { why: 'beds' };
+  const every = arrivalSeconds(state);
+  if (!Number.isFinite(every)) return { why: 'food' };
+  return { seconds: Math.max(0, every - state.arrivalProgress) };
+}
+
 export function arrive(state: GameState, seconds: number): number {
   if (!state.chief || !(seconds > 0)) return 0;
   const free = beds(state) - population(state);

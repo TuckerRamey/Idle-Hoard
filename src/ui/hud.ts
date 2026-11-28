@@ -3,7 +3,7 @@
 
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { hoardNeed, lairRoom, look, meatNeed, researchIn } from '../game/dragon';
-import { chiefRate, food, hoardValue, shinyRate } from '../game/economy';
+import { arrivalSeconds, chiefRate, food, hoardValue, nextArrival, shinyRate } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { targetDef } from '../game/data';
@@ -20,6 +20,7 @@ export class Hud {
   private size = $('#dragon-size');
   private bar = $('#dragon-bar > div');
   private status = $('#dragon-status');
+  private arrival = $('#arrival');
   private foodWarn = $('#food-warn');
   private goal = $('#goal');
 
@@ -47,6 +48,8 @@ export class Hud {
       setBar(this.bar, Math.min(1, worth / need));
       setText(this.status, dragonLine(s, now));
     }
+    setHidden(this.arrival, !s.chief);
+    if (s.chief) setText(this.arrival, arrivalLine(s));
     const fd = food(s);
     const short = s.chief && fd.wanted > 0 && (fd.factor < 1 || (fd.made < fd.wanted && s.res.greens < 1));
     setHidden(this.foodWarn, !short);
@@ -55,6 +58,13 @@ export class Hud {
     setHidden(this.goal, !g);
     if (g) setText(this.goal, g);
   }
+}
+
+/** The next kobold: when, how often, or what's stopping them. */
+export function arrivalLine(s: GameState): string {
+  const a = nextArrival(s);
+  if ('why' in a) return a.why === 'beds' ? 'No kobolds can arrive: every bed is taken. Dig the den bigger.' : 'No kobolds can arrive: there are only enough greens for the kobolds already here.';
+  return `Next kobold in ${formatHours(a.seconds)} (one every ${formatHours(arrivalSeconds(s))}).`;
 }
 
 export function dragonLine(s: GameState, now: number): string {
