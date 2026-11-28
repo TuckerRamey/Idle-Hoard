@@ -21,6 +21,7 @@ import {
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
+import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
@@ -89,7 +90,7 @@ export class RoomsView {
     else if (res) {
       const out = roomOutput(s, r.id) * (r.id === 'fields' ? 1 : food(s).factor);
       made = `${formatNumber(out)} ${res} an hour. Holds ${formatNumber(s.res[res])} of ${formatNumber(capacity(s, res))}.`;
-      if (r.id === 'pens' && working(s, 'pens')) made += ` The grubs eat ${formatNumber(working(s, 'pens') * 15)} greens an hour.`;
+      if (r.id === 'pens' && working(s, 'pens')) made += ` The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
     } else if (r.makes) made = `${formatNumber(roomOutput(s, r.id) * food(s).factor)} ${UNIT[r.makes] ?? ''} an hour.`;
     setText(li.querySelector('.made')!, made);
     const sp = spare(s, r.id);

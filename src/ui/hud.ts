@@ -3,7 +3,7 @@
 
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { hoardNeed, lairRoom, look, meatNeed, researchIn } from '../game/dragon';
-import { arrivalSeconds, chiefRate, food, hoardValue, nextArrival, shinyRate } from '../game/economy';
+import { arrivalSeconds, chiefRate, food, greensEaten, hoardValue, nextArrival, pensGreens, shinyRate } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { targetDef } from '../game/data';
@@ -21,6 +21,7 @@ export class Hud {
   private bar = $('#dragon-bar > div');
   private status = $('#dragon-status');
   private arrival = $('#arrival');
+  private foodLine = $('#food-line');
   private foodWarn = $('#food-warn');
   private goal = $('#goal');
 
@@ -51,6 +52,8 @@ export class Hud {
     setHidden(this.arrival, !s.chief);
     if (s.chief) setText(this.arrival, arrivalLine(s));
     const fd = food(s);
+    setHidden(this.foodLine, !s.chief);
+    if (s.chief) setText(this.foodLine, foodLine(s));
     const short = s.chief && fd.wanted > 0 && (fd.factor < 1 || (fd.made < fd.wanted && s.res.greens < 1));
     setHidden(this.foodWarn, !short);
     if (short) setText(this.foodWarn, `Short on greens: everyone but the field kobolds works at ${Math.round(Math.min(1, fd.made / fd.wanted) * 100)}%.`);
@@ -60,10 +63,22 @@ export class Hud {
   }
 }
 
+/** Greens grown against greens eaten, and how long the store lasts if short. */
+export function foodLine(s: GameState): string {
+  const fd = food(s);
+  const kobolds = greensEaten(s);
+  const grubs = pensGreens(s);
+  const eaten = `${formatNumber(kobolds)} by kobolds${grubs > 0 ? ` and ${formatNumber(grubs)} by the grubs` : ''}`;
+  let line = `Food: ${formatNumber(fd.made)} greens grown an hour, ${eaten}. ${formatNumber(s.res.greens)} in store.`;
+  const gap = fd.wanted - fd.made;
+  if (gap > 0 && s.res.greens >= 1) line += ` That runs out in ${formatHours((s.res.greens / gap) * 3600)}.`;
+  return line;
+}
+
 /** The next kobold: when, how often, or what's stopping them. */
 export function arrivalLine(s: GameState): string {
   const a = nextArrival(s);
-  if ('why' in a) return a.why === 'beds' ? 'No kobolds can arrive: every bed is taken. Dig the den bigger.' : 'No kobolds can arrive: there are only enough greens for the kobolds already here.';
+  if ('why' in a) return a.why === 'beds' ? 'No kobolds can arrive: every bed is taken. Dig the den bigger.' : 'No kobolds can arrive: there aren\'t enough greens to feed more. Put kobolds in the moss fields.';
   return `Next kobold in ${formatHours(a.seconds)} (one every ${formatHours(arrivalSeconds(s))}).`;
 }
 
