@@ -68,7 +68,7 @@ export function foodLine(s: GameState): string {
   const fd = food(s);
   const kobolds = greensEaten(s);
   const grubs = pensGreens(s);
-  const eaten = `${formatNumber(kobolds)} by kobolds${grubs > 0 ? ` and ${formatNumber(grubs)} by the grubs` : ''}`;
+  const eaten = `${formatNumber(kobolds)} eaten by kobolds${grubs > 0 ? ` and ${formatNumber(grubs)} by the grubs` : ''}`;
   let line = `Food: ${formatNumber(fd.made)} greens grown an hour, ${eaten}. ${formatNumber(s.res.greens)} in store.`;
   const gap = fd.wanted - fd.made;
   if (gap > 0 && s.res.greens >= 1) line += ` That runs out in ${formatHours((s.res.greens / gap) * 3600)}.`;
