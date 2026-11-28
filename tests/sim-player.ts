@@ -41,11 +41,12 @@ function arrange(s: GameState) {
   const fd = food(s);
   const perField = perWorker(s, 'fields');
   want('fields', Math.ceil((fd.wanted * 1.15) / Math.max(1, perField)) + 1);
+  // out of beds: dig the den before anything else, or nobody new can come
+  if (beds(s) - population(s) < 4) put('den', 2);
   if (s.dragon.hatched) want('pens', Math.ceil((meatNeed(s) * 1.2) / Math.max(1, perWorker(s, 'pens'))));
   // the pens eat greens too
   want('fields', Math.ceil((food(s).wanted * 1.15) / Math.max(1, perField)) + 1);
   for (const r of ['grove', 'quarry']) want(r, 1);
-  if (beds(s) - population(s) < 4) put('den', 2);
   if (s.dragon.why === 'lair') put('lair', 2);
   for (const r of ['lab', 'expedition']) if (roomOpen(s, r)) want(r, 1);
   // iron first, then a few on each safe-ish discovery
@@ -77,7 +78,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
 
 export function simulate(days: number, every = 1800, seed = 7): SimReport {
   const s = newGame(T0);
-  s.chief = { name: 'Snik', cunning: 2, voice: 2, nerve: 2, quirk: 'none' };
+  s.chief = { name: 'Snik' };
   s.seed = seed;
   const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, days: [], researchTimes: [], state: s };
   let now = T0;

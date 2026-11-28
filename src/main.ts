@@ -55,7 +55,7 @@ const expeditionsView = new ExpeditionsView(getState, changed);
 const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
-const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief), changed);
+const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief));
 const awayEl = document.querySelector('#away') as HTMLElement;
 const awayTitle = document.querySelector('#away-title') as HTMLElement;
 const awayList = document.querySelector('#away-list') as HTMLElement;

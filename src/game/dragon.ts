@@ -93,8 +93,7 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
     d.size = Math.min(lairRoom(state), d.size + TUNING.growPerHour * h);
     const after = look(d.size);
     if (after !== before) {
-      state.chiefMarks.pending++;
-      out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}. {chief} can grow too.`);
+      out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}.`);
     }
     if (d.why === 'resting') d.why = null;
   }

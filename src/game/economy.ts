@@ -1,7 +1,6 @@
 // The warren's economy: who works where, what rooms make and hold, food,
 // digging, kobolds arriving, and time passing. Pure functions over GameState.
 
-import { PIP_ODDITIES, quirkOf, raiseStat } from './chief';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
@@ -75,9 +74,9 @@ export function assign(state: GameState, room: string, k: number): number {
 
 // ---------- rates ----------
 
-/** Everything +5% per point of the Chief's nerve, and the odd lucky oddity. */
+/** Everything a little better from the odd lucky oddity. */
 export function generalMult(state: GameState): number {
-  let m = state.chief ? 1 + 0.05 * state.chief.nerve : 1;
+  let m = 1;
   for (const o of ODDITIES) if (o.incomeMult && state.oddities[o.id]) m *= o.incomeMult;
   return m;
 }
@@ -92,14 +91,11 @@ const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'resear
   shrine: 'refine',
 };
 
-/** How much better than plain a room works: research, the Chief, its elder and oddities. Not counting food. */
+/** How much better than plain a room works: research, its elder and oddities. Not counting food. */
 export function roomMult(state: GameState, room: string, now = state.lastTick): number {
   let m = generalMult(state) * elderBonus(state, room, now);
   const target = ROOM_TARGET[room];
   if (target) m *= mult(state, 'mult', target);
-  const q = quirkOf(state.chief);
-  if (q?.effect.kind === 'roomMult' && q.effect.room === room) m *= q.effect.mult;
-  if (room === 'lab' && state.chief) m *= 1 + 0.1 * state.chief.cunning;
   return m;
 }
 
@@ -127,20 +123,17 @@ export function roomOutput(state: GameState, room: string, now = state.lastTick)
 /** Copper per hour the Chief brings in personally. */
 export function chiefRate(state: GameState): number {
   if (!state.chief) return 0;
-  const q = quirkOf(state.chief);
-  return TUNING.chiefCopperPerHour * generalMult(state) * (q?.effect.kind === 'copperMult' ? q.effect.mult : 1);
+  return TUNING.chiefCopperPerHour * generalMult(state);
 }
 
 /** Copper per hour the explorers bring back as shiny things. */
 export function shinyRate(state: GameState, now = state.lastTick): number {
-  const q = quirkOf(state.chief);
   return (
     working(state, 'expedition') *
     TUNING.perWorkerPerHour.shinies *
     generalMult(state) *
     elderBonus(state, 'expedition', now) *
-    mult(state, 'mult', 'shinies') *
-    (q?.effect.kind === 'copperMult' ? q.effect.mult : 1)
+    mult(state, 'mult', 'shinies')
   );
 }
 
@@ -166,8 +159,7 @@ export function storeRoom(res: ResourceId): string {
 export function capacity(state: GameState, res: ResourceId): number {
   const s = STORE[res];
   if (!s) return Infinity;
-  const q = quirkOf(state.chief);
-  const m = mult(state, 'storage') * (q?.effect.kind === 'storageMult' ? q.effect.mult : 1);
+  const m = mult(state, 'storage');
   const fit = Math.max(1, fits(state, s.room));
   return Math.floor(TUNING.storageHours * fit * s.rate * m);
 }
@@ -233,8 +225,7 @@ export function digCost(state: GameState, size: number): { wood: number; stone: 
 
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
-  const q = quirkOf(state.chief);
-  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * (q?.effect.kind === 'digMult' ? q.effect.mult : 1);
+  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state);
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -275,10 +266,7 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerWorthDecade * Math.log10(1 + hoardValue(state));
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
-  let m = state.chief ? 1 + 0.1 * state.chief.voice : 1;
-  const q = quirkOf(state.chief);
-  if (q?.effect.kind === 'appealMult') m *= q.effect.mult;
-  return a * m;
+  return a;
 }
 
 /** Hours of greens in store that count toward feeding a newcomer. */
@@ -443,16 +431,6 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += d.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at));
-  r.events.push(...oddityPips(state));
-}
-
-/** Every few kinds of oddity found, the Chief grows more cunning. */
-function oddityPips(state: GameState): string[] {
-  const earned = Math.floor(Object.keys(state.oddities).length / PIP_ODDITIES);
-  if (earned <= state.chiefMarks.oddities) return [];
-  state.chiefMarks.oddities = earned;
-  if (!raiseStat(state.chief, 'cunning')) return [];
-  return [`${state.chief!.name} has studied the oddities shelf so long they've grown more cunning. Cunning +1.`];
 }
 
 export function offlineCap(): number {

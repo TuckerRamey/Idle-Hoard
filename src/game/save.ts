@@ -8,7 +8,7 @@
 // Adding a new optional field, room or resource does NOT need a migration;
 // `normalize` fills in defaults.
 
-import { OLD_QUIRKS, QUIRKS, type Chief } from './chief';
+import type { Chief } from './chief';
 import { DISCOVERY_KINDS, RESOURCES, type ResourceId } from './data';
 import { RESEARCH } from './research';
 import { CHRONICLE_MAX, emptyRes, newGame, type DragonState, type GameState, type NamedKobold } from './state';
@@ -83,13 +83,7 @@ export function migrate(state: unknown, fromVersion: number, toVersion = SAVE_VE
 
 function normalizeChief(c: any): Chief | null {
   if (!c || typeof c !== 'object' || typeof c.name !== 'string' || !c.name.trim()) return null;
-  return {
-    name: c.name.trim().slice(0, 24),
-    cunning: Math.floor(num(c.cunning, 1)),
-    voice: Math.floor(num(c.voice, 1)),
-    nerve: Math.floor(num(c.nerve, 1)),
-    quirk: typeof c.quirk === 'string' ? (OLD_QUIRKS[c.quirk] ?? c.quirk) : QUIRKS[0].id,
-  };
+  return { name: c.name.trim().slice(0, 24) };
 }
 
 function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
@@ -187,7 +181,6 @@ export function normalize(raw: unknown, now: number): GameState {
     if (c > 0) odd[k] = { count: c, firstAt: num(obj(v).firstAt, 0) };
   }
   const named = normalizeNamed(s.named);
-  const marks = obj(s.chiefMarks);
   const settings = obj(s.settings);
   const craft = obj(s.craft);
   return {
@@ -209,11 +202,6 @@ export function normalize(raw: unknown, now: number): GameState {
     dragon,
     research,
     chief: normalizeChief(s.chief),
-    chiefMarks: {
-      oddities: Math.floor(num(marks.oddities, 0)),
-      events: Array.isArray(marks.events) ? marks.events.filter((x: unknown) => typeof x === 'string') : [],
-      pending: Math.floor(num(marks.pending, 0)),
-    },
     chronicle: (Array.isArray(s.chronicle) ? s.chronicle : [])
       .filter((e: any) => e && typeof e.text === 'string')
       .map((e: any) => ({ t: num(e.t, 0), text: String(e.text) }))

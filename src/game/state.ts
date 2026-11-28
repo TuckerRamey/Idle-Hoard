@@ -116,7 +116,6 @@ export interface GameState {
   dragon: DragonState;
   research: { done: string[]; current: { id: string; need: number; have: number } | null; banked: number };
   chief: Chief | null;
-  chiefMarks: { oddities: number; events: string[]; pending: number };
   chronicle: ChronicleEntry[];
   oddities: Record<string, { count: number; firstAt: number }>;
   /** The fear wall: every way a kobold has died, by cause. */
@@ -160,7 +159,6 @@ export function newGame(now: number): GameState {
     dragon: newDragon(),
     research: { done: [], current: null, banked: 0 },
     chief: null,
-    chiefMarks: { oddities: 0, events: [], pending: 0 },
     chronicle: [],
     oddities: {},
     fears: {},

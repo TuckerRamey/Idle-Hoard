@@ -3,10 +3,10 @@ import { newGame, type GameState } from '../src/game/state';
 export const T0 = 1_700_000_000_000;
 export const H = 3_600_000;
 
-/** A new game with a plain Chief (no stats, no quirk), ready to run. */
+/** A new game with a Chief, ready to run. */
 export function game(): GameState {
   const s = newGame(T0);
-  s.chief = { name: 'Snik', cunning: 0, voice: 0, nerve: 0, quirk: 'none' };
+  s.chief = { name: 'Snik' };
   s.seed = 42;
   s.newcomer = 'idle';
   return s;

@@ -5,7 +5,7 @@
 export const TUNING = {
   // ---------- the start ----------
   /** Copper per hour the Chief scavenges personally. */
-  chiefCopperPerHour: 600,
+  chiefCopperPerHour: 660,
   /** Hoard worth that hatches the egg. */
   hatchWorth: 500,
   /** What a new game starts with, so the first digs can happen. */
@@ -27,7 +27,7 @@ export const TUNING = {
 
   // ---------- digging ----------
   /** Paces each spare kobold digs per hour, before costs. */
-  digPacesPerHour: 3,
+  digPacesPerHour: 3.3,
   /** Wood and stone per pace dug in a tiny room... */
   digCostBase: { wood: 1, stone: 1 },
   /** ...growing by this share... */
@@ -37,7 +37,7 @@ export const TUNING = {
 
   // ---------- work ----------
   /** What one worker makes per hour at full pace. */
-  perWorkerPerHour: { greens: 30, meat: 10, wood: 20, stone: 20, research: 1, explore: 1, shinies: 90 },
+  perWorkerPerHour: { greens: 30, meat: 11, wood: 22, stone: 22, research: 1.3, explore: 1.1, shinies: 100 },
   /** Greens a herder's animals eat per hour. */
   pensGreensPerHerder: 15,
 
@@ -55,7 +55,7 @@ export const TUNING = {
   /** Appeal per kind of oddity found. */
   appealPerOddity: 2,
   /** Seconds between arrivals = this ÷ appeal × crowd ÷ food. */
-  secondsPerAppeal: 30_000,
+  secondsPerAppeal: 25_000,
   minArrivalSeconds: 120,
   /** At this many kobolds arrivals are half as fast, at twice it a fifth. */
   crowdScale: 45,

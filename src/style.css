@@ -87,13 +87,8 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
 .field-label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
 .name-row { display: flex; gap: 8px; }
 .name-row input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 36px; }
-.stats { display: grid; gap: 4px; margin: 10px 0; }
-.stat { display: grid; grid-template-columns: 82px 64px 1fr; gap: 8px; align-items: baseline; }
-.stat-name { font-weight: 600; }
-.pips { color: var(--accent); letter-spacing: 1px; font-size: 11px; }
 button.primary { background: var(--accent); color: #1c1524; border-color: var(--accent); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #f2c84a; }
-@media (max-width: 380px) { .stat { grid-template-columns: 70px 1fr; } .stat .desc { grid-column: 1 / -1; } }
 
 .job-buttons { display: flex; gap: 6px; }
 button.small { min-width: 36px; justify-content: center; }
@@ -132,8 +127,6 @@ select { max-width: 100%; font: inherit; color: var(--text); background: var(--b
 .bar[hidden] { display: none; }
 .room-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 8px 0 2px; border: 0; }
 .tools:empty { display: none; }
-.chief-grow { margin-top: 8px; }
-.grow-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 .named-controls .art[hidden] { display: none; }
 
 /* list 4: away card, goal line, the dragon's favor, colonies */

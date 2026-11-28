@@ -46,7 +46,7 @@ npm run build
 
 **The fear wall** (`src/game/fears.ts`). Every new way a kobold dies is carved on the wall the first time it happens, with a tally after.
 
-**The Chief, the chronicle, happenings and oddities** work as before: the Chief's stats and quirk lean the warren one way, silly happenings turn up now and then, and the oddities shelf collects what they leave behind, now with things only explorers bring back.
+**The Chief, the chronicle, happenings and oddities** work as before: the Chief is just a name now (no stats or quirks, so they can't skew the balance), silly happenings turn up now and then, and the oddities shelf collects what they leave behind, now with things only explorers bring back.
 
 ## How it stays light
 

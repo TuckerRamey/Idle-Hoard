@@ -35,16 +35,13 @@
 
         <form id="chief-form"><div id="chief-create" class="chief-create" hidden>
           <h2>Who found the egg?</h2>
-          <p class="desc">Name the kobold who will become Chief. Every roll of traits is worth the same in total; it only changes which way your warren leans.</p>
+          <p class="desc">Name the kobold who will become Chief.</p>
           <label for="chief-name" class="field-label">Name</label>
           <div class="name-row">
             <input id="chief-name" maxlength="24" autocomplete="off" spellcheck="false" />
             <button type="button" id="random-name">Random name</button>
           </div>
-          <div id="roll-stats" class="stats"></div>
-          <div id="roll-quirk"></div>
           <div class="buttons">
-            <button type="button" id="reroll">Reroll traits</button>
             <button type="submit" id="begin" class="primary">Begin</button>
           </div>
         </div></form>
@@ -94,12 +91,7 @@
         <div class="tab-panel" data-tab="kobolds">
           <section id="chief-card" class="chief-card" hidden>
             <h2 id="chief-title">Chief</h2>
-            <p id="chief-quirk" class="desc"></p>
-            <div id="chief-stats" class="stats"></div>
-            <div id="chief-grow" class="chief-grow" hidden>
-              <p class="desc">{chief} can grow. Pick one:</p>
-              <div id="chief-grow-buttons" class="grow-buttons"></div>
-            </div>
+            <p id="chief-line" class="desc"></p>
           </section>
           <h2>Elders and named kobolds</h2>
           <p id="named-line" class="desc"></p>
