@@ -9,10 +9,11 @@ import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
 import { gemFits, generalMult } from './economy';
-import { addHistory, fullName, nameOrCredit } from './named';
+import { addHistory, fullName, nameKobold, namedIn } from './named';
+import { namesHere } from './stories';
 import { ODDITIES } from './oddities';
 import { mult, unlocked } from './research';
-import type { Discovery, GameState } from './state';
+import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
 const PLACES = [
@@ -76,7 +77,7 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
   }
   state.explore.found += 1;
   const same = state.discoveries.find((d) => d.kind === kind.id);
-  const who = nameOrCredit(state, 'expedition', 'Pathfinder', t, rand);
+  const who = finderOf(state, t, rand);
   const finder = who ? (who.fresh ? `an explorer, now ${fullName(who.k)},` : fullName(who.k)) : 'the explorers';
   if (same) {
     // merge: the amounts add up and the danger is averaged by amount
@@ -96,6 +97,16 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     line: `${cap(finder)} found a ${name.toLowerCase()}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
     kind: kind.id,
   };
+}
+
+/** Who made a find: now and then a new Pathfinder, otherwise a named explorer if there is one. */
+function finderOf(state: GameState, t: number, rand: () => number): { k: NamedKobold; fresh: boolean } | null {
+  if (namesHere(state, 'expedition', TUNING.stories.pathfinderShare, rand)) {
+    const k = nameKobold(state, 'expedition', 'Pathfinder', '', t, rand);
+    if (k) return { k, fresh: true };
+  }
+  const here = namedIn(state, 'expedition');
+  return here.length ? { k: here[Math.floor(rand() * here.length) % here.length], fresh: false } : null;
 }
 
 function cap(s: string) {

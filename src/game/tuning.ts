@@ -64,8 +64,10 @@ export const TUNING = {
    * (kobolds ÷ this)², so the first few come every minute or two.
    */
   earlyKobolds: 16,
-  /** At this many kobolds arrivals are half as fast, at twice it a fifth. */
+  /** At this many kobolds arrivals are half as fast... */
   crowdScale: 45,
+  /** ...and crowding grows as (kobolds ÷ crowdScale) to this power. */
+  crowdPower: 1.8,
   /**
    * Food in the formula: greens made ÷ greens needed. At 1 (just enough)
    * nobody new comes; at 1 + this margin or more they come at full speed.
@@ -98,6 +100,15 @@ export const TUNING = {
   mishapHours: 40,
   /** ...and this share of them kill the researcher (named ones are only singed). */
   mishapDeathShare: 0.25,
+
+  /** Work stories (every room with a seat but the lab): one per this many worker-hours there... */
+  stories: {
+    hours: 50,
+    /** ...each giving this many hours of the room's work at once. */
+    burstHours: 1,
+    /** A discovery gives an explorer a name only this share of the time (less if the room already has names). */
+    pathfinderShare: 0.25,
+  },
 
   // ---------- shamans ----------
   /** Hoard worth each shaman refines per hour (input). */

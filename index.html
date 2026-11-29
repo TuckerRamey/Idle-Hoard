@@ -29,7 +29,8 @@
           <div class="growth-head"><b id="dragon-name">Egg</b> <span id="dragon-size" class="desc"></span></div>
           <div id="dragon-bar" class="bar"><div></div></div>
           <div id="dragon-status" class="desc"></div>
-          <div id="arrival" class="desc" hidden></div>
+          <div id="arrival-row" class="desc" hidden><span id="arrival"></span> <button type="button" id="arrival-why" class="link-btn" aria-expanded="false" aria-controls="arrival-math">How?</button></div>
+          <ul id="arrival-math" class="facts arrival-math" hidden></ul>
           <div id="food-line" class="desc" hidden></div>
           <div id="food-warn" class="hint" hidden></div>
           <div id="goal" class="goal" hidden></div>
@@ -71,7 +72,7 @@
           <details id="brought-box" class="folded" hidden><summary>Brought back</summary><ul id="brought" class="facts"></ul></details>
           <h2>Discoveries</h2>
           <p id="disc-empty" class="desc">Nothing found yet. Put kobolds in the expedition room and they'll turn things up.</p>
-          <div class="step-row"><span class="desc">Move</span> <div class="step" role="group" aria-label="How many to move at once"></div></div>
+          <div class="step-row"><span class="desc">Move</span> <div id="disc-step" class="step" role="group" aria-label="How many to move at once"></div></div>
           <ul id="discoveries" class="list"></ul>
         </div>
 

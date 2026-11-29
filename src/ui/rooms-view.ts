@@ -85,7 +85,7 @@ export class RoomsView {
     const n = inRoom(s, r.id);
     const f = fits(s, r.id);
     const size = roomSize(s, r.id);
-    setText(li.querySelector('.count')!, r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)}` : n ? `${formatNumber(n)} digging` : '');
+    setText(li.querySelector('.count')!, r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)}` : spare(s, r.id) ? `${formatNumber(spare(s, r.id))} digging` : '');
     let made = '';
     const res = MAKES[r.id];
     if (r.id === 'lair') made = `${formatNumber(size)} cubic paces. The dragon fills ${formatNumber(s.dragon.size)} and the hoard ${formatNumber(hoardPaces(s))}.`;

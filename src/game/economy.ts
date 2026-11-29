@@ -6,7 +6,7 @@ import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
-import { CRAFTER, elderBonus, namedIn, namedStep, roomOpen } from './named';
+import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
 import { perkCount } from './perks';
 import { ODDITIES } from './oddities';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
@@ -14,6 +14,7 @@ import { legacyStep } from './legacy';
 import { addPoints, flat, lairShare, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
+import { STORY_ROOMS, storyStep } from './stories';
 import { emptyRes, rng, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -60,7 +61,9 @@ export function working(state: GameState, room: string): number {
 
 /** Kobolds in a room beyond what it fits. They dig it bigger. */
 export function spare(state: GameState, room: string): number {
-  return Math.max(0, inRoom(state, room) - fits(state, room));
+  // the den's elder looks after the den rather than digging it
+  const elder = room === 'den' && elderOf(state, 'den') ? 1 : 0;
+  return Math.max(0, inRoom(state, room) - elder - fits(state, room));
 }
 
 export function beds(state: GameState): number {
@@ -328,7 +331,8 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerWorthDecade * Math.log10(1 + hoardValue(state));
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
-  return a;
+  // the den's elder makes the warren a nicer place to come to
+  return a * elderBonus(state, 'den', state.lastTick);
 }
 
 /** Hours of greens in store that count toward feeding a newcomer. */
@@ -350,8 +354,62 @@ export function arrivalSeconds(state: GameState): number {
   const f = arrivalFood(state);
   if (f <= 0) return Infinity;
   const pop = population(state);
-  const crowd = (1 + (pop / TUNING.crowdScale) ** 2) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
+  const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / hatBeds(state)) / f;
+}
+
+/** Each step of the arrival formula, for showing the player how it adds up. */
+export interface ArrivalSteps {
+  base: number;
+  hoard: number;
+  worth: number;
+  dragon: number;
+  oddities: number;
+  oddityKinds: number;
+  /** The den's elder: appeal is multiplied by this (1 with no elder). */
+  denElder: number;
+  appeal: number;
+  /** secondsPerAppeal ÷ appeal. */
+  wait: number;
+  pop: number;
+  /** Crowding: slower as the warren fills. */
+  crowd: number;
+  /** A small warren fills fast: below earlyKobolds the wait is cut. */
+  early: number;
+  hat: number;
+  /** 0 to 1: how much food lets kobolds in. */
+  food: number;
+  /** The final wait in seconds (Infinity when food stops them). */
+  every: number;
+  free: number;
+}
+
+export function arrivalSteps(state: GameState): ArrivalSteps {
+  const worth = hoardValue(state);
+  const hoard = TUNING.appealPerWorthDecade * Math.log10(1 + worth);
+  const dragon = TUNING.appealPerDragonPace * state.dragon.size;
+  const oddityKinds = Object.keys(state.oddities).length;
+  const oddities = TUNING.appealPerOddity * oddityKinds;
+  const a = appeal(state);
+  const pop = population(state);
+  return {
+    base: TUNING.baseAppeal,
+    hoard,
+    worth,
+    dragon,
+    oddities,
+    oddityKinds,
+    denElder: elderBonus(state, 'den', state.lastTick),
+    appeal: a,
+    wait: TUNING.secondsPerAppeal / Math.max(1, a),
+    pop,
+    crowd: 1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower,
+    early: Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2),
+    hat: hatBeds(state),
+    food: arrivalFood(state),
+    every: arrivalSeconds(state),
+    free: beds(state) - pop,
+  };
 }
 
 /** Where the next newcomer goes when newcomers are set to "where needed". */
@@ -467,6 +525,37 @@ function bring(state: GameState, n: number, res: ResourceId) {
   if (n > 0) state.explore.brought[res] = (state.explore.brought[res] ?? 0) + n;
 }
 
+/** A work story's burst: this many hours of the room's work at once. Returns a note for the line. */
+function storyBurst(state: GameState, r: TickResult, room: string, at: number): string {
+  const hrs = TUNING.stories.burstHours;
+  const def = roomDef(room);
+  if (room === 'den') {
+    const paces = digRate(state, 'den') * hrs;
+    if (!(paces > 0)) return '';
+    state.rooms.den.size += paces;
+    return `the den is ${formatAmount(paces)} paces bigger`;
+  }
+  const out = roomOutput(state, room, at) * hrs;
+  if (!(out > 0)) return '';
+  if (def?.makes === 'explore') {
+    state.explore.points += out;
+    return 'the explorers are closer to their next find';
+  }
+  if (def?.makes === 'refine') {
+    r.events.push(...refineStep(state, out));
+    return `${formatAmount(out)} more worth refined`;
+  }
+  if (def?.makes && def.makes !== 'research') {
+    const kept = keep(state, r, def.makes, out);
+    return kept >= 1 ? `+${formatAmount(kept)} ${def.makes === 'wood' ? 'mushroom wood' : def.makes}` : '';
+  }
+  return '';
+}
+
+function formatAmount(n: number): string {
+  return Math.floor(n).toLocaleString('en-US');
+}
+
 function step(state: GameState, dt: number, at: number, rand: () => number, r: TickResult) {
   if (!state.chief) return;
   const h = dt / HOUR;
@@ -498,6 +587,12 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
   r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
+  // work stories
+  for (const room of STORY_ROOMS) {
+    if (!roomOpen(state, room)) continue;
+    const hands = room === 'den' ? inRoom(state, room) : working(state, room);
+    if (hands > 0) r.events.push(...storyStep(state, room, hands * f * h, at, rand, () => storyBurst(state, r, room, at)));
+  }
   const mined = discoveryStep(state, f * h, at, rand);
   for (const [res, n] of Object.entries(mined.gained)) bring(state, keep(state, r, res as ResourceId, n ?? 0), res as ResourceId);
   r.events.push(...mined.lines);

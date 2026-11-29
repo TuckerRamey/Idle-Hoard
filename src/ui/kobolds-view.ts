@@ -8,6 +8,7 @@ import { ROOMS } from '../game/data';
 import { roomOpen } from '../game/named';
 import type { GameState, NamedKobold } from '../game/state';
 import { TUNING } from '../game/tuning';
+import { unlocked } from '../game/research';
 import { timeAgo } from './chronicle';
 import { $, html, setHidden, setText, syncList } from './dom';
 import { choosePerk, perkDef, perksEarned } from '../game/perks';
@@ -62,7 +63,8 @@ export class KoboldsView {
   private fill(li: HTMLElement, k: NamedKobold, now: number) {
     const s = this.getState();
     setText(li.querySelector('b')!, fullName(k));
-    const bonus = k.room === CRAFTER || k.room === 'den' || isSiteSeat(k.room) ? '' : `, +${Math.round((elderBonus(s, k.room, now) - 1) * 100)}%`;
+    const pct = Math.round((elderBonus(s, k.room, now) - 1) * 100);
+    const bonus = k.room === CRAFTER || isSiteSeat(k.room) ? '' : k.room === 'den' ? `, +${pct}% appeal` : `, +${pct}%`;
     const where = k.elderSince !== null ? `${seatName(k.room, s)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}` : `${roomName(k.room)}, ${Math.floor(k.hours)}h worked`;
     setText(li.querySelector('.where')!, where);
     setText(li.querySelector('.traits')!, k.traits.join(' · '));
@@ -103,7 +105,7 @@ export class KoboldsView {
     }
     const sel = li.querySelector('select') as HTMLSelectElement;
     const sites = s.colonies.sites.map((x) => siteSeat(x.id)).filter((seat) => seat === k.room || !elderOf(s, seat));
-    const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id) && (r.seat || r.id === k.room)).map((r) => r.id), ...(k.room === CRAFTER ? [CRAFTER] : []), ...sites];
+    const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id) && (r.seat || r.id === k.room)).map((r) => r.id), ...(k.room === CRAFTER || (unlocked(s, 'crafter') && !elderOf(s, CRAFTER)) ? [CRAFTER] : []), ...sites];
     const key = opts.join();
     if (sel.dataset.key !== key) {
       sel.dataset.key = key;
