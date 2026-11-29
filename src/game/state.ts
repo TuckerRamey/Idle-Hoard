@@ -20,7 +20,7 @@ export interface ChronicleEntry {
   text: string;
 }
 
-export const CHRONICLE_MAX = 40;
+export const CHRONICLE_MAX = 100;
 
 export interface Discovery {
   id: number;
