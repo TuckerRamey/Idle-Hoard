@@ -6,7 +6,7 @@ import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { available, BRANCHES, cancelResearch, isDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
-import type { GameState } from '../game/state';
+import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
@@ -69,7 +69,10 @@ export class ResearchView {
     li.querySelector('.branch')!.textContent = branchName(p.branch);
     li.querySelector('.what')!.textContent = p.description;
     li.querySelector('.go')!.addEventListener('click', () => {
-      if (startResearch(this.getState(), p.id)) this.onChange();
+      const s = this.getState();
+      if (!startResearch(s, p.id)) return;
+      if (isDone(s, p.id)) addChronicle(s, Date.now(), p.doneText);
+      this.onChange();
     });
     return li;
   }
