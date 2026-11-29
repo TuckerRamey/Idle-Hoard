@@ -41,7 +41,7 @@ export interface ColonySite {
   /** A SITE_KINDS id. */
   kind: string;
   foundAt: number;
-  colony: { focus: 'food' | 'build' | 'metals' | 'growth'; pop: number; foundedAt: number } | null;
+  colony: { focus: 'food' | 'build' | 'metals'; pop: number; foundedAt: number } | null;
 }
 
 export interface NamedKobold {

@@ -114,7 +114,7 @@ function normalizeColonies(v: unknown): GameState['colonies'] {
         kind: x.kind,
         foundAt: num(x.foundAt, 0),
         colony: col
-          ? { focus: FOCUSES.some((f) => f.id === col.focus) ? col.focus : 'growth', pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0) }
+          ? { focus: FOCUSES.some((f) => f.id === col.focus) ? col.focus : 'food', pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0) }
           : null,
       };
     });

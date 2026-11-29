@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, tick } from '../src/game/economy';
-import { colonyRoom, foundBlocked, foundColony, foundingCost, rollSite, setFocus, siteChance, siteSeat, SITE_KINDS } from '../src/game/colonies';
+import { colonyRoom, foundBlocked, foundColony, foundingCost, rollSite, setFocus, siteChance, siteKind, siteSeat, SITE_KINDS } from '../src/game/colonies';
 import { moveNamed, nameKobold, seats } from '../src/game/named';
 import { rng } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
@@ -71,9 +71,9 @@ describe('colonies', () => {
 
   it('a colony grows toward what its site holds and sends its focus home', () => {
     const { s } = seated();
-    s.colonies.sites[0].colony = { focus: 'growth', pop: 30, foundedAt: T0 };
+    s.colonies.sites[0].colony = { focus: 'food', pop: 30, foundedAt: T0 };
     tick(s, 10 * 3600);
-    expect(s.colonies.sites[0].colony!.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * TUNING.colony.growthFocus, 0);
+    expect(s.colonies.sites[0].colony!.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
     setFocus(s, 1, 'metals');
     const copper = s.res.copper;
     const iron = s.res.iron;

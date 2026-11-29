@@ -140,9 +140,8 @@ export const TUNING = {
     costRise: 2,
     /** Kobolds a colony can grow to, before its site. */
     room: 80,
-    /** Kobolds a colony gains per hour (×3 on the growth focus). */
+    /** Kobolds a colony gains per hour, before its site. */
     growPerHour: 1,
-    growthFocus: 3,
     /** What one colony kobold sends home per hour, by focus. */
     perKobold: { greens: 10, wood: 5, stone: 5, copper: 30, iron: 0.5 },
     /** The warden's Sprawling perk: the colony holds this much more. */

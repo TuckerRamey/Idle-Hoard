@@ -2,8 +2,8 @@
 // site where a daughter warren could live. Each site opens a warden's seat.
 // With a named kobold in the seat, the colony can be founded if the warren
 // can spare the kobolds, wood, stone and greens. A colony looks after
-// itself: it grows toward what its site can hold, works on one focus the
-// player picks, and sends what it makes home. The site shapes the colony.
+// itself: it grows toward what its site can hold at the site's own pace,
+// works on one focus the player picks, and sends what it makes home. The site shapes the colony.
 
 import { RESOURCES, type ResourceId } from './data';
 import { elderBonus, elderOf, fullName } from './named';
@@ -11,13 +11,12 @@ import { unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
-export type Focus = 'food' | 'build' | 'metals' | 'growth';
+export type Focus = 'food' | 'build' | 'metals';
 
 export const FOCUSES: { id: Focus; name: string; text: string }[] = [
   { id: 'food', name: 'Food', text: 'grows greens and sends them home' },
   { id: 'build', name: 'Stone and wood', text: 'cuts stone and mushroom wood and sends them home' },
   { id: 'metals', name: 'Metals', text: 'digs copper (and iron, where there is some) for the hoard' },
-  { id: 'growth', name: 'Growth', text: 'sends nothing home, and grows three times as fast' },
 ];
 
 export interface SiteKind {
@@ -28,6 +27,8 @@ export interface SiteKind {
   focus: Record<Focus, number>;
   /** How many kobolds the colony can grow to (× the base). */
   room: number;
+  /** How fast the colony grows (× the base). */
+  grow: number;
   /** Iron alongside copper when the focus is metals. */
   iron?: boolean;
 }
@@ -37,37 +38,42 @@ export const SITE_KINDS: SiteKind[] = [
     id: 'flooded-cavern',
     name: 'Flooded cavern',
     text: 'Still water and soft moss everywhere. Food grows fast here, but there is little good stone.',
-    focus: { food: 1.6, build: 0.6, metals: 0.8, growth: 1 },
+    focus: { food: 1.6, build: 0.6, metals: 0.8 },
     room: 1,
+    grow: 1,
   },
   {
     id: 'dwarf-hall',
     name: 'Old dwarf hall',
     text: 'Carved halls the dwarves left behind. Fine stone, and old iron still in the walls.',
-    focus: { food: 0.7, build: 1.6, metals: 1.1, growth: 1 },
+    focus: { food: 0.7, build: 1.6, metals: 1.1 },
     room: 1,
+    grow: 1,
     iron: true,
   },
   {
     id: 'crystal-grotto',
     name: 'Crystal grotto',
     text: 'Glittering walls and narrow ledges. Rich in metal, but cramped.',
-    focus: { food: 0.7, build: 0.8, metals: 1.7, growth: 0.8 },
+    focus: { food: 0.7, build: 0.8, metals: 1.7 },
     room: 0.7,
+    grow: 0.8,
   },
   {
     id: 'fungal-forest',
     name: 'Fungal forest',
     text: 'Mushrooms the size of towers. Plenty of wood and food, and room to spread out.',
-    focus: { food: 1.2, build: 1.3, metals: 0.6, growth: 1 },
+    focus: { food: 1.2, build: 1.3, metals: 0.6 },
     room: 1.3,
+    grow: 1,
   },
   {
     id: 'warm-vents',
     name: 'Warm vents',
     text: 'Warm air rises from below. Kobolds love it here, and the colony grows fast and big.',
-    focus: { food: 1, build: 0.9, metals: 0.9, growth: 1.8 },
+    focus: { food: 1, build: 0.9, metals: 0.9 },
     room: 1.5,
+    grow: 1.8,
   },
 ];
 
@@ -155,7 +161,9 @@ export function foundColony(state: GameState, siteId: number, t: number): string
   state.res.wood -= c.wood;
   state.res.stone -= c.stone;
   state.res.greens -= c.greens;
-  s.colony = { focus: 'growth', pop: c.kobolds, foundedAt: t };
+  const kind = siteKind(s.kind);
+  const best = FOCUSES.reduce((a, f) => (kind.focus[f.id] > kind.focus[a.id] ? f : a));
+  s.colony = { focus: best.id, pop: c.kobolds, foundedAt: t };
   const w = elderOf(state, siteSeat(s.id))!;
   return `${fullName(w)} led ${c.kobolds} kobolds out to the ${siteKind(s.kind).name.toLowerCase()} to start a new warren.`;
 }
@@ -193,8 +201,6 @@ export function colonyOutput(state: GameState, siteId: number, now = state.lastT
       return { wood: per.wood * m, stone: per.stone * m };
     case 'metals':
       return kind.iron ? { copper: per.copper * m, iron: per.iron * m } : { copper: per.copper * m };
-    default:
-      return {};
   }
 }
 
@@ -204,8 +210,7 @@ export function colonyGrowth(state: GameState, siteId: number): number {
   if (!s?.colony) return 0;
   const room = colonyRoom(state, siteId);
   if (s.colony.pop >= room) return 0;
-  const fast = s.colony.focus === 'growth' ? TUNING.colony.growthFocus * siteKind(s.kind).focus.growth : 1;
-  return TUNING.colony.growPerHour * fast;
+  return TUNING.colony.growPerHour * siteKind(s.kind).grow;
 }
 
 /** Every colony across all sites. */
