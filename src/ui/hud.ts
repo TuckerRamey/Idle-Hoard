@@ -131,7 +131,7 @@ export function arrivalLine(s: GameState): string {
 
 export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
-  if (d.raid) return `Away raiding the ${targetDef(d.raid.target)?.name.toLowerCase() ?? 'neighbours'}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
+  if (d.raid) return `Away raiding the ${targetDef(d.raid.target)?.name.toLowerCase() ?? 'neighbors'}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNeed(s))} meat an hour`;
   const r = researchPacesLeft(s);
   const lesson = r !== null && r > 0 ? ` Teaches science at ${TUNING.researchSize} paces.` : '';

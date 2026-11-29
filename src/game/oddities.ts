@@ -29,7 +29,7 @@ export const ODDITIES: OddityDef[] = [
   { id: 'dwarf-tools', name: 'Dwarf-made tools', description: '{n} found in the walls, still sharp. Too good to wear out, so they hang on the wall.', stacks: true },
   { id: 'raid-banners', name: 'Raid banners', description: '{n} banners torn down by the dragon and carried home. The kobolds sleep under them.', stacks: true },
   { id: 'town-bell', name: 'A town bell', description: 'The dragon carried it home from a raid. Somebody rings it whenever it wakes up.', stacks: false, incomeMult: 1.01 },
-  { id: 'wizard-hat', name: "A wizard's hat", description: 'Still a little bit magic. It changes colour when the Chief lies.', stacks: false, incomeMult: 1.02 },
+  { id: 'wizard-hat', name: "A wizard's hat", description: 'Still a little bit magic. It changes color when the Chief lies.', stacks: false, incomeMult: 1.02 },
   { id: 'shed-skins', name: 'Shed dragon skins', description: '{n} of them, each bigger than the last. Kept rolled up beside the hoard like rugs.', stacks: true },
   // brought back by explorers
   { id: 'map-scraps', name: 'Map scraps', description: '{n} scraps of maps from somebody else\'s expeditions. None of them agree with each other.', stacks: true, expedition: true },

@@ -30,8 +30,8 @@ export const CHALLENGES: { id: string; name: string; rule: string; goal: string 
 const L = TUNING.legacy;
 
 export const MILESTONES: MilestoneDef[] = [
-  { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'Among the market town\'s loot was a copper-coloured egg the townsfolk had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
-  { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had been keeping the egg\'s silver twin in a vault. Not any more. The egg on the hoard turned silver to match.' },
+  { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'Among the market town\'s loot was a copper-colored egg the townsfolk had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
+  { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had been keeping the egg\'s silver twin in a vault. Not anymore. The egg on the hoard turned silver to match.' },
   { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower had a book about the egg. Half of it was about gold. The egg turned gold out of spite." },
   { id: 'raid:walled-city', track: 'raids', name: 'Beat the walled city', text: 'The walled city rang every bell it had. The egg on the hoard rang back, and turned platinum.' },
   { id: 'raid:kings-castle', track: 'crown', name: "Beat the king's castle", text: "The dragon came home wearing the old king's crown. It is far too small. Every heirloom on the hoard shines a little brighter for it." },
@@ -60,13 +60,13 @@ export const HEIRLOOMS: { id: string; track: Track; name: string; lines: string[
     lines: [
       'It hatched once already, somehow. It is warm when the Chief isn\'t looking.',
       'The hoard shines brighter with the strange silver egg in it.',
-      'Kobolds walk the long way round the hoard just to look at it.',
+      'Kobolds walk the long way around the hoard just to look at it.',
       'The hoard shines brighter with the strange platinum egg in it. The dragon sleeps on it like a pillow.',
     ],
   },
   { id: 'notebook', track: 'research', name: 'singed notebook', lines: ['Mostly scorch marks.', 'Mostly scorch marks, and a diagram.', 'The diagram has been redrawn in gold leaf.', 'Nobody reads it. Everybody knows what it says.'] },
   { id: 'scale', track: 'size', name: "old dragon's scale", lines: ['Kept by the hoard, for the next dragon.', 'It catches the light from across the cave.', 'The new dragon sleeps curled around it.', 'It has never once been dropped.'] },
-  { id: 'hat', track: 'challenges', name: "first Chief's hat", lines: ['Worn by every Chief since. It does not fit any of them.', 'Somebody sewed a silver thread round the brim.', 'Gold buckle. Nobody admits to adding it.', 'It is mostly platinum now, and very heavy.'] },
+  { id: 'hat', track: 'challenges', name: "first Chief's hat", lines: ['Worn by every Chief since. It does not fit any of them.', 'Somebody sewed a silver thread around the brim.', 'Gold buckle. Nobody admits to adding it.', 'It is mostly platinum now, and very heavy.'] },
 ];
 
 export function hasMilestone(state: GameState, id: string): boolean {
