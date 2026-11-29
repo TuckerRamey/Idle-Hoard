@@ -37,6 +37,8 @@ describe('raids', () => {
     expect(population(s) + r.died).toBe(10);
     expect(s.res.copper).toBeGreaterThan(1e6);
     expect(s.dragon.cooldowns.farmstead).toBeGreaterThan(T0);
+    expect(s.dragon.lastRaid).toMatchObject({ target: 'farmstead', won: true, hurt: false, sent: 10, lost: r.died });
+    expect(s.dragon.lastRaid!.loot).toMatch(/copper/);
   });
 
   it('a failed raid against a stronger place hurts the dragon', () => {
@@ -44,6 +46,7 @@ describe('raids', () => {
     sendRaid(s, 'kings-castle', 0, T0);
     raidReturn(s, T0 + 12 * H, () => 0.99);
     expect(s.dragon.restUntil).toBeGreaterThan(T0 + 12 * H + TUNING.hurtRestHours * H - 1);
+    expect(s.dragon.lastRaid).toMatchObject({ target: 'kings-castle', won: false, hurt: true, loot: '' });
   });
 
   it('losses come out of the kobolds who went, and onto the fear wall', () => {

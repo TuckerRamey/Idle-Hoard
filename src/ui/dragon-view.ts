@@ -6,7 +6,7 @@ import { TARGETS, type TargetDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { dragonPower, raidBlocked, raidOdds, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
+import { dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -18,6 +18,7 @@ export class DragonView {
   private send = $('#raid-send');
   private count = $('#raid-n');
   private list = $('#targets');
+  private last = $('#last-raid');
   private n = 0;
 
   constructor(
@@ -52,7 +53,25 @@ export class DragonView {
     else if (d.raid) setText(this.line, `Away raiding, back in ${formatHours((d.raid.until - now) / 1000)} with ${d.raid.sent} kobold${d.raid.sent === 1 ? '' : 's'}.`);
     else if (now < d.restUntil) setText(this.line, `Resting for another ${formatHours((d.restUntil - now) / 1000)}.`);
     else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
+    this.lastRaid(now);
     syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+  }
+
+  private lastRaid(now: number) {
+    const r = this.getState().dragon.lastRaid;
+    setHidden(this.last, !r);
+    if (!r) return;
+    const place = TARGETS.find((x) => x.id === r.target)?.name ?? 'somewhere';
+    const ago = Math.max(0, now - r.at) / 1000;
+    const lines = [`<b>Last raid: ${r.won ? 'won' : 'lost'}</b> <span class="desc">${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}</span>`];
+    lines.push(r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.');
+    if (r.hurt) lines.push('The dragon was hurt.');
+    if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
+    const text = lines.map((l) => `<div>${l}</div>`).join('');
+    if (this.last.dataset.text !== text) {
+      this.last.dataset.text = text;
+      this.last.innerHTML = text;
+    }
   }
 
   private row(t: TargetDef): HTMLElement {
@@ -79,7 +98,9 @@ export class DragonView {
     const def = targetPower(s, t);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Their defenses: ${formatNumber(def)} power. ${blocked}` : `Their defenses: ${formatNumber(def)} power. Our raid: ${formatNumber(o.power)} power${this.n ? ` with ${this.n} kobold${this.n === 1 ? '' : 's'}` : ', the dragon alone'}. ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
+    const dragonPart = raidPower(s, 0);
+    const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon: ${formatNumber(dragonPart)}, kobolds: ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }

@@ -205,7 +205,19 @@ export function normalize(raw: unknown, now: number): GameState {
     cooldowns: normalizeCounts(d.cooldowns),
     raided: normalizeCounts(d.raided),
     wins: normalizeCounts(d.wins),
+    lastRaid: null,
   };
+  const lr = obj(d.lastRaid);
+  if (typeof lr.target === 'string')
+    dragon.lastRaid = {
+      target: lr.target,
+      at: num(lr.at, 0),
+      won: lr.won === true,
+      loot: typeof lr.loot === 'string' ? lr.loot : '',
+      hurt: lr.hurt === true,
+      sent: Math.floor(num(lr.sent, 0)),
+      lost: Math.floor(num(lr.lost, 0)),
+    };
   const raid = obj(d.raid);
   if (typeof raid.target === 'string')
     dragon.raid = {

@@ -154,6 +154,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
+    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
     out.lines.push(`The dragon came back from the ${target.name.toLowerCase()} with ${loot}.${losses}`);
     out.lines.push(...noteRaidWin(state, target.id, t));
     if (home > 0 && rand() < 0.5) {
@@ -165,6 +166,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     }
   } else {
     const hurt = raid.odds > 0.8;
+    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };
     state.dragon.restUntil = t + (hurt ? TUNING.hurtRestHours * Math.max(1, raid.odds) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
       `The raid on the ${target.name.toLowerCase()} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
