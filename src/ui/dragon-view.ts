@@ -6,7 +6,7 @@ import { TARGETS, type TargetDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { dragonPower, raidBlocked, raidOdds, raidsOpen, sendRaid } from '../game/raids';
+import { dragonPower, raidBlocked, raidOdds, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -58,10 +58,6 @@ export class DragonView {
   private row(t: TargetDef): HTMLElement {
     const li = html(`<li><div class="row-main"><div><b></b></div><div class="desc loot"></div><div class="sub odds"></div></div><button type="button" class="small go">Raid</button></li>`);
     li.querySelector('b')!.textContent = t.name;
-    const loot = Object.entries(t.loot)
-      .map(([k, n]) => `${formatNumber(n ?? 0)} ${k === 'gems' ? 'worth of gems' : k}`)
-      .join(', ');
-    li.querySelector('.loot')!.textContent = `${loot}. Takes ${t.hours}h.`;
     li.querySelector('.go')!.addEventListener('click', () => {
       if (sendRaid(this.getState(), t.id, this.n, gameNow(this.getState()))) {
         this.n = 0;
@@ -75,9 +71,15 @@ export class DragonView {
     const s = this.getState();
     const o = raidOdds(s, t, this.n);
     const blocked = raidBlocked(s, t, now);
+    const w = winsAt(s, t.id);
+    const loot = Object.entries(targetLoot(s, t))
+      .map(([k, n]) => `${formatNumber(n ?? 0)} ${k === 'gems' ? 'worth of gems' : k}`)
+      .join(', ');
+    setText(li.querySelector('.loot')!, `${loot}. ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`);
+    const def = targetPower(s, t);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Their defenses: ${formatNumber(t.power)} power. ${blocked}` : `Their defenses: ${formatNumber(t.power)} power. Our raid: ${formatNumber(o.power)} power${this.n ? ` with ${this.n} kobold${this.n === 1 ? '' : 's'}` : ', the dragon alone'}. ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Their defenses: ${formatNumber(def)} power. ${blocked}` : `Their defenses: ${formatNumber(def)} power. Our raid: ${formatNumber(o.power)} power${this.n ? ` with ${this.n} kobold${this.n === 1 ? '' : 's'}` : ', the dragon alone'}. ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }

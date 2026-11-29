@@ -197,8 +197,22 @@ export const TUNING = {
   /** Hours the dragon rests after a raid, and after a bad one (× how badly it was outmatched). */
   raidRestHours: 1,
   hurtRestHours: 6,
-  /** Hours before the same place can be raided again. */
-  targetCooldownHours: 12,
+  /** Places grow with each win there this run, and the dragon flies faster as it grows. */
+  raids: {
+    /** Each win: loot × this... */
+    lootGrowth: 1.25,
+    /** ...up to this many times the starting loot... */
+    lootCap: 20,
+    /** ...and defenses × this. */
+    defenseGrowth: 1.12,
+    /** Trip time × (fromSize ÷ dragon size) ^ speedPower, never under minTrip of the base. */
+    fromSize: 50,
+    speedPower: 0.5,
+    minTrip: 0.25,
+    /** Hours before a place can be raided again: its base trip hours × this × rebuildGrowth ^ wins there. */
+    rebuildPerTripHour: 2,
+    rebuildGrowth: 1.12,
+  },
 
 
   // ---------- new runs: milestones, heirlooms and the Chieftain's legacy ----------

@@ -55,3 +55,34 @@ describe('raids', () => {
     expect(Object.keys(s.fears).length).toBeGreaterThan(0);
   });
 });
+
+describe('places that grow', () => {
+  it('each win makes a place richer, better guarded and slower to rebuild', async () => {
+    const { targetPower, targetLoot, rebuildHours, winsAt, tripHours } = await import('../src/game/raids');
+    const { targetDef } = await import('../src/game/data');
+    const s = hatched(game(), 200);
+    s.res.platinum = 1e5;
+    const farm = targetDef('farmstead')!;
+    const R = TUNING.raids;
+    expect(tripHours(s, farm)).toBeCloseTo(farm.hours * Math.sqrt(50 / 200));
+    const t = T0;
+    expect(sendRaid(s, 'farmstead', 0, t)).toBe(true);
+    s.dragon.raid!.chance = 1;
+    expect(s.dragon.raid!.until).toBe(t + tripHours(s, farm) * H);
+    raidReturn(s, t + H, () => 0.5);
+    expect(winsAt(s, 'farmstead')).toBe(1);
+    expect(targetPower(s, farm)).toBeCloseTo(farm.power * R.defenseGrowth);
+    expect(targetLoot(s, farm).copper).toBe(Math.round(farm.loot.copper! * R.lootGrowth));
+    expect(s.dragon.cooldowns.farmstead).toBe(t + H + rebuildHours(s, farm) * H);
+    // a loss doesn't count
+    s.dragon.cooldowns = {};
+    s.dragon.restUntil = 0;
+    sendRaid(s, 'farmstead', 0, t + 10 * H);
+    s.dragon.raid!.chance = 0;
+    raidReturn(s, t + 11 * H, () => 0.5);
+    expect(winsAt(s, 'farmstead')).toBe(1);
+    // loot stops growing at the cap
+    s.dragon.wins.farmstead = 100;
+    expect(targetLoot(s, farm).copper).toBe(farm.loot.copper! * R.lootCap);
+  });
+});

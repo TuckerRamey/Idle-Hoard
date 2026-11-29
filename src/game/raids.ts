@@ -45,7 +45,7 @@ export interface RaidOdds {
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
   const geared = Math.min(sent, state.gear);
   const power = raidPower(state, sent, geared);
-  const odds = target.power / Math.max(1e-9, power);
+  const odds = targetPower(state, target) / Math.max(1e-9, power);
   const chance = Math.max(0.02, Math.min(0.98, 0.5 + 0.75 * (1 / odds - 1)));
   const lossShare = Math.min(0.95, TUNING.raidLossBase * Math.min(1.5, odds) ** 2 * mult(state, 'raidLoss'));
   const expected = (sent - geared) * lossShare + geared * lossShare * TUNING.gearLoss;
@@ -60,6 +60,40 @@ export function raidOdds(state: GameState, target: TargetDef, sent: number): Rai
     lossHigh: Math.min(sent, Math.ceil(expected + spread)),
     geared,
   };
+}
+
+const R = TUNING.raids;
+
+/** Wins at a place this run. */
+export function winsAt(state: GameState, id: string): number {
+  return state.dragon.wins[id] ?? 0;
+}
+
+/** A place's defenses now: they build up after every win there. */
+export function targetPower(state: GameState, target: TargetDef): number {
+  return target.power * R.defenseGrowth ** winsAt(state, target.id);
+}
+
+/** How much more a place has to lose now than the first time. */
+export function lootMult(state: GameState, target: TargetDef): number {
+  return Math.min(R.lootCap, R.lootGrowth ** winsAt(state, target.id));
+}
+
+/** Its loot now. */
+export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot'] {
+  const m = lootMult(state, target);
+  return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)])) as TargetDef['loot'];
+}
+
+/** Hours there and back: a bigger dragon flies faster. */
+export function tripHours(state: GameState, target: TargetDef): number {
+  const f = Math.max(R.minTrip, Math.min(1, (R.fromSize / Math.max(1, state.dragon.size)) ** R.speedPower));
+  return target.hours * f;
+}
+
+/** Hours before a place can be raided again: longer the more it has to rebuild. */
+export function rebuildHours(state: GameState, target: TargetDef): number {
+  return target.hours * R.rebuildPerTripHour * R.rebuildGrowth ** winsAt(state, target.id);
 }
 
 /** Why a place can't be raided right now, or null if it can. */
@@ -81,7 +115,7 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
   const o = raidOdds(state, target, n);
   state.idle -= n;
   state.gear -= o.geared;
-  state.dragon.raid = { target: id, until: t + target.hours * HOUR * 1000, sent: n, geared: o.geared, chance: o.chance, lossShare: o.lossShare, odds: o.odds };
+  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, chance: o.chance, lossShare: o.lossShare, odds: o.odds };
   state.dragon.why = 'away';
   return true;
 }
@@ -112,10 +146,10 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   state.idle += home;
   state.gear += raid.geared - lostGeared;
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
-  state.dragon.cooldowns[target.id] = t + TUNING.targetCooldownHours * HOUR * 1000;
   const losses = lost ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.` : raid.sent ? ` All ${raid.sent} kobolds came home.` : '';
   if (won) {
     const loot = takeLoot(state, target, rand);
+    state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
     state.dragon.restUntil = t + TUNING.raidRestHours * HOUR * 1000;
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
@@ -136,13 +170,23 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
       `The raid on the ${target.name.toLowerCase()} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
     );
   }
+  // they rebuild: longer the more often they've been hit
+  state.dragon.cooldowns[target.id] = t + rebuildHours(state, target) * HOUR * 1000;
+  if (won && winsAt(state, target.id) > 1) out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', target.name.toLowerCase()));
   return out;
 }
+
+const REBUILT = [
+  'The {place} is already rebuilding. Bigger, this time. With a fence.',
+  'Word is the {place} has hired more guards. And bought more of everything.',
+  'The {place} is putting up a wall. Behind it, they are putting up a bigger treasury.',
+  'The {place} has started keeping a lookout. The lookout has started keeping a lot of coins.',
+];
 
 function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
   const parts: string[] = [];
   let full = false;
-  for (const [k, n] of Object.entries(target.loot)) {
+  for (const [k, n] of Object.entries(targetLoot(state, target))) {
     if (!n) continue;
     if (k === 'gems') {
       let worth = n;
