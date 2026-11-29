@@ -43,7 +43,7 @@ export class ColoniesView {
     const c = foundingCost(s);
     setText(
       this.line,
-      `Now and then a discovery turns up a place a new warren could live (${Math.round(siteChance(s) * 100)}% on the next discovery, rising every time one doesn't). A site needs a warden: move a named kobold to its seat in the Kobolds tab. The next colony costs ${c.kobolds} idle kobolds, ${formatNumber(c.wood)} wood, ${formatNumber(c.stone)} stone and ${formatNumber(c.greens)} greens.`,
+      `Now and then a discovery turns up a place where a new warren could live (${Math.round(siteChance(s) * 100)}% on the next discovery, rising every time one doesn't). A site needs a warden: move a named kobold to its seat in the Kobolds tab. The next colony costs ${c.kobolds} idle kobolds, ${formatNumber(c.wood)} wood, ${formatNumber(c.stone)} stone and ${formatNumber(c.greens)} greens.`,
     );
     syncList(this.list, sites, (x) => String(x.id), (x) => this.row(x), (el, x) => this.fill(el, x));
   }

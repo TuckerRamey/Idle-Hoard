@@ -8,6 +8,12 @@ import type { GameState } from './state';
  * Count a kobold lost to `cause` at `where`. Returns a chronicle line when
  * it's a new fear for the wall, or null.
  */
+/** "the copper seam by the Black Pool": a place as it reads mid-sentence, keeping proper names. */
+export function thePlace(where: string): string {
+  const w = where.charAt(0).toLowerCase() + where.slice(1);
+  return w.startsWith('the ') ? w : `the ${w}`;
+}
+
 export function recordDeath(state: GameState, cause: string, where: string, t: number): string | null {
   state.losses.died += 1;
   const rec = state.fears[cause];
@@ -16,7 +22,7 @@ export function recordDeath(state: GameState, cause: string, where: string, t: n
     return null;
   }
   state.fears[cause] = { count: 1, firstAt: t, where };
-  return `A kobold was lost to ${cause} at the ${where.toLowerCase()}. The others carved a new fear on the wall: fear of ${cause}.`;
+  return `A kobold was lost to ${cause} at ${thePlace(where)}. The others carved a new fear on the wall: fear of ${cause}.`;
 }
 
 export function pickCause(causes: string[], rand: () => number): string {

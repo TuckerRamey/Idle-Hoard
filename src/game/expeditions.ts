@@ -89,17 +89,17 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
     same.left += amount;
     same.total += amount;
-    if (who) addHistory(who.k, t, `Found more of the ${same.name.toLowerCase()}.`);
-    return { line: `${cap(finder)} found more of the ${same.name.toLowerCase()}: about ${amount.toLocaleString('en-US')} more to take.`, kind: kind.id };
+    if (who) addHistory(who.k, t, `Found more of the ${lc(same.name)}.`);
+    return { line: `${cap(finder)} found more of the ${lc(same.name)}: about ${amount.toLocaleString('en-US')} more to take.`, kind: kind.id };
   }
   if (state.discoveries.length >= TUNING.maxDiscoveries) {
-    return { line: `${cap(finder)} found a ${kind.name.toLowerCase()}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
+    return { line: `${cap(finder)} found ${aOrAn(kind.name.toLowerCase())}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
   }
   const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
   state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0 });
-  if (who) addHistory(who.k, t, `Found the ${name.toLowerCase()}.`);
+  if (who) addHistory(who.k, t, `Found the ${lc(name)}.`);
   return {
-    line: `${cap(finder)} found a ${name.toLowerCase()}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
+    line: `${cap(finder)} found ${aOrAn(lc(name))}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
     kind: kind.id,
   };
 }
@@ -112,6 +112,16 @@ function finderOf(state: GameState, t: number, rand: () => number): { k: NamedKo
   }
   const here = namedIn(state, 'expedition');
   return here.length ? { k: here[Math.floor(rand() * here.length) % here.length], fresh: false } : null;
+}
+
+/** First letter lower-cased, so "Iron seam in the Echo Hall" keeps its proper name mid-sentence. */
+function lc(s: string) {
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+/** "a copper seam", "an iron seam". */
+function aOrAn(s: string) {
+  return `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
 }
 
 function cap(s: string) {
@@ -204,7 +214,7 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
     if (d.left <= 1e-6) {
       state.idle += d.n;
       state.discoveries.splice(state.discoveries.indexOf(d), 1);
-      out.lines.push(`The ${d.name.toLowerCase()} is worked out.${d.n ? ` Its ${d.n} kobold${d.n === 1 ? '' : 's'} came home.` : ''}`);
+      out.lines.push(`The ${lc(d.name)} is worked out.${d.n ? ` Its ${d.n} kobold${d.n === 1 ? '' : 's'} came home.` : ''}`);
     }
   }
   return out;

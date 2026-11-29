@@ -102,7 +102,7 @@ export class RoomsView {
       const work = roomOutput(s, r.id) * food(s).factor;
       made = steps.length
         ? `They refine ${steps.map(([from]) => `${fmt(work * stepSpeed(from))} ${from}`).join(' or ')} an hour (split across what they know; higher metals go slower). ${steps.map(([from, to]) => `${fmt(k)} ${from} make 1 ${to}`).join('; ')}, so each trade is worth ${Math.round((10 / k - 1) * 100)}% more than it took.`
-        : 'Research Kobold shaman to teach them copper into silver.';
+        : 'Research the kobold shaman to teach them to turn copper into silver.';
     }
     if (r.makes) made = `${formatNumber(size)} cubic paces, room for ${formatNumber(f)}.${nextLine(s, r.id, size, 'worker')} ${made}`;
     setText(li.querySelector('.made')!, made);

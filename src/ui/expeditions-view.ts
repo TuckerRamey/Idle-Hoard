@@ -103,7 +103,7 @@ export class ExpeditionsView {
     const gems = GEMS.filter((g) => (s.gems[g.id] ?? 0) > 0);
     if (gems.length) lines.push(`Gems: ${gems.map((g) => `${s.gems[g.id]} ${g.name.toLowerCase()}`).join(', ')}.`);
     const odd = ODDITIES.filter((o) => o.expedition && s.oddities[o.id]);
-    if (odd.length) lines.push(`Oddities: ${odd.map((o) => (o.stacks ? `${o.name.toLowerCase()} ×${s.oddities[o.id].count}` : o.name.replace(/^A /, 'a ').replace(/^An /, 'an '))).join(', ')}.`);
+    if (odd.length) lines.push(`Oddities: ${odd.map((o) => (o.stacks ? `${o.name.toLowerCase()} ×${s.oddities[o.id].count}` : o.name.charAt(0).toLowerCase() + o.name.slice(1))).join(', ')}.`);
     if (s.res.iron >= 1) lines.push(`Iron in store: ${formatNumber(s.res.iron)}. Only expeditions bring it back.`);
     setHidden(this.broughtBox, !lines.length);
     syncList(this.brought, lines, (l) => l.split(':')[0], () => document.createElement('li'), (el, l) => setText(el, l));

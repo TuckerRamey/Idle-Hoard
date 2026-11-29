@@ -138,7 +138,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { greens: 2_000, iron: 200 },
     effects: [m('greens', 1.4), { kind: 'flat', target: 'greens', add: 5 }],
-    doneText: 'Glowmoss took in the fields. The warren is never quite dark any more.',
+    doneText: 'Glowmoss took root in the fields. The warren is never quite dark any more.',
   },
   // ---------- digging ----------
   {
@@ -387,7 +387,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 140,
     cost: { gold: 3_000 },
     effects: [{ kind: 'unlock', what: 'platinum' }],
-    doneText: 'Gold went pale and heavy and strange in the shamans’ hands. Platinum. The dragon sat up.',
+    doneText: "Gold went pale and heavy and strange in the shamans' hands. Platinum. The dragon sat up.",
   },
   {
     id: 'true-names',
@@ -450,7 +450,7 @@ export const RESEARCH: ResearchDef[] = [
     id: 'storytelling',
     name: 'Storytelling',
     branch: 'lore',
-    description: 'Elders tell stories by the fire. Every elder’s bonus is 25% bigger.',
+    description: "Elders tell stories by the fire. Every elder's bonus is 25% bigger.",
     requires: ['scientific-method'],
     points: 6,
     cost: { greens: 300 },
@@ -483,7 +483,7 @@ export const RESEARCH: ResearchDef[] = [
     id: 'elder-council',
     name: 'The elder council',
     branch: 'lore',
-    description: 'The elders meet once a week and argue. Every elder’s bonus is 40% bigger again.',
+    description: "The elders meet once a week and argue. Every elder's bonus is 40% bigger again.",
     requires: ['lab-notebooks', 'crafting-elder'],
     points: 30,
     cost: { copper: 50_000 },
