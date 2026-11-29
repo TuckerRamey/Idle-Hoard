@@ -9,7 +9,7 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
-export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep';
+export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies';
 
 export type Effect =
   /** That kind of work goes this much faster (×). */
@@ -238,6 +238,17 @@ export const RESEARCH: ResearchDef[] = [
     cost: { iron: 150, wood: 200 },
     effects: [{ kind: 'unlock', what: 'crafter' }],
     doneText: 'A crafting bench went up by the expedition room, with a seat for an elder who knows what they are doing.',
+  },
+  {
+    id: 'wayfinding',
+    name: 'Wayfinding',
+    branch: 'expeditions',
+    description: 'Explorers learn to tell a good place to live from a bad one. Now and then a discovery turns up a site for a whole new colony.',
+    requires: ['tunnel-maps'],
+    points: 20,
+    cost: { wood: 800, stone: 800, greens: 1000 },
+    effects: [{ kind: 'unlock', what: 'colonies' }],
+    doneText: 'The explorers came back arguing about which caves would be nice to live in. They have strong opinions.',
   },
   {
     id: 'sure-footing',

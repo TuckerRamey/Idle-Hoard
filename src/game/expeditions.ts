@@ -4,6 +4,7 @@
 // from it until it runs out. They can die doing it, at that place's danger.
 // A find of a kind already open merges into it.
 
+import { rollSite } from './colonies';
 import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
@@ -116,6 +117,8 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
     if (!d) break;
     out.lines.push(d.line);
     out.found.push(d.kind);
+    const site = rollSite(state, t, rand);
+    if (site) out.lines.push(site);
   }
   if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, 'expedition', 'lucky'))) {
     const line = expeditionOddity(state, t, rand);

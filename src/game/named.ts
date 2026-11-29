@@ -11,6 +11,7 @@ import { mult, unlocked } from './research';
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount } from './perks';
+import { isSiteSeat, siteOf, siteSeat, wardenTitle } from './colonies';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -27,10 +28,12 @@ export function roomOpen(state: GameState, roomId: string): boolean {
 export function seats(state: GameState): string[] {
   const out = ROOMS.filter((r) => r.seat && roomOpen(state, r.id)).map((r) => r.id);
   if (unlocked(state, 'crafter')) out.push(CRAFTER);
+  for (const s of state.colonies.sites) out.push(siteSeat(s.id));
   return out;
 }
 
-export function seatName(seat: string): string {
+export function seatName(seat: string, state?: GameState): string {
+  if (isSiteSeat(seat)) return state ? wardenTitle(state, seat) : 'Warden';
   return seat === CRAFTER ? 'Crafting elder' : `Elder of the ${roomDef(seat)?.name.toLowerCase() ?? seat}`;
 }
 
@@ -124,16 +127,18 @@ export function nameOrCredit(state: GameState, room: string, title: string, t: n
 export function moveNamed(state: GameState, id: number, room: string, t: number): boolean {
   const k = state.named.find((x) => x.id === id);
   if (!k || k.room === room) return false;
-  if (room !== 'idle' && room !== CRAFTER && !roomOpen(state, room)) return false;
+  const site = isSiteSeat(room);
+  if (room !== 'idle' && room !== CRAFTER && !site && !roomOpen(state, room)) return false;
   if (room === CRAFTER && (!unlocked(state, 'crafter') || elderOf(state, CRAFTER))) return false;
-  if (k.elderSince !== null) addHistory(k, t, `Gave up the seat as ${seatName(k.room).toLowerCase()}.`);
+  if (site && (!siteOf(state, room) || elderOf(state, room))) return false;
+  if (k.elderSince !== null) addHistory(k, t, `Gave up the seat as ${seatName(k.room, state).toLowerCase()}.`);
   k.elderSince = null;
   k.perks = [];
   k.offer = [];
   k.room = room;
-  if (room === CRAFTER) {
+  if (room === CRAFTER || site) {
     k.elderSince = t;
-    addHistory(k, t, 'Took the seat as crafting elder.');
+    addHistory(k, t, `Took the seat as ${seatName(room, state).toLowerCase()}.`);
   }
   return true;
 }
@@ -152,7 +157,7 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     const def = roomDef(k.room);
     if (!def?.seat || k.hours < TUNING.elderHours || elderOf(state, k.room)) continue;
     k.elderSince = t;
-    addHistory(k, t, `Became ${seatName(k.room).toLowerCase()}.`);
+    addHistory(k, t, `Became ${seatName(k.room, state).toLowerCase()}.`);
     lines.push(`${fullName(k)} has worked the ${def.name.toLowerCase()} so long the others look to them now. They are its elder.`);
   }
   if (unlocked(state, 'crafter') && !elderOf(state, CRAFTER)) {
@@ -164,6 +169,6 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
       lines.push(`${fullName(free)} took the seat at the crafting bench. They have opinions about iron.`);
     }
   }
-  for (const k of state.named) if (offerPerk(k, t, rand)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room).toLowerCase()}. Pick one in the Kobolds tab.`);
+  for (const k of state.named) if (offerPerk(k, t, rand)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }
