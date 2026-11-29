@@ -273,6 +273,7 @@ export function normalize(raw: unknown, now: number): GameState {
     colonies: normalizeColonies(s.colonies),
     fears,
     losses: { died: Math.floor(num(obj(s.losses).died, 0)), mishapAcc: Math.min(1, num(obj(s.losses).mishapAcc, 0)) },
+    stories: Object.fromEntries(Object.entries(obj(s.stories)).map(([k, v]) => [k, Math.min(1, Math.max(0, num(v, 0)))])),
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),
     createdAt: num(s.createdAt, now),

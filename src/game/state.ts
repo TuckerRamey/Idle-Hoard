@@ -187,6 +187,8 @@ export interface GameState {
   fears: Record<string, FearRecord>;
   /** Kobolds lost, ever, and the clock toward the next lab mishap. */
   losses: { died: number; mishapAcc: number };
+  /** The clock toward each room's next work story. */
+  stories: Record<string, number>;
   arrivalProgress: number;
   lastTick: number;
   createdAt: number;
@@ -230,6 +232,7 @@ export function newGame(now: number): GameState {
     colonies: { sites: [], misses: 0, nextId: 1 },
     fears: {},
     losses: { died: 0, mishapAcc: 0 },
+    stories: {},
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,

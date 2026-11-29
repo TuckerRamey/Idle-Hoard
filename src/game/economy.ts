@@ -14,6 +14,7 @@ import { legacyStep } from './legacy';
 import { addPoints, flat, lairShare, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
+import { STORY_ROOMS, storyStep } from './stories';
 import { emptyRes, rng, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -518,6 +519,37 @@ function bring(state: GameState, n: number, res: ResourceId) {
   if (n > 0) state.explore.brought[res] = (state.explore.brought[res] ?? 0) + n;
 }
 
+/** A work story's burst: this many hours of the room's work at once. Returns a note for the line. */
+function storyBurst(state: GameState, r: TickResult, room: string, at: number): string {
+  const hrs = TUNING.stories.burstHours;
+  const def = roomDef(room);
+  if (room === 'den') {
+    const paces = digRate(state, 'den') * hrs;
+    if (!(paces > 0)) return '';
+    state.rooms.den.size += paces;
+    return `the den is ${formatAmount(paces)} paces bigger`;
+  }
+  const out = roomOutput(state, room, at) * hrs;
+  if (!(out > 0)) return '';
+  if (def?.makes === 'explore') {
+    state.explore.points += out;
+    return 'the explorers are closer to their next find';
+  }
+  if (def?.makes === 'refine') {
+    r.events.push(...refineStep(state, out));
+    return `${formatAmount(out)} more worth refined`;
+  }
+  if (def?.makes && def.makes !== 'research') {
+    const kept = keep(state, r, def.makes, out);
+    return kept >= 1 ? `+${formatAmount(kept)} ${def.makes === 'wood' ? 'mushroom wood' : def.makes}` : '';
+  }
+  return '';
+}
+
+function formatAmount(n: number): string {
+  return Math.floor(n).toLocaleString('en-US');
+}
+
 function step(state: GameState, dt: number, at: number, rand: () => number, r: TickResult) {
   if (!state.chief) return;
   const h = dt / HOUR;
@@ -549,6 +581,12 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
   r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
+  // work stories
+  for (const room of STORY_ROOMS) {
+    if (!roomOpen(state, room)) continue;
+    const hands = room === 'den' ? inRoom(state, room) : working(state, room);
+    if (hands > 0) r.events.push(...storyStep(state, room, hands * f * h, at, rand, () => storyBurst(state, r, room, at)));
+  }
   const mined = discoveryStep(state, f * h, at, rand);
   for (const [res, n] of Object.entries(mined.gained)) bring(state, keep(state, r, res as ResourceId, n ?? 0), res as ResourceId);
   r.events.push(...mined.lines);
