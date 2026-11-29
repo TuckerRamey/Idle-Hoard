@@ -76,9 +76,7 @@ export class LineageView {
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-pour]'))
       b.addEventListener('click', () => {
         const s = this.getState();
-        const label = b.textContent ?? '';
         if (!confirmTap(b, 'Tap again to pour it in')) return;
-        b.textContent = label;
         const poured = pourTomb(s, Number(b.dataset.pour));
         if (poured > 0) addChronicle(s, Date.now(), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
         this.onChange();

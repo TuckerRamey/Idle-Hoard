@@ -46,6 +46,8 @@ npm run build
 
 **The fear wall** (`src/game/fears.ts`). Every new way a kobold dies is carved on the wall the first time it happens, with a tally after.
 
+**New runs and the Lineage tab** (`src/game/legacy.ts`, `src/game/heirlooms.ts`). The first win against the market town brings back an egg the townsfolk stole, and from then on a kobold can leave with an egg to start a new warren. Milestones count once, ever: raids raise the strange egg (it makes the hoard *shine*, so it counts for more), research goals raise the singed notebook, dragon sizes raise the old dragon's scale, and challenge runs raise the first Chief's hat. Each climbs copper, silver, gold and platinum. The Chieftain's legacy gives points for how far a run got, for worth poured into the Chief's tomb and for kobolds sent down the deep stair, and spends them on small boosts. Lineage research appears from run 2. The plan is `plans/new-runs.md` in the project files; every number is under `legacy` and `boosts` in `tuning.ts`. `SIM_RUNS=5 npm run sim` plays several runs back to back.
+
 **The Chief, the chronicle, happenings and oddities** work as before: the Chief is just a name now (no stats or quirks, so they can't skew the balance), silly happenings turn up now and then, and the oddities shelf collects what they leave behind, now with things only explorers bring back.
 
 ## How it stays light
