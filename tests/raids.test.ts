@@ -26,6 +26,7 @@ describe('raids', () => {
 
   it('take kobolds from idle, and bring the survivors and loot home', () => {
     const s = hatched(game(), 200);
+    s.rooms.lair.size = 1000;
     s.res.copper = 1e6;
     s.idle = 10;
     expect(sendRaid(s, 'farmstead', 10, T0)).toBe(true);

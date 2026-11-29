@@ -11,7 +11,7 @@ import { perkCount } from './perks';
 import { ODDITIES } from './oddities';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
 import { legacyStep } from './legacy';
-import { addPoints, flat, mult } from './research';
+import { addPoints, flat, lairShare, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { emptyRes, rng, type GameState } from './state';
@@ -181,10 +181,39 @@ export function capacity(state: GameState, res: ResourceId): number {
   return Math.floor(TUNING.storageHours * fit * s.rate * m);
 }
 
+// ---------- the hoard's room in the lair ----------
+
+const HOARD_METALS = ['copper', 'silver', 'gold', 'platinum'] as const;
+
+/** Cubic paces the hoard takes up in the lair. */
+export function hoardPaces(state: GameState): number {
+  let pieces = 0;
+  for (const m of HOARD_METALS) pieces += state.res[m];
+  let gems = 0;
+  for (const g of GEMS) gems += state.gems[g.id] ?? 0;
+  return pieces / TUNING.hoardSpace.piecesPerPace + gems / TUNING.hoardSpace.gemsPerPace;
+}
+
+/** Room in the lair the dragon and the hoard share. */
+export function lairUsable(state: GameState): number {
+  return roomSize(state, 'lair') * lairShare(state);
+}
+
+/** Paces of the lair still free: neither dragon nor hoard. */
+export function lairFree(state: GameState): number {
+  return Math.max(0, lairUsable(state) - (state.dragon.hatched ? state.dragon.size : 0) - hoardPaces(state));
+}
+
+/** Can one more gem go on the hoard? */
+export function gemFits(state: GameState): boolean {
+  return lairFree(state) >= 1 / TUNING.hoardSpace.gemsPerPace;
+}
+
 /** Add a good, up to what its room can hold. Returns how much was kept. */
 export function store(state: GameState, res: ResourceId, amount: number): number {
   if (!(amount > 0)) return 0;
-  const kept = Math.min(amount, Math.max(0, capacity(state, res) - state.res[res]));
+  const room = (HOARD_METALS as readonly string[]).includes(res) ? lairFree(state) * TUNING.hoardSpace.piecesPerPace : capacity(state, res) - state.res[res];
+  const kept = Math.min(amount, Math.max(0, room));
   state.res[res] += kept;
   const v = RESOURCES.find((r) => r.id === res)?.value;
   if (v) state.totalEarned += kept * v;

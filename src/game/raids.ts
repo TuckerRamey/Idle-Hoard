@@ -6,7 +6,7 @@
 // dragon's power can fail and hurt it, and it has to rest.
 
 import { GEMS, TARGETS, targetDef, type TargetDef } from './data';
-import { hoardValue, population } from './economy';
+import { gemFits, hoardValue, population, store } from './economy';
 import { pickCause, recordDeath } from './fears';
 import { addHistory, fullName, nameKobold } from './named';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
@@ -141,6 +141,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
 
 function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
   const parts: string[] = [];
+  let full = false;
   for (const [k, n] of Object.entries(target.loot)) {
     if (!n) continue;
     if (k === 'gems') {
@@ -150,6 +151,10 @@ function takeLoot(state: GameState, target: TargetDef, rand: () => number): stri
       for (let guard = 0; guard < 200 && worth > GEMS[0].value; guard++) {
         const fit = GEMS.filter((g) => g.value <= worth);
         const g = fit[Math.floor(rand() * fit.length) % fit.length];
+        if (!gemFits(state)) {
+          full = true;
+          break;
+        }
         state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
         state.totalEarned += g.value;
         worth -= g.value;
@@ -159,11 +164,16 @@ function takeLoot(state: GameState, target: TargetDef, rand: () => number): stri
       continue;
     }
     const res = k as 'copper' | 'silver' | 'gold' | 'platinum' | 'iron';
-    state.res[res] += n;
-    if (res !== 'iron') state.totalEarned += n * ({ copper: 1, silver: 10, gold: 100, platinum: 1000 } as const)[res];
-    parts.push(`${n.toLocaleString('en-US')} ${res}`);
+    if (res === 'iron') {
+      state.res.iron += n;
+      parts.push(`${n.toLocaleString('en-US')} iron`);
+      continue;
+    }
+    const got = Math.floor(store(state, res, n));
+    if (got < n) full = true;
+    if (got > 0) parts.push(`${got.toLocaleString('en-US')} ${res}`);
   }
-  return parts.join(', ') || 'nothing much';
+  return (parts.join(', ') || 'nothing much') + (full ? ' (the lair was too full for the rest, so it was left behind)' : '');
 }
 
 /** Kobolds available to send: idle ones. */

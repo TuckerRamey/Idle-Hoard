@@ -16,7 +16,7 @@ describe('the dragon', () => {
 
   it('grows while fed and the hoard is big enough', () => {
     const s = hatched(game());
-    s.res.copper = 1e9;
+    s.res.platinum = 1e5;
     s.res.meat = 1e6;
     s.res.greens = 1e6;
     tick(s, 3 * 3600);
@@ -26,7 +26,7 @@ describe('the dragon', () => {
 
   it("doesn't grow while hungry", () => {
     const s = hatched(game());
-    s.res.copper = 1e9;
+    s.res.platinum = 1e5;
     s.res.meat = 0;
     tick(s, 3600);
     expect(s.dragon.size).toBe(10);
@@ -52,8 +52,8 @@ describe('the dragon', () => {
   });
 
   it('stops at the lair walls', () => {
-    const s = hatched(game(), 79);
-    s.res.copper = 1e12;
+    const s = hatched(game(), 69);
+    s.res.platinum = 1e5;
     s.res.meat = 1e6;
     tick(s, 3600);
     expect(s.dragon.size).toBeCloseTo(lairRoom(s), 5);
@@ -68,7 +68,7 @@ describe('the dragon', () => {
     advanceTo(s, T0 + 60_000);
     expect(s.dragon.hatched).toBe(true);
     expect(researchOpen(s)).toBe(false);
-    s.res.copper = 1e9;
+    s.res.platinum = 1e5;
     const hours = (TUNING.researchSize - s.dragon.size) / TUNING.growPerHour;
     advanceTo(s, T0 + 60_000 + (hours - 0.2) * H);
     expect(researchOpen(s)).toBe(false);

@@ -185,7 +185,7 @@ describe('challenges and other milestones', () => {
     const s = hatched(game(), 10);
     s.legacy.challenge = { id: 'unscientific', status: 'on' };
     s.res.meat = 1e6;
-    s.res.copper = 1e7;
+    s.res.platinum = 1e4;
     s.rooms.lair.size = 1000;
     advanceTo(s, T0 + 20 * H);
     expect(s.dragon.size).toBeGreaterThan(TUNING.researchSize);

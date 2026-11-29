@@ -18,6 +18,7 @@ import {
   roomSize,
   spare,
   working,
+  hoardPaces,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
@@ -86,7 +87,7 @@ export class RoomsView {
     setText(li.querySelector('.count')!, r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)}` : n ? `${formatNumber(n)} digging` : '');
     let made = '';
     const res = MAKES[r.id];
-    if (r.id === 'lair') made = `${formatNumber(size)} cubic paces. The dragon fills ${formatNumber(s.dragon.size)}.`;
+    if (r.id === 'lair') made = `${formatNumber(size)} cubic paces. The dragon fills ${formatNumber(s.dragon.size)} and the hoard ${formatNumber(hoardPaces(s))}.`;
     else if (r.id === 'den') made = `${formatNumber(size)} cubic paces: ${formatNumber(beds(s))} beds.${nextLine(s, r.id, size, 'bed')}`;
     else if (res) {
       const out = roomOutput(s, r.id) * (r.id === 'fields' ? 1 : food(s).factor);

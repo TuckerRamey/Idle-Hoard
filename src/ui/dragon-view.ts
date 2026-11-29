@@ -2,8 +2,8 @@
 // shows the odds and the likely losses for the kobolds you'd send.
 
 import { TARGETS, type TargetDef } from '../game/data';
-import { growRate, hoardNeed, lairRoom, look, meatNeed } from '../game/dragon';
-import { food, hoardValue, roomOutput } from '../game/economy';
+import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
+import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { dragonPower, raidBlocked, raidOdds, raidsOpen, sendRaid } from '../game/raids';
 import type { GameState } from '../game/state';
@@ -39,7 +39,7 @@ export class DragonView {
       facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
-      facts.push(`Lair: room to grow to ${formatNumber(lairRoom(s))} paces.`);
+      facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
     }
     syncList(this.facts, facts, (_f) => String(facts.indexOf(_f)), () => document.createElement('li'), (el, f) => setText(el, f));

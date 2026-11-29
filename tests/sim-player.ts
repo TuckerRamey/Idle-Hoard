@@ -57,7 +57,7 @@ function arrange(s: GameState) {
   // the pens eat greens too
   want('fields', Math.ceil((food(s).wanted * 1.15) / Math.max(1, perField)) + 1);
   for (const r of ['grove', 'quarry']) want(r, 1);
-  if (s.dragon.why === 'lair') put('lair', 2);
+  if (s.dragon.why === 'lair') put('lair', 6);
   for (const r of ['lab', 'expedition']) if (roomOpen(s, r)) want(r, 1);
   // iron first, then a few on each safe-ish discovery
   const byUse = [...s.discoveries].sort((a, b) => (b.kind === 'iron-seam' ? 1 : 0) - (a.kind === 'iron-seam' ? 1 : 0));
