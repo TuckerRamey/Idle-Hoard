@@ -1,6 +1,7 @@
 // The Research tab: what's being worked on, what can be picked now, the next
 // locked projects and what they need, and what's done.
 
+import { gameNow } from '../game/clock';
 import { resourceDef, type ResourceId } from '../game/data';
 import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
@@ -72,7 +73,7 @@ export class ResearchView {
       const s = this.getState();
       const before = timesDone(s, p.id);
       if (!startResearch(s, p.id)) return;
-      if (timesDone(s, p.id) > before) addChronicle(s, Date.now(), p.doneText);
+      if (timesDone(s, p.id) > before) addChronicle(s, gameNow(this.getState()), p.doneText);
       this.onChange();
     });
     return li;

@@ -75,7 +75,7 @@ export function beds(state: GameState): number {
  * k < 0 sends them back. Returns how many moved.
  */
 export function assign(state: GameState, room: string, k: number): number {
-  if (!Number.isFinite(k) || k === 0 || !roomOpen(state, room)) return 0;
+  if (Number.isNaN(k) || k === 0 || !roomOpen(state, room)) return 0;
   if (k > 0) {
     const n = Math.min(Math.floor(k), state.idle);
     if (n <= 0) return 0;

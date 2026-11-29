@@ -28,7 +28,7 @@ export function reach(state: GameState, id: string): string[] {
   leg.milestones.push(id);
   leg.reached.push(id);
   leg.points += L.milestonePoints;
-  return [milestoneDef(id)!.text];
+  return [`${milestoneDef(id)!.text} The heirloom comes into its own with the next warren.`];
 }
 
 /** A raid was won: note the place, and the milestone if it has one. */
@@ -160,7 +160,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     run: old.run + 1,
     record: Math.max(old.record, state.dragon.size),
     milestones: [...old.milestones],
-    ranks: { ...old.ranks },
+    ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
     line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total }].slice(-50),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,

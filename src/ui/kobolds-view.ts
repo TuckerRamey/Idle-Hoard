@@ -1,6 +1,7 @@
 // The Kobolds tab (below the Chief's card): the elder seats and named
 // kobolds, and the fear wall.
 
+import { gameNow } from '../game/clock';
 import { roomName } from '../game/economy';
 import { isSiteSeat, siteSeat } from '../game/colonies';
 import { CRAFTER, elderOf, elderBonus, fullName, moveNamed, seatName, seats } from '../game/named';
@@ -55,7 +56,7 @@ export class KoboldsView {
     const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Works in <select class="room"></select></label></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
     const sel = li.querySelector('select') as HTMLSelectElement;
     sel.addEventListener('change', () => {
-      if (moveNamed(this.getState(), k.id, sel.value, Date.now())) this.onChange();
+      if (moveNamed(this.getState(), k.id, sel.value, gameNow(this.getState()))) this.onChange();
     });
     return li;
   }

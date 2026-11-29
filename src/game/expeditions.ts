@@ -202,7 +202,7 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
 /** Send idle kobolds to a discovery (k > 0) or bring some home (k < 0). */
 export function assignDiscovery(state: GameState, id: number, k: number): number {
   const d = state.discoveries.find((x) => x.id === id);
-  if (!d || !Number.isFinite(k) || k === 0) return 0;
+  if (!d || Number.isNaN(k) || k === 0) return 0;
   if (k > 0) {
     const n = Math.min(Math.floor(k), state.idle);
     state.idle -= n;

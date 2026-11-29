@@ -2,6 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
+import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
 import {
   BOOSTS,
@@ -9,6 +10,7 @@ import {
   CHALLENGES,
   eggRaid,
   eggShine,
+  hasCrown,
   hasMilestone,
   heirloomName,
   heirloomTier,
@@ -17,6 +19,7 @@ import {
   MILESTONES,
   notebookMishap,
   notebookResearch,
+  pendingRank,
   rank,
   rankCost,
   scaleGrow,
@@ -78,7 +81,7 @@ export class LineageView {
         const s = this.getState();
         if (!confirmTap(b, 'Tap again to pour it in')) return;
         const poured = pourTomb(s, Number(b.dataset.pour));
-        if (poured > 0) addChronicle(s, Date.now(), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
+        if (poured > 0) addChronicle(s, gameNow(this.getState()), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
         this.onChange();
       });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stair]'))
@@ -90,13 +93,13 @@ export class LineageView {
     send.addEventListener('click', () => {
       if (!this.n || !confirmTap(send, `Tap again: ${this.n} never come back`)) return;
       const s = this.getState();
-      for (const l of sendDownStair(s, this.n, Date.now())) addChronicle(s, Date.now(), l);
+      for (const l of sendDownStair(s, this.n, gameNow(this.getState()))) addChronicle(s, gameNow(this.getState()), l);
       this.n = 0;
       this.onChange();
     });
     $('#challenge-quit').addEventListener('click', () => {
       const s = this.getState();
-      for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, Date.now(), l);
+      for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, gameNow(this.getState()), l);
       this.onChange();
     });
     this.pick.addEventListener('change', () => this.update());
@@ -114,7 +117,12 @@ export class LineageView {
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
     const rows: { id: string; name: string; text: string }[] = held.map((h) => ({ id: h.id, name: heirloomName(s, h.id), text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}` }));
-    if (hasMilestone(s, 'raid:kings-castle')) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    if (hasCrown(s)) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    // won this run: they go with the kobold who carries the egg to the next warren
+    for (const h of HEIRLOOMS)
+      if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
+        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new colour when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
+    if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
     if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the market town to bring back the egg the townsfolk stole.' });
     syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
       setText(el.querySelector('b')!, r.name);
@@ -136,12 +144,13 @@ export class LineageView {
       setText(el, `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})`),
     );
     // legacy
-    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Boosts take effect straight away or from the next warren.`);
+    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
     syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
+      const p = pendingRank(s, b.id);
       const cost = rankCost(s, b.id);
       const max = TUNING.boosts[b.id].max;
-      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}`);
+      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}${p ? ` · +${p} next warren` : ''}`);
       setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
       setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
       const go = el.querySelector('.go') as HTMLButtonElement;

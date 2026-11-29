@@ -1,3 +1,4 @@
+import { gameNow } from './game/clock';
 import './style.css';
 import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
@@ -35,7 +36,7 @@ const getState = () => state;
 
 const chiefName = () => state.chief?.name ?? 'The Chief';
 function tell(text: string) {
-  addChronicle(state, Date.now(), text.replaceAll('{chief}', chiefName()));
+  addChronicle(state, now(), text.replaceAll('{chief}', chiefName()));
 }
 function tellOnce(text: string) {
   const filled = text.replaceAll('{chief}', chiefName());
@@ -72,7 +73,7 @@ document.querySelector('#settings-open')!.addEventListener('click', () => tabs.t
 const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState);
 
 function updatePanels() {
-  const now = Date.now();
+  const now = gameNow(state);
   hud.update(now);
   roomsView.update();
   expeditionsView.update();
@@ -86,8 +87,8 @@ function updatePanels() {
 function refresh() {
   updatePanels();
   chiefPanel.update();
-  chronicle.update(Date.now());
-  oddities.update(Date.now());
+  chronicle.update(now());
+  oddities.update(now());
   tabs.update();
   renderer.invalidate();
 }
@@ -102,10 +103,10 @@ function foundChief(chief: Chief) {
   foundWarren(state, chief);
   const friends = population(state) - before;
   if (fresh && state.legacy.run > 1) {
-    state.lastTick = Date.now();
+    state.lastTick = now();
     tell(`{chief} carried the egg a long way from the old warren, found a quiet cave, and began piling copper around it. ${friends} friends came along to help.`);
   } else if (fresh) {
-    state.lastTick = Date.now();
+    state.lastTick = now();
     tell(`{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${friends} friends came along to help.`);
   } else tell('{chief} took charge of the warren.');
   save();
@@ -124,7 +125,7 @@ if (loaded.kind === 'error') {
 /** Credit all time since the last tick. Adds a chronicle line after a long absence. */
 function creditTime(isReturn: boolean) {
   const before = population(state);
-  report(advanceTo(state, Date.now()), before, isReturn);
+  report(advanceTo(state, now()), before, isReturn);
 }
 
 /** Game time worked through in one go while catching up (seconds). */
@@ -142,7 +143,7 @@ let catching: Promise<void> | null = null;
  */
 function catchUp(): Promise<void> {
   if (catching) return catching;
-  const now = Date.now();
+  const now = gameNow(state);
   const elapsed = Math.max(0, (now - state.lastTick) / 1000);
   if (elapsed <= CATCH_UP_SLICE) {
     creditTime(true);
@@ -201,7 +202,7 @@ function report(r: AdvanceResult, before: number, isReturn: boolean) {
 }
 
 function maybeHappen(): boolean {
-  if (!happen(state, Date.now(), Math.random)) return false;
+  if (!happen(state, now(), Math.random)) return false;
   renderer.invalidate();
   return true;
 }
@@ -237,6 +238,11 @@ function showAway(r: AdvanceResult, happened: number) {
   awayEl.hidden = false;
 }
 
+/** The game's clock: real time plus whatever the debug speed-up and skips have added. */
+function now() {
+  return gameNow(state);
+}
+
 // ---------- loops: run only while visible ----------
 let tickTimer: number | undefined;
 let saveTimer: number | undefined;
@@ -246,9 +252,9 @@ let speed = 1;
 
 function tickOnce() {
   if (catching) return;
-  if (speed > 1) state.lastTick -= (speed - 1) * TICK_MS;
+  if (speed > 1) state.settings.skew += (speed - 1) * TICK_MS;
   // a laptop that slept with the game showing skips visibilitychange, so a long gap here is caught up like a return
-  if (Date.now() - state.lastTick > CATCH_UP_SLICE * 1000) {
+  if (now() - state.lastTick > CATCH_UP_SLICE * 1000) {
     catchUp();
     return;
   }
@@ -256,8 +262,8 @@ function tickOnce() {
   if (Math.random() < happeningChance(state, TICK_MS / 1000)) maybeHappen();
   updatePanels();
   chiefPanel.update();
-  chronicle.update(Date.now());
-  oddities.update(Date.now());
+  chronicle.update(now());
+  oddities.update(now());
   tabs.update();
 }
 
@@ -372,7 +378,7 @@ document.querySelector('#import-file')!.addEventListener('change', async (e) => 
 /** A kobold leaves with the egg: bank the legacy and start the next warren. */
 function startNewRun(challenge: string | null) {
   creditTime(false);
-  state = newRun(state, Date.now(), challenge);
+  state = newRun(state, now(), challenge);
   tabs.choose('rooms');
   save();
   refresh();
@@ -410,7 +416,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
     if (catching || !state.chief) return;
     const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
     creditTime(false);
-    state.lastTick -= secs * 1000;
+    state.settings.skew += secs * 1000;
     debugStatus.textContent = `Skipping ${formatDuration(secs)}…`;
     await catchUp();
     refresh();

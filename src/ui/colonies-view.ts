@@ -1,6 +1,7 @@
 // Colony sites, in the Expeditions tab: each site found, its warden, the
 // cost to found a colony there, and each colony's size, focus and output.
 
+import { gameNow } from '../game/clock';
 import {
   colonyGrowth,
   colonyOutput,
@@ -60,9 +61,9 @@ export class ColoniesView {
     });
     li.querySelector('.go')!.addEventListener('click', () => {
       const st = this.getState();
-      const line = foundColony(st, site.id, Date.now());
+      const line = foundColony(st, site.id, gameNow(this.getState()));
       if (line) {
-        addChronicle(st, Date.now(), line);
+        addChronicle(st, gameNow(this.getState()), line);
         this.onChange();
       }
     });

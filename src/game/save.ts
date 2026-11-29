@@ -163,12 +163,15 @@ function normalizeLegacy(v: unknown): Legacy {
   const known = (x: string) => MILESTONES.some((m) => m.id === x);
   const ranks: Record<string, number> = {};
   for (const [k, n] of Object.entries(obj(l.ranks))) if (k in TUNING.boosts) ranks[k] = Math.floor(num(n, 0));
+  const bought: Record<string, number> = {};
+  for (const [k, n] of Object.entries(obj(l.bought))) if (k in TUNING.boosts) bought[k] = Math.floor(num(n, 0));
   const c = obj(l.challenge);
   return {
     run: Math.max(1, Math.floor(num(l.run, 1))),
     record: num(l.record, 0),
     milestones: [...new Set(strs(l.milestones, known))],
     ranks,
+    bought,
     points: num(l.points, 0),
     line: (Array.isArray(l.line) ? l.line : [])
       .filter((e: any) => e && typeof e === 'object')
@@ -277,7 +280,7 @@ export function normalize(raw: unknown, now: number): GameState {
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),
     createdAt: num(s.createdAt, now),
-    settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false },
+    settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false, skew: Math.max(0, num(settings.skew, 0)) },
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
     legacy: normalizeLegacy(s.legacy),
   };
