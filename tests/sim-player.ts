@@ -1,3 +1,4 @@
+import { buyRank } from '../src/game/legacy';
 // A scripted player, for balance. It checks in every `every` seconds and makes
 // the choices a reasonable player would: new kobolds go where they're needed
 // (the game's own "where needed"), full rooms get a digger, the den and lair
@@ -18,7 +19,7 @@ import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
 import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
 import { elderOf, moveNamed } from '../src/game/named';
-import { BOOSTS, buyRank, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
+import { BOOSTS, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
 import { legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 import { shine } from '../src/game/economy';
 

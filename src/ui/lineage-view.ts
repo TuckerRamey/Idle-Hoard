@@ -6,7 +6,6 @@ import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
 import {
   BOOSTS,
-  buyRank,
   CHALLENGES,
   eggRaid,
   eggShine,
@@ -26,7 +25,7 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import { failChallenge, legacyCard, newRunsOpen, pourTomb, sendDownStair } from '../game/legacy';
+import { failChallenge, legacyCard, newRunsOpen, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -144,7 +143,8 @@ export class LineageView {
       setText(el, `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})`),
     );
     // legacy
-    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
+    const spend = spendablePoints(s);
+    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
     syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
       const p = pendingRank(s, b.id);
@@ -155,7 +155,7 @@ export class LineageView {
       setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
       const go = el.querySelector('.go') as HTMLButtonElement;
       setHidden(go, cost === null);
-      setDisabled(go, cost === null || leg.points < cost);
+      setDisabled(go, cost === null || spend < cost);
     });
     // the end-of-run rooms and a new warren
     const open = newRunsOpen(s);

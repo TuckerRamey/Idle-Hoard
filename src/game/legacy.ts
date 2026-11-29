@@ -9,7 +9,7 @@
 import { TARGETS } from './data';
 import { population, rawHoardValue } from './economy';
 import { recordDeath } from './fears';
-import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, rank } from './heirlooms';
+import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
 import { RESEARCH, timesDone } from './research';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
@@ -144,6 +144,25 @@ export function legacyCard(state: GameState): LegacyCard {
   if (leg.stair > 0) rows.push({ what: `The deep stair, ${leg.stair} kobolds`, points: leg.stair * L.stairPoints });
   for (const r of rows) r.points = Math.floor(r.points * 10) / 10;
   return { rows, total: Math.floor(rows.reduce((a, r) => a + r.points, 0) * 10) / 10 };
+}
+
+/**
+ * Points that can be spent now: those banked, plus what ending the run now
+ * would give. Ranks bought wait for the next warren anyway, so this run's
+ * points needn't. Banked points can go below 0 while spending this run's; the
+ * card only ever grows, so they're whole again when the run ends.
+ */
+export function spendablePoints(state: GameState): number {
+  return state.legacy.points + legacyCard(state).total;
+}
+
+/** Buy the next rank of a boost. It takes effect from the next warren. */
+export function buyRank(state: GameState, id: BoostId): boolean {
+  const c = rankCost(state, id);
+  if (c === null || spendablePoints(state) < c - 1e-9) return false;
+  state.legacy.points -= c;
+  state.legacy.bought[id] = pendingRank(state, id) + 1;
+  return true;
 }
 
 /**
