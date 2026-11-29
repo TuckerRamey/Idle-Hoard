@@ -72,3 +72,20 @@ describe("the den's elder", () => {
     expect(appeal(s)).toBeCloseTo(before * (1 + TUNING.elderBase));
   });
 });
+
+describe('the All step', () => {
+  it('moves every crowd kobold in or out, leaving named ones', async () => {
+    const { assign } = await import('../src/game/economy');
+    const { assignDiscovery } = await import('../src/game/expeditions');
+    const s = game();
+    s.idle = 12;
+    expect(assign(s, 'fields', Infinity)).toBe(12);
+    nameKobold(s, 'fields', 'Test', '', T0, () => 0.5);
+    expect(assign(s, 'fields', -Infinity)).toBe(-11);
+    expect(s.crews.fields).toBe(0);
+    expect(namedIn(s, 'fields').length).toBe(1);
+    s.discoveries.push({ id: 1, kind: 'copper-seam', name: 'x', left: 10, total: 10, danger: 0, n: 0, foundAt: T0, deathAcc: 0 });
+    expect(assignDiscovery(s, 1, Infinity)).toBe(11);
+    expect(assignDiscovery(s, 1, -Infinity)).toBe(-11);
+  });
+});
