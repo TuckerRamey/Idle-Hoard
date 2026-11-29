@@ -4,6 +4,7 @@
 import { gameNow } from '../game/clock';
 import { roomName } from '../game/economy';
 import { isSiteSeat, siteSeat } from '../game/colonies';
+import { thePlace } from '../game/fears';
 import { CRAFTER, elderOf, elderBonus, fullName, moveNamed, seatName, seats } from '../game/named';
 import { ROOMS } from '../game/data';
 import { roomOpen } from '../game/named';
@@ -47,7 +48,7 @@ export class KoboldsView {
       () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'),
       (el, [cause, r]) => {
         setText(el.querySelector('b')!, `Fear of ${cause}`);
-        setText(el.querySelector('.desc')!, `First carved ${timeAgo(now - r.firstAt)}${r.where ? `, after ${r.where.toLowerCase().startsWith('the ') ? r.where.toLowerCase() : `the ${r.where.toLowerCase()}`}` : ''}. ${r.count} since.`);
+        setText(el.querySelector('.desc')!, `First carved ${timeAgo(now - r.firstAt)}${r.where ? `, after ${thePlace(r.where)}` : ''}. ${r.count} since.`);
       },
     );
   }
