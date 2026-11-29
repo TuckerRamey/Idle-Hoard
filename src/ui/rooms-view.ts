@@ -10,6 +10,7 @@ import {
   digCost,
   digRate,
   fits,
+  nextSpotAt,
   food,
   inRoom,
   population,
@@ -86,12 +87,13 @@ export class RoomsView {
     let made = '';
     const res = MAKES[r.id];
     if (r.id === 'lair') made = `${formatNumber(size)} cubic paces. The dragon fills ${formatNumber(s.dragon.size)}.`;
-    else if (r.id === 'den') made = `${formatNumber(size)} cubic paces: ${formatNumber(beds(s))} beds.`;
+    else if (r.id === 'den') made = `${formatNumber(size)} cubic paces: ${formatNumber(beds(s))} beds.${nextLine(s, r.id, size, 'bed')}`;
     else if (res) {
       const out = roomOutput(s, r.id) * (r.id === 'fields' ? 1 : food(s).factor);
       made = `${formatNumber(out)} ${res} an hour. Holds ${formatNumber(s.res[res])} of ${formatNumber(capacity(s, res))}.`;
       if (r.id === 'pens' && working(s, 'pens')) made += ` The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
     } else if (r.makes) made = `${formatNumber(roomOutput(s, r.id) * food(s).factor)} ${UNIT[r.makes] ?? ''} an hour.`;
+    if (r.makes) made = `${formatNumber(size)} cubic paces, room for ${formatNumber(f)}.${nextLine(s, r.id, size, 'worker')} ${made}`;
     setText(li.querySelector('.made')!, made);
     const sp = spare(s, r.id);
     let dig = '';
@@ -109,4 +111,12 @@ export class RoomsView {
     setDisabled(li.querySelector('.plus')!, s.idle < 1);
     setHidden(li.querySelector('.dig')!, !dig);
   }
+}
+
+/** " Room for one more at 50 paces (6 to dig)." */
+function nextLine(s: GameState, room: string, size: number, what: 'bed' | 'worker'): string {
+  const at = nextSpotAt(s, room);
+  if (at === null) return '';
+  const left = Math.max(0, at - size);
+  return ` ${what === 'bed' ? 'Next bed' : 'Room for one more'} at ${formatNumber(Math.ceil(at - 1e-9))} paces (${formatNumber(Math.ceil(left - 1e-9))} to dig).`;
 }

@@ -40,6 +40,17 @@ export function fits(state: GameState, room: string): number {
   return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
 }
 
+/** The size a room must reach to fit one more worker (or, for the den, one more bed). Null for the lair. */
+export function nextSpotAt(state: GameState, room: string): number | null {
+  if (room === 'den') {
+    const per = TUNING.pacesPerBed / (mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')));
+    return (beds(state) + 1) * per;
+  }
+  if (!roomDef(room)?.makes) return null;
+  const per = TUNING.pacesPerWorker / (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy'));
+  return (fits(state, room) + 1) * per;
+}
+
 export function working(state: GameState, room: string): number {
   return Math.min(inRoom(state, room), fits(state, room));
 }
