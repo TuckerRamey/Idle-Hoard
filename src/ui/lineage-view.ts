@@ -10,6 +10,7 @@ import {
   CHALLENGES,
   eggRaid,
   eggShine,
+  hasCrown,
   hasMilestone,
   heirloomName,
   heirloomTier,
@@ -116,7 +117,12 @@ export class LineageView {
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
     const rows: { id: string; name: string; text: string }[] = held.map((h) => ({ id: h.id, name: heirloomName(s, h.id), text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}` }));
-    if (hasMilestone(s, 'raid:kings-castle')) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    if (hasCrown(s)) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    // won this run: they go with the kobold who carries the egg to the next warren
+    for (const h of HEIRLOOMS)
+      if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
+        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new colour when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
+    if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
     if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the market town to bring back the egg the townsfolk stole.' });
     syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
       setText(el.querySelector('b')!, r.name);

@@ -73,25 +73,38 @@ export function hasMilestone(state: GameState, id: string): boolean {
   return state.legacy.milestones.includes(id);
 }
 
-/** 0 (not found yet) to 4 (platinum). */
-export function heirloomTier(state: GameState, id: string): number {
+/** A milestone from an earlier run: its heirloom works this run. Ones reached this run wait for the next warren. */
+function settled(state: GameState, id: string): boolean {
+  return hasMilestone(state, id) && !state.legacy.reached.includes(id);
+}
+
+/**
+ * 0 (not found yet) to 4 (platinum): the tier in effect this run, from
+ * milestones of earlier runs. With `next`, the tier the next warren will have.
+ */
+export function heirloomTier(state: GameState, id: string, next = false): number {
   const h = HEIRLOOMS.find((x) => x.id === id);
   if (!h) return 0;
   let n = 0;
-  for (const m of state.legacy.milestones) if (milestoneDef(m)?.track === h.track) n++;
+  for (const m of state.legacy.milestones) if (milestoneDef(m)?.track === h.track && (next || settled(state, m))) n++;
   return Math.min(4, n);
 }
 
-export function heirloomName(state: GameState, id: string): string {
+export function heirloomName(state: GameState, id: string, next = false): string {
   const h = HEIRLOOMS.find((x) => x.id === id)!;
-  const t = heirloomTier(state, id);
+  const t = heirloomTier(state, id, next);
   if (id === 'egg') return `The strange ${TIER_NAMES[t].toLowerCase()} egg`;
   return `The ${h.name} (${TIER_NAMES[t].toLowerCase()})`;
 }
 
 /** The crown makes every heirloom's bonus bigger. */
 function crown(state: GameState): number {
-  return hasMilestone(state, 'raid:kings-castle') ? 1 + L.crown : 1;
+  return settled(state, 'raid:kings-castle') ? 1 + L.crown : 1;
+}
+
+/** Does the crown work this run (or, with `next`, from the next warren)? */
+export function hasCrown(state: GameState, next = false): boolean {
+  return next ? hasMilestone(state, 'raid:kings-castle') : settled(state, 'raid:kings-castle');
 }
 
 /** A bonus from a tier table, with the crown on top. Works for bonuses above 1 and cuts below it. */

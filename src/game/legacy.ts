@@ -28,7 +28,7 @@ export function reach(state: GameState, id: string): string[] {
   leg.milestones.push(id);
   leg.reached.push(id);
   leg.points += L.milestonePoints;
-  return [milestoneDef(id)!.text];
+  return [`${milestoneDef(id)!.text} The heirloom comes into its own with the next warren.`];
 }
 
 /** A raid was won: note the place, and the milestone if it has one. */

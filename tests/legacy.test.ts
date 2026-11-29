@@ -28,7 +28,11 @@ describe('new runs', () => {
     const r = win(s, 'market-town');
     expect(r.lines.join(' ')).toMatch(/egg/);
     expect(newRunsOpen(s)).toBe(true);
-    expect(heirloomTier(s, 'egg')).toBe(1);
+    // the egg works from the next warren
+    expect(heirloomTier(s, 'egg')).toBe(0);
+    expect(heirloomTier(s, 'egg', true)).toBe(1);
+    expect(hoardValue(s)).toBeCloseTo(worth);
+    s.legacy.reached = []; // as if from an earlier run
     expect(shine(s)).toBeCloseTo(TUNING.legacy.egg.shine[1]);
     expect(hoardValue(s)).toBeGreaterThan(worth * 1.4);
     // a second win doesn't count twice
@@ -40,10 +44,14 @@ describe('new runs', () => {
   it('each raid milestone raises the egg a tier, up to platinum', () => {
     const s = hatched(game(), 300);
     for (const t of ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city']) win(s, t);
+    expect(heirloomTier(s, 'egg', true)).toBe(4);
+    s.legacy.reached = [];
     expect(heirloomTier(s, 'egg')).toBe(4);
     expect(eggShine(s)).toBe(5);
     const before = raidPower(s, 0);
     win(s, 'kings-castle');
+    expect(eggShine(s)).toBe(5); // the crown waits for the next warren too
+    s.legacy.reached = [];
     expect(eggShine(s)).toBeCloseTo(1 + 4 * (1 + TUNING.legacy.crown));
     expect(raidPower(s, 0)).toBeGreaterThan(before);
   });
@@ -173,7 +181,8 @@ describe('challenges and other milestones', () => {
     const lines = legacyStep(s, T0);
     expect(lines.join(' ')).toMatch(/Small band/);
     expect(s.legacy.challenge.status).toBe('done');
-    expect(heirloomTier(s, 'hat')).toBe(1);
+    expect(heirloomTier(s, 'hat', true)).toBe(1);
+    s.legacy.reached = [];
     expect(beds(s)).toBe(Math.floor((TUNING.denStart / TUNING.pacesPerBed) * 1.1));
     expect(s.legacy.points).toBe(TUNING.legacy.milestonePoints + TUNING.legacy.challengePoints);
   });
@@ -202,7 +211,8 @@ describe('challenges and other milestones', () => {
   it('dragon size milestones raise the scale', () => {
     const s = hatched(game(), 352);
     legacyStep(s, T0);
-    expect(heirloomTier(s, 'scale')).toBe(2);
+    expect(heirloomTier(s, 'scale')).toBe(0);
+    expect(heirloomTier(s, 'scale', true)).toBe(2);
     expect(s.legacy.record).toBe(352);
   });
 
