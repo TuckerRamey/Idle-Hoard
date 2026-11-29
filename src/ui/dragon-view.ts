@@ -2,7 +2,7 @@
 // shows the odds and the likely losses for the kobolds you'd send.
 
 import { TARGETS, type TargetDef } from '../game/data';
-import { hoardNeed, lairRoom, look, meatNeed } from '../game/dragon';
+import { growRate, hoardNeed, lairRoom, look, meatNeed } from '../game/dragon';
 import { food, hoardValue, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { dragonPower, raidBlocked, raidOdds, raidsOpen, sendRaid } from '../game/raids';
@@ -36,7 +36,7 @@ export class DragonView {
     const facts: string[] = [];
     if (!d.hatched) facts.push(`Still an egg. It hatches once the hoard is worth ${formatNumber(TUNING.hatchWorth)} (${formatNumber(hoardValue(s))} now).`);
     else {
-      facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${TUNING.growPerHour} paces an hour while it's happy.`);
+      facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: room to grow to ${formatNumber(lairRoom(s))} paces.`);

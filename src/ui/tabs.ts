@@ -5,9 +5,10 @@
 import type { GameState } from '../game/state';
 import { researchOpen } from '../game/research';
 import { raidsOpen } from '../game/raids';
+import { newRunsOpen } from '../game/legacy';
 import { $ } from './dom';
 
-export type TabId = 'rooms' | 'expeditions' | 'dragon' | 'research' | 'kobolds' | 'settings';
+export type TabId = 'rooms' | 'expeditions' | 'dragon' | 'research' | 'kobolds' | 'lineage' | 'settings';
 
 const TABS: { id: TabId; name: string; shown: (s: GameState) => boolean }[] = [
   { id: 'rooms', name: 'Rooms', shown: () => true },
@@ -15,6 +16,7 @@ const TABS: { id: TabId; name: string; shown: (s: GameState) => boolean }[] = [
   { id: 'dragon', name: 'Dragon', shown: (s) => s.dragon.hatched },
   { id: 'research', name: 'Research', shown: (s) => s.dragon.hatched },
   { id: 'kobolds', name: 'Kobolds', shown: () => true },
+  { id: 'lineage', name: 'Lineage', shown: (s) => newRunsOpen(s) || s.legacy.run > 1 || s.legacy.milestones.length > 0 },
   { id: 'settings', name: 'Settings', shown: () => false },
 ];
 
@@ -30,6 +32,8 @@ function newsKey(s: GameState, tab: TabId): string {
       return `${raidsOpen(s)}|${s.dragon.raid ? 'away' : 'home'}`;
     case 'kobolds':
       return `${s.named.length}|${s.named.filter((k) => k.elderSince !== null).length}|${Object.keys(s.fears).length}|${Object.keys(s.oddities).length}|${s.named.filter((k) => k.offer.length).length}`;
+    case 'lineage':
+      return `${s.legacy.milestones.length}`;
     default:
       return '';
   }

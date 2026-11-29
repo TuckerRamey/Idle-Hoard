@@ -1,0 +1,180 @@
+// New runs. Milestones (a raid won, a research goal, a dragon size, a
+// challenge finished) each count once, ever, and raise an heirloom a tier.
+// The first win against the market town brings back a stolen egg, and from
+// then on a kobold can leave with an egg to start a new warren: a new run.
+// The Chieftain's legacy is the other reward: points for how far the run got
+// and for what was poured into the tomb or sent down the deep stair, spent on
+// small boosts for the runs after.
+
+import { TARGETS } from './data';
+import { population, rawHoardValue } from './economy';
+import { recordDeath } from './fears';
+import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, rank } from './heirlooms';
+import { RESEARCH, timesDone } from './research';
+import { newGame, newLegacy, type GameState, type Legacy } from './state';
+import { TUNING } from './tuning';
+
+const L = TUNING.legacy;
+
+/** New runs are open once the market town has been beaten in any run. */
+export function newRunsOpen(state: GameState): boolean {
+  return hasMilestone(state, 'raid:market-town');
+}
+
+/** Mark a milestone reached. Returns chronicle lines (none if it was already reached). */
+export function reach(state: GameState, id: string): string[] {
+  const leg = state.legacy;
+  if (leg.milestones.includes(id) || !milestoneDef(id)) return [];
+  leg.milestones.push(id);
+  leg.reached.push(id);
+  leg.points += L.milestonePoints;
+  return [milestoneDef(id)!.text];
+}
+
+/** A raid was won: note the place, and the milestone if it has one. */
+export function noteRaidWin(state: GameState, target: string, _t: number): string[] {
+  const leg = state.legacy;
+  if (!leg.beaten.includes(target)) leg.beaten.push(target);
+  const out: string[] = [];
+  if (milestoneDef(`raid:${target}`)) out.push(...reach(state, `raid:${target}`));
+  if (target === 'market-town' && challengeOn(state, 'hurry')) out.push(...finishChallenge(state));
+  return out;
+}
+
+const ORIGINAL_TREE = RESEARCH.filter((p) => p.branch !== 'lineage');
+
+const SIZE_GOAL: Record<string, number> = { 'small-band': 200, peaceful: 250, 'copper-hearted': 200, unhurt: 200, unscientific: 150 };
+
+function finishChallenge(state: GameState): string[] {
+  const c = state.legacy.challenge;
+  if (!c || c.status !== 'on') return [];
+  c.status = 'done';
+  const def = CHALLENGES.find((x) => x.id === c.id);
+  const first = !hasMilestone(state, `challenge:${c.id}`);
+  if (first) state.legacy.points += L.challengePoints;
+  return [`Challenge done: ${def?.name ?? c.id}.`, ...reach(state, `challenge:${c.id}`)];
+}
+
+export function failChallenge(state: GameState, why: string): string[] {
+  const c = state.legacy.challenge;
+  if (!c || c.status !== 'on') return [];
+  c.status = 'failed';
+  const def = CHALLENGES.find((x) => x.id === c.id);
+  return [`The ${def?.name.toLowerCase() ?? ''} challenge is over: ${why} The run carries on as usual.`];
+}
+
+/** Checked every step: records, milestones and the challenge. Cheap: a few comparisons. */
+export function legacyStep(state: GameState, at: number): string[] {
+  const leg = state.legacy;
+  const out: string[] = [];
+  const pop = population(state);
+  if (pop > leg.peakKobolds) leg.peakKobolds = pop;
+  const size = state.dragon.size;
+  if (size > leg.record) leg.record = size;
+  for (const n of L.sizeMilestones) if (size >= n && !hasMilestone(state, `size:${n}`)) out.push(...reach(state, `size:${n}`));
+  const done = state.research.done;
+  if (done.length) {
+    if (!hasMilestone(state, 'research:gold-to-platinum') && done.includes('gold-to-platinum')) out.push(...reach(state, 'research:gold-to-platinum'));
+    if (!hasMilestone(state, 'research:true-names') && done.includes('true-names')) out.push(...reach(state, 'research:true-names'));
+    if (!hasMilestone(state, 'research:lore') && timesDone(state, 'hoard-lore') >= L.loreRounds) out.push(...reach(state, 'research:lore'));
+    if (!hasMilestone(state, 'research:tree') && done.length >= ORIGINAL_TREE.length && ORIGINAL_TREE.every((p) => done.includes(p.id))) out.push(...reach(state, 'research:tree'));
+  }
+  const c = leg.challenge;
+  if (c && c.status === 'on') {
+    if (c.id === 'unhurt' && state.losses.died > leg.stair) out.push(...failChallenge(state, 'a kobold died.'));
+    else if (c.id === 'hurry' && at - state.createdAt > 5 * 86_400_000) out.push(...failChallenge(state, 'day 5 has passed.'));
+    else if (SIZE_GOAL[c.id] && size >= SIZE_GOAL[c.id]) out.push(...finishChallenge(state));
+  }
+  return out;
+}
+
+// ---------- the end-of-run rooms ----------
+
+/** Pour a share of every metal and gem into the Chief's tomb. Returns the worth poured (before shine). */
+export function pourTomb(state: GameState, share: number): number {
+  if (!newRunsOpen(state) || !(share > 0)) return 0;
+  const f = Math.min(1, share);
+  const before = rawHoardValue(state);
+  for (const r of ['copper', 'silver', 'gold', 'platinum'] as const) state.res[r] -= Math.floor(state.res[r] * f);
+  for (const g of Object.keys(state.gems)) state.gems[g] -= Math.floor(state.gems[g] * f);
+  const poured = Math.max(0, before - rawHoardValue(state));
+  state.legacy.tomb += poured;
+  return poured;
+}
+
+const STAIR_FEARS = ['the bottom', 'the dark between the steps', 'the thing that counts the steps', 'the echo on the stair', 'stairs in general', 'the stair looking back'];
+
+/** Send idle crowd kobolds down the deep stair. Returns chronicle lines. */
+export function sendDownStair(state: GameState, n: number, t: number): string[] {
+  if (!newRunsOpen(state)) return [];
+  const k = Math.max(0, Math.min(Math.floor(n), state.idle));
+  if (!k) return [];
+  const out: string[] = [];
+  state.idle -= k;
+  for (let i = 0; i < k; i++) {
+    const cause = STAIR_FEARS[Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery))];
+    state.legacy.stair++;
+    const line = recordDeath(state, cause, 'deep stair', t);
+    if (line) out.push(line);
+  }
+  out.push(`${k} kobold${k === 1 ? '' : 's'} went down the deep stair. Somebody shouted something from the bottom. It sounded happy.`);
+  return out;
+}
+
+// ---------- ending a run ----------
+
+export interface LegacyCard {
+  rows: { what: string; points: number }[];
+  total: number;
+}
+
+/** What ending the run now would give, line by line (milestone and challenge points are already banked). */
+export function legacyCard(state: GameState): LegacyCard {
+  const leg = state.legacy;
+  const rows: { what: string; points: number }[] = [];
+  const size = state.dragon.size;
+  rows.push({ what: `Dragon, ${Math.floor(size)} paces`, points: Math.max(0, (size - L.pointsFromPaces) / 10) * L.pointsPerTenPaces });
+  rows.push({ what: 'Hoard earned', points: Math.max(0, Math.log10(Math.max(1, state.totalEarned) / L.pointsFromWorth)) * L.pointsPerWorthDecade });
+  rows.push({ what: `Most kobolds at once, ${leg.peakKobolds}`, points: leg.peakKobolds / L.koboldsPerPoint });
+  const projects = state.research.done.filter((x) => x !== 'scientific-method').length;
+  rows.push({ what: `Research, ${projects} projects`, points: projects * L.pointsPerProject });
+  const raided = TARGETS.filter((x) => leg.beaten.includes(x.id));
+  rows.push({ what: `Places beaten, ${raided.length}`, points: raided.reduce((a, x) => a + (L.raidPoints[x.id] ?? 0), 0) });
+  if (leg.tomb > 0) rows.push({ what: "The Chief's tomb", points: leg.tomb / L.tombWorthPerPoint });
+  if (leg.stair > 0) rows.push({ what: `The deep stair, ${leg.stair} kobolds`, points: leg.stair * L.stairPoints });
+  for (const r of rows) r.points = Math.floor(r.points * 10) / 10;
+  return { rows, total: Math.floor(rows.reduce((a, r) => a + r.points, 0) * 10) / 10 };
+}
+
+/**
+ * End this run: bank its legacy points, add it to the Line, and build the
+ * next warren around what carries over. The new warren has no Chief yet; the
+ * kobold who carried the egg is named next.
+ */
+export function newRun(state: GameState, now: number, challenge: string | null = null): GameState {
+  const old = state.legacy;
+  const card = legacyCard(state);
+  const days = Math.max(0, (now - state.createdAt) / 86_400_000);
+  const leg: Legacy = {
+    ...newLegacy(),
+    run: old.run + 1,
+    record: Math.max(old.record, state.dragon.size),
+    milestones: [...old.milestones],
+    ranks: { ...old.ranks },
+    points: old.points + card.total,
+    line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total }].slice(-50),
+    challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
+  };
+  const next = newGame(now);
+  next.legacy = leg;
+  next.fears = state.fears;
+  next.losses.died = 0;
+  next.settings = state.settings;
+  next.seed = state.seed;
+  const b = TUNING.boosts;
+  for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
+  next.rooms.den.size += b.den.each * rank(next, 'den');
+  return next;
+}
+
+export { MILESTONES };

@@ -7,7 +7,7 @@
 
 import { RESOURCES, type ResourceId } from './data';
 import { elderBonus, elderOf, fullName } from './named';
-import { unlocked } from './research';
+import { mult, unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -111,7 +111,7 @@ export function siteChance(state: GameState): number {
   if (!unlocked(state, 'colonies')) return 0;
   const n = state.colonies.sites.length;
   const slow = TUNING.colony.siteRarity ** n;
-  return Math.min(1, (TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow);
+  return Math.min(1, ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) * mult(state, 'colonySites'));
 }
 
 /** Roll for a colony site after a discovery. Returns the chronicle line, or null. */

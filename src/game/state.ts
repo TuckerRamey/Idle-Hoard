@@ -103,6 +103,51 @@ export interface DragonState {
   raided: Record<string, number>;
 }
 
+/** One past run, for the Line. */
+export interface LineEntry {
+  run: number;
+  chief: string;
+  /** Biggest the dragon got. */
+  size: number;
+  days: number;
+  /** Milestones first reached in that run. */
+  milestones: string[];
+  points: number;
+}
+
+/**
+ * What carries from run to run: milestones (which set the heirlooms' tiers),
+ * the Chieftain's legacy, and the Line of past runs. The per-run counters at
+ * the bottom start over with each run.
+ */
+export interface Legacy {
+  /** 1 for the first warren. */
+  run: number;
+  /** Biggest dragon of any run. */
+  record: number;
+  /** Milestone ids reached, ever. */
+  milestones: string[];
+  /** Chieftain's legacy: ranks bought, and points to spend. */
+  ranks: Record<string, number>;
+  points: number;
+  line: LineEntry[];
+  /** This run's challenge, if one was picked. */
+  challenge: { id: string; status: 'on' | 'done' | 'failed' } | null;
+  // ---- this run ----
+  peakKobolds: number;
+  /** Worth poured into the Chief's tomb (before shine), and kobolds sent down the deep stair. */
+  tomb: number;
+  stair: number;
+  /** Places beaten at least once this run. */
+  beaten: string[];
+  /** Milestones first reached this run. */
+  reached: string[];
+}
+
+export function newLegacy(): Legacy {
+  return { run: 1, record: 0, milestones: [], ranks: {}, points: 0, line: [], challenge: null, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+}
+
 export interface GameState {
   res: Record<ResourceId, number>;
   gems: Record<string, number>;
@@ -146,6 +191,7 @@ export interface GameState {
   createdAt: number;
   settings: Settings;
   seed: number;
+  legacy: Legacy;
 }
 
 export function newDragon(): DragonState {
@@ -188,6 +234,7 @@ export function newGame(now: number): GameState {
     createdAt: now,
     settings: { motion: 'normal', goal: true },
     seed: now % 2_147_483_647 || 1,
+    legacy: newLegacy(),
   };
 }
 

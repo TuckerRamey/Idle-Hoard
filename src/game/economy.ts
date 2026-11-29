@@ -9,6 +9,8 @@ import { craftStep } from './craft';
 import { CRAFTER, elderBonus, namedIn, namedStep, roomOpen } from './named';
 import { perkCount } from './perks';
 import { ODDITIES } from './oddities';
+import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
+import { legacyStep } from './legacy';
 import { addPoints, flat, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
@@ -62,7 +64,7 @@ export function spare(state: GameState, room: string): number {
 }
 
 export function beds(state: GameState): number {
-  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) + 1e-9);
+  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * hatBeds(state) * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) + 1e-9);
 }
 
 /**
@@ -91,7 +93,7 @@ export function assign(state: GameState, room: string, k: number): number {
 export function generalMult(state: GameState): number {
   let m = 1;
   for (const o of ODDITIES) if (o.incomeMult && state.oddities[o.id]) m *= o.incomeMult;
-  return m;
+  return m * eyeAll(state);
 }
 
 const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'refine'> = {
@@ -109,6 +111,7 @@ export function roomMult(state: GameState, room: string, now = state.lastTick): 
   let m = generalMult(state) * elderBonus(state, room, now);
   const target = ROOM_TARGET[room];
   if (target) m *= mult(state, 'mult', target);
+  if (room === 'lab') m *= notebookResearch(state);
   return m;
 }
 
@@ -190,10 +193,24 @@ export function store(state: GameState, res: ResourceId, amount: number): number
 
 /** The hoard's worth in copper: every metal and gem on it. */
 export function hoardValue(state: GameState): number {
+  return rawHoardValue(state) * shine(state);
+}
+
+/**
+ * The hoard's worth before shine: metals, plus gems (worth more with Gem
+ * cutting). The tomb and the legacy count this, so shine doesn't snowball.
+ */
+export function rawHoardValue(state: GameState): number {
   let v = 0;
   for (const r of RESOURCES) if (r.value) v += state.res[r.id] * r.value;
-  for (const g of GEMS) v += (state.gems[g.id] ?? 0) * g.value;
-  return v;
+  let g = 0;
+  for (const x of GEMS) g += (state.gems[x.id] ?? 0) * x.value;
+  return v + g * mult(state, 'gemWorth');
+}
+
+/** How much more the hoard counts for: heirlooms and lineage research. */
+export function shine(state: GameState): number {
+  return eggShine(state) * mult(state, 'shine');
 }
 
 // ---------- food ----------
@@ -234,12 +251,13 @@ export function food(state: GameState, dt = 0): FoodPicture {
 
 /** Wood and stone for one more cubic pace of a room this big. */
 export function digCost(state: GameState, size: number, room = ''): { wood: number; stone: number } {
-  const k = (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) * mult(state, 'digCost') * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
+  const k = (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
+  if (room === 'den' && challengeOn(state, 'small-band')) return 0;
   return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
 }
 
@@ -304,7 +322,7 @@ export function arrivalSeconds(state: GameState): number {
   if (f <= 0) return Infinity;
   const pop = population(state);
   const crowd = (1 + (pop / TUNING.crowdScale) ** 2) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
-  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd) / f;
+  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / hatBeds(state)) / f;
 }
 
 /** Where the next newcomer goes when newcomers are set to "where needed". */
@@ -339,7 +357,7 @@ export function autoRoom(state: GameState): string {
 /** A new warren: the Chief and the few kobolds who came with them, idle. */
 export function foundWarren(state: GameState, chief: { name: string }) {
   state.chief = chief;
-  if (state.totalEarned === 0 && population(state) === 0) state.idle += TUNING.startKobolds;
+  if (state.totalEarned === 0 && population(state) === 0) state.idle += TUNING.startKobolds + TUNING.boosts.band.each * rank(state, 'band');
 }
 
 /** When the next kobold turns up, in seconds, or why nobody can. */
@@ -462,6 +480,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += d.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
+  r.events.push(...legacyStep(state, at));
 }
 
 export function offlineCap(): number {

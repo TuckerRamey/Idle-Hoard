@@ -9,6 +9,8 @@ import { GEMS, TARGETS, targetDef, type TargetDef } from './data';
 import { hoardValue, population } from './economy';
 import { pickCause, recordDeath } from './fears';
 import { addHistory, fullName, nameKobold } from './named';
+import { challengeOn, eggRaid, warRaid } from './heirlooms';
+import { noteRaidWin } from './legacy';
 import { mult } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -24,7 +26,7 @@ export function dragonPower(state: GameState): number {
 
 export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear)): number {
   const g = Math.min(sent, geared);
-  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower');
+  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state);
 }
 
 export interface RaidOdds {
@@ -64,6 +66,7 @@ export function raidOdds(state: GameState, target: TargetDef, sent: number): Rai
 export function raidBlocked(state: GameState, target: TargetDef, t: number): string | null {
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
+  if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';
@@ -118,6 +121,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
     out.lines.push(`The dragon came back from the ${target.name.toLowerCase()} with ${loot}.${losses}`);
+    out.lines.push(...noteRaidWin(state, target.id, t));
     if (home > 0 && rand() < 0.5) {
       const k = nameKobold(state, 'idle', 'Raid-rider', '', t, rand);
       if (k) {

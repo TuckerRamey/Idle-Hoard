@@ -13,7 +13,9 @@ import { perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, RESOURCES, type ResourceId } from './data';
 import { RESEARCH } from './research';
-import { CHRONICLE_MAX, emptyRes, newGame, type DragonState, type GameState, type NamedKobold, type ColonySite } from './state';
+import { CHALLENGES, MILESTONES } from './heirlooms';
+import { TUNING } from './tuning';
+import { CHRONICLE_MAX, emptyRes, newGame, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -146,6 +148,34 @@ function normalizeNamed(v: unknown): NamedKobold[] {
     });
 }
 
+const strs = (v: unknown, ok: (x: string) => boolean = () => true): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && ok(x)) : []);
+
+function normalizeLegacy(v: unknown): Legacy {
+  const l = obj(v);
+  const base = newLegacy();
+  const known = (x: string) => MILESTONES.some((m) => m.id === x);
+  const ranks: Record<string, number> = {};
+  for (const [k, n] of Object.entries(obj(l.ranks))) if (k in TUNING.boosts) ranks[k] = Math.floor(num(n, 0));
+  const c = obj(l.challenge);
+  return {
+    run: Math.max(1, Math.floor(num(l.run, 1))),
+    record: num(l.record, 0),
+    milestones: [...new Set(strs(l.milestones, known))],
+    ranks,
+    points: num(l.points, 0),
+    line: (Array.isArray(l.line) ? l.line : [])
+      .filter((e: any) => e && typeof e === 'object')
+      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0) }))
+      .slice(-50),
+    challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
+    peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
+    tomb: num(l.tomb, 0),
+    stair: Math.floor(num(l.stair, 0)),
+    beaten: strs(l.beaten),
+    reached: strs(l.reached, known),
+  };
+}
+
 export function normalize(raw: unknown, now: number): GameState {
   const s = obj(raw);
   const base = newGame(now);
@@ -241,6 +271,7 @@ export function normalize(raw: unknown, now: number): GameState {
     createdAt: num(s.createdAt, now),
     settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false },
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
+    legacy: normalizeLegacy(s.legacy),
   };
 }
 

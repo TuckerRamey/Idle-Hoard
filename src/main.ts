@@ -20,6 +20,8 @@ import { ExpeditionsView } from './ui/expeditions-view';
 import { RoomsView } from './ui/rooms-view';
 import { KoboldsView } from './ui/kobolds-view';
 import { TabsView } from './ui/tabs';
+import { LineageView } from './ui/lineage-view';
+import { newRun } from './game/legacy';
 import { researchDef } from './game/research';
 import { inRoom } from './game/economy';
 
@@ -57,6 +59,7 @@ const coloniesView = new ColoniesView(getState, changed);
 const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
+const lineageView = new LineageView(getState, changed, (challenge) => startNewRun(challenge));
 const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief));
 const awayEl = document.querySelector('#away') as HTMLElement;
 const awayTitle = document.querySelector('#away-title') as HTMLElement;
@@ -77,6 +80,7 @@ function updatePanels() {
   dragonView.update(now);
   researchView.update(now);
   koboldsView.update(now);
+  lineageView.update();
 }
 
 function refresh() {
@@ -94,10 +98,15 @@ function save() {
 
 function foundChief(chief: Chief) {
   const fresh = state.totalEarned === 0;
+  const before = population(state);
   foundWarren(state, chief);
-  if (fresh) {
+  const friends = population(state) - before;
+  if (fresh && state.legacy.run > 1) {
     state.lastTick = Date.now();
-    tell(`{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${TUNING.startKobolds} friends came along to help.`);
+    tell(`{chief} carried the egg a long way from the old warren, found a quiet cave, and began piling copper around it. ${friends} friends came along to help.`);
+  } else if (fresh) {
+    state.lastTick = Date.now();
+    tell(`{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${friends} friends came along to help.`);
   } else tell('{chief} took charge of the warren.');
   save();
   refresh();
@@ -359,6 +368,15 @@ document.querySelector('#import-file')!.addEventListener('change', async (e) => 
   const file = (e.target as HTMLInputElement).files?.[0];
   if (file) applyImport(await file.text());
 });
+
+/** A kobold leaves with the egg: bank the legacy and start the next warren. */
+function startNewRun(challenge: string | null) {
+  creditTime(false);
+  state = newRun(state, Date.now(), challenge);
+  tabs.choose('rooms');
+  save();
+  refresh();
+}
 
 function startOver() {
   const motion = state.settings.motion;

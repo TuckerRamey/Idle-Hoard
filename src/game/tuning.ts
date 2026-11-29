@@ -189,6 +189,59 @@ export const TUNING = {
   /** Hours before the same place can be raided again. */
   targetCooldownHours: 12,
 
+
+  // ---------- new runs: milestones, heirlooms and the Chieftain's legacy ----------
+  legacy: {
+    /** Each heirloom's bonus at copper, silver, gold and platinum (index 0 = none). */
+    egg: { shine: [1, 1.5, 2, 3, 5], raid: [1, 1.1, 1.2, 1.35, 1.5] },
+    notebook: { research: [1, 1.15, 1.3, 1.5, 2], mishap: [1, 0.8, 0.6, 0.4, 0.2] },
+    scale: { grow: [1, 1.25, 1.5, 1.75, 2], meat: [1, 0.9, 0.8, 0.7, 0.6] },
+    hat: { beds: [1, 1.1, 1.2, 1.3, 1.4] },
+    /** The old king's crown: every heirloom's bonus this much bigger. */
+    crown: 0.1,
+    /** Dragon sizes for the scale's milestones. */
+    sizeMilestones: [300, 350, 400, 500],
+    /** Times Hoard lore must be finished in one run for the notebook's last tier. */
+    loreRounds: 5,
+    /** Legacy points each milestone and challenge gives the first time. */
+    milestonePoints: 10,
+    challengePoints: 20,
+    /** Final values: points per 10 paces of dragon over 100... */
+    pointsPerTenPaces: 1,
+    pointsFromPaces: 100,
+    /** ...per tenfold of hoard earned over 10k... */
+    pointsPerWorthDecade: 3,
+    pointsFromWorth: 10_000,
+    /** ...per this many kobolds at the most... */
+    koboldsPerPoint: 20,
+    /** ...and per project done. */
+    pointsPerProject: 0.5,
+    /** First win against each place, each run. */
+    raidPoints: { farmstead: 1, hamlet: 2, village: 3, 'market-town': 5, 'dwarf-hold': 8, 'wizard-tower': 12, 'walled-city': 18, 'kings-castle': 25 } as Record<string, number>,
+    /** The Chief's tomb: worth poured per point (before shine). */
+    tombWorthPerPoint: 100_000,
+    /** The deep stair: points per kobold sent down. */
+    stairPoints: 0.1,
+    /** Kobolds down the stair per new fear carved. */
+    stairFearEvery: 30,
+    /** Each rank of a boost costs this many times the last. */
+    rankRise: 1.6,
+    /** Lineage projects cost this much more per project done (the rest of the tree uses researchCostRise). */
+    lineageCostRise: 0,
+    /** Hoard lore: each round costs this many times the last. */
+    loreRise: 1.5,
+  },
+  /** Chieftain's legacy boosts: what each rank does, what the first costs, and the most ranks (0 = no limit). */
+  boosts: {
+    band: { each: 3, cost: 10, max: 5 },
+    stores: { each: 1_000, cost: 8, max: 5 },
+    den: { each: 25, cost: 10, max: 4 },
+    friend: { each: 0.2, cost: 15, max: 5 },
+    lore: { each: 0.08, cost: 15, max: 10 },
+    war: { each: 0.08, cost: 15, max: 0 },
+    eye: { each: 0.04, cost: 25, max: 0 },
+  },
+
   // ---------- general ----------
   /** The longest absence credited, in hours. */
   offlineCapHours: 24,
