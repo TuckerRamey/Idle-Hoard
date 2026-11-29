@@ -64,8 +64,10 @@ export const TUNING = {
    * (kobolds ÷ this)², so the first few come every minute or two.
    */
   earlyKobolds: 16,
-  /** At this many kobolds arrivals are half as fast, at twice it a fifth. */
+  /** At this many kobolds arrivals are half as fast... */
   crowdScale: 45,
+  /** ...and crowding grows as (kobolds ÷ crowdScale) to this power. */
+  crowdPower: 1.8,
   /**
    * Food in the formula: greens made ÷ greens needed. At 1 (just enough)
    * nobody new comes; at 1 + this margin or more they come at full speed.

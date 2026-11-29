@@ -351,7 +351,7 @@ export function arrivalSeconds(state: GameState): number {
   const f = arrivalFood(state);
   if (f <= 0) return Infinity;
   const pop = population(state);
-  const crowd = (1 + (pop / TUNING.crowdScale) ** 2) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
+  const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / hatBeds(state)) / f;
 }
 
@@ -397,7 +397,7 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     appeal: a,
     wait: TUNING.secondsPerAppeal / Math.max(1, a),
     pop,
-    crowd: 1 + (pop / TUNING.crowdScale) ** 2,
+    crowd: 1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower,
     early: Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2),
     hat: hatBeds(state),
     food: arrivalFood(state),

@@ -107,7 +107,7 @@ export function arrivalMath(s: GameState): string[] {
   const out = [
     `Appeal ${n(a.appeal)} = ${n(a.base)} to start + ${n(a.hoard)} for the hoard (${TUNING.appealPerWorthDecade} per tenfold of its ${n(a.worth)} worth) + ${n(a.dragon)} for the dragon (${TUNING.appealPerDragonPace} a pace) + ${n(a.oddities)} for ${a.oddityKinds} kind${a.oddityKinds === 1 ? '' : 's'} of oddity (${TUNING.appealPerOddity} each).`,
     `Wait = ${TUNING.secondsPerAppeal.toLocaleString('en-US')} seconds ÷ appeal = ${formatHours(a.wait)}.`,
-    `Crowding ${x(a.crowd)} = 1 + (${n(a.pop)} kobolds ÷ ${TUNING.crowdScale})².`,
+    `Crowding ${x(a.crowd)} = 1 + (${n(a.pop)} kobolds ÷ ${TUNING.crowdScale}) to the power ${TUNING.crowdPower}.`,
   ];
   if (a.early < 1) out.push(`A small warren fills fast ${x(a.early)}, until there are ${TUNING.earlyKobolds} kobolds.`);
   if (a.hat > 1) out.push(`The first Chief's hat ÷${(Math.round(a.hat * 100) / 100).toLocaleString('en-US')}.`);
