@@ -1,7 +1,7 @@
 // The warren's economy: who works where, what rooms make and hold, food,
 // digging, kobolds arriving, and time passing. Pure functions over GameState.
 
-import { colonyStep } from './colonies';
+import { colonyIncome, colonyStep } from './colonies';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
@@ -271,7 +271,8 @@ export function pensGreens(state: GameState): number {
  * the field kobolds slows down to match what the fields make. Nobody starves.
  */
 export function food(state: GameState, dt = 0): FoodPicture {
-  const made = roomOutput(state, 'fields');
+  // the fields and any colonies on food focus
+  const made = roomOutput(state, 'fields') + (colonyIncome(state).greens ?? 0);
   const wanted = greensEaten(state) + pensGreens(state);
   if (wanted <= 0) return { made, wanted, factor: 1 };
   const hours = dt / HOUR;
@@ -564,6 +565,8 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   if (f < r.hungry) r.hungry = f;
   // fields first: their greens feed everyone this step
   keep(state, r, 'greens', roomOutput(state, 'fields', at) * h);
+  // colonies send home what they make (greens too, so they feed this step)
+  r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
   const eaten = (greensEaten(state) + pensGreens(state)) * f * h;
   state.res.greens = Math.max(0, state.res.greens - eaten);
   keep(state, r, 'meat', roomOutput(state, 'pens', at) * f * h);
@@ -586,7 +589,6 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const ex = exploreStep(state, roomOutput(state, 'expedition', at) * f * h, at, rand);
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
-  r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
   // work stories
   for (const room of STORY_ROOMS) {
     if (!roomOpen(state, room)) continue;
