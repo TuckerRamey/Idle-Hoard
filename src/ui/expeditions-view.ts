@@ -29,7 +29,7 @@ export class ExpeditionsView {
     private getState: () => GameState,
     private onChange: () => void,
   ) {
-    stepPicker($('.tab-panel[data-tab="expeditions"] .step'));
+    stepPicker($('#disc-step'));
     for (const b of this.modes)
       b.addEventListener('click', () => {
         if (setCraft(this.getState(), b.dataset.mode as 'kits' | 'gear')) this.onChange();
