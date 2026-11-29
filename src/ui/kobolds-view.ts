@@ -103,7 +103,7 @@ export class KoboldsView {
     }
     const sel = li.querySelector('select') as HTMLSelectElement;
     const sites = s.colonies.sites.map((x) => siteSeat(x.id)).filter((seat) => seat === k.room || !elderOf(s, seat));
-    const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id)).map((r) => r.id), ...(k.room === CRAFTER ? [CRAFTER] : []), ...sites];
+    const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id) && (r.seat || r.id === k.room)).map((r) => r.id), ...(k.room === CRAFTER ? [CRAFTER] : []), ...sites];
     const key = opts.join();
     if (sel.dataset.key !== key) {
       sel.dataset.key = key;

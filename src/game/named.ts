@@ -128,7 +128,7 @@ export function moveNamed(state: GameState, id: number, room: string, t: number)
   const k = state.named.find((x) => x.id === id);
   if (!k || k.room === room) return false;
   const site = isSiteSeat(room);
-  if (room !== 'idle' && room !== CRAFTER && !site && !roomOpen(state, room)) return false;
+  if (room !== 'idle' && room !== CRAFTER && !site && (!roomOpen(state, room) || !roomDef(room)?.seat)) return false;
   if (room === CRAFTER && (!unlocked(state, 'crafter') || elderOf(state, CRAFTER))) return false;
   if (site && (!siteOf(state, room) || elderOf(state, room))) return false;
   if (k.elderSince !== null) addHistory(k, t, `Gave up the seat as ${seatName(k.room, state).toLowerCase()}.`);
