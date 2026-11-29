@@ -35,9 +35,10 @@ export class ChiefPanel {
   update() {
     const s = this.getState();
     this.create.hidden = s.chief !== null;
+    setText($('#chief-ask'), s.legacy.run > 1 ? 'Who carries the egg?' : 'Who found the egg?');
     this.card.hidden = s.chief === null;
     if (!s.chief) return;
     setText(this.title, `Chief ${s.chief.name}`);
-    setText(this.line, `Found the egg, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`);
+    setText(this.line, `${s.legacy.run > 1 ? 'Carried the egg here from the old warren' : 'Found the egg'}, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`);
   }
 }

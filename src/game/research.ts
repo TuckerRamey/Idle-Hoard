@@ -5,6 +5,7 @@
 // Multiplying bonuses multiply with each other, so nothing ever reaches 0.
 
 import type { ResourceId } from './data';
+import { challengeOn, loreCost } from './heirlooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -27,9 +28,17 @@ export type Effect =
   | { kind: 'ratio'; mult: number }
   | { kind: 'elder'; mult: number }
   | { kind: 'mishap'; mult: number }
+  /** The hoard counts for this much more. */
+  | { kind: 'shine'; mult: number }
+  | { kind: 'gemWorth'; mult: number }
+  | { kind: 'grow'; mult: number }
+  | { kind: 'colonySites'; mult: number }
+  | { kind: 'lairDig'; mult: number }
+  /** The dragon can fill this share of the lair (the biggest one done counts). */
+  | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type Branch = 'fields' | 'digging' | 'expeditions' | 'shamanry' | 'war' | 'lore';
+export type Branch = 'fields' | 'digging' | 'expeditions' | 'shamanry' | 'war' | 'lore' | 'lineage';
 
 export const BRANCHES: { id: Branch; name: string }[] = [
   { id: 'fields', name: 'Fields and pens' },
@@ -38,6 +47,7 @@ export const BRANCHES: { id: Branch; name: string }[] = [
   { id: 'shamanry', name: 'Shamanry' },
   { id: 'war', name: 'War' },
   { id: 'lore', name: 'Lore' },
+  { id: 'lineage', name: 'Lineage' },
 ];
 
 export interface ResearchDef {
@@ -52,6 +62,10 @@ export interface ResearchDef {
   cost: Partial<Record<ResourceId, number>>;
   effects: Effect[];
   doneText: string;
+  /** Lineage projects: the run they first appear in. They don't get the rise for projects done. */
+  fromRun?: number;
+  /** Can be done again and again, each round costing more. */
+  repeats?: boolean;
 }
 
 const m = (target: MultTarget, mult: number): Effect => ({ kind: 'mult', target, mult });
@@ -440,6 +454,128 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'elder', mult: 1.4 }],
     doneText: 'The elders formed a council. They meet weekly, argue loudly, and somehow things go better.',
   },
+  // ---------- lineage (from later runs) ----------
+  {
+    id: 'polishing-rags',
+    name: 'Polishing rags',
+    branch: 'lineage',
+    fromRun: 2,
+    description: 'Rubbing the hoard makes it shinier. Shine ×1.15.',
+    requires: ['kobold-shaman'],
+    points: 20,
+    cost: { copper: 20_000 },
+    effects: [{ kind: 'shine', mult: 1.15 }],
+    doneText: 'The researchers found that rubbing the hoard makes it shinier. The dragon found that it likes being rubbed too.',
+  },
+  {
+    id: 'gem-cutting',
+    name: 'Gem cutting',
+    branch: 'lineage',
+    fromRun: 2,
+    description: 'More sides, more sparkle. Gems are worth 50% more.',
+    requires: ['seam-reading'],
+    points: 30,
+    cost: { stone: 2_000 },
+    effects: [{ kind: 'gemWorth', mult: 1.5 }],
+    doneText: 'A kobold cut a gem by sitting on it. It came out better. Nobody is sure how.',
+  },
+  {
+    id: 'high-vault',
+    name: 'High vault',
+    branch: 'lineage',
+    fromRun: 2,
+    description: 'A taller ceiling over the hoard. The dragon can fill 90% of the lair, and digging the lair costs 25% less.',
+    requires: ['stone-stairs'],
+    points: 30,
+    cost: { stone: 3_000, wood: 3_000 },
+    effects: [{ kind: 'lairShare', share: 0.9 }, { kind: 'lairDig', mult: 0.75 }],
+    doneText: 'The lair got a vaulted ceiling. The dragon stretched for the first time in weeks.',
+  },
+  {
+    id: 'hoard-mosaics',
+    name: 'Hoard mosaics',
+    branch: 'lineage',
+    fromRun: 3,
+    description: 'Coins set in patterns on the floor. Shine ×1.2.',
+    requires: ['polishing-rags', 'chanting'],
+    points: 60,
+    cost: { silver: 5_000 },
+    effects: [{ kind: 'shine', mult: 1.2 }],
+    doneText: 'The hoard has a mosaic now. It shows the dragon. The dragon has stared at it for a whole day.',
+  },
+  {
+    id: 'dragon-broth',
+    name: 'Dragon broth',
+    branch: 'lineage',
+    fromRun: 3,
+    description: 'Grub broth, very thick. The dragon eats 20% less meat.',
+    requires: ['fat-grubs'],
+    points: 40,
+    cost: { meat: 1_000 },
+    effects: [{ kind: 'dragonMeat', mult: 0.8 }],
+    doneText: 'Somebody boiled the grubs. The dragon drank the whole pot and then the pot.',
+  },
+  {
+    id: 'old-roads',
+    name: 'Old roads',
+    branch: 'lineage',
+    fromRun: 3,
+    description: 'The paths the last warren took. Colony sites turn up twice as often.',
+    requires: ['wayfinding'],
+    points: 40,
+    cost: { wood: 2_000 },
+    effects: [{ kind: 'colonySites', mult: 2 }],
+    doneText: 'The explorers found the old roads, marked with scratches that only a kobold would understand.',
+  },
+  {
+    id: 'gilded-walls',
+    name: 'Gilded walls',
+    branch: 'lineage',
+    fromRun: 4,
+    description: 'Gold leaf on the lair walls. Shine ×1.25.',
+    requires: ['hoard-mosaics', 'silver-to-gold'],
+    points: 100,
+    cost: { gold: 2_000 },
+    effects: [{ kind: 'shine', mult: 1.25 }],
+    doneText: 'The lair walls are gold now. The kobolds have to squint to find the hoard.',
+  },
+  {
+    id: 'egg-songs',
+    name: 'Egg songs',
+    branch: 'lineage',
+    fromRun: 4,
+    description: 'The songs the old warren sang to its egg. The dragon grows 50% faster.',
+    requires: ['storytelling'],
+    points: 80,
+    cost: { greens: 5_000 },
+    effects: [{ kind: 'grow', mult: 1.5 }],
+    doneText: 'The elders remembered the egg songs. The dragon pretends not to listen, and grows.',
+  },
+  {
+    id: 'platinum-leaf',
+    name: 'Platinum leaf',
+    branch: 'lineage',
+    fromRun: 5,
+    description: 'Gold leaf, but better. Shine ×1.3.',
+    requires: ['gilded-walls', 'gold-to-platinum'],
+    points: 160,
+    cost: { platinum: 300 },
+    effects: [{ kind: 'shine', mult: 1.3 }],
+    doneText: 'Platinum leaf went over the gold leaf. The researchers are now arguing about what to put over the platinum.',
+  },
+  {
+    id: 'hoard-lore',
+    name: 'Hoard lore',
+    branch: 'lineage',
+    fromRun: 5,
+    repeats: true,
+    description: 'Another chapter on how best to pile a hoard. Shine ×1.05 each time.',
+    requires: ['platinum-leaf'],
+    points: 100,
+    cost: { platinum: 1_000 },
+    effects: [{ kind: 'shine', mult: 1.05 }],
+    doneText: 'The researchers wrote another chapter of hoard lore. It says to put the shiny bits on top.',
+  },
 ];
 
 export function researchDef(id: string): ResearchDef | undefined {
@@ -450,9 +586,23 @@ export function isDone(state: GameState, id: string): boolean {
   return state.research.done.includes(id);
 }
 
+/** Times a project has been finished this run (repeating ones can be more than 1). */
+export function timesDone(state: GameState, id: string): number {
+  let n = 0;
+  for (const x of state.research.done) if (x === id) n++;
+  return n;
+}
+
+/** Is the project in this run's tree at all? Lineage projects appear from a given run. */
+export function inTree(state: GameState, def: ResearchDef): boolean {
+  return !def.fromRun || state.legacy.run >= def.fromRun;
+}
+
 /** Can this project be picked: open, not done, and everything it needs done? */
 export function available(state: GameState, def: ResearchDef): boolean {
-  return researchOpen(state) && !isDone(state, def.id) && def.requires.every((r) => isDone(state, r));
+  if (!researchOpen(state) || !inTree(state, def) || (!def.repeats && isDone(state, def.id))) return false;
+  if (def.id === 'kobold-shaman' && challengeOn(state, 'copper-hearted')) return false;
+  return def.requires.every((r) => isDone(state, r));
 }
 
 export function researchOpen(state: GameState): boolean {
@@ -461,17 +611,26 @@ export function researchOpen(state: GameState): boolean {
 
 /** How much more research every project takes for the projects already done. */
 export function costRise(state: GameState): number {
-  const done = Math.max(0, state.research.done.length - 1); // the free root doesn't count
-  return (1 + TUNING.researchCostRise) ** done;
+  return (1 + TUNING.researchCostRise) ** treeDone(state);
+}
+
+/** Projects done that count toward the rise: not the free root, and not lineage projects. */
+function treeDone(state: GameState): number {
+  let n = 0;
+  for (const id of state.research.done) if (id !== 'scientific-method' && researchDef(id)?.branch !== 'lineage') n++;
+  return n;
 }
 
 /** A project's points and resource cost right now. */
 export function projectCost(state: GameState, def: ResearchDef): { points: number; cost: Partial<Record<ResourceId, number>> } {
-  const done = Math.max(0, state.research.done.length - 1);
-  const rise = (1 + TUNING.researchResourceRise) ** done;
+  const lineage = def.branch === 'lineage';
+  const all = state.research.done.length - timesDone(state, 'scientific-method');
+  const again = def.repeats ? TUNING.legacy.loreRise ** timesDone(state, def.id) : 1;
+  const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state);
   const cost: Partial<Record<ResourceId, number>> = {};
   for (const [r, n] of Object.entries(def.cost)) cost[r as ResourceId] = Math.ceil((n ?? 0) * rise);
-  return { points: def.points * costRise(state), cost };
+  const pointsRise = lineage ? rise : costRise(state);
+  return { points: def.points * pointsRise * loreCost(state), cost };
 }
 
 /** What a project still needs before it can be started. */
@@ -533,7 +692,7 @@ export function addPoints(state: GameState, points: number): ResearchDef[] {
 
 /** Mark the root done (the dragon teaches it). */
 export function openResearch(state: GameState): boolean {
-  if (researchOpen(state)) return false;
+  if (researchOpen(state) || challengeOn(state, 'unscientific')) return false;
   state.research.done.push('scientific-method');
   bumpEffects();
   return true;
@@ -557,7 +716,7 @@ export function effects(state: GameState): Effect[] {
 }
 
 /** Product of every multiplying effect of a kind (and target). */
-export function mult(state: GameState, kind: Exclude<Effect['kind'], 'flat' | 'unlock'>, target?: MultTarget): number {
+export function mult(state: GameState, kind: Exclude<Effect['kind'], 'flat' | 'unlock' | 'lairShare'>, target?: MultTarget): number {
   let x = 1;
   for (const e of effects(state)) {
     if (e.kind !== kind) continue;
@@ -570,6 +729,13 @@ export function mult(state: GameState, kind: Exclude<Effect['kind'], 'flat' | 'u
 export function flat(state: GameState, target: 'greens' | 'meat' | 'wood' | 'stone'): number {
   let x = 0;
   for (const e of effects(state)) if (e.kind === 'flat' && e.target === target) x += e.add;
+  return x;
+}
+
+/** The share of the lair the dragon can fill. */
+export function lairShare(state: GameState): number {
+  let x = TUNING.lairShare;
+  for (const e of effects(state)) if (e.kind === 'lairShare') x = Math.max(x, e.share);
   return x;
 }
 

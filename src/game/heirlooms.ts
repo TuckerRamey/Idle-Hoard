@@ -1,0 +1,154 @@
+// Heirlooms and the Chieftain's legacy boosts: the bonuses that carry from
+// run to run. Each heirloom climbs copper, silver, gold and platinum, one tier
+// for every milestone reached on its track. Every bonus here is a multiplier,
+// read by the rules that need it; this file changes nothing on its own.
+
+import type { GameState } from './state';
+import { TUNING } from './tuning';
+
+export type Track = 'raids' | 'research' | 'size' | 'challenges' | 'crown';
+
+export interface MilestoneDef {
+  id: string;
+  track: Track;
+  name: string;
+  /** Chronicle line when it's reached. */
+  text: string;
+}
+
+export const TIER_NAMES = ['', 'Copper', 'Silver', 'Gold', 'Platinum'];
+
+export const CHALLENGES: { id: string; name: string; rule: string; goal: string }[] = [
+  { id: 'small-band', name: 'Small band', rule: "The den can't be dug.", goal: 'Raise the dragon to Adult (200 paces).' },
+  { id: 'peaceful', name: 'Peaceful hoard', rule: 'No raids.', goal: 'Raise the dragon to 250 paces.' },
+  { id: 'copper-hearted', name: 'Copper-hearted', rule: 'No shamans.', goal: 'Raise the dragon to Adult (200 paces).' },
+  { id: 'unhurt', name: 'Nobody gets hurt', rule: 'No kobold may die.', goal: 'Raise the dragon to Adult (200 paces).' },
+  { id: 'hurry', name: 'In a hurry', rule: 'Five days.', goal: 'Beat the market town by the end of day 5.' },
+  { id: 'unscientific', name: 'Unscientific', rule: 'The dragon never teaches science.', goal: 'Raise the dragon to 150 paces.' },
+];
+
+const L = TUNING.legacy;
+
+export const MILESTONES: MilestoneDef[] = [
+  { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'Among the market town\'s loot was a copper-coloured egg the townsfolk had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
+  { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had been keeping the egg\'s silver twin in a vault. Not any more. The egg on the hoard turned silver to match.' },
+  { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower had a book about the egg. Half of it was about gold. The egg turned gold out of spite." },
+  { id: 'raid:walled-city', track: 'raids', name: 'Beat the walled city', text: 'The walled city rang every bell it had. The egg on the hoard rang back, and turned platinum.' },
+  { id: 'raid:kings-castle', track: 'crown', name: "Beat the king's castle", text: "The dragon came home wearing the old king's crown. It is far too small. Every heirloom on the hoard shines a little brighter for it." },
+  { id: 'research:tree', track: 'research', name: 'Finish every project in the tree in one run', text: 'The lab ran out of things to find out. A researcher wrote it all down in a notebook, then set the notebook on fire, then saved it.' },
+  { id: 'research:gold-to-platinum', track: 'research', name: 'Finish Gold to platinum', text: 'The singed notebook got a new chapter, mostly about platinum and partly about eyebrows.' },
+  { id: 'research:true-names', track: 'research', name: 'Finish True names', text: 'The singed notebook now knows its own true name. It will not say what it is.' },
+  { id: 'research:lore', track: 'research', name: `Finish Hoard lore ${L.loreRounds} times in one run`, text: 'The singed notebook is full. The researchers started writing on the covers.' },
+  ...L.sizeMilestones.map((n, i) => ({
+    id: `size:${n}`,
+    track: 'size' as const,
+    name: `Raise a dragon to ${n} paces`,
+    text: ['The dragon shed a scale the size of a door. The kobolds are keeping it for the next one.', 'The old scale on the hoard turned silver overnight.', 'The old scale is gold now, and warm to the touch.', 'The old scale turned platinum. The dragon sniffs it every morning.'][i],
+  })),
+  ...CHALLENGES.map((c) => ({ id: `challenge:${c.id}`, track: 'challenges' as const, name: `Challenge: ${c.name}`, text: `The ${c.name.toLowerCase()} challenge is done. The first Chief's hat looks a little grander.` })),
+];
+
+export function milestoneDef(id: string): MilestoneDef | undefined {
+  return MILESTONES.find((m) => m.id === id);
+}
+
+export const HEIRLOOMS: { id: string; track: Track; name: string; lines: string[] }[] = [
+  {
+    id: 'egg',
+    track: 'raids',
+    name: 'egg',
+    lines: [
+      'It hatched once already, somehow. It is warm when the Chief isn\'t looking.',
+      'The hoard shines brighter with the strange silver egg in it.',
+      'Kobolds walk the long way round the hoard just to look at it.',
+      'The hoard shines brighter with the strange platinum egg in it. The dragon sleeps on it like a pillow.',
+    ],
+  },
+  { id: 'notebook', track: 'research', name: 'singed notebook', lines: ['Mostly scorch marks.', 'Mostly scorch marks, and a diagram.', 'The diagram has been redrawn in gold leaf.', 'Nobody reads it. Everybody knows what it says.'] },
+  { id: 'scale', track: 'size', name: "old dragon's scale", lines: ['Kept by the hoard, for the next dragon.', 'It catches the light from across the cave.', 'The new dragon sleeps curled around it.', 'It has never once been dropped.'] },
+  { id: 'hat', track: 'challenges', name: "first Chief's hat", lines: ['Worn by every Chief since. It does not fit any of them.', 'Somebody sewed a silver thread round the brim.', 'Gold buckle. Nobody admits to adding it.', 'It is mostly platinum now, and very heavy.'] },
+];
+
+export function hasMilestone(state: GameState, id: string): boolean {
+  return state.legacy.milestones.includes(id);
+}
+
+/** 0 (not found yet) to 4 (platinum). */
+export function heirloomTier(state: GameState, id: string): number {
+  const h = HEIRLOOMS.find((x) => x.id === id);
+  if (!h) return 0;
+  let n = 0;
+  for (const m of state.legacy.milestones) if (milestoneDef(m)?.track === h.track) n++;
+  return Math.min(4, n);
+}
+
+export function heirloomName(state: GameState, id: string): string {
+  const h = HEIRLOOMS.find((x) => x.id === id)!;
+  const t = heirloomTier(state, id);
+  if (id === 'egg') return `The strange ${TIER_NAMES[t].toLowerCase()} egg`;
+  return `The ${h.name} (${TIER_NAMES[t].toLowerCase()})`;
+}
+
+/** The crown makes every heirloom's bonus bigger. */
+function crown(state: GameState): number {
+  return hasMilestone(state, 'raid:kings-castle') ? 1 + L.crown : 1;
+}
+
+/** A bonus from a tier table, with the crown on top. Works for bonuses above 1 and cuts below it. */
+function tierBonus(state: GameState, id: string, table: number[]): number {
+  const x = table[heirloomTier(state, id)] ?? 1;
+  return 1 + (x - 1) * crown(state);
+}
+
+export const eggShine = (s: GameState) => tierBonus(s, 'egg', L.egg.shine);
+export const eggRaid = (s: GameState) => tierBonus(s, 'egg', L.egg.raid);
+export const notebookResearch = (s: GameState) => tierBonus(s, 'notebook', L.notebook.research);
+export const notebookMishap = (s: GameState) => tierBonus(s, 'notebook', L.notebook.mishap);
+export const scaleGrow = (s: GameState) => tierBonus(s, 'scale', L.scale.grow);
+export const scaleMeat = (s: GameState) => tierBonus(s, 'scale', L.scale.meat);
+export const hatBeds = (s: GameState) => tierBonus(s, 'hat', L.hat.beds);
+
+// ---------- the Chieftain's legacy ----------
+
+export type BoostId = keyof typeof TUNING.boosts;
+
+export const BOOSTS: { id: BoostId; name: string; text: (each: number) => string }[] = [
+  { id: 'band', name: 'A bigger band', text: (n) => `${n} more kobolds come with each new Chief.` },
+  { id: 'stores', name: 'Old stores', text: (n) => `Each new warren starts with ${n.toLocaleString('en-US')} more wood, stone and greens.` },
+  { id: 'den', name: 'A deeper den', text: (n) => `Each new den starts ${n} paces bigger.` },
+  { id: 'friend', name: 'Dragon-friend', text: (n) => `The dragon grows ${Math.round(n * 100)}% faster.` },
+  { id: 'lore', name: 'Remembered lore', text: (n) => `Research takes ${Math.round(n * 100)}% fewer points.` },
+  { id: 'war', name: 'War chief', text: (n) => `Raids are ${Math.round(n * 100)}% stronger.` },
+  { id: 'eye', name: "Chief's eye", text: (n) => `Everything works ${Math.round(n * 100)}% better.` },
+];
+
+export function rank(state: GameState, id: BoostId): number {
+  return state.legacy.ranks[id] ?? 0;
+}
+
+/** Points the next rank costs, or null at the most ranks. */
+export function rankCost(state: GameState, id: BoostId): number | null {
+  const b = TUNING.boosts[id];
+  const r = rank(state, id);
+  if (b.max && r >= b.max) return null;
+  return Math.ceil(b.cost * L.rankRise ** r);
+}
+
+export function buyRank(state: GameState, id: BoostId): boolean {
+  const c = rankCost(state, id);
+  if (c === null || state.legacy.points < c - 1e-9) return false;
+  state.legacy.points -= c;
+  state.legacy.ranks[id] = rank(state, id) + 1;
+  return true;
+}
+
+export const friendGrow = (s: GameState) => 1 + TUNING.boosts.friend.each * rank(s, 'friend');
+export const loreCost = (s: GameState) => (1 - TUNING.boosts.lore.each) ** rank(s, 'lore');
+export const warRaid = (s: GameState) => 1 + TUNING.boosts.war.each * rank(s, 'war');
+export const eyeAll = (s: GameState) => 1 + TUNING.boosts.eye.each * rank(s, 'eye');
+
+/** The challenge running this run, if it's still on. */
+export function challengeOn(state: GameState, id: string): boolean {
+  const c = state.legacy.challenge;
+  return !!c && c.id === id && c.status === 'on';
+}

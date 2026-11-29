@@ -1,0 +1,188 @@
+// The Lineage tab: heirlooms and milestones, the challenge, the Chieftain's
+// legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
+// stair), starting a new warren, and the Line of past runs.
+
+import { rawHoardValue, shine } from '../game/economy';
+import {
+  BOOSTS,
+  buyRank,
+  CHALLENGES,
+  eggRaid,
+  eggShine,
+  hasMilestone,
+  heirloomName,
+  heirloomTier,
+  HEIRLOOMS,
+  hatBeds,
+  MILESTONES,
+  notebookMishap,
+  notebookResearch,
+  rank,
+  rankCost,
+  scaleGrow,
+  scaleMeat,
+  type BoostId,
+} from '../game/heirlooms';
+import { failChallenge, legacyCard, newRunsOpen, pourTomb, sendDownStair } from '../game/legacy';
+import { addChronicle, type GameState } from '../game/state';
+import { TUNING } from '../game/tuning';
+import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
+import { formatNumber } from './format';
+
+const pct = (x: number) => `${Math.round(Math.abs(x - 1) * 100)}%`;
+
+function heirloomBonus(s: GameState, id: string): string {
+  switch (id) {
+    case 'egg':
+      return `Shine ×${+eggShine(s).toFixed(2)}, raids ${pct(eggRaid(s))} stronger.`;
+    case 'notebook':
+      return `Research ${pct(notebookResearch(s))} faster, ${pct(notebookMishap(s))} fewer lab mishaps.`;
+    case 'scale':
+      return `The dragon grows ${pct(scaleGrow(s))} faster and eats ${pct(scaleMeat(s))} less meat.`;
+    case 'hat':
+      return `${pct(hatBeds(s))} more beds, and kobolds arrive ${pct(hatBeds(s))} faster.`;
+    default:
+      return '';
+  }
+}
+
+const TRACK_NAME: Record<string, string> = { raids: 'Raids (the egg)', research: 'Research (the notebook)', size: 'Dragon size (the scale)', challenges: 'Challenges (the hat)', crown: 'The crown' };
+
+export class LineageView {
+  private line = $('#lineage-line');
+  private heirlooms = $('#heirlooms');
+  private chBox = $('#challenge-box');
+  private milestones = $('#milestones');
+  private msSummary = $('#milestones-summary');
+  private points = $('#points-line');
+  private boosts = $('#boosts');
+  private end = $('#rooms-end');
+  private tomb = $('#tomb-line');
+  private stair = $('#stair-line');
+  private stairN = $('#stair-n');
+  private card = $('#legacy-card');
+  private pick = $<HTMLSelectElement>('#challenge-pick');
+  private pickText = $('#challenge-pick-text');
+  private lineBox = $('#line-box');
+  private lineList = $('#line');
+  private n = 0;
+  private pickKey = '';
+
+  constructor(
+    private getState: () => GameState,
+    private onChange: () => void,
+    private onNewRun: (challenge: string | null) => void,
+  ) {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-pour]'))
+      b.addEventListener('click', () => {
+        const s = this.getState();
+        if (!confirmTap(b, 'Tap again to pour it in')) return;
+        const poured = pourTomb(s, Number(b.dataset.pour));
+        if (poured > 0) addChronicle(s, Date.now(), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
+        this.onChange();
+      });
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stair]'))
+      b.addEventListener('click', () => {
+        this.n = Math.max(0, Math.min(this.getState().idle, this.n + Number(b.dataset.stair)));
+        this.update();
+      });
+    const send = $<HTMLButtonElement>('#stair-send');
+    send.addEventListener('click', () => {
+      if (!this.n || !confirmTap(send, `Tap again: ${this.n} never come back`)) return;
+      const s = this.getState();
+      for (const l of sendDownStair(s, this.n, Date.now())) addChronicle(s, Date.now(), l);
+      this.n = 0;
+      this.onChange();
+    });
+    $('#challenge-quit').addEventListener('click', () => {
+      const s = this.getState();
+      for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, Date.now(), l);
+      this.onChange();
+    });
+    this.pick.addEventListener('change', () => this.update());
+    const go = $<HTMLButtonElement>('#new-run');
+    go.addEventListener('click', () => {
+      if (!confirmTap(go, 'Tap again to start the new warren')) return;
+      this.onNewRun(this.pick.value || null);
+    });
+  }
+
+  update() {
+    const s = this.getState();
+    const leg = s.legacy;
+    setText(this.line, `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.`);
+    // heirlooms
+    const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
+    const rows: { id: string; name: string; text: string }[] = held.map((h) => ({ id: h.id, name: heirloomName(s, h.id), text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}` }));
+    if (hasMilestone(s, 'raid:kings-castle')) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the market town to bring back the egg the townsfolk stole.' });
+    syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
+      setText(el.querySelector('b')!, r.name);
+      setText(el.querySelector('.desc')!, r.text);
+    });
+    // challenge
+    const c = leg.challenge;
+    setHidden(this.chBox, !c);
+    if (c) {
+      const def = CHALLENGES.find((x) => x.id === c.id)!;
+      setText($('#challenge-name'), `Challenge: ${def.name}`);
+      setText($('#challenge-status'), c.status === 'on' ? 'under way' : c.status === 'done' ? 'done' : 'over');
+      setText($('#challenge-text'), `${def.rule} ${def.goal}`);
+      setHidden($('#challenge-quit'), c.status !== 'on');
+    }
+    // milestones
+    setText(this.msSummary, `Milestones · ${leg.milestones.length} of ${MILESTONES.length}`);
+    syncList(this.milestones, MILESTONES, (m) => m.id, () => document.createElement('li'), (el, m) =>
+      setText(el, `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})`),
+    );
+    // legacy
+    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Boosts take effect straight away or from the next warren.`);
+    syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
+      const r = rank(s, b.id);
+      const cost = rankCost(s, b.id);
+      const max = TUNING.boosts[b.id].max;
+      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}`);
+      setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
+      setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
+      const go = el.querySelector('.go') as HTMLButtonElement;
+      setHidden(go, cost === null);
+      setDisabled(go, cost === null || leg.points < cost);
+    });
+    // the end-of-run rooms and a new warren
+    const open = newRunsOpen(s);
+    setHidden(this.end, !open);
+    if (open) {
+      setText(this.tomb, `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`);
+      this.n = Math.min(this.n, s.idle);
+      setText(this.stairN, String(this.n));
+      setText(this.stair, `A stair that goes down forever. Kobolds who go down never come back; each is worth ${TUNING.legacy.stairPoints} points. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`);
+      const card = legacyCard(s);
+      const lines = [...card.rows.map((r) => `${r.what}: ${formatNumber(r.points)}`), `Ending the run now gives ${formatNumber(card.total)} points.`];
+      syncList(this.card, lines, (l) => String(lines.indexOf(l)), () => document.createElement('li'), (el, l) => setText(el, l));
+      const key = CHALLENGES.map((x) => hasMilestone(s, `challenge:${x.id}`)).join();
+      if (key !== this.pickKey) {
+        this.pickKey = key;
+        const was = this.pick.value;
+        this.pick.replaceChildren(new Option('None', ''), ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)));
+        this.pick.value = was;
+      }
+      const ch = CHALLENGES.find((x) => x.id === this.pick.value);
+      setText(this.pickText, ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.');
+    }
+    // the Line
+    setHidden(this.lineBox, !leg.line.length);
+    setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
+    const past = [...leg.line].reverse();
+    syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
+      setText(el, `Run ${e.run}: Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
+    );
+  }
+
+  private boostRow(id: BoostId): HTMLElement {
+    const li = html('<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy</button></li>');
+    li.querySelector('.go')!.addEventListener('click', () => {
+      if (buyRank(this.getState(), id)) this.onChange();
+    });
+    return li;
+  }
+}

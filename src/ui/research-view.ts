@@ -5,7 +5,7 @@ import { resourceDef, type ResourceId } from '../game/data';
 import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { available, BRANCHES, cancelResearch, isDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
+import { available, BRANCHES, cancelResearch, inTree, isDone, timesDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
@@ -55,12 +55,12 @@ export class ResearchView {
     }
     const open = researchOpen(s) ? RESEARCH.filter((p) => available(s, p) && p.id !== c?.id) : [];
     // the next locked projects: anything with at least one of its needs done
-    const next = researchOpen(s) ? RESEARCH.filter((p) => !isDone(s, p.id) && !available(s, p) && p.requires.some((r) => isDone(s, r))) : [];
+    const next = researchOpen(s) ? RESEARCH.filter((p) => inTree(s, p) && !isDone(s, p.id) && !available(s, p) && p.requires.some((r) => isDone(s, r))) : [];
     syncList(this.list, [...open, ...next], (p) => p.id, (p) => this.row(p), (el, p) => this.fill(el, p, rate));
     const done = RESEARCH.filter((p) => isDone(s, p.id) && p.id !== 'scientific-method');
     setHidden(this.doneBox, !done.length);
-    setText(this.doneSummary, `Done · ${done.length} of ${RESEARCH.length - 1}`);
-    syncList(this.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}: ${p.description}`));
+    setText(this.doneSummary, `Done · ${done.length} of ${RESEARCH.filter((p) => inTree(s, p)).length - 1}`);
+    syncList(this.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}${p.repeats && timesDone(s, p.id) > 1 ? ` ×${timesDone(s, p.id)}` : ''}: ${p.description}`));
   }
 
   private row(p: ResearchDef): HTMLElement {
@@ -70,8 +70,9 @@ export class ResearchView {
     li.querySelector('.what')!.textContent = p.description;
     li.querySelector('.go')!.addEventListener('click', () => {
       const s = this.getState();
+      const before = timesDone(s, p.id);
       if (!startResearch(s, p.id)) return;
-      if (isDone(s, p.id)) addChronicle(s, Date.now(), p.doneText);
+      if (timesDone(s, p.id) > before) addChronicle(s, Date.now(), p.doneText);
       this.onChange();
     });
     return li;

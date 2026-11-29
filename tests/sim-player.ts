@@ -18,11 +18,16 @@ import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
 import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
 import { elderOf, moveNamed } from '../src/game/named';
+import { BOOSTS, buyRank, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
+import { legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
+import { shine } from '../src/game/economy';
 
 export interface SimReport {
   hatchHours: number | null;
   researchHours: number | null;
   firstRaidHours: number | null;
+  /** Hour the market town first fell in this run. */
+  marketHours: number | null;
   /** By day: kobolds, dragon size, research done, hoard worth, deaths. */
   days: { colonists: number; day: number; kobolds: number; size: number; research: number; worth: number; died: number; discoveries: number; named: number }[];
   researchTimes: { id: string; hours: number }[];
@@ -92,17 +97,28 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   else if (s.kits < 2) setCraft(s, 'kits');
   // raids: the strongest place it would probably win, with everyone who has gear (at least 5)
   if (raidsOpen(s) && !s.dragon.raid) {
+    // a milestone place not beaten yet: pull the discovery workers in and go at even odds or better
+    const goal = TARGETS.find((t) => milestoneDef(`raid:${t.id}`) && !hasMilestone(s, `raid:${t.id}`));
+    if (goal && !raidBlocked(s, goal, now)) {
+      for (const d of s.discoveries) assignDiscovery(s, d.id, -d.n);
+      for (const room of ['grove', 'quarry', 'expedition', 'lab', 'shrine', 'den', 'lair']) assign(s, room, -(s.crews[room] ?? 0));
+      const all = Math.min(s.idle, 150);
+      if (raidOdds(s, goal, all).chance >= 0.5) sendRaid(s, goal.id, all, now);
+      else arrange(s);
+    }
     const n = Math.min(Math.max(5, s.gear), 40, s.idle);
-    const best = [...TARGETS].reverse().find((t) => !raidBlocked(s, t, now) && raidOdds(s, t, n).chance >= 0.8);
+    const best = s.dragon.raid ? undefined : [...TARGETS].reverse().find((t) => !raidBlocked(s, t, now) && raidOdds(s, t, n).chance >= 0.8);
     if (best) sendRaid(s, best.id, n, now);
   }
 }
 
-export function simulate(days: number, every = 1800, seed = 7): SimReport {
-  const s = newGame(T0);
+export function simulate(days: number, every = 1800, seed = 7, from?: GameState, start = T0): SimReport {
+  const T0 = start;
+  const s = from ?? newGame(T0);
   foundWarren(s, { name: 'Snik' });
-  s.seed = seed;
-  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, days: [], researchTimes: [], colonies: [], sitesFound: [], state: s };
+  if (!from) s.seed = seed;
+  s.lastTick = T0;
+  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, marketHours: null, days: [], researchTimes: [], colonies: [], sitesFound: [], state: s };
   let now = T0;
   const end = T0 + days * 86_400_000;
   while (now < end) {
@@ -112,6 +128,7 @@ export function simulate(days: number, every = 1800, seed = 7): SimReport {
     if (r.hatched && log.hatchHours === null) log.hatchHours = h;
     if (log.researchHours === null && s.research.done.includes('scientific-method')) log.researchHours = h;
     while (log.sitesFound.length < s.colonies.sites.length) log.sitesFound.push(Math.round(h));
+    if (log.marketHours === null && s.legacy.beaten.includes('market-town')) log.marketHours = h;
     play(s, now, log, T0);
     if ((now - T0) % 86_400_000 < every * 1000)
       log.days.push({
@@ -127,4 +144,65 @@ export function simulate(days: number, every = 1800, seed = 7): SimReport {
       });
   }
   return log;
+}
+
+export interface RunSummary {
+  run: number;
+  size: number;
+  kobolds: number;
+  worth: number;
+  shine: number;
+  /** Day the dragon reached Adult (200 paces), if it did. */
+  adultDay: number | null;
+  /** Day the market town first fell this run, if it did. */
+  marketDay: number | null;
+  milestones: string[];
+  points: number;
+  heirlooms: string;
+  ranks: string;
+}
+
+/**
+ * Several runs back to back. Each run ends after `days` (if new runs are
+ * open): the hoard goes in the tomb, the idle kobolds down the stair, the
+ * points buy the cheapest boosts in a fixed order, and the next warren starts.
+ */
+export function simulateRuns(runs: number, days: number, every = 1800, seed = 7): RunSummary[] {
+  const out: RunSummary[] = [];
+  let s = newGame(T0);
+  s.seed = seed;
+  let start = T0;
+  for (let i = 0; i < runs; i++) {
+    const r = simulate(days, every, seed, s, start);
+    s = r.state;
+    const end = start + days * 86_400_000;
+    const last = r.days[r.days.length - 1];
+    if (newRunsOpen(s)) {
+      pourTomb(s, 1);
+      sendDownStair(s, s.idle, end);
+    }
+    const card = legacyCard(s);
+    out.push({
+      run: s.legacy.run,
+      size: last.size,
+      kobolds: last.kobolds,
+      worth: last.worth,
+      shine: Math.round(shine(s) * 100) / 100,
+      adultDay: r.days.find((d) => d.size >= 200)?.day ?? null,
+      marketDay: r.marketHours === null ? null : Math.round((r.marketHours / 24) * 10) / 10,
+      milestones: [...s.legacy.reached],
+      points: card.total,
+      heirlooms: ['egg', 'notebook', 'scale', 'hat'].map((h) => `${h} ${heirloomTier(s, h)}`).join(', '),
+      ranks: JSON.stringify(s.legacy.ranks),
+    });
+    if (!newRunsOpen(s)) break;
+    s = newRun(s, end);
+    // spend: the cheapest affordable rank, again and again
+    for (;;) {
+      const next = BOOSTS.map((b) => ({ id: b.id, c: rankCost(s, b.id) })).filter((x) => x.c !== null && x.c <= s.legacy.points).sort((a, b) => a.c! - b.c!)[0];
+      if (!next || !buyRank(s, next.id)) break;
+    }
+    start = end;
+  }
+  return out;
 }

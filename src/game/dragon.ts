@@ -6,14 +6,20 @@
 import { DRAGON_LOOKS } from './data';
 import { hoardValue, roomSize } from './economy';
 import { raidReturn } from './raids';
-import { mult, openResearch, researchOpen } from './research';
+import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
+import { lairShare, mult, openResearch, researchOpen } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
 /** Meat per hour the dragon eats at its size. */
 export function meatNeed(state: GameState, size = state.dragon.size): number {
   if (!state.dragon.hatched) return 0;
-  return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat');
+  return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat') * scaleMeat(state);
+}
+
+/** Paces an hour it grows while happy. */
+export function growRate(state: GameState): number {
+  return TUNING.growPerHour * mult(state, 'grow') * scaleGrow(state) * friendGrow(state);
 }
 
 /** Hoard worth it needs to keep growing at a size. */
@@ -23,7 +29,7 @@ export function hoardNeed(size: number): number {
 
 /** The biggest the lair lets it be. */
 export function lairRoom(state: GameState): number {
-  return roomSize(state, 'lair') * TUNING.lairShare;
+  return roomSize(state, 'lair') * lairShare(state);
 }
 
 /** The biggest it can grow to with the hoard it has now. */
@@ -87,15 +93,14 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
   else d.why = null;
   if (d.why === null || d.why === 'resting') {
     const before = look(d.size);
-    d.size = Math.min(lairRoom(state), d.size + TUNING.growPerHour * h);
+    d.size = Math.min(lairRoom(state), d.size + growRate(state) * h);
     const after = look(d.size);
     if (after !== before) {
       out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}.`);
     }
     if (d.why === 'resting') d.why = null;
   }
-  if (!researchOpen(state) && d.size >= TUNING.researchSize - 1e-9) {
-    openResearch(state);
+  if (!researchOpen(state) && d.size >= TUNING.researchSize - 1e-9 && openResearch(state)) {
     out.lines.push('The dragon explained the scientific method. The kobolds took notes, ate some of the notes, and opened a laboratory.');
   }
   return out;

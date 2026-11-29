@@ -36,7 +36,7 @@
         </div>
 
         <form id="chief-form"><div id="chief-create" class="chief-create" hidden>
-          <h2>Who found the egg?</h2>
+          <h2 id="chief-ask">Who found the egg?</h2>
           <p class="desc">Name the kobold who will become Chief.</p>
           <label for="chief-name" class="field-label">Name</label>
           <div class="name-row">
@@ -112,6 +112,39 @@
             <summary>Oddities shelf · <span id="oddities-count">0</span></summary>
             <ul id="oddities" class="list"></ul>
           </details>
+        </div>
+
+        <div class="tab-panel" data-tab="lineage">
+          <p id="lineage-line" class="desc"></p>
+          <h2>Heirlooms</h2>
+          <ul id="heirlooms" class="list"></ul>
+          <section id="challenge-box" class="current" hidden>
+            <div><b id="challenge-name"></b> <span id="challenge-status" class="desc"></span></div>
+            <div id="challenge-text" class="desc"></div>
+            <button type="button" id="challenge-quit" class="small">Give up the challenge</button>
+          </section>
+          <details id="milestones-box" class="folded"><summary id="milestones-summary">Milestones</summary><ul id="milestones" class="list compact"></ul></details>
+          <h2>The Chieftain's legacy</h2>
+          <p id="points-line" class="desc"></p>
+          <ul id="boosts" class="list"></ul>
+          <section id="rooms-end" hidden>
+            <h2>The Chief's tomb</h2>
+            <p id="tomb-line" class="desc"></p>
+            <div class="buttons"><button type="button" class="small" data-pour="0.1">Pour in a tenth of the hoard</button><button type="button" class="small" data-pour="0.5">Pour in half</button></div>
+            <h2>The deep stair</h2>
+            <p id="stair-line" class="desc"></p>
+            <div class="step-row"><span class="desc">Kobolds going down</span>
+              <div class="step"><button type="button" class="small" data-stair="-10">−10</button><button type="button" class="small" data-stair="-1">−1</button><span id="stair-n" class="count num">0</span><button type="button" class="small" data-stair="1">+1</button><button type="button" class="small" data-stair="10">+10</button></div>
+            </div>
+            <button type="button" id="stair-send" class="small">Send them down</button>
+            <h2>A new warren</h2>
+            <p class="desc">A kobold can leave with an egg to raise it somewhere new, and become the next Chief. The old Chief stays behind with the old dragon and passes on what they learned. Heirlooms, milestones, the legacy and the fear wall carry over; everything else starts again.</p>
+            <ul id="legacy-card" class="facts"></ul>
+            <div class="step-row"><label for="challenge-pick" class="desc">Challenge for the next run</label> <select id="challenge-pick"></select></div>
+            <p id="challenge-pick-text" class="desc"></p>
+            <button type="button" id="new-run" class="primary">Leave with the egg</button>
+          </section>
+          <details id="line-box" class="folded" hidden><summary id="line-summary">The Line</summary><ul id="line" class="list compact"></ul></details>
         </div>
 
         <div class="tab-panel" data-tab="settings">

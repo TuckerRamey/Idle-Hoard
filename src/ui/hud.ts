@@ -2,8 +2,8 @@
 // food warning when there is one, and the next goal.
 
 import { GEMS, METALS, resourceDef } from '../game/data';
-import { hoardNeed, lairRoom, look, meatNeed, researchPacesLeft } from '../game/dragon';
-import { arrivalSeconds, chiefRate, food, greensEaten, hoardValue, nextArrival, pensGreens, shinyRate } from '../game/economy';
+import { growRate, hoardNeed, lairRoom, look, meatNeed, researchPacesLeft } from '../game/dragon';
+import { arrivalSeconds, chiefRate, food, greensEaten, hoardValue, nextArrival, pensGreens, shine, shinyRate } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { targetDef } from '../game/data';
@@ -35,6 +35,8 @@ export class Hud {
     const parts = METALS.filter((m) => s.res[m] >= 1).map((m) => `${formatNumber(s.res[m])} ${resourceDef(m).name.toLowerCase()}`);
     const gems = GEMS.reduce((a, g) => a + (s.gems[g.id] ?? 0), 0);
     if (gems) parts.push(`${formatNumber(gems)} gem${gems === 1 ? '' : 's'}`);
+    const sh = shine(s);
+    if (sh > 1.001) parts.push(`✦ ×${sh >= 10 ? sh.toFixed(0) : sh.toFixed(2).replace(/0$/, '')} shine`);
     setText(this.metals, parts.join(' · '));
     const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const).filter((g) => s.res[g] >= 1 || g !== 'iron').map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
     setText(this.goods, s.chief ? goods.join(' · ') : '');
@@ -99,6 +101,6 @@ export function dragonLine(s: GameState, now: number): string {
     case 'lair':
       return `Not growing: it has filled the lair (${formatNumber(lairRoom(s))} paces of room). Dig the lair bigger.${lesson}`;
     default:
-      return `Growing ${TUNING.growPerHour} paces an hour. It ${meat}.${lesson}`;
+      return `Growing ${formatNumber(growRate(s))} paces an hour. It ${meat}.${lesson}`;
   }
 }
