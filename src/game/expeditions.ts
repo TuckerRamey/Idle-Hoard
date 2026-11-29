@@ -9,7 +9,7 @@ import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
 import { gemFits, generalMult } from './economy';
-import { addHistory, fullName, nameKobold, namedIn } from './named';
+import { addHistory, elderBonus, fullName, nameKobold, namedIn } from './named';
 import { namesHere } from './stories';
 import { ODDITIES } from './oddities';
 import { mult, unlocked } from './research';
@@ -32,6 +32,11 @@ const PLACES = [
 /** Exploring points for the next discovery. */
 export function pointsForNext(state: GameState): number {
   return TUNING.discoveryPoints * TUNING.discoveryRise ** state.explore.found;
+}
+
+/** How much bigger the next discovery is than a first one: finds grow as they get rarer, plus research and the Prospector. */
+export function findSize(state: GameState): number {
+  return TUNING.discoveryGrowth ** state.explore.found * mult(state, 'findSize') * (1 + TUNING.perk.prospector * perkCount(state, 'expedition', 'prospector'));
 }
 
 /** A discovery's danger right now, with research. Deaths per kobold-hour. */
@@ -67,7 +72,7 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     }
   }
   const deep = unlocked(state, 'deep');
-  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1));
+  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state));
   let dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   let kit = false;
   if (state.kits >= 1) {
@@ -169,7 +174,13 @@ function gemFind(state: GameState, t: number, rand: () => number): string {
 
 /** What one kobold takes from a discovery per hour. */
 export function mineRate(state: GameState, d: Discovery): number {
-  return (discoveryKind(d.kind)?.rate ?? 0) * mult(state, 'mult', 'mining') * generalMult(state);
+  return (
+    (discoveryKind(d.kind)?.rate ?? 0) *
+    mult(state, 'mult', 'mining') *
+    generalMult(state) *
+    elderBonus(state, 'expedition', state.lastTick) *
+    (1 + TUNING.perk.foreman * perkCount(state, 'expedition', 'foreman'))
+  );
 }
 
 /** Work the discoveries for `hours` (already slowed by food). Kobolds can die; spent places close. */

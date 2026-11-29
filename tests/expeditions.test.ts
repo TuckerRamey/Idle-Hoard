@@ -189,3 +189,38 @@ describe('brought back', () => {
     expect(s.explore.brought.copper ?? 0).toBeGreaterThan(0);
   });
 });
+
+describe('mining that keeps up', () => {
+  it('finds grow as fast as they get dearer', async () => {
+    const { findSize } = await import('../src/game/expeditions');
+    const s = game();
+    const p0 = pointsForNext(s), f0 = findSize(s);
+    s.explore.found = 40;
+    expect(pointsForNext(s) / p0).toBeCloseTo(findSize(s) / f0, 6);
+  });
+
+  it('the expedition elder and Foreman speed up the miners', async () => {
+    const { mineRate } = await import('../src/game/expeditions');
+    const s = game();
+    const d = place();
+    const before = mineRate(s, d);
+    s.idle = 1;
+    assign(s, 'expedition', 1);
+    const k = nameKobold(s, 'expedition', 'the Test', '', T0, rng(s))!;
+    k.elderSince = T0;
+    k.perks = ['foreman', 'foreman'];
+    expect(mineRate(s, d) / before).toBeCloseTo((1 + TUNING.elderBase) * (1 + 2 * TUNING.perk.foreman), 6);
+  });
+
+  it('Charting repeats, costs ×1.5 a round and leaves the rest of the tree alone', async () => {
+    const { projectCost, researchDef, mult } = await import('../src/game/research');
+    const s = game();
+    const def = researchDef('charting')!;
+    const other = researchDef('seam-reading')!;
+    const c0 = projectCost(s, def).points, o0 = projectCost(s, other).points;
+    s.research.done.push('charting', 'charting');
+    expect(projectCost(s, def).points / c0).toBeCloseTo(TUNING.legacy.loreRise ** 2, 6);
+    expect(projectCost(s, other).points).toBeCloseTo(o0, 6);
+    expect(mult(s, 'mult', 'explore')).toBeCloseTo(1.15 ** 2, 6);
+  });
+});

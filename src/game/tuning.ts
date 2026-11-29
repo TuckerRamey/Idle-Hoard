@@ -119,8 +119,10 @@ export const TUNING = {
   // ---------- expeditions and discoveries ----------
   /** Exploring points for the first discovery... */
   discoveryPoints: 3,
-  /** ...and each one after costs this much more. */
-  discoveryRise: 1.12,
+  /** ...and each one after costs this much more... */
+  discoveryRise: 1.05,
+  /** ...and holds this much more, so exploring points stay worth the same all run. */
+  discoveryGrowth: 1.05,
   /** Most discoveries open at once. Finds of a kind already open merge into it. */
   maxDiscoveries: 12,
   /** Chance per exploring point of an oddity coming back. */
@@ -173,6 +175,10 @@ export const TUNING = {
     steadyHands: 0.5,
     quickHands: 0.25,
     scrapSaver: 0.2,
+    /** The expedition elder's Foreman perk: seams are mined this much faster (stacks). */
+    foreman: 0.2,
+    /** The expedition elder's Prospector perk: new finds hold this much more. */
+    prospector: 0.25,
   },
 
   // ---------- crafting ----------

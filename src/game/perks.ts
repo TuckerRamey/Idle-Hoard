@@ -31,6 +31,8 @@ export const PERKS: PerkDef[] = [
   { id: 'packer', name: 'Packer', text: `This room's store holds ${TUNING.perk.packer * 100}% more.`, seats: ['fields', 'pens', 'grove', 'quarry'] },
   { id: 'lucky', name: 'Lucky', text: `Explorers turn up oddities and gems ${TUNING.perk.lucky * 100}% more often.`, seats: ['expedition'] },
   { id: 'magpie', name: 'Magpie', text: `Explorers bring back ${TUNING.perk.magpie * 100}% more shinies.`, seats: ['expedition'] },
+  { id: 'foreman', name: 'Foreman', text: `Kobolds on the discoveries mine ${TUNING.perk.foreman * 100}% faster.`, seats: ['expedition'], stacks: true },
+  { id: 'prospector', name: 'Prospector', text: `New discoveries hold ${TUNING.perk.prospector * 100}% more.`, seats: ['expedition'] },
   { id: 'steady-hands', name: 'Steady hands', text: `Lab mishaps happen ${TUNING.perk.steadyHands * 100}% less often.`, seats: ['lab'] },
   { id: 'quick-hands', name: 'Quick hands', text: `Crafts ${TUNING.perk.quickHands * 100}% faster.`, seats: ['crafter'], stacks: true },
   { id: 'scrap-saver', name: 'Scrap saver', text: `Kits and gear take ${TUNING.perk.scrapSaver * 100}% less iron.`, seats: ['crafter'] },
