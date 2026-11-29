@@ -33,6 +33,8 @@ export type Effect =
   | { kind: 'gemWorth'; mult: number }
   | { kind: 'grow'; mult: number }
   | { kind: 'colonySites'; mult: number }
+  /** New discoveries hold this much more. */
+  | { kind: 'findSize'; mult: number }
   | { kind: 'lairDig'; mult: number }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
   | { kind: 'lairShare'; share: number }
@@ -296,6 +298,40 @@ export const RESEARCH: ResearchDef[] = [
     cost: { stone: 400, iron: 100 },
     effects: [m('mining', 1.4)],
     doneText: 'The kobolds learned to read a seam like a book, which is to say slowly, with their lips moving, but it works.',
+  },
+  {
+    id: 'mine-carts',
+    name: 'Mine carts',
+    branch: 'expeditions',
+    description: 'Iron carts on wooden rails. Working a discovery 30% faster.',
+    requires: ['seam-reading', 'iron-bracing'],
+    points: 18,
+    cost: { iron: 400, wood: 400 },
+    effects: [m('mining', 1.3)],
+    doneText: 'The miners built carts. Then they rode the carts. Then, eventually, they put rocks in the carts.',
+  },
+  {
+    id: 'deep-shafts',
+    name: 'Deep shafts',
+    branch: 'expeditions',
+    description: 'Shafts straight down into the seams. Working a discovery 30% faster, and new discoveries hold 25% more.',
+    requires: ['mine-carts', 'deep-expeditions'],
+    points: 30,
+    cost: { iron: 800, stone: 1_500 },
+    effects: [m('mining', 1.3), { kind: 'findSize', mult: 1.25 }],
+    doneText: 'The shafts went down further than the light does. Somebody dropped a pebble and is still listening.',
+  },
+  {
+    id: 'charting',
+    name: 'Charting',
+    branch: 'expeditions',
+    repeats: true,
+    description: 'Another sheet for the great map of the deeps. Explorers find things 15% faster each time.',
+    requires: ['wayfinding'],
+    points: 20,
+    cost: { wood: 500, stone: 500 },
+    effects: [m('explore', 1.15)],
+    doneText: 'The map got another sheet. It is now too big to unroll anywhere but the lair.',
   },
   // ---------- shamanry ----------
   {
@@ -617,7 +653,10 @@ export function costRise(state: GameState): number {
 /** Projects done that count toward the rise: not the free root, and not lineage projects. */
 function treeDone(state: GameState): number {
   let n = 0;
-  for (const id of state.research.done) if (id !== 'scientific-method' && researchDef(id)?.branch !== 'lineage') n++;
+  for (const id of state.research.done) {
+    const def = researchDef(id);
+    if (id !== 'scientific-method' && def?.branch !== 'lineage' && !def?.repeats) n++;
+  }
   return n;
 }
 
@@ -626,10 +665,10 @@ export function projectCost(state: GameState, def: ResearchDef): { points: numbe
   const lineage = def.branch === 'lineage';
   const all = state.research.done.length - timesDone(state, 'scientific-method');
   const again = def.repeats ? TUNING.legacy.loreRise ** timesDone(state, def.id) : 1;
-  const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state);
+  const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state) * again;
   const cost: Partial<Record<ResourceId, number>> = {};
   for (const [r, n] of Object.entries(def.cost)) cost[r as ResourceId] = Math.ceil((n ?? 0) * rise);
-  const pointsRise = lineage ? rise : costRise(state);
+  const pointsRise = lineage ? rise : costRise(state) * again;
   return { points: def.points * pointsRise * loreCost(state), cost };
 }
 

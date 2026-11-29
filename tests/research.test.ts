@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TUNING } from '../src/game/tuning';
 import { tick, assign, perWorker } from '../src/game/economy';
 import { addPoints, available, cancelResearch, mult, openResearch, projectCost, RESEARCH, researchDef, startResearch } from '../src/game/research';
 import { refineStep, ratio } from '../src/game/shaman';
@@ -124,5 +125,23 @@ describe('shamans', () => {
     s.res.greens = 1000;
     tick(s, 3600);
     expect(s.res.silver).toBeGreaterThan(0);
+  });
+});
+
+describe('refining by pieces', () => {
+  it('higher steps refine fewer pieces an hour', () => {
+    const s = game();
+    s.research.done.push('scientific-method', 'kobold-shaman', 'chanting', 'silver-to-gold', 'gold-to-platinum');
+    s.res.copper = 0;
+    s.res.silver = 0;
+    s.res.gold = 1_000;
+    refineStep(s, 1_000);
+    // three steps known: the top one gets a third of the shamans' time
+    expect(1_000 - s.res.gold).toBeCloseTo(TUNING.refinePieces.gold / 3, 6);
+    s.res.gold = 0;
+    s.res.silver = 1_000;
+    refineStep(s, 1_000);
+    // the gold step has nothing to work, so silver and copper split the time
+    expect(1_000 - s.res.silver).toBeCloseTo(TUNING.refinePieces.silver / 2, 6);
   });
 });
