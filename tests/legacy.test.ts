@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, beds, digRate, hoardValue, population, rawHoardValue, shine } from '../src/game/economy';
 import { growRate } from '../src/game/dragon';
-import { buyRank, eggShine, heirloomTier, rank, rankCost } from '../src/game/heirlooms';
+import { buyRank, eggShine, heirloomTier, pendingRank, rank, rankCost } from '../src/game/heirlooms';
 import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 import { raidBlocked, raidPower, raidReturn, sendRaid } from '../src/game/raids';
 import { available, projectCost, researchDef, startResearch, addPoints, openResearch, timesDone } from '../src/game/research';
@@ -115,8 +115,15 @@ describe("the Chieftain's legacy", () => {
     expect(buyRank(s, 'den')).toBe(true);
     expect(rankCost(s, 'den')).toBe(Math.ceil(10 * TUNING.legacy.rankRise));
     for (let i = 0; i < 10; i++) buyRank(s, 'den');
-    expect(rank(s, 'den')).toBe(TUNING.boosts.den.max);
+    // bought ranks wait for the next warren
+    expect(rank(s, 'den')).toBe(0);
+    expect(pendingRank(s, 'den')).toBe(TUNING.boosts.den.max);
     expect(rankCost(s, 'den')).toBeNull();
+    s.legacy.milestones.push('raid:market-town');
+    const next = newRun(s, T0);
+    expect(rank(next, 'den')).toBe(TUNING.boosts.den.max);
+    expect(pendingRank(next, 'den')).toBe(0);
+    expect(next.rooms.den.size).toBe(TUNING.denStart + TUNING.boosts.den.each * TUNING.boosts.den.max);
   });
 
   it('start boosts shape the next warren', () => {

@@ -129,8 +129,10 @@ export interface Legacy {
   record: number;
   /** Milestone ids reached, ever. */
   milestones: string[];
-  /** Chieftain's legacy: ranks bought, and points to spend. */
+  /** Chieftain's legacy: ranks in effect, and points to spend. */
   ranks: Record<string, number>;
+  /** Ranks bought this run, which take effect from the next warren. */
+  bought: Record<string, number>;
   points: number;
   line: LineEntry[];
   /** This run's challenge, if one was picked. */
@@ -147,7 +149,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, points: 0, line: [], challenge: null, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
 }
 
 export interface GameState {

@@ -18,6 +18,7 @@ import {
   MILESTONES,
   notebookMishap,
   notebookResearch,
+  pendingRank,
   rank,
   rankCost,
   scaleGrow,
@@ -137,12 +138,13 @@ export class LineageView {
       setText(el, `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})`),
     );
     // legacy
-    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Boosts take effect straight away or from the next warren.`);
+    setText(this.points, `${formatNumber(leg.points)} legacy points to spend. Points come at the end of a run from how far it got, and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
     syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
+      const p = pendingRank(s, b.id);
       const cost = rankCost(s, b.id);
       const max = TUNING.boosts[b.id].max;
-      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}`);
+      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}${p ? ` · +${p} next warren` : ''}`);
       setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
       setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
       const go = el.querySelector('.go') as HTMLButtonElement;

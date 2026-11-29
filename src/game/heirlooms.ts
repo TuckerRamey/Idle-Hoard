@@ -122,14 +122,20 @@ export const BOOSTS: { id: BoostId; name: string; text: (each: number) => string
   { id: 'eye', name: "Chief's eye", text: (n) => `Everything works ${Math.round(n * 100)}% better.` },
 ];
 
+/** Ranks in effect this run. */
 export function rank(state: GameState, id: BoostId): number {
   return state.legacy.ranks[id] ?? 0;
+}
+
+/** Ranks bought this run: they take effect from the next warren. */
+export function pendingRank(state: GameState, id: BoostId): number {
+  return state.legacy.bought[id] ?? 0;
 }
 
 /** Points the next rank costs, or null at the most ranks. */
 export function rankCost(state: GameState, id: BoostId): number | null {
   const b = TUNING.boosts[id];
-  const r = rank(state, id);
+  const r = rank(state, id) + pendingRank(state, id);
   if (b.max && r >= b.max) return null;
   return Math.ceil(b.cost * L.rankRise ** r);
 }
@@ -138,7 +144,7 @@ export function buyRank(state: GameState, id: BoostId): boolean {
   const c = rankCost(state, id);
   if (c === null || state.legacy.points < c - 1e-9) return false;
   state.legacy.points -= c;
-  state.legacy.ranks[id] = rank(state, id) + 1;
+  state.legacy.bought[id] = pendingRank(state, id) + 1;
   return true;
 }
 
