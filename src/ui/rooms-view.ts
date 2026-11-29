@@ -24,6 +24,7 @@ import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
+import { ratio, tiers } from '../game/shaman';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
@@ -94,6 +95,14 @@ export class RoomsView {
       made = `${formatNumber(out)} ${res} an hour. Holds ${formatNumber(s.res[res])} of ${formatNumber(capacity(s, res))}.`;
       if (r.id === 'pens' && working(s, 'pens')) made += ` The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
     } else if (r.makes) made = `${formatNumber(roomOutput(s, r.id) * food(s).factor)} ${UNIT[r.makes] ?? ''} an hour.`;
+    if (r.id === 'shrine') {
+      const steps = tiers(s);
+      const k = ratio(s);
+      const fmt = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-US');
+      made += steps.length
+        ? ` ${steps.map(([from, to]) => `${fmt(k)} ${from} make 1 ${to}`).join('; ')}, so each trade is worth ${Math.round((10 / k - 1) * 100)}% more than it took.`
+        : ' Research Kobold shaman to teach them copper into silver.';
+    }
     if (r.makes) made = `${formatNumber(size)} cubic paces, room for ${formatNumber(f)}.${nextLine(s, r.id, size, 'worker')} ${made}`;
     setText(li.querySelector('.made')!, made);
     const sp = spare(s, r.id);
