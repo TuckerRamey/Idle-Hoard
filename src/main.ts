@@ -22,7 +22,7 @@ import { RoomsView } from './ui/rooms-view';
 import { KoboldsView } from './ui/kobolds-view';
 import { TabsView } from './ui/tabs';
 import { LineageView } from './ui/lineage-view';
-import { newRun } from './game/legacy';
+import { newRun, newRunsOpen } from './game/legacy';
 import { researchDef } from './game/research';
 import { inRoom } from './game/economy';
 
@@ -378,6 +378,7 @@ document.querySelector('#import-file')!.addEventListener('change', async (e) => 
 /** A kobold leaves with the egg: bank the legacy and start the next warren. */
 function startNewRun(challenge: string | null) {
   creditTime(false);
+  if (!newRunsOpen(state)) return;
   state = newRun(state, now(), challenge);
   tabs.choose('rooms');
   save();

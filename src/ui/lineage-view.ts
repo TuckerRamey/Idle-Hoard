@@ -163,7 +163,7 @@ export class LineageView {
     setHidden(this.end, !open);
     const need = runGateText(s);
     setHidden(this.gate, open || !need);
-    if (!open && need) setText(this.gate, `A new warren can't start yet. To open the way, ${need}. The tomb and the deep stair open then too.`);
+    if (!open && need) setText(this.gate, `Next warren: ${need}.`);
     if (open) {
       setText(this.tomb, `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`);
       this.n = Math.min(this.n, s.idle);
