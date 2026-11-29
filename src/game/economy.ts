@@ -354,6 +354,57 @@ export function arrivalSeconds(state: GameState): number {
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / hatBeds(state)) / f;
 }
 
+/** Each step of the arrival formula, for showing the player how it adds up. */
+export interface ArrivalSteps {
+  base: number;
+  hoard: number;
+  worth: number;
+  dragon: number;
+  oddities: number;
+  oddityKinds: number;
+  appeal: number;
+  /** secondsPerAppeal ÷ appeal. */
+  wait: number;
+  pop: number;
+  /** Crowding: slower as the warren fills. */
+  crowd: number;
+  /** A small warren fills fast: below earlyKobolds the wait is cut. */
+  early: number;
+  hat: number;
+  /** 0 to 1: how much food lets kobolds in. */
+  food: number;
+  /** The final wait in seconds (Infinity when food stops them). */
+  every: number;
+  free: number;
+}
+
+export function arrivalSteps(state: GameState): ArrivalSteps {
+  const worth = hoardValue(state);
+  const hoard = TUNING.appealPerWorthDecade * Math.log10(1 + worth);
+  const dragon = TUNING.appealPerDragonPace * state.dragon.size;
+  const oddityKinds = Object.keys(state.oddities).length;
+  const oddities = TUNING.appealPerOddity * oddityKinds;
+  const a = appeal(state);
+  const pop = population(state);
+  return {
+    base: TUNING.baseAppeal,
+    hoard,
+    worth,
+    dragon,
+    oddities,
+    oddityKinds,
+    appeal: a,
+    wait: TUNING.secondsPerAppeal / Math.max(1, a),
+    pop,
+    crowd: 1 + (pop / TUNING.crowdScale) ** 2,
+    early: Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2),
+    hat: hatBeds(state),
+    food: arrivalFood(state),
+    every: arrivalSeconds(state),
+    free: beds(state) - pop,
+  };
+}
+
 /** Where the next newcomer goes when newcomers are set to "where needed". */
 export function autoRoom(state: GameState): string {
   const fd = food(state);
