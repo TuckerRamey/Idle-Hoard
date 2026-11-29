@@ -1,7 +1,7 @@
 // `npm run sim`: three weeks of the scripted player, printed day by day.
 // Skipped in a plain `npm test` because it takes a while.
 import { it } from 'vitest';
-import { simulate } from './sim-player';
+import { simulate, simulateRuns } from './sim-player';
 
 const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
 
@@ -18,3 +18,12 @@ it.runIf(env.SIM)('report', () => {
   out.push(r.researchTimes.map((x) => `${x.id} ${x.hours.toFixed(0)}h`).join(', '));
   console.log(out.join('\n'));
 }, 600_000);
+
+// `SIM_RUNS=5 npm run sim`: several runs back to back, each ending after SIM_DAYS (default 14).
+it.runIf(env.SIM && env.SIM_RUNS)('runs', () => {
+  const runs = simulateRuns(Number(env.SIM_RUNS), Number(env.SIM_DAYS ?? 14), Number(env.SIM_EVERY ?? 1800));
+  const out = ['run  dragon  kobolds  worth        shine  adult  market  points  heirlooms / ranks'];
+  for (const r of runs)
+    out.push(`${String(r.run).padStart(3)}  ${String(r.size).padStart(6)}  ${String(r.kobolds).padStart(7)}  ${String(r.worth).padStart(11)}  ${String(r.shine).padStart(5)}  ${String(r.adultDay ?? '-').padStart(5)}  ${String(r.marketDay ?? '-').padStart(6)}  ${String(r.points).padStart(6)}  ${r.heirlooms} / ${r.ranks}  [${r.milestones.join(', ')}]`);
+  console.log(out.join('\n'));
+}, 1_200_000);
