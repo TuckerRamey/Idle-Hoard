@@ -18,6 +18,7 @@ export class DragonView {
   private send = $('#raid-send');
   private count = $('#raid-n');
   private list = $('#targets');
+  private last = $('#last-raid');
   private n = 0;
 
   constructor(
@@ -52,7 +53,25 @@ export class DragonView {
     else if (d.raid) setText(this.line, `Away raiding, back in ${formatHours((d.raid.until - now) / 1000)} with ${d.raid.sent} kobold${d.raid.sent === 1 ? '' : 's'}.`);
     else if (now < d.restUntil) setText(this.line, `Resting for another ${formatHours((d.restUntil - now) / 1000)}.`);
     else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
+    this.lastRaid(now);
     syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+  }
+
+  private lastRaid(now: number) {
+    const r = this.getState().dragon.lastRaid;
+    setHidden(this.last, !r);
+    if (!r) return;
+    const place = TARGETS.find((x) => x.id === r.target)?.name ?? 'somewhere';
+    const ago = Math.max(0, now - r.at) / 1000;
+    const lines = [`<b>Last raid: ${r.won ? 'won' : 'lost'}</b> <span class="desc">${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}</span>`];
+    lines.push(r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.');
+    if (r.hurt) lines.push('The dragon was hurt.');
+    if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
+    const text = lines.map((l) => `<div>${l}</div>`).join('');
+    if (this.last.dataset.text !== text) {
+      this.last.dataset.text = text;
+      this.last.innerHTML = text;
+    }
   }
 
   private row(t: TargetDef): HTMLElement {

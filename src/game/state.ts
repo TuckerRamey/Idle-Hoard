@@ -105,6 +105,19 @@ export interface DragonState {
   raided: Record<string, number>;
   /** Wins at each place this run: each one makes it richer, better defended and slower to rebuild. */
   wins: Record<string, number>;
+  /** How the last raid went, for the Dragon tab. */
+  lastRaid: LastRaid | null;
+}
+
+export interface LastRaid {
+  target: string;
+  at: number;
+  won: boolean;
+  /** What came home, as text ("2,000 copper, 3 gems"), or '' after a defeat. */
+  loot: string;
+  hurt: boolean;
+  sent: number;
+  lost: number;
 }
 
 /** One past run, for the Line. */
@@ -204,7 +217,7 @@ export interface GameState {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {} };
+  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null };
 }
 
 export function emptyRes(): Record<ResourceId, number> {
