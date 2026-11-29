@@ -206,7 +206,7 @@ function takeLoot(state: GameState, target: TargetDef, rand: () => number): stri
         worth -= g.value;
         count++;
       }
-      if (count) parts.push(`${count} gems`);
+      if (count) parts.push(`${count} gem${count === 1 ? '' : 's'}`);
       continue;
     }
     const res = k as 'copper' | 'silver' | 'gold' | 'platinum' | 'iron';

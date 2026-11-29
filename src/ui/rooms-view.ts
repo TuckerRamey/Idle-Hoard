@@ -112,7 +112,7 @@ export class RoomsView {
         for (const [from] of steps) stats.push([fmt(work * stepSpeed(from)), `${from} / h`]);
         note = steps.length
           ? `${fmt(k)} of a metal make 1 of the next (+${Math.round((10 / k - 1) * 100)}% worth). Time is split across the steps; higher metals go slower.`
-          : 'Research Kobold shaman to teach them copper into silver.';
+          : 'Research the kobold shaman to teach them to turn copper into silver.';
       } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
       const next = toNext(s, r.id, size);
       stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);

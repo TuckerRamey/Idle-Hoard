@@ -127,7 +127,7 @@ export function rollSite(state: GameState, t: number, rand: () => number): strin
   const pool = fresh.length ? fresh : SITE_KINDS;
   const kind = pool[Math.floor(rand() * pool.length) % pool.length];
   state.colonies.sites.push({ id: state.colonies.nextId++, kind: kind.id, foundAt: t, colony: null });
-  return `The explorers found ${/^[AEIOU]/.test(kind.name) ? 'an' : 'a'} ${kind.name.toLowerCase()}, a place a whole new warren could live. It needs a warden: move a named kobold to the seat in the Kobolds tab.`;
+  return `The explorers found ${/^[AEIOU]/.test(kind.name) ? 'an' : 'a'} ${kind.name.toLowerCase()}, a place where a whole new warren could live. It needs a warden: move a named kobold to the seat in the Kobolds tab.`;
 }
 
 /** What founding the next colony costs. Each one costs more than the last. */
@@ -146,7 +146,7 @@ export function foundBlocked(state: GameState, siteId: number): string | null {
   if (!elderOf(state, siteSeat(s.id))) return 'It needs a warden first.';
   const c = foundingCost(state);
   const short: string[] = [];
-  if (state.idle < c.kobolds) short.push(`${c.kobolds - state.idle} more idle kobolds`);
+  if (state.idle < c.kobolds) short.push(`${c.kobolds - state.idle} more idle kobold${c.kobolds - state.idle === 1 ? '' : 's'}`);
   if (state.res.wood < c.wood) short.push('wood');
   if (state.res.stone < c.stone) short.push('stone');
   if (state.res.greens < c.greens) short.push('greens');
