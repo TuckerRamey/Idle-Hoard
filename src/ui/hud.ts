@@ -15,6 +15,7 @@ import { formatNumber } from './format';
 export class Hud {
   private worth = $('#worth');
   private metals = $('#metals');
+  private goods = $('#goods');
   private rate = $('#rate');
   private name = $('#dragon-name');
   private size = $('#dragon-size');
@@ -35,6 +36,8 @@ export class Hud {
     const gems = GEMS.reduce((a, g) => a + (s.gems[g.id] ?? 0), 0);
     if (gems) parts.push(`${formatNumber(gems)} gem${gems === 1 ? '' : 's'}`);
     setText(this.metals, parts.join(' · '));
+    const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const).filter((g) => s.res[g] >= 1 || g !== 'iron').map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
+    setText(this.goods, s.chief ? goods.join(' · ') : '');
     setText(this.rate, `+${formatNumber(chiefRate(s) + shinyRate(s))} copper / h`);
     const d = s.dragon;
     if (!d.hatched) {
