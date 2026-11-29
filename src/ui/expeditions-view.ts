@@ -4,7 +4,8 @@
 import { discoveryKind, GEMS, type ResourceId } from '../game/data';
 import { ODDITIES } from '../game/oddities';
 import { craftBlocked, craftCost, crafter, setCraft } from '../game/craft';
-import { roomOutput, food } from '../game/economy';
+import { roomOutput, food, lairFree } from '../game/economy';
+import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
 import { formatHours } from '../game/format-time';
 import { fullName } from '../game/named';
@@ -43,7 +44,7 @@ export class ExpeditionsView {
     setText(
       this.line,
       rate > 0
-        ? `The explorers should turn up the next discovery in about ${formatHours((left / rate) * 3600)}. ${formatNumber(s.kits)} kit${s.kits === 1 ? '' : 's'} ready: each makes one discovery safer.`
+        ? `The explorers should turn up the next discovery in about ${formatHours((left / rate) * 3600)}. ${formatNumber(s.kits)} kit${s.kits === 1 ? '' : 's'} ready: each makes one discovery safer.${lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1 ? " The lair is full, so the copper and gems they bring back don't fit on the hoard and are left behind. Dig the lair bigger, or have the shamans refine copper." : ''}`
         : 'Nobody is exploring. Put kobolds in the expedition room.',
     );
     const c = crafter(s);

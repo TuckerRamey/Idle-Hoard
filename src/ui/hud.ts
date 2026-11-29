@@ -41,7 +41,9 @@ export class Hud {
     setText(this.metals, parts.join(' · '));
     const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const).filter((g) => s.res[g] >= 1 || g !== 'iron').map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
     setText(this.goods, s.chief ? goods.join(' · ') : '');
-    setText(this.rate, `+${formatNumber(chiefRate(s) + shinyRate(s))} copper / h`);
+    const full = lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1;
+    setText(this.rate, full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s))} copper / h`);
+    this.rate.classList.toggle('warn', full);
     const d = s.dragon;
     if (!d.hatched) {
       setText(this.name, 'Egg');
