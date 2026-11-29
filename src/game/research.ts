@@ -246,7 +246,7 @@ export const RESEARCH: ResearchDef[] = [
     id: 'crafting-elder',
     name: 'The crafting elder',
     branch: 'expeditions',
-    description: 'A seat for an elder who makes expedition kits out of iron and wood. Kits make discoveries less dangerous.',
+    description: 'Builds a crafting bench with a new elder seat of its own, separate from the expedition room\'s elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.',
     requires: ['iron-sense'],
     points: 12,
     cost: { iron: 150, wood: 200 },
