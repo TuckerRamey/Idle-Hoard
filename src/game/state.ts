@@ -118,7 +118,8 @@ export interface GameState {
   discoveries: Discovery[];
   nextDiscoveryId: number;
   /** Exploring points toward the next discovery, and how many have been found ever. */
-  explore: { points: number; found: number };
+  /** Exploring: points toward the next discovery, discoveries made, and all the explorers have brought home. */
+  explore: { points: number; found: number; brought: Partial<Record<ResourceId, number>> };
   named: NamedKobold[];
   nextNamedId: number;
   /** What the crafting elder is making, and work toward the next piece. */
@@ -169,7 +170,7 @@ export function newGame(now: number): GameState {
     rooms,
     discoveries: [],
     nextDiscoveryId: 1,
-    explore: { points: 0, found: 0 },
+    explore: { points: 0, found: 0, brought: {} },
     named: [],
     nextNamedId: 1,
     craft: { mode: 'kits', progress: 0 },
