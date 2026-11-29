@@ -153,13 +153,6 @@ export function rankCost(state: GameState, id: BoostId): number | null {
   return Math.ceil(b.cost * L.rankRise ** r);
 }
 
-export function buyRank(state: GameState, id: BoostId): boolean {
-  const c = rankCost(state, id);
-  if (c === null || state.legacy.points < c - 1e-9) return false;
-  state.legacy.points -= c;
-  state.legacy.bought[id] = pendingRank(state, id) + 1;
-  return true;
-}
 
 export const friendGrow = (s: GameState) => 1 + TUNING.boosts.friend.each * rank(s, 'friend');
 export const loreCost = (s: GameState) => (1 - TUNING.boosts.lore.each) ** rank(s, 'lore');

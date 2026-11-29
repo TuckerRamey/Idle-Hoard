@@ -1,7 +1,8 @@
+import { buyRank } from '../src/game/legacy';
 import { describe, expect, it } from 'vitest';
 import { advanceTo, beds, digRate, hoardValue, population, rawHoardValue, shine } from '../src/game/economy';
 import { growRate } from '../src/game/dragon';
-import { buyRank, eggShine, heirloomTier, pendingRank, rank, rankCost } from '../src/game/heirlooms';
+import { eggShine, heirloomTier, pendingRank, rank, rankCost } from '../src/game/heirlooms';
 import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 import { raidBlocked, raidPower, raidReturn, sendRaid } from '../src/game/raids';
 import { available, projectCost, researchDef, startResearch, addPoints, openResearch, timesDone } from '../src/game/research';
@@ -229,5 +230,22 @@ describe('challenges and other milestones', () => {
     const old = deserialize(JSON.stringify({ version: 4, savedAt: T0, state: { ...s, legacy: undefined } }), T0);
     expect(old.legacy.run).toBe(1);
     expect(old.legacy.milestones).toEqual([]);
+  });
+});
+
+describe('spending this run\'s points', () => {
+  it('counts what the run has earned so far, and balances out when it ends', async () => {
+    const { spendablePoints } = await import('../src/game/legacy');
+    const s = hatched(game(), 300);
+    s.legacy.milestones.push('raid:market-town');
+    s.legacy.peakKobolds = 200;
+    const card = legacyCard(s).total;
+    expect(s.legacy.points).toBe(0);
+    expect(spendablePoints(s)).toBeCloseTo(card);
+    expect(buyRank(s, 'den')).toBe(true);
+    expect(s.legacy.points).toBeLessThan(0);
+    const next = newRun(s, T0);
+    expect(next.legacy.points).toBeCloseTo(card - 10);
+    expect(rank(next, 'den')).toBe(1);
   });
 });

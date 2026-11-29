@@ -204,6 +204,7 @@ export function normalize(raw: unknown, now: number): GameState {
     restUntil: num(d.restUntil, 0),
     cooldowns: normalizeCounts(d.cooldowns),
     raided: normalizeCounts(d.raided),
+    wins: normalizeCounts(d.wins),
   };
   const raid = obj(d.raid);
   if (typeof raid.target === 'string')

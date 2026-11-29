@@ -43,11 +43,11 @@ describe('the dragon', () => {
     expect(s.dragon.size).toBe(100);
   });
 
-  it('the hoard it needs grows exponentially, and the meat less than its size', () => {
+  it('the hoard it needs grows exponentially, and the meat in step with its size', () => {
     expect(hoardNeed(110) / hoardNeed(100)).toBeCloseTo(TUNING.hoardNeedGrowth, 5);
     expect(hoardNeed(210) / hoardNeed(200)).toBeCloseTo(TUNING.hoardNeedGrowth, 5);
     const s = hatched(game(), 100);
-    expect(meatNeed(s, 200) / meatNeed(s, 100)).toBeLessThan(2);
+    expect(meatNeed(s, 200) / meatNeed(s, 100)).toBeCloseTo(2 ** TUNING.meatExponent, 5);
     expect(sizeForHoard(hoardNeed(150))).toBeCloseTo(150, 5);
   });
 
