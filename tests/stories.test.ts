@@ -58,3 +58,17 @@ describe('Pathfinders', () => {
     expect(namedIn(s, 'expedition').length).toBe(1);
   });
 });
+
+describe("the den's elder", () => {
+  it("doesn't dig, and makes the warren more appealing", async () => {
+    const { appeal, digRate } = await import('../src/game/economy');
+    const s = game();
+    s.crews.den = 1;
+    const before = appeal(s);
+    const k = nameKobold(s, 'den', 'Test', '', T0, () => 0.5)!;
+    expect(digRate(s, 'den')).toBeGreaterThan(0); // not an elder yet: digs like anyone
+    k.elderSince = T0;
+    expect(digRate(s, 'den')).toBe(0);
+    expect(appeal(s)).toBeCloseTo(before * (1 + TUNING.elderBase));
+  });
+});

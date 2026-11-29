@@ -6,7 +6,7 @@ import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
-import { CRAFTER, elderBonus, namedIn, namedStep, roomOpen } from './named';
+import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
 import { perkCount } from './perks';
 import { ODDITIES } from './oddities';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
@@ -61,7 +61,9 @@ export function working(state: GameState, room: string): number {
 
 /** Kobolds in a room beyond what it fits. They dig it bigger. */
 export function spare(state: GameState, room: string): number {
-  return Math.max(0, inRoom(state, room) - fits(state, room));
+  // the den's elder looks after the den rather than digging it
+  const elder = room === 'den' && elderOf(state, 'den') ? 1 : 0;
+  return Math.max(0, inRoom(state, room) - elder - fits(state, room));
 }
 
 export function beds(state: GameState): number {
@@ -329,7 +331,8 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerWorthDecade * Math.log10(1 + hoardValue(state));
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
-  return a;
+  // the den's elder makes the warren a nicer place to come to
+  return a * elderBonus(state, 'den', state.lastTick);
 }
 
 /** Hours of greens in store that count toward feeding a newcomer. */
@@ -363,6 +366,8 @@ export interface ArrivalSteps {
   dragon: number;
   oddities: number;
   oddityKinds: number;
+  /** The den's elder: appeal is multiplied by this (1 with no elder). */
+  denElder: number;
   appeal: number;
   /** secondsPerAppeal ÷ appeal. */
   wait: number;
@@ -394,6 +399,7 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     dragon,
     oddities,
     oddityKinds,
+    denElder: elderBonus(state, 'den', state.lastTick),
     appeal: a,
     wait: TUNING.secondsPerAppeal / Math.max(1, a),
     pop,

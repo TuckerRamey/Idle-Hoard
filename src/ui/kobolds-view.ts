@@ -63,7 +63,8 @@ export class KoboldsView {
   private fill(li: HTMLElement, k: NamedKobold, now: number) {
     const s = this.getState();
     setText(li.querySelector('b')!, fullName(k));
-    const bonus = k.room === CRAFTER || k.room === 'den' || isSiteSeat(k.room) ? '' : `, +${Math.round((elderBonus(s, k.room, now) - 1) * 100)}%`;
+    const pct = Math.round((elderBonus(s, k.room, now) - 1) * 100);
+    const bonus = k.room === CRAFTER || isSiteSeat(k.room) ? '' : k.room === 'den' ? `, +${pct}% appeal` : `, +${pct}%`;
     const where = k.elderSince !== null ? `${seatName(k.room, s)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}` : `${roomName(k.room)}, ${Math.floor(k.hours)}h worked`;
     setText(li.querySelector('.where')!, where);
     setText(li.querySelector('.traits')!, k.traits.join(' · '));
