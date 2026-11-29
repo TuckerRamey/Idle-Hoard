@@ -211,6 +211,11 @@ export const TUNING = {
   hurtRestHours: 6,
   /** Places grow with each win there this run, and the dragon flies faster as it grows. */
   raids: {
+    /**
+     * Chance to win = 50% + this × (our power ÷ theirs − 1), from 0% to 100%.
+     * At 0.75: a sure loss at a third of their power, a sure win at 5/3 of it.
+     */
+    oddsSlope: 0.75,
     /** Each win: loot × this... */
     lootGrowth: 1.25,
     /** ...up to this many times the starting loot... */

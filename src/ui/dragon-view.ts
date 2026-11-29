@@ -100,7 +100,15 @@ export class DragonView {
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
     const dragonPart = raidPower(s, 0);
     const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon: ${formatNumber(dragonPart)}, kobolds: ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
+}
+
+/** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */
+function winText(chance: number): string {
+  if (chance <= 0) return 'No chance to win.';
+  if (chance >= 1) return 'A sure win.';
+  const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
+  return `${pct}% to win.`;
 }

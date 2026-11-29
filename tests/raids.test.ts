@@ -89,3 +89,12 @@ describe('places that grow', () => {
     expect(targetLoot(s, farm).copper).toBe(farm.loot.copper! * R.lootCap);
   });
 });
+
+describe('raid odds', () => {
+  it('reach a sure loss and a sure win with no 2%/98% floor', () => {
+    const s = hatched(game(), 50);
+    expect(raidOdds(s, targetDef('kings-castle')!, 0).chance).toBe(0);
+    s.dragon.size = 1e6;
+    expect(raidOdds(s, targetDef('farmstead')!, 0).chance).toBe(1);
+  });
+});
