@@ -277,7 +277,7 @@ export function normalize(raw: unknown, now: number): GameState {
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),
     createdAt: num(s.createdAt, now),
-    settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false },
+    settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false, skew: Math.max(0, num(settings.skew, 0)) },
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
     legacy: normalizeLegacy(s.legacy),
   };

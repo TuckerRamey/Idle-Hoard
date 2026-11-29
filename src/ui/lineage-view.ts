@@ -2,6 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
+import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
 import {
   BOOSTS,
@@ -78,7 +79,7 @@ export class LineageView {
         const s = this.getState();
         if (!confirmTap(b, 'Tap again to pour it in')) return;
         const poured = pourTomb(s, Number(b.dataset.pour));
-        if (poured > 0) addChronicle(s, Date.now(), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
+        if (poured > 0) addChronicle(s, gameNow(this.getState()), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
         this.onChange();
       });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stair]'))
@@ -90,13 +91,13 @@ export class LineageView {
     send.addEventListener('click', () => {
       if (!this.n || !confirmTap(send, `Tap again: ${this.n} never come back`)) return;
       const s = this.getState();
-      for (const l of sendDownStair(s, this.n, Date.now())) addChronicle(s, Date.now(), l);
+      for (const l of sendDownStair(s, this.n, gameNow(this.getState()))) addChronicle(s, gameNow(this.getState()), l);
       this.n = 0;
       this.onChange();
     });
     $('#challenge-quit').addEventListener('click', () => {
       const s = this.getState();
-      for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, Date.now(), l);
+      for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, gameNow(this.getState()), l);
       this.onChange();
     });
     this.pick.addEventListener('change', () => this.update());

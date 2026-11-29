@@ -11,6 +11,8 @@ export interface Settings {
   motion: MotionSetting;
   /** Show the next-goal line under the dragon. */
   goal: boolean;
+  /** Debug: how far (ms) the game's clock runs ahead of the real one, from speed-up and skips. */
+  skew: number;
 }
 
 export interface ChronicleEntry {
@@ -236,7 +238,7 @@ export function newGame(now: number): GameState {
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,
-    settings: { motion: 'normal', goal: true },
+    settings: { motion: 'normal', goal: true, skew: 0 },
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
   };

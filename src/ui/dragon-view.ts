@@ -1,6 +1,7 @@
 // The Dragon tab: what it needs, and raids. Before a raid goes, every place
 // shows the odds and the likely losses for the kobolds you'd send.
 
+import { gameNow } from '../game/clock';
 import { TARGETS, type TargetDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
@@ -26,7 +27,7 @@ export class DragonView {
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-raid]'))
       b.addEventListener('click', () => {
         this.n = Math.max(0, Math.min(this.getState().idle, this.n + Number(b.dataset.raid)));
-        this.update(Date.now());
+        this.update(gameNow(this.getState()));
       });
   }
 
@@ -62,7 +63,7 @@ export class DragonView {
       .join(', ');
     li.querySelector('.loot')!.textContent = `${loot}. Takes ${t.hours}h.`;
     li.querySelector('.go')!.addEventListener('click', () => {
-      if (sendRaid(this.getState(), t.id, this.n, Date.now())) {
+      if (sendRaid(this.getState(), t.id, this.n, gameNow(this.getState()))) {
         this.n = 0;
         this.onChange();
       }

@@ -1,6 +1,7 @@
 // The pinned top of the panel: the hoard's worth, the dragon in one line, a
 // food warning when there is one, and the next goal.
 
+import { gameNow } from '../game/clock';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed, researchPacesLeft } from '../game/dragon';
 import { arrivalSteps, arrivalSeconds, chiefRate, food, greensEaten, hoardPaces, hoardValue, lairFree, lairUsable, nextArrival, pensGreens, shine, shinyRate } from '../game/economy';
@@ -35,7 +36,7 @@ export class Hud {
       this.showMath = !this.showMath;
       this.why.setAttribute('aria-expanded', String(this.showMath));
       setText(this.why, this.showMath ? 'Hide' : 'How?');
-      this.update(Date.now());
+      this.update(gameNow(this.getState()));
     });
   }
 
