@@ -178,3 +178,14 @@ describe('lab mishaps', () => {
     expect(r.died).toBeGreaterThan(0);
   });
 });
+
+describe('brought back', () => {
+  it('counts what the explorers bring home', () => {
+    const s = game();
+    s.idle = 2;
+    assign(s, 'expedition', 2);
+    s.res.greens = 1e5;
+    tick(s, 3600);
+    expect(s.explore.brought.copper ?? 0).toBeGreaterThan(0);
+  });
+});

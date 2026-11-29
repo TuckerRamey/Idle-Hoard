@@ -55,7 +55,7 @@ export class DragonView {
   }
 
   private row(t: TargetDef): HTMLElement {
-    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc power"></span></div><div class="desc loot"></div><div class="sub odds"></div></div><button type="button" class="small go">Raid</button></li>`);
+    const li = html(`<li><div class="row-main"><div><b></b></div><div class="desc loot"></div><div class="sub odds"></div></div><button type="button" class="small go">Raid</button></li>`);
     li.querySelector('b')!.textContent = t.name;
     const loot = Object.entries(t.loot)
       .map(([k, n]) => `${formatNumber(n ?? 0)} ${k === 'gems' ? 'worth of gems' : k}`)
@@ -73,11 +73,10 @@ export class DragonView {
   private fill(li: HTMLElement, t: TargetDef, now: number) {
     const s = this.getState();
     const o = raidOdds(s, t, this.n);
-    setText(li.querySelector('.power')!, `power ${formatNumber(t.power)}`);
     const blocked = raidBlocked(s, t, now);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? blocked : `${Math.round(o.chance * 100)}% to win (ours ${formatNumber(o.power)}).${losses}${hurt}`);
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Their defenses: ${formatNumber(t.power)} power. ${blocked}` : `Their defenses: ${formatNumber(t.power)} power. Our raid: ${formatNumber(o.power)} power${this.n ? ` with ${this.n} kobold${this.n === 1 ? '' : 's'}` : ', the dragon alone'}. ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }

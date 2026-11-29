@@ -88,6 +88,13 @@ function normalizeChief(c: any): Chief | null {
   return { name: c.name.trim().slice(0, 24) };
 }
 
+/** Amounts that can be fractional (resources), dropping anything not a positive number. */
+function normalizeAmounts(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(obj(v))) if (typeof n === 'number' && Number.isFinite(n) && n > 0) out[k] = n;
+  return out;
+}
+
 function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, n] of Object.entries(obj(v))) {
@@ -219,7 +226,7 @@ export function normalize(raw: unknown, now: number): GameState {
     rooms,
     discoveries,
     nextDiscoveryId: Math.max(Math.floor(num(s.nextDiscoveryId, 1)), ...discoveries.map((x: { id: number }) => x.id + 1), 1),
-    explore: { points: num(obj(s.explore).points, 0), found: Math.floor(num(obj(s.explore).found, 0)) },
+    explore: { points: num(obj(s.explore).points, 0), found: Math.floor(num(obj(s.explore).found, 0)), brought: normalizeAmounts(obj(s.explore).brought) },
     named,
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
     craft: { mode: craft.mode === 'gear' ? 'gear' : 'kits', progress: Math.min(1, num(craft.progress, 0)) },

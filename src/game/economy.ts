@@ -408,10 +408,16 @@ export function tick(state: GameState, seconds: number, t = state.lastTick): Tic
   return r;
 }
 
-function keep(state: GameState, r: TickResult, res: ResourceId, made: number) {
+function keep(state: GameState, r: TickResult, res: ResourceId, made: number): number {
   const kept = store(state, res, made);
   r.gained[res] += kept;
   r.lost[res] += made - kept;
+  return kept;
+}
+
+/** Count what the explorers brought home. */
+function bring(state: GameState, n: number, res: ResourceId) {
+  if (n > 0) state.explore.brought[res] = (state.explore.brought[res] ?? 0) + n;
 }
 
 function step(state: GameState, dt: number, at: number, rand: () => number, r: TickResult) {
@@ -427,7 +433,8 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   keep(state, r, 'meat', roomOutput(state, 'pens', at) * f * h);
   keep(state, r, 'wood', roomOutput(state, 'grove', at) * f * h);
   keep(state, r, 'stone', roomOutput(state, 'quarry', at) * f * h);
-  keep(state, r, 'copper', (chiefRate(state) + shinyRate(state, at) * f) * h);
+  keep(state, r, 'copper', chiefRate(state) * h);
+  bring(state, keep(state, r, 'copper', shinyRate(state, at) * f * h), 'copper');
   // research
   if (roomOpen(state, 'lab')) {
     for (const done of addPoints(state, roomOutput(state, 'lab', at) * f * h)) {
@@ -445,7 +452,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.found.push(...ex.found);
   r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
   const mined = discoveryStep(state, f * h, at, rand);
-  for (const [res, n] of Object.entries(mined.gained)) keep(state, r, res as ResourceId, n ?? 0);
+  for (const [res, n] of Object.entries(mined.gained)) bring(state, keep(state, r, res as ResourceId, n ?? 0), res as ResourceId);
   r.events.push(...mined.lines);
   r.died += mined.died;
   // digging

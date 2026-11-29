@@ -1,7 +1,8 @@
 // The Expeditions tab: how exploring is going, the crafting bench, and the
 // discoveries kobolds can be sent to work.
 
-import { discoveryKind } from '../game/data';
+import { discoveryKind, GEMS, type ResourceId } from '../game/data';
+import { ODDITIES } from '../game/oddities';
 import { craftBlocked, craftCost, crafter, setCraft } from '../game/craft';
 import { roomOutput, food } from '../game/economy';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
@@ -20,6 +21,8 @@ export class ExpeditionsView {
   private modes = [...document.querySelectorAll<HTMLButtonElement>('#craft-mode button')];
   private list = $('#discoveries');
   private empty = $('#disc-empty');
+  private broughtBox = $('#brought-box');
+  private brought = $('#brought');
 
   constructor(
     private getState: () => GameState,
@@ -34,6 +37,7 @@ export class ExpeditionsView {
 
   update() {
     const s = this.getState();
+    this.showBrought(s);
     const rate = roomOutput(s, 'expedition') * food(s).factor;
     const left = pointsForNext(s) - s.explore.points;
     setText(
@@ -88,5 +92,19 @@ export class ExpeditionsView {
     setText(li.querySelector('.danger')!, dangerLabel(danger(s, d)));
     setDisabled(li.querySelector('.minus')!, d.n < 1);
     setDisabled(li.querySelector('.plus')!, s.idle < 1);
+  }
+
+  /** Everything the explorers have brought home: goods, gems by kind and oddities. */
+  private showBrought(s: GameState) {
+    const lines: string[] = [];
+    const goods = (Object.entries(s.explore.brought) as [ResourceId, number][]).filter(([, n]) => n >= 1);
+    if (goods.length) lines.push(`Goods: ${goods.map(([r, n]) => `${formatNumber(n)} ${r === 'wood' ? 'mushroom wood' : r === 'copper' ? 'copper (with shinies)' : r}`).join(', ')}.`);
+    const gems = GEMS.filter((g) => (s.gems[g.id] ?? 0) > 0);
+    if (gems.length) lines.push(`Gems: ${gems.map((g) => `${s.gems[g.id]} ${g.name.toLowerCase()}`).join(', ')}.`);
+    const odd = ODDITIES.filter((o) => o.expedition && s.oddities[o.id]);
+    if (odd.length) lines.push(`Oddities: ${odd.map((o) => (o.stacks ? `${o.name.toLowerCase()} ×${s.oddities[o.id].count}` : o.name.replace(/^A /, 'a ').replace(/^An /, 'an '))).join(', ')}.`);
+    if (s.res.iron >= 1) lines.push(`Iron in store: ${formatNumber(s.res.iron)}. Only expeditions bring it back.`);
+    setHidden(this.broughtBox, !lines.length);
+    syncList(this.brought, lines, (l) => l.split(':')[0], () => document.createElement('li'), (el, l) => setText(el, l));
   }
 }
