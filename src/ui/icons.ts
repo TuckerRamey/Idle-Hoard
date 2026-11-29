@@ -1,0 +1,21 @@
+// Tiny pixel icons drawn inline, for numbers that would otherwise need a word.
+
+const px = (rows: string[], colors: Record<string, string>, label: string) => {
+  const rects: string[] = [];
+  rows.forEach((row, y) => [...row].forEach((c, x) => colors[c] && rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)));
+  return `<svg class="icon" viewBox="0 0 8 8" width="12" height="12" role="img" aria-label="${label}" shape-rendering="crispEdges"><title>${label}</title>${rects.join('')}</svg>`;
+};
+
+/** Mushroom wood: a cut stalk with its cap. */
+export const WOOD_ICON = px(
+  ['..rrrr..', '.rrwrrr.', 'rrrrrwrr', '..ssss..', '...ss...', '...ss...', '...ss...', '..ssss..'],
+  { r: '#b5562f', w: '#f0d8b0', s: '#d9b98a' },
+  'wood',
+);
+
+/** Stone: a grey lump. */
+export const STONE_ICON = px(
+  ['........', '...gg...', '..gllg..', '.glllgg.', '.gllgggg', 'ggggggdg', 'gdgggddg', '.dddddd.'],
+  { g: '#8b8496', l: '#b9b2c4', d: '#5e5868' },
+  'stone',
+);

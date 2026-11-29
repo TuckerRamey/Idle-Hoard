@@ -29,6 +29,7 @@ import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
+import { STONE_ICON, WOOD_ICON } from './icons';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const UNIT: Record<string, string> = { research: 'research', explore: 'exploring', refine: 'worth refined' };
@@ -89,7 +90,7 @@ export class RoomsView {
     const f = fits(s, r.id);
     const size = roomSize(s, r.id);
     const sp = spare(s, r.id);
-    setText(li.querySelector('.count')!, r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces${sp ? ` · ${formatNumber(sp)} digging` : ''}`);
+    setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}`);
     const stats: [string, string][] = [];
     let note = '';
     const res = MAKES[r.id];
@@ -124,10 +125,14 @@ export class RoomsView {
       const blocked = digBlocked(s, r.id);
       const c = digCost(s, size, r.id);
       dig = blocked
-        ? `Digging stopped: out of ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
-        : `Digging ${formatNumber(digRate(s, r.id))} paces an hour, each ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone.`;
+        ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
+        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces / h · each pace <span class="num">${WOOD_ICON} ${formatNumber(c.wood)}</span> <span class="num">${STONE_ICON} ${formatNumber(c.stone)}</span>`;
     } else if (r.makes && n >= f) dig = 'Full. Put more in and the extra will dig it bigger.';
-    setText(li.querySelector('.dig')!, dig);
+    const digEl = li.querySelector<HTMLElement>('.dig')!;
+    if (digEl.dataset.html !== dig) {
+      digEl.dataset.html = dig;
+      digEl.innerHTML = dig;
+    }
     const e = elderOf(s, r.id);
     setText(li.querySelector('.elder')!, e ? `Elder: ${fullName(e)}` : '');
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
