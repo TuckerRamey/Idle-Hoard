@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceTo, beds, digRate, hoardValue, population, rawHoardValue, shine } from '../src/game/economy';
 import { growRate } from '../src/game/dragon';
 import { eggShine, heirloomTier, pendingRank, rank, rankCost } from '../src/game/heirlooms';
-import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
+import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, runGateText, sendDownStair } from '../src/game/legacy';
 import { raidBlocked, raidPower, raidReturn, sendRaid } from '../src/game/raids';
 import { available, projectCost, researchDef, startResearch, addPoints, openResearch, timesDone } from '../src/game/research';
 import { deserialize, serialize } from '../src/game/save';
@@ -159,6 +159,7 @@ describe("the Chieftain's legacy", () => {
     s.idle = 20;
     expect(pourTomb(s, 0.5)).toBe(0);
     s.legacy.milestones.push('raid:market-town');
+    s.legacy.beaten.push('market-town');
     expect(pourTomb(s, 0.5)).toBe(500_000);
     expect(rawHoardValue(s)).toBe(500_000);
     const lines = sendDownStair(s, 15, T0);
@@ -247,5 +248,32 @@ describe('spending this run\'s points', () => {
     const next = newRun(s, T0);
     expect(next.legacy.points).toBeCloseTo(card - 10);
     expect(rank(next, 'den')).toBe(1);
+  });
+});
+
+describe('run gates', () => {
+  it('each new run needs the next place beaten, and from the second on an Adult dragon in the same run', () => {
+    const s = hatched(game(), 100);
+    s.legacy.beaten.push('market-town');
+    expect(newRunsOpen(s)).toBe(true);
+    let next = newRun(s, T0 + 100 * H);
+    expect(next.legacy.gate).toBe(1);
+    // run 2: the market town again isn't enough
+    next.dragon.size = 300;
+    next.legacy.beaten.push('market-town');
+    expect(newRunsOpen(next)).toBe(false);
+    next.legacy.beaten.push('dwarf-hold');
+    expect(newRunsOpen(next)).toBe(true);
+    // but the dragon must be Adult too
+    next.dragon.size = TUNING.legacy.runGateSize - 1;
+    expect(newRunsOpen(next)).toBe(false);
+    expect(runGateText(next)).toMatch(/raise the dragon to 200 paces in this run/);
+    next.dragon.size = TUNING.legacy.runGateSize;
+    next = newRun(next, T0 + 200 * H);
+    expect(next.legacy.gate).toBe(2);
+    expect(runGateText(next)).toMatch(/wizard's tower/);
+    // past the last gate (the platinum egg), new runs stay open
+    next.legacy.gate = TUNING.legacy.runGates.length;
+    expect(newRunsOpen(next)).toBe(true);
   });
 });

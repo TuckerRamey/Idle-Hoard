@@ -178,6 +178,8 @@ function normalizeLegacy(v: unknown): Legacy {
       .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0) }))
       .slice(-50),
     challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
+    // older saves: one gate per run already started
+    gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
     peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
     tomb: num(l.tomb, 0),
     stair: Math.floor(num(l.stair, 0)),

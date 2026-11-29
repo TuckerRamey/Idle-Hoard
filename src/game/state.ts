@@ -152,6 +152,8 @@ export interface Legacy {
   line: LineEntry[];
   /** This run's challenge, if one was picked. */
   challenge: { id: string; status: 'on' | 'done' | 'failed' } | null;
+  /** Run gates passed (see TUNING.legacy.runGates): how many new runs were opened the hard way. */
+  gate: number;
   // ---- this run ----
   peakKobolds: number;
   /** Worth poured into the Chief's tomb (before shine), and kobolds sent down the deep stair. */
@@ -164,7 +166,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
 }
 
 export interface GameState {

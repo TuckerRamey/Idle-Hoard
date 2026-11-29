@@ -3,7 +3,7 @@
 import { hoardNeed, researchPacesLeft } from './dragon';
 import { food, hoardPaces, hoardValue, population, beds } from './economy';
 import { researchOpen } from './research';
-import { newRunsOpen } from './legacy';
+import { newRunsOpen, runGateText } from './legacy';
 import { raidsOpen } from './raids';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
@@ -28,6 +28,9 @@ export function nextGoal(state: GameState, _now: number): string | null {
   if (researchOpen(state) && !state.research.current) return 'Next: pick something to research in the Research tab.';
   if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
   if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;
-  if (!newRunsOpen(state)) return 'Next: raid the market town. The kobolds have heard the townsfolk keep a stolen egg there.';
+  if (!newRunsOpen(state)) {
+    if (state.legacy.gate === 0) return 'Next: raid the market town. The kobolds have heard the townsfolk keep a stolen egg there.';
+    return `Next: to start a new warren, ${runGateText(state)}.`;
+  }
   return null;
 }

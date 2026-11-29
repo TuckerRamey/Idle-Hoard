@@ -234,6 +234,14 @@ export const TUNING = {
 
   // ---------- new runs: milestones, heirlooms and the Chieftain's legacy ----------
   legacy: {
+    /**
+     * Each new run opens by beating the next of these places. The first only
+     * needs the win; from the second on, the dragon must also reach
+     * runGateSize paces in that same run. Once all are passed (the platinum
+     * egg), new runs stay open.
+     */
+    runGates: ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city'],
+    runGateSize: 200,
     /** Each heirloom's bonus at copper, silver, gold and platinum (index 0 = none). */
     egg: { shine: [1, 1.5, 2, 3, 5], raid: [1, 1.1, 1.2, 1.35, 1.5] },
     notebook: { research: [1, 1.15, 1.3, 1.5, 2], mishap: [1, 0.8, 0.6, 0.4, 0.2] },

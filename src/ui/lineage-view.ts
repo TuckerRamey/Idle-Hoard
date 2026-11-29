@@ -25,7 +25,7 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import { failChallenge, legacyCard, newRunsOpen, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
+import { failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -59,6 +59,7 @@ export class LineageView {
   private points = $('#points-line');
   private boosts = $('#boosts');
   private end = $('#rooms-end');
+  private gate = $('#run-gate');
   private tomb = $('#tomb-line');
   private stair = $('#stair-line');
   private stairN = $('#stair-n');
@@ -160,6 +161,9 @@ export class LineageView {
     // the end-of-run rooms and a new warren
     const open = newRunsOpen(s);
     setHidden(this.end, !open);
+    const need = runGateText(s);
+    setHidden(this.gate, open || !need);
+    if (!open && need) setText(this.gate, `A new warren can't start yet. To open the way, ${need}. The tomb and the deep stair open then too.`);
     if (open) {
       setText(this.tomb, `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`);
       this.n = Math.min(this.n, s.idle);
