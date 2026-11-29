@@ -203,3 +203,16 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .link-btn:hover { color: var(--text); }
 .arrival-math { margin: 4px 0 6px; padding-left: 8px; border-left: 2px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .arrival-math[hidden], #arrival-row[hidden] { display: none; }
+
+/* rooms: name and count on one line, the numbers that matter in fixed cells, then status lines */
+.room .row-main { display: grid; gap: 4px; }
+.room-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.room-head .count { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; max-width: 360px; }
+.stats:empty { display: none; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat .v { font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .k { font-size: 11px; color: var(--muted); }
+.room .note { font-size: 12px; }
+.room .note:empty { display: none; }
+.room .dig { font-size: 12px; }
