@@ -10,9 +10,10 @@
 
 import type { Chief } from './chief';
 import { perkDef } from './perks';
+import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, RESOURCES, type ResourceId } from './data';
 import { RESEARCH } from './research';
-import { CHRONICLE_MAX, emptyRes, newGame, type DragonState, type GameState, type NamedKobold } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, type DragonState, type GameState, type NamedKobold, type ColonySite } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -97,6 +98,28 @@ function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
 }
 
 const WHY = ['hungry', 'hoard', 'lair', 'away', 'resting'] as const;
+
+function normalizeColonies(v: unknown): GameState['colonies'] {
+  const c = obj(v);
+  const used = new Set<number>();
+  const sites = (Array.isArray(c.sites) ? c.sites : [])
+    .filter((x: any) => x && typeof x.kind === 'string' && SITE_KINDS.some((k) => k.id === x.kind))
+    .map((x: any, i: number): ColonySite => {
+      let id = Math.floor(num(x.id, i + 1));
+      while (used.has(id)) id++;
+      used.add(id);
+      const col = x.colony && typeof x.colony === 'object' ? x.colony : null;
+      return {
+        id,
+        kind: x.kind,
+        foundAt: num(x.foundAt, 0),
+        colony: col
+          ? { focus: FOCUSES.some((f) => f.id === col.focus) ? col.focus : 'food', pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0) }
+          : null,
+      };
+    });
+  return { sites, misses: Math.max(0, Math.floor(num(c.misses, 0))), nextId: Math.max(Math.floor(num(c.nextId, 1)), ...sites.map((x: ColonySite) => x.id + 1), 1) };
+}
 
 function normalizeNamed(v: unknown): NamedKobold[] {
   if (!Array.isArray(v)) return [];
@@ -210,6 +233,7 @@ export function normalize(raw: unknown, now: number): GameState {
       .map((e: any) => ({ t: num(e.t, 0), text: String(e.text) }))
       .slice(-CHRONICLE_MAX),
     oddities: odd,
+    colonies: normalizeColonies(s.colonies),
     fears,
     losses: { died: Math.floor(num(obj(s.losses).died, 0)), mishapAcc: Math.min(1, num(obj(s.losses).mishapAcc, 0)) },
     arrivalProgress: num(s.arrivalProgress, 0),

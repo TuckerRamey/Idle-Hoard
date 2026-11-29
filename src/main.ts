@@ -8,6 +8,7 @@ import { addChronicle, newGame, type GameState } from './game/state';
 import { TUNING } from './game/tuning';
 import { Renderer } from './render/renderer';
 import { ChiefPanel } from './ui/chief-panel';
+import { ColoniesView } from './ui/colonies-view';
 import { ChronicleView } from './ui/chronicle';
 import { confirmTap } from './ui/dom';
 import { formatDuration, formatNumber } from './ui/format';
@@ -52,6 +53,7 @@ const changed = () => {
 const hud = new Hud(getState);
 const roomsView = new RoomsView(getState, changed);
 const expeditionsView = new ExpeditionsView(getState, changed);
+const coloniesView = new ColoniesView(getState, changed);
 const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
@@ -71,6 +73,7 @@ function updatePanels() {
   hud.update(now);
   roomsView.update();
   expeditionsView.update();
+  coloniesView.update();
   dragonView.update(now);
   researchView.update(now);
   koboldsView.update(now);

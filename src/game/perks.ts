@@ -20,7 +20,8 @@ const WORK = ['fields', 'pens', 'grove', 'quarry', 'expedition', 'lab', 'shrine'
 const DUG = ['den', ...WORK];
 
 export const PERKS: PerkDef[] = [
-  { id: 'taskmaster', name: 'Taskmaster', text: `The room works ${TUNING.perk.taskmaster * 100}% better.`, seats: WORK, stacks: true },
+  { id: 'taskmaster', name: 'Taskmaster', text: `Their room or colony works ${TUNING.perk.taskmaster * 100}% better.`, seats: [...WORK, 'site'], stacks: true },
+  { id: 'sprawling', name: 'Sprawling', text: `The colony can grow ${TUNING.colony.sprawling * 100}% bigger.`, seats: ['site'], stacks: true },
   { id: 'roomy', name: 'Roomy', text: `The room fits ${TUNING.perk.roomy * 100}% more workers.`, seats: WORK },
   { id: 'tunneler', name: 'Tunneler', text: `Diggers in this room dig ${TUNING.perk.tunneler * 100}% faster.`, seats: DUG },
   { id: 'thrifty', name: 'Thrifty', text: `Digging this room costs ${TUNING.perk.thrifty * 100}% less wood and stone.`, seats: DUG },
@@ -53,7 +54,8 @@ export function perksEarned(k: NamedKobold, now: number): number {
 }
 
 export function perkChoices(k: NamedKobold): PerkDef[] {
-  return PERKS.filter((p) => p.seats.includes(k.room) && (p.stacks || !k.perks.includes(p.id)));
+  const seat = k.room.startsWith('site:') ? 'site' : k.room;
+  return PERKS.filter((p) => p.seats.includes(seat) && (p.stacks || !k.perks.includes(p.id)));
 }
 
 /** Put two perks in front of the player if the elder has earned one. Returns whether a new offer was made. */

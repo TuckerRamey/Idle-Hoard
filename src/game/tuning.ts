@@ -126,6 +126,27 @@ export const TUNING = {
   elderPerkDays: 2,
   /** ...up to this many. */
   elderPerks: 4,
+  // ---------- colonies ----------
+  colony: {
+    /** Chance a discovery also turns up a colony site, once Wayfinding is done... */
+    siteChance: 0.02,
+    /** ...plus this much for every discovery since the last site (bad-luck protection)... */
+    sitePity: 0.02,
+    /** ...and each site already found makes the next this many times rarer. */
+    siteRarity: 3,
+    /** What founding the first colony costs. */
+    cost: { kobolds: 30, wood: 1500, stone: 1500, greens: 1000 },
+    /** Each colony founded makes the next cost this many times more. */
+    costRise: 2,
+    /** Kobolds a colony can grow to, before its site. */
+    room: 80,
+    /** Kobolds a colony gains per hour, before its site. */
+    growPerHour: 1,
+    /** What one colony kobold sends home per hour, by focus. */
+    perKobold: { greens: 10, wood: 5, stone: 5, copper: 30, iron: 0.5 },
+    /** The warden's Sprawling perk: the colony holds this much more. */
+    sprawling: 0.25,
+  },
   /** What each perk does. */
   perk: {
     taskmaster: 0.1,

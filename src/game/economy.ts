@@ -1,6 +1,7 @@
 // The warren's economy: who works where, what rooms make and hold, food,
 // digging, kobolds arriving, and time passing. Pure functions over GameState.
 
+import { colonyStep } from './colonies';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
@@ -442,6 +443,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const ex = exploreStep(state, roomOutput(state, 'expedition', at) * f * h, at, rand);
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
+  r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
   const mined = discoveryStep(state, f * h, at, rand);
   for (const [res, n] of Object.entries(mined.gained)) keep(state, r, res as ResourceId, n ?? 0);
   r.events.push(...mined.lines);

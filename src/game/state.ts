@@ -36,6 +36,14 @@ export interface Discovery {
   deathAcc: number;
 }
 
+export interface ColonySite {
+  id: number;
+  /** A SITE_KINDS id. */
+  kind: string;
+  foundAt: number;
+  colony: { focus: 'food' | 'build' | 'metals'; pop: number; foundedAt: number } | null;
+}
+
 export interface NamedKobold {
   id: number;
   name: string;
@@ -122,6 +130,13 @@ export interface GameState {
   chief: Chief | null;
   chronicle: ChronicleEntry[];
   oddities: Record<string, { count: number; firstAt: number }>;
+  /** Colony sites found, and the colonies founded on them. */
+  colonies: {
+    sites: ColonySite[];
+    /** Discoveries since the last site, for bad-luck protection. */
+    misses: number;
+    nextId: number;
+  };
   /** The fear wall: every way a kobold has died, by cause. */
   fears: Record<string, FearRecord>;
   /** Kobolds lost, ever, and the clock toward the next lab mishap. */
@@ -165,6 +180,7 @@ export function newGame(now: number): GameState {
     chief: null,
     chronicle: [],
     oddities: {},
+    colonies: { sites: [], misses: 0, nextId: 1 },
     fears: {},
     losses: { died: 0, mishapAcc: 0 },
     arrivalProgress: 0,

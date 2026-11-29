@@ -16,14 +16,18 @@ import { hoardValue } from '../src/game/economy';
 import { setCraft } from '../src/game/craft';
 import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
+import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
+import { elderOf, moveNamed } from '../src/game/named';
 
 export interface SimReport {
   hatchHours: number | null;
   researchHours: number | null;
   firstRaidHours: number | null;
   /** By day: kobolds, dragon size, research done, hoard worth, deaths. */
-  days: { day: number; kobolds: number; size: number; research: number; worth: number; died: number; discoveries: number; named: number }[];
+  days: { colonists: number; day: number; kobolds: number; size: number; research: number; worth: number; died: number; discoveries: number; named: number }[];
   researchTimes: { id: string; hours: number }[];
+  colonies: { hours: number; kind: string }[];
+  sitesFound: number[];
   state: GameState;
 }
 
@@ -61,12 +65,27 @@ function arrange(s: GameState) {
 export function play(s: GameState, now: number, log: SimReport, start: number) {
   const hours = (now - start) / 3_600_000;
   if (log.firstRaidHours === null && s.dragon.raid) log.firstRaidHours = hours;
+  for (const r of Object.keys(s.crews)) assign(s, r, -(s.crews[r] ?? 0));
+  for (const d of s.discoveries) assignDiscovery(s, d.id, -d.n);
+  // colonies (with everyone pulled back to idle first, so the founders can go): seat a warden from the named kobolds who aren't elders, found it when affordable, and mine metals
+  for (const site of s.colonies.sites) {
+    const seat = siteSeat(site.id);
+    if (!elderOf(s, seat)) {
+      const free = s.named.find((k) => k.elderSince === null);
+      if (free) moveNamed(s, free.id, seat, now);
+    }
+    if (!site.colony) {
+      const line = foundColony(s, site.id, now);
+      if (line) log.colonies.push({ hours, kind: site.kind });
+    } else if (site.colony.pop >= colonyRoom(s, site.id) * 0.8) setFocus(s, site.id, 'metals');
+  }
   arrange(s);
   // elder perks: Taskmaster when offered, else whatever comes first
   for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]);
   // research: the cheapest project it can afford
   if (!s.research.current) {
-    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort((a, b) => projectCost(s, a).points - projectCost(s, b).points);
+    // Wayfinding first once it's in reach, then the cheapest
+    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort((a, b) => (b.id === 'wayfinding' ? 1 : 0) - (a.id === 'wayfinding' ? 1 : 0) || projectCost(s, a).points - projectCost(s, b).points);
     if (open[0] && startResearch(s, open[0].id)) log.researchTimes.push({ id: open[0].id, hours });
   }
   if (unlocked(s, 'gear') && s.kits > 5) setCraft(s, 'gear');
@@ -83,7 +102,7 @@ export function simulate(days: number, every = 1800, seed = 7): SimReport {
   const s = newGame(T0);
   foundWarren(s, { name: 'Snik' });
   s.seed = seed;
-  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, days: [], researchTimes: [], state: s };
+  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, days: [], researchTimes: [], colonies: [], sitesFound: [], state: s };
   let now = T0;
   const end = T0 + days * 86_400_000;
   while (now < end) {
@@ -92,11 +111,13 @@ export function simulate(days: number, every = 1800, seed = 7): SimReport {
     const h = (now - T0) / 3_600_000;
     if (r.hatched && log.hatchHours === null) log.hatchHours = h;
     if (log.researchHours === null && s.research.done.includes('scientific-method')) log.researchHours = h;
+    while (log.sitesFound.length < s.colonies.sites.length) log.sitesFound.push(Math.round(h));
     play(s, now, log, T0);
     if ((now - T0) % 86_400_000 < every * 1000)
       log.days.push({
         day: Math.round((now - T0) / 86_400_000),
         kobolds: population(s),
+        colonists: colonyKobolds(s),
         size: Math.round(s.dragon.size),
         research: s.research.done.length,
         worth: Math.round(hoardValue(s)),
