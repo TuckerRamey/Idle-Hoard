@@ -6,7 +6,7 @@ import { TARGETS, type TargetDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { dragonPower, raidBlocked, raidOdds, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
+import { dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -79,7 +79,9 @@ export class DragonView {
     const def = targetPower(s, t);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Their defenses: ${formatNumber(def)} power. ${blocked}` : `Their defenses: ${formatNumber(def)} power. Our raid: ${formatNumber(o.power)} power${this.n ? ` with ${this.n} kobold${this.n === 1 ? '' : 's'}` : ', the dragon alone'}. ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
+    const dragonPart = raidPower(s, 0);
+    const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon: ${formatNumber(dragonPart)}, kobolds: ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }
