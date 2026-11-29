@@ -543,7 +543,7 @@ function storyBurst(state: GameState, r: TickResult, room: string, at: number): 
   }
   if (def?.makes === 'refine') {
     r.events.push(...refineStep(state, out));
-    return `${formatAmount(out)} more worth refined`;
+    return 'the shamans got ahead on their refining';
   }
   if (def?.makes && def.makes !== 'research') {
     const kept = keep(state, r, def.makes, out);

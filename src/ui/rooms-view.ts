@@ -24,7 +24,7 @@ import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { ratio, tiers } from '../game/shaman';
+import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
@@ -99,9 +99,10 @@ export class RoomsView {
       const steps = tiers(s);
       const k = ratio(s);
       const fmt = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-US');
-      made += steps.length
-        ? ` ${steps.map(([from, to]) => `${fmt(k)} ${from} make 1 ${to}`).join('; ')}, so each trade is worth ${Math.round((10 / k - 1) * 100)}% more than it took.`
-        : ' Research Kobold shaman to teach them copper into silver.';
+      const work = roomOutput(s, r.id) * food(s).factor;
+      made = steps.length
+        ? `They refine ${steps.map(([from]) => `${fmt(work * stepSpeed(from))} ${from}`).join(' or ')} an hour (split across what they know; higher metals go slower). ${steps.map(([from, to]) => `${fmt(k)} ${from} make 1 ${to}`).join('; ')}, so each trade is worth ${Math.round((10 / k - 1) * 100)}% more than it took.`
+        : 'Research Kobold shaman to teach them copper into silver.';
     }
     if (r.makes) made = `${formatNumber(size)} cubic paces, room for ${formatNumber(f)}.${nextLine(s, r.id, size, 'worker')} ${made}`;
     setText(li.querySelector('.made')!, made);

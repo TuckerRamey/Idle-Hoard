@@ -113,6 +113,12 @@ export const TUNING = {
   // ---------- shamans ----------
   /** Hoard worth each shaman refines per hour (input). */
   shamanWorthPerHour: 1_000,
+  /**
+   * Pieces of each metal one shaman refines per hour, by the metal going in.
+   * Copper's is the shaman's base rate (shamanWorthPerHour); higher steps are slower,
+   * so better metals take longer to make.
+   */
+  refinePieces: { copper: 1_000, silver: 50, gold: 2.5 },
   /** How many of a metal make one of the next: worth goes up by 10 ÷ ratio. */
   refineRatio: 8,
 
