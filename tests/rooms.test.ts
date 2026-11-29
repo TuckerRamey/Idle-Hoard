@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival, foundWarren } from '../src/game/economy';
+import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival, foundWarren, nextSpotAt } from '../src/game/economy';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
@@ -140,5 +140,16 @@ describe('a new warren', () => {
     s.rooms.den.size = 1000;
     expect(small).toBeLessThan(arrivalSeconds(s) / 4);
     expect(small).toBeLessThan(5 * 60);
+  });
+});
+
+describe('next spot', () => {
+  it('says how big a room must get for one more worker or bed', () => {
+    const s = game();
+    s.rooms.quarry.size = 25;
+    expect(nextSpotAt(s, 'quarry')).toBe(3 * TUNING.pacesPerWorker);
+    s.rooms.den.size = 50;
+    expect(nextSpotAt(s, 'den')).toBe(11 * TUNING.pacesPerBed);
+    expect(nextSpotAt(s, 'lair')).toBe(null);
   });
 });
