@@ -32,7 +32,7 @@ npm run build
 
 **Kobolds arriving.** Appeal (the hoard's worth, the dragon's size and the oddities found) draws them in. A crowded warren and short food slow them down, and with just enough food nobody new comes. The den's beds are the hard limit. Newcomers go where they're needed (food first, then meat, then rooms with space) unless you pick a room.
 
-**The dragon** (`src/game/dragon.ts`). The egg hatches once the hoard is worth 500. After that there are no stages: it grows 2 paces an hour while it's fed, has a hoard big enough for its size, and has room in the lair. Its meat grows more slowly than its size, but the hoard it needs grows exponentially. Its look changes with size (wyrmling, young, adult, elder, ancient), and each new look lets the Chief grow a stat.
+**The dragon** (`src/game/dragon.ts`). The egg hatches once the hoard is worth 500. After that there are no stages: it grows 2 paces an hour while it's fed, has a hoard big enough for its size, and has room in the lair. It eats about 1 meat a pace each hour, and the hoard it needs grows exponentially. Its look changes with size (wyrmling, young, adult, elder, ancient), and each new look lets the Chief grow a stat.
 
 **Research** (`src/game/research.ts`). Three hours after hatching, the dragon teaches the scientific method. From there it's a tech tree of six branches: fields and pens, digging, expeditions, shamanry, war and lore. A project needs the projects before it, its points from the lab, and a real amount of the resources it's about, paid up front. Every project done makes the rest take longer. Points made with nothing picked are saved for the next project. Multiplying bonuses multiply together, so nothing reaches zero. Lab mishaps name kobolds and now and then kill one.
 

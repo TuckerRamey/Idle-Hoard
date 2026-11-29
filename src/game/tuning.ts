@@ -79,9 +79,9 @@ export const TUNING = {
   hatchSize: 10,
   /** Paces it grows per hour while happy. */
   growPerHour: 2,
-  /** Meat it eats per hour: this × size ^ meatExponent. */
+  /** Meat it eats per hour: this × size ^ meatExponent (about 1 a pace, so the pens are a real job). */
   meatPerPace: 1,
-  meatExponent: 0.75,
+  meatExponent: 1,
   /** Hoard it needs to keep growing: base × growth ^ ((size − hatchSize) ÷ step). */
   hoardNeedBase: 500,
   hoardNeedGrowth: 1.4,
