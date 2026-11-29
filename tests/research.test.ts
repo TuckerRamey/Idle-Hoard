@@ -43,6 +43,24 @@ describe('the tech tree', () => {
     expect(done.map((d) => d.id)).toEqual(['moss-terraces']);
   });
 
+  it('saved-up research goes in as soon as a project starts, finishing it if there is enough', () => {
+    const s = game();
+    openResearch(s);
+    s.res.stone = 1000;
+    s.res.wood = 1000;
+    const need = projectCost(s, researchDef('moss-terraces')!).points;
+    s.research.banked = need + 4;
+    expect(startResearch(s, 'moss-terraces')).toBe(true);
+    expect(s.research.current).toBe(null);
+    expect(s.research.done).toContain('moss-terraces');
+    expect(s.research.banked).toBeCloseTo(4);
+    // not enough saved: it goes in as progress
+    s.research.banked = 1;
+    expect(startResearch(s, 'tunnel-maps')).toBe(true);
+    expect(s.research.current?.have).toBe(1);
+    expect(s.research.banked).toBe(0);
+  });
+
   it('stopping keeps the points made', () => {
     const s = game();
     openResearch(s);

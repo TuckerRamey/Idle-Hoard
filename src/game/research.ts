@@ -491,6 +491,8 @@ export function startResearch(state: GameState, id: string): boolean {
   const { points, cost } = projectCost(state, def);
   for (const [r, n] of Object.entries(cost)) state.res[r as ResourceId] -= n ?? 0;
   state.research.current = { id, need: points, have: 0 };
+  // saved-up research goes in straight away, and may finish the project on the spot
+  addPoints(state, 0);
   return true;
 }
 
