@@ -242,6 +242,14 @@ export const TUNING = {
     eye: { each: 0.04, cost: 25, max: 0 },
   },
 
+  // ---------- the hoard's room in the lair ----------
+  hoardSpace: {
+    /** Pieces of any metal per cubic pace of lair (each metal is worth 10× the one before, so it packs 10× the worth). */
+    piecesPerPace: 10_000,
+    /** Gems per cubic pace. */
+    gemsPerPace: 2_000,
+  },
+
   // ---------- general ----------
   /** The longest absence credited, in hours. */
   offlineCapHours: 24,

@@ -4,10 +4,10 @@
 // it gets, the more meat and the much bigger a hoard it needs.
 
 import { DRAGON_LOOKS } from './data';
-import { hoardValue, roomSize } from './economy';
+import { hoardPaces, hoardValue, lairUsable } from './economy';
 import { raidReturn } from './raids';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
-import { lairShare, mult, openResearch, researchOpen } from './research';
+import { mult, openResearch, researchOpen } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -27,9 +27,9 @@ export function hoardNeed(size: number): number {
   return TUNING.hoardNeedBase * TUNING.hoardNeedGrowth ** (Math.max(0, size - TUNING.hatchSize) / TUNING.hoardNeedStep);
 }
 
-/** The biggest the lair lets it be. */
+/** The biggest the lair lets it be, with the hoard taking its share first. */
 export function lairRoom(state: GameState): number {
-  return roomSize(state, 'lair') * lairShare(state);
+  return Math.max(0, lairUsable(state) - hoardPaces(state));
 }
 
 /** The biggest it can grow to with the hoard it has now. */

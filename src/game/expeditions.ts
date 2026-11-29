@@ -8,7 +8,7 @@ import { rollSite } from './colonies';
 import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
-import { generalMult } from './economy';
+import { gemFits, generalMult } from './economy';
 import { addHistory, fullName, nameOrCredit } from './named';
 import { ODDITIES } from './oddities';
 import { mult, unlocked } from './research';
@@ -144,6 +144,7 @@ function gemFind(state: GameState, t: number, rand: () => number): string {
   let i = 0;
   while (i < GEMS.length - 1 && rand() < 0.35) i++;
   const g = GEMS[i];
+  if (!gemFits(state)) return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}, but the lair is too full to fit it on the hoard. It was left by the door, and somebody else had it by morning.`;
   const first = !state.gems[g.id];
   state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
   state.totalEarned += g.value;
