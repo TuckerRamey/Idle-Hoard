@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assign, tick } from '../src/game/economy';
 import { discover } from '../src/game/expeditions';
 import { nameKobold, namedIn } from '../src/game/named';
+import { rng } from '../src/game/state';
 import { STORIES, storyStep } from '../src/game/stories';
 import { TUNING } from '../src/game/tuning';
 import { game, T0 } from './helpers';
@@ -31,7 +32,9 @@ describe('work stories', () => {
     s.rooms.quarry.size = 500;
     const k = nameKobold(s, 'quarry', 'Test', '', T0, () => 0.5)!;
     let n = 0;
-    for (let i = 0; i < 40; i++) n += storyStep(s, 'quarry', TUNING.stories.hours, T0, Math.random, () => '').length;
+    // seeded so it can't fail by chance (Math.random sometimes never picked this kobold)
+    const rand = rng(s);
+    for (let i = 0; i < 40; i++) n += storyStep(s, 'quarry', TUNING.stories.hours, T0, rand, () => '').length;
     expect(n).toBe(40);
     expect(s.crews.quarry + namedIn(s, 'quarry').length).toBe(5);
     expect(k.history.length).toBeGreaterThan(0);
