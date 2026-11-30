@@ -256,8 +256,8 @@ function tickOnce() {
   if (speed > 1) {
     state.settings.skew += (speed - 1) * TICK_MS;
     state.settings.debugTime.sped += ((speed - 1) * TICK_MS) / 1000;
-    showDebugTime();
   }
+  showDebugTime();
   // a laptop that slept with the game showing skips visibilitychange, so a long gap here is caught up like a return
   if (now() - state.lastTick > CATCH_UP_SLICE * 1000) {
     catchUp();
@@ -418,18 +418,23 @@ showSpeed();
 // time tracker: how much game time the speed-up and skips have added (also cleared by starting over)
 const debugTools = document.querySelector('#debug-tools') as HTMLDetailsElement;
 const debugTimeEl = document.querySelector('#debug-time') as HTMLElement;
+const debugTimeTotal = document.querySelector('#debug-time-total') as HTMLElement;
 function formatLong(seconds: number): string {
   const d = Math.floor(seconds / 86400);
   return d > 0 ? `${d}d ${formatDuration(seconds % 86400)}` : formatDuration(seconds);
 }
 function showDebugTime() {
   if (!debugTools.open) return;
-  const { sped, skipped } = state.settings.debugTime;
-  debugTimeEl.textContent = `${formatLong(sped + skipped)} (sped up ${formatLong(sped)} · skipped ${formatLong(skipped)})`;
+  const { sped, skipped, since } = state.settings.debugTime;
+  // everything the game's clock has moved since the tracker started; what speed-up and skips didn't add is real time (open or away)
+  const total = Math.max(0, (now() - since) / 1000);
+  const real = Math.max(0, total - sped - skipped);
+  debugTimeTotal.textContent = formatLong(total);
+  debugTimeEl.textContent = `real ${formatLong(real)} · sped up ${formatLong(sped)} · skipped ${formatLong(skipped)}`;
 }
 debugTools.addEventListener('toggle', showDebugTime);
 document.querySelector('#debug-time-clear')!.addEventListener('click', () => {
-  state.settings.debugTime = { sped: 0, skipped: 0 };
+  state.settings.debugTime = { sped: 0, skipped: 0, since: now() };
   save();
   showDebugTime();
 });
