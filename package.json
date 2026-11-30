@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "art:placeholder": "node scripts/gen-placeholder-art.mjs",
-    "sim": "SIM=1 vitest run tests/sim-report.test.ts --reporter=verbose"
+    "sim": "SIM=1 vitest run tests/sim-report.test.ts --reporter=verbose",
+    "charts": "CHARTS=1 vitest run tests/balance-charts.test.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

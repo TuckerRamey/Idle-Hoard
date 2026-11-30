@@ -1,0 +1,156 @@
+// `npm run charts`: the balance curves, worked out straight from the formulas
+// and TUNING (no scripted player), written to balance/charts.html.
+// Skipped in a plain `npm test`.
+//
+// The curves show the best case a run allows: every heirloom at the highest
+// tier it can have by then (one tier a run, so run n has tier n − 1), and
+// every research project that raises raid power or shine done. Legacy boosts
+// (War chief, Dragon-friend and so on) are left out, since how many a player
+// buys depends on their points. Where a formula needs game state, it is
+// written out here from TUNING; keep those in step with the rules if they change.
+import { it } from 'vitest';
+import { TUNING } from '../src/game/tuning';
+import { hoardNeed } from '../src/game/dragon';
+import { TARGETS } from '../src/game/data';
+import { RESEARCH } from '../src/game/research';
+
+const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
+const L = TUNING.legacy;
+
+/** Product of every research multiplier of a kind (projects that repeat are left out). */
+function researchMult(kind: string): number {
+  let m = 1;
+  for (const p of RESEARCH) {
+    if (p.repeats) continue;
+    for (const e of p.effects) if (e.kind === kind && 'mult' in e) m *= e.mult;
+  }
+  return m;
+}
+
+/** Best heirloom tier in run n: one tier a run, up to platinum. */
+const tierIn = (run: number) => Math.min(4, run - 1);
+const range = (a: number, b: number, step: number) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
+const round = (v: number, d = 0) => Math.round(v * 10 ** d) / 10 ** d;
+
+/** The dragon's own raid power at a size, with the hoard it needs to be that size. */
+function dragonPowerAt(size: number) {
+  return size * TUNING.powerPerPace * (1 + TUNING.powerPerWorthDecade * Math.log10(1 + hoardNeed(size)));
+}
+
+/** Seconds between arrivals with a full larder and no den elder, at an appeal and warren size. */
+function arrivalSeconds(appeal: number, pop: number, hat: number) {
+  const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
+  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal)) * crowd / hat);
+}
+
+export function balanceData() {
+  const shineResearch = researchMult('shine');
+  const raidResearch = researchMult('raidPower');
+  const runs = [1, 2, 3, 4, 5];
+
+  // 1. raw hoard (before shine) the dragon needs at each size, by run
+  const hoard = runs.map((run) => {
+    const shine = L.egg.shine[tierIn(run)] * shineResearch;
+    return { label: `Run ${run}`, shine: round(shine, 2), pts: range(10, 500, 5).map((s) => [s, round(hoardNeed(s) / shine)]) };
+  });
+
+  // 2. geared kobolds needed for an even fight at each gate place, in the run it's the gate
+  const gates = [...L.runGates, 'kings-castle'].map((id, i) => {
+    const t = TARGETS.find((x) => x.id === id)!;
+    const run = i + 1;
+    const mult = raidResearch * L.egg.raid[tierIn(run)];
+    return {
+      label: t.name, run, power: t.power, mult: round(mult, 3),
+      pts: range(TUNING.raidSize, 500, 5).map((s) => [s, Math.max(0, Math.ceil((t.power / mult - dragonPowerAt(s)) / TUNING.gearedPower))]),
+    };
+  });
+
+  // 3. days to grow the warren, at a 300-pace dragon on the hoard it needs and 10 kinds of oddity
+  const appeal = TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) + TUNING.appealPerDragonPace * 300 + TUNING.appealPerOddity * 10;
+  // The Kogoat case: three burials (copper, silver, gold), so its lost-kobold encounter is on,
+  // with a pile of 50,000 copper and 50,000 silver, and the town bell at its top level.
+  const K = TUNING.kogoat;
+  const pile = 50_000 + 50_000 * 10;
+  const pileAppeal = K.pileAppealPerWorthDecade * Math.log10(1 + pile);
+  const bell = 1 + 0.03 * TUNING.keepsakes.maxLevel;
+  const lostPerHour = (K.lostKobolds[0] + K.lostKobolds[1]) / 2 / ((K.encounterHours[0] + K.encounterHours[1]) / 2);
+  const warrenCases = [
+    { label: 'Run 1, no bonuses', hat: L.hat.beds[0], appeal, boost: 1, lost: 0 },
+    { label: 'Run 3, hat tier 2', hat: L.hat.beds[tierIn(3)], appeal, boost: 1, lost: 0 },
+    { label: 'Run 3, plus the Kogoat and town bell', hat: L.hat.beds[tierIn(3)], appeal: appeal + pileAppeal, boost: bell, lost: lostPerHour },
+  ];
+  const warren = warrenCases.map((c) => {
+    let t = 0;
+    const pts: number[][] = [];
+    for (let k = 10; k <= 1200; k++) {
+      if (k % 10 === 0) pts.push([k, round(t / 86_400, 2)]);
+      // arrivals and lost kobolds both add to the warren: combine their rates
+      const rate = 1 / arrivalSeconds(c.appeal, k, c.hat * c.boost) + c.lost / 3600;
+      t += 1 / rate;
+    }
+    return { label: c.label, pts };
+  });
+
+  // 4. lab-worker hours for a median project after n projects done
+  const pts = RESEARCH.filter((p) => !p.repeats && p.points > 0).map((p) => p.points).sort((a, b) => a - b);
+  const median = pts[Math.floor(pts.length / 2)];
+  const research = [0, 4].map((tier) => ({
+    label: `Notebook tier ${tier}`,
+    pts: range(0, 60, 1).map((n) => [n, round((median * (1 + TUNING.researchCostRise) ** n) / (TUNING.perWorkerPerHour.research * L.notebook.research[tier]), 1)]),
+  }));
+
+  // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
+  const k = TUNING.digCostStep / Math.log(1 + TUNING.digCostRise);
+  const base = TUNING.digCostBase.wood + TUNING.digCostBase.stone;
+  const dug = (size: number, from = TUNING.lairStart) => base * k * ((1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** (from / TUNING.digCostStep));
+  const lair = range(100, 500, 5).map((s) => [s, round(Math.max(0, dug(s / TUNING.lairShare)))]);
+
+  // 6. wood and stone to dig the den for a warren, plain and with every bonus a well-played run has:
+  // digging research, a den elder with Thrifty and three Snugs (four perks), bed research, and the hat
+  const digResearch = researchMult('digCost');
+  const bedResearch = researchMult('beds');
+  const snug = 1 + TUNING.perk.snug * (TUNING.elderPerks - 1);
+  const thrifty = 1 - TUNING.perk.thrifty;
+  const denCases = [
+    { label: 'No bonuses', beds: 1, cost: 1 },
+    { label: 'Run 3, all bonuses', beds: bedResearch * snug * L.hat.beds[tierIn(3)], cost: digResearch * thrifty },
+    { label: 'Run 5, all bonuses', beds: bedResearch * snug * L.hat.beds[tierIn(5)], cost: digResearch * thrifty },
+  ];
+  const den = denCases.map((c) => ({
+    label: c.label, pacesPerBed: round(TUNING.pacesPerBed / c.beds, 2), costMult: round(c.cost, 3),
+    pts: range(50, 1200, 10).map((n) => [n, round(Math.max(0, dug(Math.max(TUNING.denStart, (n * TUNING.pacesPerBed) / c.beds), TUNING.denStart)) * c.cost)]),
+  }));
+
+  // carry-over, by run
+  const carry = runs.map((run) => {
+    const t = tierIn(run);
+    const shine = L.egg.shine[t];
+    return {
+      run, tier: t,
+      shine, raid: L.egg.raid[t], grow: L.scale.grow[t], meat: L.scale.meat[t], research: L.notebook.research[t], beds: L.hat.beds[t],
+      ceiling: round((TUNING.hoardNeedStep * Math.log(shine)) / Math.log(TUNING.hoardNeedGrowth), 1),
+      hoursTo300: round((300 - TUNING.hatchSize) / (TUNING.growPerHour * L.scale.grow[t])),
+      gate: L.runGates[run - 1] ? TARGETS.find((x) => x.id === L.runGates[run - 1])!.name : 'none (runs stay open)',
+    };
+  });
+
+  return {
+    made: new Date().toISOString().slice(0, 10),
+    shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
+    gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
+    warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, carry,
+  };
+}
+
+it.runIf(env.CHARTS)('balance charts', async () => {
+  // no Node types in this project, so fs comes in untyped
+  const mod = 'node:fs';
+  const { readFileSync, writeFileSync } = (await import(/* @vite-ignore */ mod)) as {
+    readFileSync: (p: URL, enc: string) => string;
+    writeFileSync: (p: URL, s: string) => void;
+  };
+  const dir = new URL('../balance/', import.meta.url);
+  const page = readFileSync(new URL('template.html', dir), 'utf8').replace('__DATA__', JSON.stringify(balanceData()));
+  writeFileSync(new URL('charts.html', dir), page);
+});
