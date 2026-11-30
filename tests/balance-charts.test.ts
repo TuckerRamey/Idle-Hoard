@@ -89,8 +89,24 @@ export function balanceData() {
   // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
   const k = TUNING.digCostStep / Math.log(1 + TUNING.digCostRise);
   const base = TUNING.digCostBase.wood + TUNING.digCostBase.stone;
-  const dug = (size: number) => base * k * ((1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** (TUNING.lairStart / TUNING.digCostStep));
+  const dug = (size: number, from = TUNING.lairStart) => base * k * ((1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** (from / TUNING.digCostStep));
   const lair = range(100, 500, 5).map((s) => [s, round(Math.max(0, dug(s / TUNING.lairShare)))]);
+
+  // 6. wood and stone to dig the den for a warren, plain and with every bonus a well-played run has:
+  // digging research, a den elder with Thrifty and three Snugs (four perks), bed research, and the hat
+  const digResearch = researchMult('digCost');
+  const bedResearch = researchMult('beds');
+  const snug = 1 + TUNING.perk.snug * (TUNING.elderPerks - 1);
+  const thrifty = 1 - TUNING.perk.thrifty;
+  const denCases = [
+    { label: 'No bonuses', beds: 1, cost: 1 },
+    { label: 'Run 3, all bonuses', beds: bedResearch * snug * L.hat.beds[tierIn(3)], cost: digResearch * thrifty },
+    { label: 'Run 5, all bonuses', beds: bedResearch * snug * L.hat.beds[tierIn(5)], cost: digResearch * thrifty },
+  ];
+  const den = denCases.map((c) => ({
+    label: c.label, pacesPerBed: round(TUNING.pacesPerBed / c.beds, 2), costMult: round(c.cost, 3),
+    pts: range(50, 1200, 10).map((n) => [n, round(Math.max(0, dug(Math.max(TUNING.denStart, (n * TUNING.pacesPerBed) / c.beds), TUNING.denStart)) * c.cost)]),
+  }));
 
   // carry-over, by run
   const carry = runs.map((run) => {
@@ -110,7 +126,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    hoard, gates, warren, research, lair, carry,
+    hoard, gates, warren, research, lair, den, carry,
   };
 }
 

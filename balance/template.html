@@ -77,6 +77,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Wood and stone to dig the den</h2>
+  <div class="legend" id="lg-den"></div>
+  <div class="chart"><canvas id="c-den" aria-label="Total wood and stone to dig the den for each warren size"></canvas></div>
+  <p class="note" id="n-den"></p>
+</section>
+
+<section>
   <h2>Lab-worker hours for the next project</h2>
   <div class="legend" id="lg-research"></div>
   <div class="chart"><canvas id="c-research" aria-label="Lab-worker hours for a median project by projects done"></canvas></div>
@@ -112,6 +119,7 @@ function legend(id,labels,refs){
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-warren',D.warren.map(s=>s.label));
+legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
 legend('lg-research',D.research.map(s=>s.label));
 
 // what the numbers say, worked out from the data so it stays true after a retune
@@ -129,9 +137,12 @@ legend('lg-research',D.research.map(s=>s.label));
   const r=D.research[0];
   const dbl=Math.log(2)/Math.log(1.18);
   add(false,'Research costs double every '+dbl.toFixed(1)+' projects.','A median '+D.medianPoints+'-point project takes '+n0(at(r,20))+' lab-worker hours after 20 projects and '+n0(at(r,40))+' after 40. The notebook halves that at most, so the tree stalls somewhere past 35 to 40 projects whatever the lab size.');
+  const dn=D.den[0],db=D.den[1];
+  add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
   add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
   document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ 45) to the power 1.8. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals.';
+  document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
   document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
   document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing ×'+D.rankRise+' the last.';
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
@@ -162,6 +173,7 @@ function build(){
   make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
+  make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
   make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
