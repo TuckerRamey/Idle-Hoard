@@ -29,7 +29,8 @@ import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
-import { STONE_ICON, WOOD_ICON } from './icons';
+import { KOGOAT_ICON, STONE_ICON, WOOD_ICON } from './icons';
+import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const UNIT: Record<string, string> = { research: 'research', explore: 'exploring', refine: 'worth refined' };
@@ -71,7 +72,7 @@ export class RoomsView {
 
   private row(r: RoomDef): HTMLElement {
     const li = html(
-      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
+      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
     );
     li.querySelector('b')!.textContent = r.name;
     li.querySelector('.row-main')!.setAttribute('title', r.description);
@@ -95,8 +96,18 @@ export class RoomsView {
     let note = '';
     const res = MAKES[r.id];
     const fed = r.id === 'fields' ? 1 : food(s).factor;
+    const goat = li.querySelector('.goat') as HTMLElement;
+    const bonus = kogoatRoomBonus(s, r.id);
+    const goatHere = bonus > 0 || (r.id === 'lair' && kogoatActive(s) && kogoatBuried(s));
+    if (goat.dataset.on !== String(goatHere)) {
+      goat.dataset.on = String(goatHere);
+      goat.innerHTML = goatHere ? KOGOAT_ICON : '';
+    }
+    goat.title = bonus > 0 ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.` : goatHere ? 'The Kogoat is buried in its pile.' : '';
     if (r.id === 'lair') {
       stats.push([formatNumber(s.dragon.size), 'dragon'], [formatNumber(hoardPaces(s)), 'hoard'], [formatNumber(lairFree(s)), 'free']);
+      const pile = pilePaces(s);
+      if (pile >= 0.01) note = `The Kogoat's pile takes ${formatNumber(pile)} paces in a corner. It is not part of the hoard.`;
     } else if (r.id === 'den') {
       stats.push([formatNumber(beds(s)), 'beds']);
       const next = toNext(s, r.id, size);

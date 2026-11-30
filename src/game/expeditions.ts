@@ -12,6 +12,8 @@ import { gemFits, generalMult } from './economy';
 import { addHistory, elderBonus, fullName, nameKobold, namedIn } from './named';
 import { namesHere } from './stories';
 import { ODDITIES } from './oddities';
+import { kogoatStare } from './kogoat';
+import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
@@ -41,7 +43,7 @@ export function findSize(state: GameState): number {
 
 /** A discovery's danger right now, with research. Deaths per kobold-hour. */
 export function danger(state: GameState, d: Discovery): number {
-  return d.danger * mult(state, 'danger');
+  return d.danger * mult(state, 'danger') * keepsakeMult(state, 'danger');
 }
 
 /** "Low", "Risky"... for a danger, with how many kobold-hours per death. */
@@ -102,6 +104,36 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     line: `${cap(finder)} found ${aOrAn(lc(name))}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
     kind: kind.id,
   };
+}
+
+/**
+ * A find nobody went looking for (the Kogoat's): the size of a normal find,
+ * but it doesn't count as a discovery, so the next one costs no more.
+ */
+export function plantDiscovery(state: GameState, kindId: string, t: number, rand: () => number): { name: string; amount: number } | null {
+  const kind = discoveryKind(kindId);
+  if (!kind) return null;
+  const deep = unlocked(state, 'deep');
+  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state));
+  const dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
+  const same = state.discoveries.find((d) => d.kind === kind.id);
+  if (same) {
+    same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
+    same.left += amount;
+    same.total += amount;
+    return { name: same.name, amount };
+  }
+  if (state.discoveries.length >= TUNING.maxDiscoveries) return null;
+  const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
+  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0 });
+  return { name, amount };
+}
+
+/** A random gem, cheap ones commonest. */
+export function randomGem(rand: () => number) {
+  let i = 0;
+  while (i < GEMS.length - 1 && rand() < 0.35) i++;
+  return GEMS[i];
 }
 
 /** Who made a find: now and then a new Pathfinder, otherwise a named explorer if there is one. */
@@ -167,9 +199,7 @@ function expeditionOddity(state: GameState, t: number, rand: () => number): stri
 
 function gemFind(state: GameState, t: number, rand: () => number): string {
   // cheap gems are common; each step up is about a third as likely
-  let i = 0;
-  while (i < GEMS.length - 1 && rand() < 0.35) i++;
-  const g = GEMS[i];
+  const g = randomGem(rand);
   if (!gemFits(state)) return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}, but the lair is too full to fit it on the hoard. It was left by the door, and somebody else had it by morning.`;
   const first = !state.gems[g.id];
   state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
@@ -201,14 +231,28 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
     const kind = discoveryKind(d.kind);
     if (!kind || d.n <= 0) continue;
     const take = Math.min(d.left, d.n * mineRate(state, d) * hours);
+    if (kind.gems) {
+      // whole gems as they come loose, onto the hoard while there's room
+      const loose = Math.floor(d.total - d.left + take + 1e-9) - Math.floor(d.total - d.left + 1e-9);
+      for (let i = 0; i < loose && gemFits(state); i++) {
+        const g = randomGem(rand);
+        state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
+        state.totalEarned += g.value;
+      }
+    } else out.gained[kind.gives] = (out.gained[kind.gives] ?? 0) + take;
     d.left -= take;
-    out.gained[kind.gives] = (out.gained[kind.gives] ?? 0) + take;
     d.deathAcc += d.n * danger(state, d) * hours;
     while (d.deathAcc >= 1 && d.n > 0) {
       d.deathAcc -= 1;
+      const cause = pickCause(kind.fears, rand);
+      const saved = kogoatStare(state, cause, t);
+      if (saved) {
+        out.lines.push(saved);
+        continue;
+      }
       d.n -= 1;
       out.died++;
-      const line = recordDeath(state, pickCause(kind.fears, rand), d.name, t);
+      const line = recordDeath(state, cause, d.name, t);
       if (line) out.lines.push(line);
     }
     if (d.left <= 1e-6) {

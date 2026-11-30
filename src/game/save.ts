@@ -11,11 +11,12 @@
 import type { Chief } from './chief';
 import { perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
-import { DISCOVERY_KINDS, RESOURCES, type ResourceId } from './data';
+import { DISCOVERY_KINDS, RESOURCES, ROOMS, type ResourceId } from './data';
+import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -185,6 +186,42 @@ function normalizeLegacy(v: unknown): Legacy {
     stair: Math.floor(num(l.stair, 0)),
     beaten: strs(l.beaten),
     reached: strs(l.reached, known),
+    kogoat: normalizeKogoatLegacy(l.kogoat),
+    keepsakes: normalizeKeepsakes(l.keepsakes),
+  };
+}
+
+function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {
+  const k = obj(v);
+  const p = obj(k.pile);
+  return {
+    foundRun: Math.max(0, Math.floor(num(k.foundRun, 0))),
+    evolution: Math.max(0, Math.min(5, Math.floor(num(k.evolution, 0)))),
+    secretRun: Math.max(0, Math.floor(num(k.secretRun, 0))),
+    pile: { copper: Math.max(0, num(p.copper, 0)), silver: Math.max(0, num(p.silver, 0)), gold: Math.max(0, num(p.gold, 0)), platinum: Math.max(0, num(p.platinum, 0)), gems: normalizeCounts(p.gems) },
+  };
+}
+
+function normalizeKeepsakes(v: unknown): Legacy['keepsakes'] {
+  const k = obj(v);
+  const levels: Record<string, number> = {};
+  for (const [id, n] of Object.entries(obj(k.levels))) if (keepsakeDef(id)) levels[id] = Math.max(0, Math.min(TUNING.keepsakes.maxLevel, Math.floor(num(n, 0))));
+  const ok = (x: string) => !!keepsakeDef(x);
+  return { packed: [...new Set(strs(k.packed, ok))], came: [...new Set(strs(k.came, ok))], levels, humAt: num(k.humAt, 0) };
+}
+
+function normalizeKogoatRun(v: unknown): GameState['kogoat'] {
+  const k = obj(v);
+  const base = newKogoatRun();
+  const at = Array.isArray(k.encounterAt) ? k.encounterAt : [];
+  return {
+    room: typeof k.room === 'string' && ROOMS.some((r) => r.id === k.room) ? k.room : base.room,
+    moveAt: num(k.moveAt, 0),
+    takeAt: num(k.takeAt, 0),
+    lineAt: num(k.lineAt, 0),
+    buriedUntil: num(k.buriedUntil, 0),
+    encounterAt: base.encounterAt.map((_, i) => num(at[i], 0)),
+    stare: num(k.stare, 0) >= 1 ? 1 : 0,
   };
 }
 
@@ -262,6 +299,9 @@ export function normalize(raw: unknown, now: number): GameState {
     if (c > 0) odd[k] = { count: c, firstAt: num(obj(v).firstAt, 0) };
   }
   const named = normalizeNamed(s.named);
+  const legacy = normalizeLegacy(s.legacy);
+  // saves from before the Kogoat came along: one already on the shelf counts as found this run
+  if (odd.kogoat && !legacy.kogoat.foundRun) legacy.kogoat.foundRun = legacy.run;
   const settings = obj(s.settings);
   const craft = obj(s.craft);
   return {
@@ -297,7 +337,8 @@ export function normalize(raw: unknown, now: number): GameState {
     createdAt: num(s.createdAt, now),
     settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false, skew: Math.max(0, num(settings.skew, 0)) },
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
-    legacy: normalizeLegacy(s.legacy),
+    legacy,
+    kogoat: normalizeKogoatRun(s.kogoat),
   };
 }
 

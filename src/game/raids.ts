@@ -11,6 +11,8 @@ import { pickCause, recordDeath } from './fears';
 import { addHistory, fullName, nameKobold } from './named';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './legacy';
+import { kogoatStare } from './kogoat';
+import { keepsakeMult } from './keepsakes';
 import { mult } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -26,7 +28,7 @@ export function dragonPower(state: GameState): number {
 
 export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear)): number {
   const g = Math.min(sent, geared);
-  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state);
+  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
 }
 
 export interface RaidOdds {
@@ -135,9 +137,15 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   for (let i = 0; i < raid.sent; i++) {
     const geared = i < raid.geared;
     if (rand() < share * (geared ? TUNING.gearLoss : 1)) {
+      const cause = pickCause(target.fears, rand);
+      const saved = kogoatStare(state, cause, t);
+      if (saved) {
+        out.lines.push(saved);
+        continue;
+      }
       lost++;
       if (geared) lostGeared++;
-      const line = recordDeath(state, pickCause(target.fears, rand), target.name, t);
+      const line = recordDeath(state, cause, target.name, t);
       if (line) out.lines.push(line);
     }
   }
@@ -185,7 +193,7 @@ const REBUILT = [
   'The {place} has started keeping a lookout. The lookout has started keeping a lot of coins.',
 ];
 
-function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
+export function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
   const parts: string[] = [];
   let full = false;
   for (const [k, n] of Object.entries(targetLoot(state, target))) {

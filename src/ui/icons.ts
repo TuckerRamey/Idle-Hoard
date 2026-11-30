@@ -19,3 +19,10 @@ export const STONE_ICON = px(
   { g: '#8b8496', l: '#b9b2c4', d: '#5e5868' },
   'stone',
 );
+
+/** The Kogoat: horns, a white face and its pupils. */
+export const KOGOAT_ICON = px(
+  ['.h....h.', '.hh..hh.', '..wwww..', '.wewwew.', '..wwww..', '..wnnw..', '...ww...', '...bb...'],
+  { h: '#8a6d4a', w: '#e8e2d4', e: '#3a2a1a', n: '#c99a8a', b: '#b9b0a0' },
+  'the Kogoat',
+);

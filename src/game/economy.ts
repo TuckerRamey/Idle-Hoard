@@ -8,7 +8,8 @@ import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
 import { perkCount } from './perks';
-import { ODDITIES } from './oddities';
+import { keepsakeAll, keepsakeMult } from './keepsakes';
+import { kogoatAll, kogoatRoomBonus, kogoatStep, pileAppeal, pilePaces } from './kogoat';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
 import { legacyStep } from './legacy';
 import { addPoints, flat, lairShare, mult } from './research';
@@ -92,11 +93,9 @@ export function assign(state: GameState, room: string, k: number): number {
 
 // ---------- rates ----------
 
-/** Everything a little better from the odd lucky oddity. */
+/** Everything a little better from the odd lucky oddity (the keepsakes and the Kogoat). */
 export function generalMult(state: GameState): number {
-  let m = 1;
-  for (const o of ODDITIES) if (o.incomeMult && state.oddities[o.id]) m *= o.incomeMult;
-  return m * eyeAll(state);
+  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state);
 }
 
 const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'refine'> = {
@@ -115,7 +114,9 @@ export function roomMult(state: GameState, room: string, now = state.lastTick): 
   const target = ROOM_TARGET[room];
   if (target) m *= mult(state, 'mult', target);
   if (room === 'lab') m *= notebookResearch(state);
-  return m;
+  if (room === 'fields') m *= keepsakeMult(state, 'greens');
+  if (room === 'expedition') m *= keepsakeMult(state, 'explore');
+  return m * (1 + kogoatRoomBonus(state, room));
 }
 
 /** What one worker in a room makes per hour, before food. */
@@ -199,7 +200,8 @@ export function hoardPaces(state: GameState): number {
 
 /** Room in the lair the dragon and the hoard share. */
 export function lairUsable(state: GameState): number {
-  return roomSize(state, 'lair') * lairShare(state);
+  // the Kogoat's pile sits in a corner of it
+  return Math.max(0, roomSize(state, 'lair') * lairShare(state) - pilePaces(state));
 }
 
 /** Paces of the lair still free: neither dragon nor hoard. */
@@ -291,7 +293,7 @@ export function digCost(state: GameState, size: number, room = ''): { wood: numb
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
+  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -332,6 +334,7 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerWorthDecade * Math.log10(1 + hoardValue(state));
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
+  a += pileAppeal(state);
   // the den's elder makes the warren a nicer place to come to
   return a * elderBonus(state, 'den', state.lastTick);
 }
@@ -356,7 +359,12 @@ export function arrivalSeconds(state: GameState): number {
   if (f <= 0) return Infinity;
   const pop = population(state);
   const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
-  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / hatBeds(state)) / f;
+  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / (hatBeds(state) * arrivalBoost(state))) / f;
+}
+
+/** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
+export function arrivalBoost(state: GameState): number {
+  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den'));
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */
@@ -367,6 +375,10 @@ export interface ArrivalSteps {
   dragon: number;
   oddities: number;
   oddityKinds: number;
+  /** The Kogoat's pile. */
+  pile: number;
+  /** The town bell and the Kogoat in the den: arrivals this many times faster. */
+  boost: number;
   /** The den's elder: appeal is multiplied by this (1 with no elder). */
   denElder: number;
   appeal: number;
@@ -400,6 +412,8 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     dragon,
     oddities,
     oddityKinds,
+    pile: pileAppeal(state),
+    boost: arrivalBoost(state),
     denElder: elderBonus(state, 'den', state.lastTick),
     appeal: a,
     wait: TUNING.secondsPerAppeal / Math.max(1, a),
@@ -613,7 +627,18 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += d.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
+  r.events.push(...kogoatStep(state, at, rand));
+  const hum = singingStone(state, f, at);
+  if (hum) r.events.push(hum);
   r.events.push(...legacyStep(state, at));
+}
+
+/** The singing stone, once it has come along, hums when greens run short. */
+function singingStone(state: GameState, f: number, at: number): string | null {
+  const k = state.legacy.keepsakes;
+  if (f >= 1 || !state.oddities['singing-stone'] || !k.came.includes('singing-stone') || at < k.humAt) return null;
+  k.humAt = at + TUNING.keepsakes.humHours * HOUR * 1000;
+  return 'The singing stone has started humming a worried little tune. The greens are running low.';
 }
 
 export function offlineCap(): number {

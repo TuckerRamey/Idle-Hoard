@@ -133,6 +133,7 @@ export const BOOSTS: { id: BoostId; name: string; text: (each: number) => string
   { id: 'lore', name: 'Remembered lore', text: (n) => `Research takes ${Math.round(n * 100)}% fewer points.` },
   { id: 'war', name: 'War chief', text: (n) => `Raids are ${Math.round(n * 100)}% stronger.` },
   { id: 'eye', name: "Chief's eye", text: (n) => `Everything works ${Math.round(n * 100)}% better.` },
+  { id: 'keepsake', name: 'Keepsake slot', text: () => 'One more special oddity from the shelf can come along to each new warren. Each time one comes along, its perk gets a little stronger.' },
 ];
 
 /** Ranks in effect this run. */
@@ -150,7 +151,7 @@ export function rankCost(state: GameState, id: BoostId): number | null {
   const b = TUNING.boosts[id];
   const r = rank(state, id) + pendingRank(state, id);
   if (b.max && r >= b.max) return null;
-  return Math.ceil(b.cost * L.rankRise ** r);
+  return Math.ceil(b.cost * ('rise' in b ? b.rise : L.rankRise) ** r);
 }
 
 

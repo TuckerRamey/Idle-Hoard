@@ -11,6 +11,8 @@ import { population, rawHoardValue } from './economy';
 import { recordDeath } from './fears';
 import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
 import { RESEARCH, timesDone } from './research';
+import { packForNextRun } from './keepsakes';
+import { kogoatComesAlong } from './kogoat';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
@@ -207,6 +209,8 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total }].slice(-50),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
+    kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
+    keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
   };
   const next = newGame(now);
   next.legacy = leg;
@@ -217,6 +221,9 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const b = TUNING.boosts;
   for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
   next.rooms.den.size += b.den.each * rank(next, 'den');
+  // keepsakes come along with the egg
+  for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
+  kogoatComesAlong(state, next, now);
   return next;
 }
 

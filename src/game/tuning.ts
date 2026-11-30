@@ -290,6 +290,49 @@ export const TUNING = {
     lore: { each: 0.08, cost: 15, max: 10 },
     war: { each: 0.08, cost: 15, max: 0 },
     eye: { each: 0.04, cost: 25, max: 0 },
+    /** Keepsake slots: one more special oddity can come along to each new warren. Each slot costs `rise` times the last. */
+    keepsake: { each: 1, cost: 10, max: 5, rise: 2 },
+  },
+
+  // ---------- keepsakes: special oddities that come along to the next warren ----------
+  keepsakes: {
+    /** An oddity's level goes up by 1 each time it comes along, up to this. */
+    maxLevel: 5,
+    /** Hours between the singing stone's worried hums while greens run short. */
+    humHours: 12,
+  },
+
+  // ---------- the Kogoat ----------
+  kogoat: {
+    /** Everything this much better while it's on the shelf, plus this much more per evolution. */
+    allBase: 0.02,
+    allPer: 0.01,
+    /** Hours between its trips to the hoard, at random in [min, max]. */
+    takeHours: [24, 48] as [number, number],
+    /** Each trip it takes this share of each metal it collects... */
+    takeShare: 0.005,
+    /** ...while its pile holds less than this share of the hoard's amount of that metal. */
+    pileCap: 0.05,
+    /** Kobold appeal per tenfold of its pile's worth (the hoard gives appealPerWorthDecade). */
+    pileAppealPerWorthDecade: 2,
+    /** If its pile doesn't fit in a new lair, the lair is dug out to fit it plus this many paces. */
+    digExtra: 5,
+    /** Pieces of a metal its pile needs to bury itself in (the secret), and gems for the last one. */
+    buryPieces: 50_000,
+    buryGems: 10_000,
+    /** Hours it stays buried before it comes out changed. */
+    buryHours: 24,
+    /** Hours between moves to another room, at random in [min, max]. */
+    wanderHours: [3, 8] as [number, number],
+    /** The room it's in works this much better, plus this much more per evolution. */
+    roomBonus: 0.1,
+    roomBonusPer: 0.05,
+    /** Hours between its strange chronicle lines, at random in [min, max]. */
+    lineHours: [12, 36] as [number, number],
+    /** Hours between each of its encounters, each on its own timer, at random in [min, max]. */
+    encounterHours: [6, 12] as [number, number],
+    /** Lost kobolds it brings home (the gold encounter), [min, max]. */
+    lostKobolds: [2, 4] as [number, number],
   },
 
   // ---------- the hoard's room in the lair ----------
