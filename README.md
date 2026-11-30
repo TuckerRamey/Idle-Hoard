@@ -17,6 +17,7 @@ Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `ho
 npm test           # rules, pacing targets, saves, performance
 npm run sim        # three weeks of a scripted player, printed day by day (SIM_DAYS=7 for fewer)
 npm run typecheck
+npm run charts     # rebuild balance/charts.html: the scaling curves worked out from tuning.ts
 npm run build
 ```
 

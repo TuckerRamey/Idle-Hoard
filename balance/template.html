@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoard Balance Curves</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column. What the numbers say first, then one chart per question, then the carry-over table. */
+/* Made by `npm run charts` from balance/template.html. Edit the template, not charts.html. */
+:root{
+  --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1b18;--muted:#6b665d;--line:#e6e2d9;--grid:#efece5;--ref:#8a8478;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--warn:#b3541e;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:920px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px;letter-spacing:-.01em}
+h2{font-size:19px}
+p{margin:0;max-width:68ch}
+.sub{color:var(--muted)}
+.find{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.find li{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.find li.hot{border-left:3px solid var(--warn)}
+.find b{font-weight:600}
+section{display:grid;gap:10px;min-width:0}
+.chart{position:relative;height:300px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 8px 4px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.legend .ref::before{background:none;border-top:2px dashed var(--ref);height:0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.note{font-size:13px;color:var(--muted)}
+code{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:8px">
+  <h1>Hoard balance curves</h1>
+  <p class="sub">The game's scaling worked out straight from its formulas and <code>tuning.ts</code>, with no scripted player. Each curve is the best case a run allows: heirlooms at the highest tier they can have by then (one tier a run) and every raid-power and shine project researched. Legacy boosts are left out. <span id="made"></span></p>
+</header>
+
+<ul class="find" id="find"></ul>
+
+<section>
+  <h2>Hoard the dragon needs at each size</h2>
+  <div class="legend" id="lg-hoard"></div>
+  <div class="chart"><canvas id="c-hoard" aria-label="Hoard worth before shine needed at each dragon size, by run"></canvas></div>
+  <p class="note">Before shine, log scale. Each 10 paces needs the hoard to grow by the same factor, so size follows the log of worth. Shine from the egg lowers the line but keeps its slope.</p>
+</section>
+
+<section>
+  <h2>Geared kobolds needed for an even fight at each gate</h2>
+  <div class="legend" id="lg-gates"></div>
+  <div class="chart"><canvas id="c-gates" aria-label="Geared kobolds needed for a 50 percent win at each gate place, by dragon size"></canvas></div>
+  <p class="note">A 50% win needs raid power equal to the place's. Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
+</section>
+
+<section>
+  <h2>Days to grow the warren</h2>
+  <div class="legend" id="lg-warren"></div>
+  <div class="chart"><canvas id="c-warren" aria-label="Days of arrivals to reach each warren size"></canvas></div>
+  <p class="note" id="n-warren"></p>
+</section>
+
+<section>
+  <h2>Wood and stone to dig the den</h2>
+  <div class="legend" id="lg-den"></div>
+  <div class="chart"><canvas id="c-den" aria-label="Total wood and stone to dig the den for each warren size"></canvas></div>
+  <p class="note" id="n-den"></p>
+</section>
+
+<section>
+  <h2>Lab-worker hours for the next project</h2>
+  <div class="legend" id="lg-research"></div>
+  <div class="chart"><canvas id="c-research" aria-label="Lab-worker hours for a median project by projects done"></canvas></div>
+  <p class="note" id="n-research"></p>
+</section>
+
+<section>
+  <h2>Wood and stone to dig the lair for the dragon</h2>
+  <div class="chart"><canvas id="c-lair" aria-label="Total wood and stone to dig the lair big enough for each dragon size"></canvas></div>
+  <p class="note">Total from the starting lair, for the dragon alone (the hoard's own room comes on top).</p>
+</section>
+
+<section>
+  <h2>What carries over, by run</h2>
+  <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D=__DATA__;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=v=>v>=1e9?(v/1e9).toFixed(v>=1e10?0:1)+'B':v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'k':String(Math.round(v*10)/10);
+const n0=v=>Math.round(v).toLocaleString('en-US');
+const at=(s,x)=>{const p=s.pts.find(p=>p[0]>=x);return p?p[1]:s.pts[s.pts.length-1][1]};
+const first=(s,f)=>{const p=s.pts.find(p=>f(p[1]));return p?p[0]:null};
+
+function legend(id,labels,refs){
+  const el=document.getElementById(id);
+  labels.forEach((l,i)=>{const s=document.createElement('span');s.style.setProperty('--c','var(--s'+(i+1)+')');s.textContent=l;el.appendChild(s)});
+  (refs||[]).forEach(l=>{const s=document.createElement('span');s.className='ref';s.textContent=l;el.appendChild(s)});
+}
+legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
+legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
+legend('lg-warren',D.warren.map(s=>s.label));
+legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
+legend('lg-research',D.research.map(s=>s.label));
+
+// what the numbers say, worked out from the data so it stays true after a retune
+(function(){
+  const F=document.getElementById('find');
+  const add=(hot,b,t)=>{const li=document.createElement('li');if(hot)li.className='hot';const B=document.createElement('b');B.textContent=b+' ';li.appendChild(B);li.appendChild(document.createTextNode(t));F.appendChild(li)};
+  const h1=D.hoard[0],h5=D.hoard[D.hoard.length-1];
+  const per10=at(h1,310)/at(h1,300);
+  add(true,'Dragon size grows with the log of the hoard.','Every 10 paces needs ×'+per10.toFixed(2)+' the hoard. A 300-pace dragon needs '+fmt(at(h1,300))+' before shine in run 1, 400 paces needs '+fmt(at(h1,400))+', and 500 needs '+fmt(at(h1,500))+'. By run 5 the egg\'s shine only moves the ceiling up '+D.carry[D.carry.length-1].ceiling+' paces.');
+  const g=D.gates;
+  const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,300))).join(', ');
+  const w=D.warren[0];
+  add(true,'The later gates are kobold walls, not dragon walls.','At 300 paces, an even fight takes this many geared kobolds: '+txt+'. A bigger dragon barely helps, since 200 more paces saves only about '+n0(at(g[2],300)-at(g[2],500))+' kobolds at the wizard\'s tower.');
+  add(true,'Arrivals slow down faster than the gates need kobolds.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250, '+at(w,500).toFixed(0)+' days to reach 500 and '+at(w,1000).toFixed(0)+' days to reach 1,000 (with a full larder and no bell). The walled city\'s ~'+n0(at(g[3],300))+' kobolds are out of reach in any normal run.');
+  const r=D.research[0];
+  const dbl=Math.log(2)/Math.log(1.18);
+  add(false,'Research costs double every '+dbl.toFixed(1)+' projects.','A median '+D.medianPoints+'-point project takes '+n0(at(r,20))+' lab-worker hours after 20 projects and '+n0(at(r,40))+' after 40. The notebook halves that at most, so the tree stalls somewhere past 35 to 40 projects whatever the lab size.');
+  const dn=D.den[0],db=D.den[1];
+  add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
+  const l=D.lair;const lp=l.find(p=>p[0]>=400);
+  add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
+  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ 45) to the power 1.8. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals.';
+  document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
+  document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
+  document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing ×'+D.rankRise+' the last.';
+  document.getElementById('made').textContent='Worked out on '+D.made+'.';
+})();
+
+const tb=document.querySelector('#t-carry tbody');
+D.carry.forEach(c=>{const tr=document.createElement('tr');
+  [c.run,c.gate,c.tier,'×'+c.shine,'+'+c.ceiling,'×'+c.raid,'×'+c.grow,c.hoursTo300+' h','×'+c.research,'×'+c.beds].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+
+const charts=[];
+function make(id,sets,opt){
+  const g=css('--grid'),m=css('--muted');
+  const ds=sets.map((s,i)=>({label:s.label,data:s.pts.map(p=>({x:p[0],y:p[1]})).filter(p=>!opt.log||p.y>0),borderColor:css('--s'+(i+1)),backgroundColor:css('--s'+(i+1)),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0}));
+  const xs=sets[0].pts.map(p=>p[0]);
+  (opt.refs||[]).forEach(r=>ds.push({label:r.label,data:r.data,borderColor:css('--ref'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:0,ref:true}));
+  const y={ticks:{color:m,callback:v=>opt.log?([1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10].includes(v)?fmt(v):''):fmt(v)},grid:{color:g},border:{display:false},title:{display:!!opt.ytitle,text:opt.ytitle,color:m}};
+  if(opt.log)y.type='logarithmic';Object.assign(y,opt.y||{});
+  charts.push(new Chart(document.getElementById(id),{type:'line',data:{datasets:ds},options:{
+    maintainAspectRatio:false,animation:false,
+    interaction:{mode:'index',intersect:false,axis:'x'},
+    plugins:{legend:{display:false},tooltip:{filter:i=>!i.dataset.ref,callbacks:{title:it=>it.length?opt.xtip(it[0].parsed.x):'',label:i=>' '+i.dataset.label+': '+opt.tip(i.parsed.y)}}},
+    scales:{x:{type:'linear',min:xs[0],max:xs[xs.length-1],title:{display:true,text:opt.xtitle,color:m},ticks:{color:m},grid:{color:g}},y}}}));
+}
+function build(){
+  charts.splice(0).forEach(c=>c.destroy());
+  Chart.defaults.font.family=css('--body');
+  const paces=x=>Math.round(x)+' paces';
+  make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
+  make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
+  make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
+  make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
+  make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
+  make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
+}
+try{build()}catch(e){console.error(e)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+new MutationObserver(build).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+</body>
+</html>
