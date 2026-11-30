@@ -67,15 +67,28 @@ export function balanceData() {
 
   // 3. days to grow the warren, at a 300-pace dragon on the hoard it needs and 10 kinds of oddity
   const appeal = TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) + TUNING.appealPerDragonPace * 300 + TUNING.appealPerOddity * 10;
-  const warren = [0, 4].map((tier) => {
-    const hat = L.hat.beds[tier];
+  // The Kogoat case: three burials (copper, silver, gold), so its lost-kobold encounter is on,
+  // with a pile of 50,000 copper and 50,000 silver, and the town bell at its top level.
+  const K = TUNING.kogoat;
+  const pile = 50_000 + 50_000 * 10;
+  const pileAppeal = K.pileAppealPerWorthDecade * Math.log10(1 + pile);
+  const bell = 1 + 0.03 * TUNING.keepsakes.maxLevel;
+  const lostPerHour = (K.lostKobolds[0] + K.lostKobolds[1]) / 2 / ((K.encounterHours[0] + K.encounterHours[1]) / 2);
+  const warrenCases = [
+    { label: 'Run 1, no bonuses', hat: L.hat.beds[0], appeal, boost: 1, lost: 0 },
+    { label: 'Run 3, hat tier 2', hat: L.hat.beds[tierIn(3)], appeal, boost: 1, lost: 0 },
+    { label: 'Run 3, plus the Kogoat and town bell', hat: L.hat.beds[tierIn(3)], appeal: appeal + pileAppeal, boost: bell, lost: lostPerHour },
+  ];
+  const warren = warrenCases.map((c) => {
     let t = 0;
     const pts: number[][] = [];
     for (let k = 10; k <= 1200; k++) {
       if (k % 10 === 0) pts.push([k, round(t / 86_400, 2)]);
-      t += arrivalSeconds(appeal, k, hat);
+      // arrivals and lost kobolds both add to the warren: combine their rates
+      const rate = 1 / arrivalSeconds(c.appeal, k, c.hat * c.boost) + c.lost / 3600;
+      t += 1 / rate;
     }
-    return { label: `Hat tier ${tier}`, pts };
+    return { label: c.label, pts };
   });
 
   // 4. lab-worker hours for a median project after n projects done
@@ -150,7 +163,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    hoard, gates, warren, research, lair, den, snails, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, carry,
   };
 }
 
