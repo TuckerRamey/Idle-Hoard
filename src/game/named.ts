@@ -1,9 +1,10 @@
-// Named kobolds and elders. Something memorable gives a kobold a name. A named
-// kobold works their room like anyone else and adds funny lines to the
-// chronicle, and once they've worked there long enough they become the room's
-// elder, if the seat is free. Elders make their room work better, more the
-// longer they hold the seat. There are only as many names as seats, so every
-// named kobold matters. Named kobolds stay at home, so they never die.
+// Named kobolds and elders. Something memorable gives a kobold a name. There
+// are only as many names as elder seats, and every named kobold holds a seat
+// of their own: one per room, never two in the same room. A named kobold works
+// their room like anyone else and adds funny lines to the chronicle, and once
+// they've worked long enough they become its elder. Elders make their room
+// work better, more the longer they hold a seat. Named kobolds stay at home,
+// so they never die.
 
 import { KOBOLD_NAMES } from './chief';
 import { ROOMS, roomDef } from './data';
@@ -11,7 +12,7 @@ import { mult, unlocked } from './research';
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount } from './perks';
-import { isSiteSeat, siteOf, siteSeat, wardenTitle } from './colonies';
+import { isSiteSeat, siteSeat, wardenTitle } from './colonies';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -39,6 +40,37 @@ export function seatName(seat: string, state?: GameState): string {
 
 export function elderOf(state: GameState, seat: string): NamedKobold | undefined {
   return state.named.find((k) => k.elderSince !== null && k.room === seat);
+}
+
+/** Who holds `seat` (elder or not yet), if anyone. */
+export function holderOf(state: GameState, seat: string): NamedKobold | undefined {
+  return state.named.find((k) => k.room === seat);
+}
+
+/** Seats nobody holds yet, in seat order. */
+export function emptySeats(state: GameState): string[] {
+  return seats(state).filter((x) => !holderOf(state, x));
+}
+
+/** Seats that make their holder an elder at once (no room to work first). */
+function instantSeat(seat: string): boolean {
+  return seat === CRAFTER || isSiteSeat(seat);
+}
+
+/**
+ * Put `k` in `seat`. An elder stays an elder and keeps the tricks they've
+ * earned, but tricks suit a seat, so they pick them again for the new one.
+ */
+function sit(state: GameState, k: NamedKobold, seat: string, t: number) {
+  const was = k.room;
+  if (k.elderSince !== null && was !== seat) {
+    addHistory(k, t, `Left the seat as ${seatName(was, state).toLowerCase()}.`);
+    k.perks = [];
+    k.offer = [];
+  }
+  k.room = seat;
+  if (instantSeat(seat) && k.elderSince === null) k.elderSince = t;
+  if (k.elderSince !== null) addHistory(k, t, `Took the seat as ${seatName(seat, state).toLowerCase()}.`);
 }
 
 export function namedIn(state: GameState, room: string): NamedKobold[] {
@@ -85,6 +117,8 @@ function freshName(state: GameState, rand: () => number): string {
  */
 export function nameKobold(state: GameState, room: string, title: string, story: string, t: number, rand: () => number): NamedKobold | null {
   if (!canName(state)) return null;
+  // one named kobold per seat: a room whose seat is held names nobody new
+  if (roomDef(room)?.seat && holderOf(state, room)) return null;
   if (room === 'idle') {
     if (state.idle < 1) return null;
     state.idle -= 1;
@@ -92,11 +126,13 @@ export function nameKobold(state: GameState, room: string, title: string, story:
     if ((state.crews[room] ?? 0) < 1) return null;
     state.crews[room] -= 1;
   }
+  // from a room with no seat (or idle), they go to the first free seat
+  const seat = seats(state).includes(room) && !holderOf(state, room) ? room : (emptySeats(state)[0] ?? room);
   const k: NamedKobold = {
     id: state.nextNamedId++,
     name: freshName(state, rand),
     title,
-    room,
+    room: seat,
     hours: 0,
     elderSince: null,
     look: Math.floor(rand() * HAT_COUNT) % HAT_COUNT,
@@ -107,6 +143,10 @@ export function nameKobold(state: GameState, room: string, title: string, story:
   };
   if (story) addHistory(k, t, story);
   state.named.push(k);
+  if (instantSeat(seat)) {
+    k.elderSince = t;
+    addHistory(k, t, `Took the seat as ${seatName(seat, state).toLowerCase()}.`);
+  } else if (seat !== room) addHistory(k, t, `Went to work the ${roomDef(seat)?.name.toLowerCase() ?? seat}, where nobody held the seat.`);
   return k;
 }
 
@@ -123,33 +163,65 @@ export function nameOrCredit(state: GameState, room: string, title: string, t: n
   return pool.length ? { k: pick(pool, rand), fresh: false } : null;
 }
 
-/** Move a named kobold to another room (or idle). An elder gives up their seat. */
-export function moveNamed(state: GameState, id: number, room: string, t: number): boolean {
+/**
+ * Move a named kobold to another seat. If someone already holds it, the two
+ * swap. Elders stay elders and pick their tricks again for the new seat.
+ */
+export function moveNamed(state: GameState, id: number, seat: string, t: number): boolean {
   const k = state.named.find((x) => x.id === id);
-  if (!k || k.room === room) return false;
-  const site = isSiteSeat(room);
-  if (room !== 'idle' && room !== CRAFTER && !site && (!roomOpen(state, room) || !roomDef(room)?.seat)) return false;
-  if (room === CRAFTER && (!unlocked(state, 'crafter') || elderOf(state, CRAFTER))) return false;
-  if (site && (!siteOf(state, room) || elderOf(state, room))) return false;
-  if (k.elderSince !== null) addHistory(k, t, `Gave up the seat as ${seatName(k.room, state).toLowerCase()}.`);
-  k.elderSince = null;
-  k.perks = [];
-  k.offer = [];
-  k.room = room;
-  if (room === CRAFTER || site) {
-    k.elderSince = t;
-    addHistory(k, t, `Took the seat as ${seatName(room, state).toLowerCase()}.`);
-  }
+  if (!k || k.room === seat || !seats(state).includes(seat)) return false;
+  const other = holderOf(state, seat);
+  const from = k.room;
+  sit(state, k, seat, t);
+  if (other) sit(state, other, from, t);
   return true;
 }
 
 /**
+ * Make sure every named kobold holds a seat of their own: anyone sharing a
+ * room (or idle, or in a room that closed) goes to a free seat. Elders and the
+ * longest-serving keep theirs. Old saves could have several in one room.
+ */
+export function settleNamed(state: GameState, t: number) {
+  const open = new Set(seats(state));
+  const order = [...state.named].sort((a, b) => (b.elderSince !== null ? 1 : 0) - (a.elderSince !== null ? 1 : 0) || b.hours - a.hours);
+  const homeless: NamedKobold[] = [];
+  for (const k of order) {
+    if (open.has(k.room)) open.delete(k.room);
+    else homeless.push(k);
+  }
+  for (const k of homeless) {
+    const seat = [...open][0];
+    if (!seat) break;
+    open.delete(seat);
+    if (k.elderSince !== null) {
+      // they held a seat that's gone; they'll be elder in the new one
+      k.perks = [];
+      k.offer = [];
+    }
+    k.room = seat;
+    if (instantSeat(seat) && k.elderSince === null) k.elderSince = t;
+    addHistory(k, t, k.elderSince !== null ? `Took the seat as ${seatName(seat, state).toLowerCase()}.` : `Went to work the ${roomDef(seat)?.name.toLowerCase() ?? seat}, where nobody held the seat.`);
+  }
+}
+
+function needsSettling(state: GameState): boolean {
+  const open = seats(state);
+  const seen = new Set<string>();
+  for (const k of state.named) {
+    if (seen.has(k.room) || !open.includes(k.room)) return true;
+    seen.add(k.room);
+  }
+  return false;
+}
+
+/**
  * Time passing for named kobolds: hours worked, and anyone who has worked
- * their room long enough takes its seat if it's free. The crafter's seat is
- * filled by the longest-serving named kobold not already an elder.
+ * long enough becomes the elder of the room they hold the seat in.
  */
 export function namedStep(state: GameState, dt: number, t: number, rand: () => number = Math.random): string[] {
   const lines: string[] = [];
+  if (needsSettling(state)) settleNamed(state, t);
   for (const k of state.named) {
     if (k.room === 'idle') continue;
     k.hours += dt / 3600;
@@ -159,15 +231,6 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     k.elderSince = t;
     addHistory(k, t, `Became ${seatName(k.room, state).toLowerCase()}.`);
     lines.push(`${fullName(k)} has worked the ${def.name.toLowerCase()} so long the others look to them now. They are its elder.`);
-  }
-  if (unlocked(state, 'crafter') && !elderOf(state, CRAFTER)) {
-    const free = state.named.filter((k) => k.elderSince === null && k.hours >= TUNING.elderHours).sort((a, b) => b.hours - a.hours)[0];
-    if (free) {
-      free.room = CRAFTER;
-      free.elderSince = t;
-      addHistory(free, t, 'Took the seat as crafting elder.');
-      lines.push(`${fullName(free)} took the seat at the crafting bench. They have opinions about iron.`);
-    }
   }
   for (const k of state.named) if (offerPerk(k, t, rand)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;

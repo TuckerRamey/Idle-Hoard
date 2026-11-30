@@ -130,9 +130,60 @@ describe('named kobolds and elders', () => {
       offerPerk(k, T0 + 100 * 24 * H, rng(s));
       expect(k.offer).not.toContain('roomy');
     }
-    // giving up the seat loses the perks
-    moveNamed(s, k.id, 'idle', T0);
+    // moving to another seat: still an elder, tricks picked again for the new seat
+    const since = k.elderSince;
+    expect(moveNamed(s, k.id, 'fields', T0 + 100 * 24 * H)).toBe(true);
     expect(k.perks).toEqual([]);
+    expect(k.elderSince).toBe(since);
+    namedStep(s, 1, T0 + 100 * 24 * H, rng(s));
+    expect(k.offer.length).toBeGreaterThan(0);
+  });
+
+  it('one named kobold per room: a room whose seat is held names nobody new', () => {
+    const s = game();
+    s.idle = 2;
+    assign(s, 'quarry', 2);
+    expect(nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))).not.toBe(null);
+    expect(nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))).toBe(null);
+    expect(s.crews.quarry).toBe(1);
+  });
+
+  it('a kobold named outside a room (a raid) takes a free seat', () => {
+    const s = game();
+    s.idle = 3;
+    const a = nameKobold(s, 'idle', 'Raid-rider', '', T0, rng(s))!;
+    const b = nameKobold(s, 'idle', 'Raid-rider', '', T0, rng(s))!;
+    expect(seats(s)).toContain(a.room);
+    expect(seats(s)).toContain(b.room);
+    expect(a.room).not.toBe(b.room);
+  });
+
+  it('moving to a held seat swaps the two', () => {
+    const s = game();
+    s.idle = 2;
+    assign(s, 'quarry', 1);
+    assign(s, 'fields', 1);
+    const a = nameKobold(s, 'quarry', 'A', '', T0, rng(s))!;
+    const b = nameKobold(s, 'fields', 'B', '', T0, rng(s))!;
+    expect(moveNamed(s, a.id, 'fields', T0)).toBe(true);
+    expect(a.room).toBe('fields');
+    expect(b.room).toBe('quarry');
+    expect(moveNamed(s, a.id, 'idle', T0)).toBe(false);
+  });
+
+  it('old saves with two named kobolds in one room spread them out, the elder keeping the seat', () => {
+    const s = game();
+    s.idle = 2;
+    assign(s, 'quarry', 1);
+    assign(s, 'fields', 1);
+    const a = nameKobold(s, 'quarry', 'A', '', T0, rng(s))!;
+    const b = nameKobold(s, 'fields', 'B', '', T0, rng(s))!;
+    a.elderSince = T0;
+    b.room = 'quarry';
+    namedStep(s, 1, T0);
+    expect(a.room).toBe('quarry');
+    expect(b.room).not.toBe('quarry');
+    expect(seats(s)).toContain(b.room);
   });
 
   it('perks change their room', () => {
@@ -153,9 +204,8 @@ describe('named kobolds and elders', () => {
     s.research.done.push('scientific-method', 'tunnel-maps', 'iron-sense', 'crafting-elder');
     s.idle = 1;
     const k = nameKobold(s, 'idle', 'the Test', '', T0, rng(s))!;
-    k.hours = TUNING.elderHours;
-    namedStep(s, 1, T0);
-    expect(k.room).toBe('crafter');
+    expect(moveNamed(s, k.id, 'crafter', T0)).toBe(true);
+    expect(k.elderSince).toBe(T0);
     s.res.iron = 100;
     s.res.wood = 100;
     craftStep(s, 3, T0);

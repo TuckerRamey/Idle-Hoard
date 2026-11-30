@@ -73,12 +73,11 @@ export const STORIES: Record<string, Story[]> = {
 export const STORY_ROOMS = Object.keys(STORIES);
 
 /**
- * Should a find or a story in `room` give someone a new name? A free name is
- * likelier to go to a room that holds fewer named kobolds, so names spread
- * across the warren. `share` scales the whole chance.
+ * Should a find or a story in `room` give someone a new name? Only while the
+ * room's seat is free: one named kobold per room. `share` scales the chance.
  */
 export function namesHere(state: GameState, room: string, share: number, rand: () => number): boolean {
-  return canName(state) && rand() < share / (1 + namedIn(state, room).length);
+  return canName(state) && !namedIn(state, room).length && rand() < share;
 }
 
 /**

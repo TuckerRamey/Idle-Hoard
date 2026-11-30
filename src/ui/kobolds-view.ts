@@ -3,14 +3,11 @@
 
 import { gameNow } from '../game/clock';
 import { roomName } from '../game/economy';
-import { isSiteSeat, siteSeat } from '../game/colonies';
+import { isSiteSeat } from '../game/colonies';
 import { thePlace } from '../game/fears';
-import { CRAFTER, elderOf, elderBonus, fullName, moveNamed, seatName, seats } from '../game/named';
-import { ROOMS } from '../game/data';
-import { roomOpen } from '../game/named';
+import { CRAFTER, elderBonus, emptySeats, fullName, holderOf, moveNamed, seatName, seats } from '../game/named';
 import type { GameState, NamedKobold } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { unlocked } from '../game/research';
 import { timeAgo } from './chronicle';
 import { $, html, setHidden, setText, syncList } from './dom';
 import { choosePerk, perkDef, perksEarned } from '../game/perks';
@@ -31,10 +28,10 @@ export class KoboldsView {
   update(now: number) {
     const s = this.getState();
     const all = seats(s);
-    const empty = all.filter((x) => !s.named.some((k) => k.elderSince !== null && k.room === x));
+    const empty = emptySeats(s);
     setText(
       this.line,
-      `${s.named.length} of ${all.length} names: there are only as many named kobolds as elder seats. A named kobold who works a room for ${TUNING.elderHours} hours becomes its elder if the seat is free.${empty.length ? ` Empty seats: ${empty.map((x) => (x === CRAFTER ? 'crafting bench' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
+      `${s.named.length} of ${all.length} names: every named kobold holds one elder seat, one per room. They become its elder after ${TUNING.elderHours} hours of work. Pick a seat someone else holds and the two swap. A moved elder stays an elder and picks their tricks again for the new seat.${empty.length ? ` Free seats: ${empty.map((x) => (x === CRAFTER ? 'crafting bench' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
     );
     const named = [...s.named].sort((a, b) => (b.elderSince !== null ? 1 : 0) - (a.elderSince !== null ? 1 : 0) || b.hours - a.hours);
     syncList(this.list, named, (k) => String(k.id), (k) => this.row(k), (el, k) => this.fill(el, k, now));
@@ -54,7 +51,7 @@ export class KoboldsView {
   }
 
   private row(k: NamedKobold): HTMLElement {
-    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Works in <select class="room"></select></label></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
+    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Seat: <select class="room"></select></label></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
     const sel = li.querySelector('select') as HTMLSelectElement;
     sel.addEventListener('change', () => {
       if (moveNamed(this.getState(), k.id, sel.value, gameNow(this.getState()))) this.onChange();
@@ -67,7 +64,7 @@ export class KoboldsView {
     setText(li.querySelector('b')!, fullName(k));
     const pct = Math.round((elderBonus(s, k.room, now) - 1) * 100);
     const bonus = k.room === CRAFTER || isSiteSeat(k.room) ? '' : k.room === 'den' ? `, +${pct}% appeal` : `, +${pct}%`;
-    const where = k.elderSince !== null ? `${seatName(k.room, s)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}` : `${roomName(k.room)}, ${Math.floor(k.hours)}h worked`;
+    const where = k.elderSince !== null ? `${seatName(k.room, s)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}` : `${roomName(k.room)}, elder in ${formatHours(Math.max(0, TUNING.elderHours - k.hours) * 3600)}`;
     setText(li.querySelector('.where')!, where);
     setText(li.querySelector('.traits')!, k.traits.join(' · '));
     li.classList.toggle('news', k.offer.length > 0);
@@ -106,12 +103,18 @@ export class KoboldsView {
       );
     }
     const sel = li.querySelector('select') as HTMLSelectElement;
-    const sites = s.colonies.sites.map((x) => siteSeat(x.id)).filter((seat) => seat === k.room || !elderOf(s, seat));
-    const opts = ['idle', ...ROOMS.filter((r) => roomOpen(s, r.id) && (r.seat || r.id === k.room)).map((r) => r.id), ...(k.room === CRAFTER || (unlocked(s, 'crafter') && !elderOf(s, CRAFTER)) ? [CRAFTER] : []), ...sites];
-    const key = opts.join();
+    const opts = seats(s);
+    if (!opts.includes(k.room)) opts.unshift(k.room);
+    const label = (o: string) => {
+      const name = isSiteSeat(o) ? seatName(o, s) : o === CRAFTER ? 'Crafting bench' : roomName(o);
+      const other = o === k.room ? undefined : holderOf(s, o);
+      return other ? `${name} (swap with ${other.name})` : name;
+    };
+    const labels = opts.map(label);
+    const key = labels.join();
     if (sel.dataset.key !== key) {
       sel.dataset.key = key;
-      sel.replaceChildren(...opts.map((o) => Object.assign(document.createElement('option'), { value: o, textContent: isSiteSeat(o) ? seatName(o, s) : roomName(o) })));
+      sel.replaceChildren(...opts.map((o, i) => Object.assign(document.createElement('option'), { value: o, textContent: labels[i] })));
     }
     if (sel.value !== k.room) sel.value = k.room;
     const hist = li.querySelector('.history')!;
