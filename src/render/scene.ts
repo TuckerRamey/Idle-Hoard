@@ -5,6 +5,7 @@
 import { HOARD_SIZE_THRESHOLDS, ROOMS } from '../game/data';
 import { look } from '../game/dragon';
 import { hoardValue, spare, working } from '../game/economy';
+import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
 import { namedIn, roomOpen } from '../game/named';
 import type { GameState, MotionSetting, NamedKobold } from '../game/state';
 import { SCENE_W, SPRITES } from './manifest';
@@ -71,6 +72,18 @@ function frameAt(sprite: string, anim: string, t: number): number {
   return Math.floor((t / 1000) * a.fps) % a.frames;
 }
 
+const PILE_X = 238; // centre of the Kogoat's pile, in the far corner
+
+/** The goat pile's frame for its size in paces. */
+function pileFrame(paces: number): number {
+  return paces < 0.5 ? 0 : paces < 3 ? 1 : paces < 15 ? 2 : 3;
+}
+
+/** How tall the goat pile is drawn, so the goat stands on top of it. */
+function pileHeight(paces: number): number {
+  return paces > 0 ? Math.round(2 + pileFrame(paces) * 2.5) : 0;
+}
+
 /** Pile half-width and height for a hoard size, matching the placeholder art. */
 function pileShape(size: number) {
   return { rx: 10 + size * 9, ry: 3 + size * 6 };
@@ -113,6 +126,25 @@ export function buildScene(state: GameState, nowMs: number): DrawOp[] {
   if (worth > 0 && (state.res.gold * 100) / worth >= METAL_SHARE) ops.push({ sprite: 'metals', anim: 'gold', frame: size, x: hx, y: hy });
   const { rx, ry } = pileShape(size);
   const pileTop = HOARD_BOTTOM - 1 - ry;
+
+  // The Kogoat's pile in the far corner, and the goat on it while it's in the lair
+  const goat = kogoatActive(state);
+  const pile = goat ? pilePaces(state) : 0;
+  const px = PILE_X - SPRITES['goat-pile'].frameW / 2;
+  if (pile > 0) {
+    // the richest thing in it shows on top
+    const p = state.legacy.kogoat.pile;
+    const top = pileGems(state) > 0 ? 'gems' : p.platinum > 0 ? 'platinum' : p.gold > 0 ? 'gold' : p.silver > 0 ? 'silver' : 'copper';
+    ops.push({ sprite: 'goat-pile', anim: top, frame: pileFrame(pile), x: px, y: HOARD_BOTTOM + 2 - SPRITES['goat-pile'].frameH });
+  }
+  if (goat && kogoatBuried(state, nowMs)) {
+    ops.push({ sprite: 'kogoat', anim: 'buried', frame: 0, x: PILE_X - 6, y: HOARD_BOTTOM + 2 - 12 - Math.max(0, pileHeight(pile) - 3) });
+  } else if (goat && state.kogoat.room === 'lair') {
+    // it stares; now and then its pupils begin to vibrate
+    const vibrate = t % 9000 > 7000 ? Math.floor(t / 125) % 2 : 0;
+    const ev = Math.min(5, state.legacy.kogoat.evolution);
+    ops.push({ sprite: 'kogoat', anim: `form${ev}`, frame: vibrate, x: PILE_X - 6, y: HOARD_BOTTOM + 2 - 12 - pileHeight(pile) });
+  }
 
   // Egg or dragon on top of the hoard
   const hatched = state.dragon.hatched;
