@@ -33,7 +33,7 @@ describe('saves', () => {
     expect(r.kind).toBe('loaded');
     expect(r.state.chief).toBe(null);
     expect(r.state.res.copper).toBe(0);
-    expect(r.state.settings).toEqual({ motion: 'low', goal: false, skew: 0 });
+    expect(r.state.settings).toEqual({ motion: 'low', goal: false, skew: 0, debugTime: { sped: 0, skipped: 0 } });
     expect(store.data.get(BACKUP_KEY)).toBe(old);
   });
 

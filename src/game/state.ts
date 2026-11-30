@@ -13,6 +13,8 @@ export interface Settings {
   goal: boolean;
   /** Debug: how far (ms) the game's clock runs ahead of the real one, from speed-up and skips. */
   skew: number;
+  /** Debug: game seconds added by the speed-up and by skips, for the time tracker. Part of skew, split by source. */
+  debugTime: { sped: number; skipped: number };
 }
 
 export interface ChronicleEntry {
@@ -343,7 +345,7 @@ export function newGame(now: number): GameState {
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,
-    settings: { motion: 'normal', goal: true, skew: 0 },
+    settings: { motion: 'normal', goal: true, skew: 0, debugTime: { sped: 0, skipped: 0 } },
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
     kogoat: newKogoatRun(),
