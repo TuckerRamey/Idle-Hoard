@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoard Balance Curves</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column. What the numbers say first, then one chart per question, then the carry-over table. */
+/* Made by `npm run charts` from balance/template.html. Edit the template, not charts.html. */
+:root{
+  --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1b18;--muted:#6b665d;--line:#e6e2d9;--grid:#efece5;--ref:#8a8478;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--warn:#b3541e;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:920px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px;letter-spacing:-.01em}
+h2{font-size:19px}
+p{margin:0;max-width:68ch}
+.sub{color:var(--muted)}
+.find{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.find li{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.find li.hot{border-left:3px solid var(--warn)}
+.find b{font-weight:600}
+section{display:grid;gap:10px;min-width:0}
+.chart{position:relative;height:300px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 8px 4px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.legend .ref::before{background:none;border-top:2px dashed var(--ref);height:0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.note{font-size:13px;color:var(--muted)}
+code{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:8px">
+  <h1>Hoard balance curves</h1>
+  <p class="sub">The game's scaling worked out straight from its formulas and <code>tuning.ts</code>, with no scripted player. Each curve is the best case a run allows: heirlooms at the highest tier they can have by then (one tier a run) and every raid-power and shine project researched. Legacy boosts are left out. <span id="made"></span></p>
+</header>
+
+<ul class="find" id="find"></ul>
+
+<section>
+  <h2>Hoard the dragon needs at each size</h2>
+  <div class="legend" id="lg-hoard"></div>
+  <div class="chart"><canvas id="c-hoard" aria-label="Hoard worth before shine needed at each dragon size, by run"></canvas></div>
+  <p class="note">Before shine, log scale. Each 10 paces needs the hoard to grow by the same factor, so size follows the log of worth. Shine from the egg lowers the line but keeps its slope.</p>
+</section>
+
+<section>
+  <h2>Geared kobolds needed for an even fight at each gate</h2>
+  <div class="legend" id="lg-gates"></div>
+  <div class="chart"><canvas id="c-gates" aria-label="Geared kobolds needed for a 50 percent win at each gate place, by dragon size"></canvas></div>
+  <p class="note">A 50% win needs raid power equal to the place's. Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
+</section>
+
+<section>
+  <h2>Days to grow the warren</h2>
+  <div class="legend" id="lg-warren"></div>
+  <div class="chart"><canvas id="c-warren" aria-label="Days of arrivals to reach each warren size"></canvas></div>
+  <p class="note" id="n-warren"></p>
+</section>
+
+<section>
+  <h2>Lab-worker hours for the next project</h2>
+  <div class="legend" id="lg-research"></div>
+  <div class="chart"><canvas id="c-research" aria-label="Lab-worker hours for a median project by projects done"></canvas></div>
+  <p class="note" id="n-research"></p>
+</section>
+
+<section>
+  <h2>Wood and stone to dig the lair for the dragon</h2>
+  <div class="chart"><canvas id="c-lair" aria-label="Total wood and stone to dig the lair big enough for each dragon size"></canvas></div>
+  <p class="note">Total from the starting lair, for the dragon alone (the hoard's own room comes on top).</p>
+</section>
+
+<section>
+  <h2>What carries over, by run</h2>
+  <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D={"made":"2026-11-30","shineResearch":2.242,"raidResearch":1.625,"appeal":72.7,"medianPoints":18,"gateSize":200,"sizeMilestones":[300,350,400,500],"warRank":0.08,"warCost":15,"rankRise":1.6,"hoard":[{"label":"Run 1","shine":2.24,"pts":[[10,223],[15,264],[20,312],[25,369],[30,437],[35,517],[40,612],[45,724],[50,857],[55,1013],[60,1199],[65,1419],[70,1679],[75,1986],[80,2350],[85,2781],[90,3290],[95,3893],[100,4607],[105,5451],[110,6449],[115,7631],[120,9029],[125,10683],[130,12641],[135,14957],[140,17697],[145,20939],[150,24776],[155,29315],[160,34686],[165,41041],[170,48561],[175,57458],[180,67985],[185,80441],[190,95179],[195,112618],[200,133251],[205,157665],[210,186551],[215,220730],[220,261172],[225,309023],[230,365641],[235,432632],[240,511897],[245,605684],[250,716655],[255,847958],[260,1003318],[265,1187141],[270,1404645],[275,1661998],[280,1966503],[285,2326797],[290,2753104],[295,3257516],[300,3854345],[305,4560523],[310,5396083],[315,6384732],[320,7554516],[325,8938624],[330,10576323],[335,12514074],[340,14806852],[345,17519703],[350,20729593],[355,24527585],[360,29021430],[365,34338619],[370,40630001],[375,48074066],[380,56882002],[385,67303692],[390,79634803],[395,94225169],[400,111488724],[405,131915237],[410,156084213],[415,184681332],[420,218517899],[425,258553864],[430,305925058],[435,361975410],[440,428295081],[445,506765574],[450,599613114],[455,709471804],[460,839458359],[465,993260526],[470,1175241703],[475,1390564736],[480,1645338384],[485,1946790630],[490,2303473738],[495,2725506882],[500,3224863233]]},{"label":"Run 2","shine":3.36,"pts":[[10,149],[15,176],[20,208],[25,246],[30,291],[35,345],[40,408],[45,483],[50,571],[55,676],[60,799],[65,946],[70,1119],[75,1324],[80,1567],[85,1854],[90,2194],[95,2596],[100,3071],[105,3634],[110,4300],[115,5087],[120,6019],[125,7122],[130,8427],[135,9971],[140,11798],[145,13960],[150,16517],[155,19544],[160,23124],[165,27361],[170,32374],[175,38305],[180,45323],[185,53627],[190,63453],[195,75078],[200,88834],[205,105110],[210,124368],[215,147154],[220,174115],[225,206015],[230,243760],[235,288421],[240,341265],[245,403790],[250,477770],[255,565305],[260,668878],[265,791428],[270,936430],[275,1107999],[280,1311002],[285,1551198],[290,1835402],[295,2171677],[300,2569563],[305,3040348],[310,3597389],[315,4256488],[320,5036344],[325,5959083],[330,7050882],[335,8342716],[340,9871235],[345,11679802],[350,13819728],[355,16351723],[360,19347620],[365,22892412],[370,27086668],[375,32049377],[380,37921335],[385,44869128],[390,53089868],[395,62816780],[400,74325816],[405,87943491],[410,104056142],[415,123120888],[420,145678599],[425,172369243],[430,203950039],[435,241316940],[440,285530054],[445,337843716],[450,399742076],[455,472981203],[460,559638906],[465,662173684],[470,783494469],[475,927043157],[480,1096892256],[485,1297860420],[490,1535649159],[495,1817004588],[500,2149908822]]},{"label":"Run 3","shine":4.48,"pts":[[10,111],[15,132],[20,156],[25,185],[30,219],[35,259],[40,306],[45,362],[50,428],[55,507],[60,600],[65,709],[70,839],[75,993],[80,1175],[85,1390],[90,1645],[95,1947],[100,2303],[105,2725],[110,3225],[115,3816],[120,4515],[125,5342],[130,6320],[135,7478],[140,8849],[145,10470],[150,12388],[155,14658],[160,17343],[165,20521],[170,24280],[175,28729],[180,33993],[185,40221],[190,47590],[195,56309],[200,66625],[205,78832],[210,93276],[215,110365],[220,130586],[225,154511],[230,182820],[235,216316],[240,255948],[245,302842],[250,358328],[255,423979],[260,501659],[265,593571],[270,702322],[275,830999],[280,983251],[285,1163399],[290,1376552],[295,1628758],[300,1927173],[305,2280261],[310,2698042],[315,3192366],[320,3777258],[325,4469312],[330,5288161],[335,6257037],[340,7403426],[345,8759852],[350,10364796],[355,12263792],[360,14510715],[365,17169309],[370,20315001],[375,24037033],[380,28441001],[385,33651846],[390,39817401],[395,47112585],[400,55744362],[405,65957618],[410,78042107],[415,92340666],[420,109258949],[425,129276932],[430,152962529],[435,180987705],[440,214147541],[445,253382787],[450,299806557],[455,354735902],[460,419729180],[465,496630263],[470,587620851],[475,695282368],[480,822669192],[485,973395315],[490,1151736869],[495,1362753441],[500,1612431616]]},{"label":"Run 4","shine":6.73,"pts":[[10,74],[15,88],[20,104],[25,123],[30,146],[35,172],[40,204],[45,241],[50,286],[55,338],[60,400],[65,473],[70,560],[75,662],[80,783],[85,927],[90,1097],[95,1298],[100,1536],[105,1817],[110,2150],[115,2544],[120,3010],[125,3561],[130,4214],[135,4986],[140,5899],[145,6980],[150,8259],[155,9772],[160,11562],[165,13680],[170,16187],[175,19153],[180,22662],[185,26814],[190,31726],[195,37539],[200,44417],[205,52555],[210,62184],[215,73577],[220,87057],[225,103008],[230,121880],[235,144211],[240,170632],[245,201895],[250,238885],[255,282653],[260,334439],[265,395714],[270,468215],[275,553999],[280,655501],[285,775599],[290,917701],[295,1085839],[300,1284782],[305,1520174],[310,1798694],[315,2128244],[320,2518172],[325,2979541],[330,3525441],[335,4171358],[340,4935617],[345,5839901],[350,6909864],[355,8175862],[360,9673810],[365,11446206],[370,13543334],[375,16024689],[380,18960667],[385,22434564],[390,26544934],[395,31408390],[400,37162908],[405,43971746],[410,52028071],[415,61560444],[420,72839300],[425,86184621],[430,101975019],[435,120658470],[440,142765027],[445,168921858],[450,199871038],[455,236490601],[460,279819453],[465,331086842],[470,391747234],[475,463521579],[480,548446128],[485,648930210],[490,767824579],[495,908502294],[500,1074954411]]},{"label":"Run 5","shine":11.21,"pts":[[10,45],[15,53],[20,62],[25,74],[30,87],[35,103],[40,122],[45,145],[50,171],[55,203],[60,240],[65,284],[70,336],[75,397],[80,470],[85,556],[90,658],[95,779],[100,921],[105,1090],[110,1290],[115,1526],[120,1806],[125,2137],[130,2528],[135,2991],[140,3539],[145,4188],[150,4955],[155,5863],[160,6937],[165,8208],[170,9712],[175,11492],[180,13597],[185,16088],[190,19036],[195,22524],[200,26650],[205,31533],[210,37310],[215,44146],[220,52234],[225,61805],[230,73128],[235,86526],[240,102379],[245,121137],[250,143331],[255,169592],[260,200664],[265,237428],[270,280929],[275,332400],[280,393301],[285,465359],[290,550621],[295,651503],[300,770869],[305,912105],[310,1079217],[315,1276946],[320,1510903],[325,1787725],[330,2115265],[335,2502815],[340,2961370],[345,3503941],[350,4145919],[355,4905517],[360,5804286],[365,6867724],[370,8126000],[375,9614813],[380,11376400],[385,13460738],[390,15926961],[395,18845034],[400,22297745],[405,26383047],[410,31216843],[415,36936266],[420,43703580],[425,51710773],[430,61185012],[435,72395082],[440,85659016],[445,101353115],[450,119922623],[455,141894361],[460,167891672],[465,198652105],[470,235048341],[475,278112947],[480,329067677],[485,389358126],[490,460694748],[495,545101376],[500,644972647]]}],"gates":[{"label":"Market town","run":1,"power":500,"mult":1.625,"pts":[[50,81],[55,79],[60,76],[65,74],[70,71],[75,69],[80,66],[85,64],[90,61],[95,59],[100,56],[105,54],[110,51],[115,49],[120,46],[125,43],[130,40],[135,38],[140,35],[145,32],[150,29],[155,27],[160,24],[165,21],[170,18],[175,15],[180,12],[185,9],[190,6],[195,3],[200,0],[205,0],[210,0],[215,0],[220,0],[225,0],[230,0],[235,0],[240,0],[245,0],[250,0],[255,0],[260,0],[265,0],[270,0],[275,0],[280,0],[285,0],[290,0],[295,0],[300,0],[305,0],[310,0],[315,0],[320,0],[325,0],[330,0],[335,0],[340,0],[345,0],[350,0],[355,0],[360,0],[365,0],[370,0],[375,0],[380,0],[385,0],[390,0],[395,0],[400,0],[405,0],[410,0],[415,0],[420,0],[425,0],[430,0],[435,0],[440,0],[445,0],[450,0],[455,0],[460,0],[465,0],[470,0],[475,0],[480,0],[485,0],[490,0],[495,0],[500,0]]},{"label":"Dwarf hold","run":2,"power":1200,"mult":1.788,"pts":[[50,202],[55,200],[60,197],[65,195],[70,193],[75,190],[80,188],[85,185],[90,183],[95,180],[100,178],[105,175],[110,172],[115,170],[120,167],[125,164],[130,162],[135,159],[140,156],[145,153],[150,151],[155,148],[160,145],[165,142],[170,139],[175,136],[180,133],[185,130],[190,127],[195,124],[200,121],[205,118],[210,115],[215,112],[220,109],[225,105],[230,102],[235,99],[240,96],[245,93],[250,89],[255,86],[260,83],[265,79],[270,76],[275,72],[280,69],[285,65],[290,62],[295,58],[300,55],[305,51],[310,48],[315,44],[320,41],[325,37],[330,33],[335,29],[340,26],[345,22],[350,18],[355,14],[360,11],[365,7],[370,3],[375,0],[380,0],[385,0],[390,0],[395,0],[400,0],[405,0],[410,0],[415,0],[420,0],[425,0],[430,0],[435,0],[440,0],[445,0],[450,0],[455,0],[460,0],[465,0],[470,0],[475,0],[480,0],[485,0],[490,0],[495,0],[500,0]]},{"label":"Wizard's tower","run":3,"power":3000,"mult":1.95,"pts":[[50,491],[55,489],[60,486],[65,484],[70,482],[75,479],[80,477],[85,474],[90,472],[95,469],[100,467],[105,464],[110,461],[115,459],[120,456],[125,453],[130,451],[135,448],[140,445],[145,442],[150,440],[155,437],[160,434],[165,431],[170,428],[175,425],[180,422],[185,419],[190,416],[195,413],[200,410],[205,407],[210,404],[215,401],[220,398],[225,395],[230,391],[235,388],[240,385],[245,382],[250,378],[255,375],[260,372],[265,368],[270,365],[275,361],[280,358],[285,355],[290,351],[295,347],[300,344],[305,340],[310,337],[315,333],[320,330],[325,326],[330,322],[335,318],[340,315],[345,311],[350,307],[355,303],[360,300],[365,296],[370,292],[375,288],[380,284],[385,280],[390,276],[395,272],[400,268],[405,264],[410,260],[415,256],[420,252],[425,248],[430,243],[435,239],[440,235],[445,231],[450,226],[455,222],[460,218],[465,213],[470,209],[475,205],[480,200],[485,196],[490,191],[495,187],[500,182]]},{"label":"Walled city","run":4,"power":8000,"mult":2.194,"pts":[[50,1194],[55,1192],[60,1189],[65,1187],[70,1184],[75,1182],[80,1179],[85,1177],[90,1174],[95,1172],[100,1169],[105,1167],[110,1164],[115,1162],[120,1159],[125,1156],[130,1153],[135,1151],[140,1148],[145,1145],[150,1142],[155,1140],[160,1137],[165,1134],[170,1131],[175,1128],[180,1125],[185,1122],[190,1119],[195,1116],[200,1113],[205,1110],[210,1107],[215,1104],[220,1100],[225,1097],[230,1094],[235,1091],[240,1088],[245,1084],[250,1081],[255,1078],[260,1074],[265,1071],[270,1068],[275,1064],[280,1061],[285,1057],[290,1054],[295,1050],[300,1047],[305,1043],[310,1040],[315,1036],[320,1032],[325,1029],[330,1025],[335,1021],[340,1018],[345,1014],[350,1010],[355,1006],[360,1002],[365,998],[370,995],[375,991],[380,987],[385,983],[390,979],[395,975],[400,971],[405,967],[410,963],[415,959],[420,954],[425,950],[430,946],[435,942],[440,938],[445,933],[450,929],[455,925],[460,921],[465,916],[470,912],[475,907],[480,903],[485,899],[490,894],[495,890],[500,885]]},{"label":"The king's castle","run":5,"power":20000,"mult":2.438,"pts":[[50,2713],[55,2711],[60,2709],[65,2706],[70,2704],[75,2701],[80,2699],[85,2696],[90,2694],[95,2691],[100,2689],[105,2686],[110,2684],[115,2681],[120,2678],[125,2676],[130,2673],[135,2670],[140,2667],[145,2665],[150,2662],[155,2659],[160,2656],[165,2653],[170,2650],[175,2647],[180,2644],[185,2641],[190,2638],[195,2635],[200,2632],[205,2629],[210,2626],[215,2623],[220,2620],[225,2617],[230,2614],[235,2610],[240,2607],[245,2604],[250,2600],[255,2597],[260,2594],[265,2590],[270,2587],[275,2584],[280,2580],[285,2577],[290,2573],[295,2570],[300,2566],[305,2563],[310,2559],[315,2555],[320,2552],[325,2548],[330,2544],[335,2541],[340,2537],[345,2533],[350,2529],[355,2526],[360,2522],[365,2518],[370,2514],[375,2510],[380,2506],[385,2502],[390,2498],[395,2494],[400,2490],[405,2486],[410,2482],[415,2478],[420,2474],[425,2470],[430,2466],[435,2461],[440,2457],[445,2453],[450,2449],[455,2444],[460,2440],[465,2436],[470,2431],[475,2427],[480,2422],[485,2418],[490,2414],[495,2409],[500,2405]]}],"warren":[{"label":"Hat tier 0","pts":[[10,0],[20,0.04],[30,0.09],[40,0.16],[50,0.23],[60,0.33],[70,0.45],[80,0.58],[90,0.75],[100,0.94],[110,1.16],[120,1.41],[130,1.7],[140,2.03],[150,2.39],[160,2.8],[170,3.25],[180,3.74],[190,4.29],[200,4.88],[210,5.53],[220,6.23],[230,6.99],[240,7.8],[250,8.68],[260,9.62],[270,10.63],[280,11.7],[290,12.84],[300,14.05],[310,15.33],[320,16.68],[330,18.12],[340,19.63],[350,21.22],[360,22.89],[370,24.65],[380,26.49],[390,28.42],[400,30.44],[410,32.56],[420,34.76],[430,37.06],[440,39.46],[450,41.95],[460,44.55],[470,47.24],[480,50.04],[490,52.95],[500,55.96],[510,59.09],[520,62.32],[530,65.67],[540,69.13],[550,72.7],[560,76.4],[570,80.21],[580,84.15],[590,88.21],[600,92.39],[610,96.7],[620,101.13],[630,105.7],[640,110.4],[650,115.23],[660,120.2],[670,125.3],[680,130.54],[690,135.92],[700,141.44],[710,147.1],[720,152.91],[730,158.86],[740,164.96],[750,171.22],[760,177.62],[770,184.17],[780,190.88],[790,197.75],[800,204.77],[810,211.95],[820,219.29],[830,226.79],[840,234.46],[850,242.3],[860,250.3],[870,258.46],[880,266.8],[890,275.31],[900,283.99],[910,292.85],[920,301.89],[930,311.1],[940,320.49],[950,330.06],[960,339.82],[970,349.75],[980,359.88],[990,370.19],[1000,380.69],[1010,391.38],[1020,402.26],[1030,413.33],[1040,424.6],[1050,436.07],[1060,447.73],[1070,459.59],[1080,471.66],[1090,483.92],[1100,496.39],[1110,509.06],[1120,521.94],[1130,535.03],[1140,548.33],[1150,561.84],[1160,575.56],[1170,589.49],[1180,603.65],[1190,618.01],[1200,632.6]]},{"label":"Hat tier 4","pts":[[10,0],[20,0.03],[30,0.07],[40,0.11],[50,0.17],[60,0.24],[70,0.32],[80,0.42],[90,0.53],[100,0.67],[110,0.83],[120,1.01],[130,1.22],[140,1.45],[150,1.71],[160,2],[170,2.32],[180,2.67],[190,3.06],[200,3.49],[210,3.95],[220,4.45],[230,4.99],[240,5.57],[250,6.2],[260,6.87],[270,7.59],[280,8.35],[290,9.17],[300,10.03],[310,10.95],[320,11.92],[330,12.94],[340,14.02],[350,15.16],[360,16.35],[370,17.61],[380,18.92],[390,20.3],[400,21.75],[410,23.25],[420,24.83],[430,26.47],[440,28.18],[450,29.96],[460,31.82],[470,33.74],[480,35.74],[490,37.82],[500,39.97],[510,42.2],[520,44.51],[530,46.9],[540,49.38],[550,51.93],[560,54.57],[570,57.29],[580,60.11],[590,63],[600,65.99],[610,69.07],[620,72.24],[630,75.5],[640,78.86],[650,82.31],[660,85.85],[670,89.5],[680,93.24],[690,97.08],[700,101.03],[710,105.07],[720,109.22],[730,113.47],[740,117.83],[750,122.3],[760,126.87],[770,131.55],[780,136.34],[790,141.25],[800,146.26],[810,151.39],[820,156.64],[830,162],[840,167.47],[850,173.07],[860,178.78],[870,184.62],[880,190.57],[890,196.65],[900,202.85],[910,209.18],[920,215.63],[930,222.21],[940,228.92],[950,235.76],[960,242.73],[970,249.82],[980,257.06],[990,264.42],[1000,271.92],[1010,279.56],[1020,287.33],[1030,295.24],[1040,303.29],[1050,311.48],[1060,319.81],[1070,328.28],[1080,336.9],[1090,345.66],[1100,354.56],[1110,363.62],[1120,372.82],[1130,382.16],[1140,391.66],[1150,401.31],[1160,411.11],[1170,421.07],[1180,431.18],[1190,441.44],[1200,451.86]]}],"research":[{"label":"Notebook tier 0","pts":[[0,13.8],[1,16.3],[2,19.3],[3,22.7],[4,26.8],[5,31.7],[6,37.4],[7,44.1],[8,52],[9,61.4],[10,72.5],[11,85.5],[12,100.9],[13,119.1],[14,140.5],[15,165.8],[16,195.6],[17,230.8],[18,272.4],[19,321.4],[20,379.3],[21,447.6],[22,528.1],[23,623.2],[24,735.4],[25,867.7],[26,1023.9],[27,1208.2],[28,1425.7],[29,1682.3],[30,1985.1],[31,2342.5],[32,2764.1],[33,3261.6],[34,3848.7],[35,4541.5],[36,5359],[37,6323.6],[38,7461.8],[39,8805],[40,10389.9],[41,12260],[42,14466.8],[43,17070.9],[44,20143.6],[45,23769.5],[46,28048],[47,33096.6],[48,39054],[49,46083.7],[50,54378.8],[51,64167],[52,75717],[53,89346.1],[54,105428.4],[55,124405.5],[56,146798.5],[57,173222.2],[58,204402.2],[59,241194.6],[60,284609.6]]},{"label":"Notebook tier 4","pts":[[0,6.9],[1,8.2],[2,9.6],[3,11.4],[4,13.4],[5,15.8],[6,18.7],[7,22.1],[8,26],[9,30.7],[10,36.2],[11,42.8],[12,50.5],[13,59.5],[14,70.3],[15,82.9],[16,97.8],[17,115.4],[18,136.2],[19,160.7],[20,189.6],[21,223.8],[22,264.1],[23,311.6],[24,367.7],[25,433.9],[26,512],[27,604.1],[28,712.8],[29,841.2],[30,992.6],[31,1171.2],[32,1382],[33,1630.8],[34,1924.4],[35,2270.8],[36,2679.5],[37,3161.8],[38,3730.9],[39,4402.5],[40,5194.9],[41,6130],[42,7233.4],[43,8535.4],[44,10071.8],[45,11884.7],[46,14024],[47,16548.3],[48,19527],[49,23041.9],[50,27189.4],[51,32083.5],[52,37858.5],[53,44673],[54,52714.2],[55,62202.7],[56,73399.2],[57,86611.1],[58,102201.1],[59,120597.3],[60,142304.8]]}],"lair":[[100,79],[105,100],[110,122],[115,144],[120,166],[125,190],[130,213],[135,238],[140,263],[145,289],[150,315],[155,342],[160,370],[165,398],[170,428],[175,458],[180,488],[185,520],[190,552],[195,585],[200,619],[205,654],[210,690],[215,727],[220,764],[225,803],[230,843],[235,883],[240,925],[245,968],[250,1011],[255,1056],[260,1102],[265,1150],[270,1198],[275,1248],[280,1299],[285,1351],[290,1405],[295,1460],[300,1517],[305,1574],[310,1634],[315,1695],[320,1757],[325,1821],[330,1887],[335,1954],[340,2024],[345,2095],[350,2167],[355,2242],[360,2318],[365,2397],[370,2477],[375,2560],[380,2645],[385,2732],[390,2821],[395,2912],[400,3006],[405,3102],[410,3201],[415,3302],[420,3405],[425,3512],[430,3621],[435,3733],[440,3848],[445,3965],[450,4086],[455,4210],[460,4337],[465,4467],[470,4601],[475,4738],[480,4879],[485,5023],[490,5171],[495,5322],[500,5478]],"carry":[{"run":1,"tier":0,"shine":1,"raid":1,"grow":1,"meat":1,"research":1,"beds":1,"ceiling":0,"hoursTo300":145,"gate":"Market town"},{"run":2,"tier":1,"shine":1.5,"raid":1.1,"grow":1.25,"meat":0.9,"research":1.15,"beds":1.1,"ceiling":12.1,"hoursTo300":116,"gate":"Dwarf hold"},{"run":3,"tier":2,"shine":2,"raid":1.2,"grow":1.5,"meat":0.8,"research":1.3,"beds":1.2,"ceiling":20.6,"hoursTo300":97,"gate":"Wizard's tower"},{"run":4,"tier":3,"shine":3,"raid":1.35,"grow":1.75,"meat":0.7,"research":1.5,"beds":1.3,"ceiling":32.7,"hoursTo300":83,"gate":"Walled city"},{"run":5,"tier":4,"shine":5,"raid":1.5,"grow":2,"meat":0.6,"research":2,"beds":1.4,"ceiling":47.8,"hoursTo300":73,"gate":"none (runs stay open)"}]};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=v=>v>=1e9?(v/1e9).toFixed(v>=1e10?0:1)+'B':v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'k':String(Math.round(v*10)/10);
+const n0=v=>Math.round(v).toLocaleString('en-US');
+const at=(s,x)=>{const p=s.pts.find(p=>p[0]>=x);return p?p[1]:s.pts[s.pts.length-1][1]};
+const first=(s,f)=>{const p=s.pts.find(p=>f(p[1]));return p?p[0]:null};
+
+function legend(id,labels,refs){
+  const el=document.getElementById(id);
+  labels.forEach((l,i)=>{const s=document.createElement('span');s.style.setProperty('--c','var(--s'+(i+1)+')');s.textContent=l;el.appendChild(s)});
+  (refs||[]).forEach(l=>{const s=document.createElement('span');s.className='ref';s.textContent=l;el.appendChild(s)});
+}
+legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
+legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
+legend('lg-warren',D.warren.map(s=>s.label));
+legend('lg-research',D.research.map(s=>s.label));
+
+// what the numbers say, worked out from the data so it stays true after a retune
+(function(){
+  const F=document.getElementById('find');
+  const add=(hot,b,t)=>{const li=document.createElement('li');if(hot)li.className='hot';const B=document.createElement('b');B.textContent=b+' ';li.appendChild(B);li.appendChild(document.createTextNode(t));F.appendChild(li)};
+  const h1=D.hoard[0],h5=D.hoard[D.hoard.length-1];
+  const per10=at(h1,310)/at(h1,300);
+  add(true,'Dragon size grows with the log of the hoard.','Every 10 paces needs ×'+per10.toFixed(2)+' the hoard. A 300-pace dragon needs '+fmt(at(h1,300))+' before shine in run 1, 400 paces needs '+fmt(at(h1,400))+', and 500 needs '+fmt(at(h1,500))+'. By run 5 the egg\'s shine only moves the ceiling up '+D.carry[D.carry.length-1].ceiling+' paces.');
+  const g=D.gates;
+  const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,300))).join(', ');
+  const w=D.warren[0];
+  add(true,'The later gates are kobold walls, not dragon walls.','At 300 paces, an even fight takes this many geared kobolds: '+txt+'. A bigger dragon barely helps, since 200 more paces saves only about '+n0(at(g[2],300)-at(g[2],500))+' kobolds at the wizard\'s tower.');
+  add(true,'Arrivals slow down faster than the gates need kobolds.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250, '+at(w,500).toFixed(0)+' days to reach 500 and '+at(w,1000).toFixed(0)+' days to reach 1,000 (with a full larder and no bell). The walled city\'s ~'+n0(at(g[3],300))+' kobolds are out of reach in any normal run.');
+  const r=D.research[0];
+  const dbl=Math.log(2)/Math.log(1.18);
+  add(false,'Research costs double every '+dbl.toFixed(1)+' projects.','A median '+D.medianPoints+'-point project takes '+n0(at(r,20))+' lab-worker hours after 20 projects and '+n0(at(r,40))+' after 40. The notebook halves that at most, so the tree stalls somewhere past 35 to 40 projects whatever the lab size.');
+  const l=D.lair;const lp=l.find(p=>p[0]>=400);
+  add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
+  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ 45) to the power 1.8. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals.';
+  document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
+  document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing ×'+D.rankRise+' the last.';
+  document.getElementById('made').textContent='Worked out on '+D.made+'.';
+})();
+
+const tb=document.querySelector('#t-carry tbody');
+D.carry.forEach(c=>{const tr=document.createElement('tr');
+  [c.run,c.gate,c.tier,'×'+c.shine,'+'+c.ceiling,'×'+c.raid,'×'+c.grow,c.hoursTo300+' h','×'+c.research,'×'+c.beds].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+
+const charts=[];
+function make(id,sets,opt){
+  const g=css('--grid'),m=css('--muted');
+  const ds=sets.map((s,i)=>({label:s.label,data:s.pts.map(p=>({x:p[0],y:p[1]})).filter(p=>!opt.log||p.y>0),borderColor:css('--s'+(i+1)),backgroundColor:css('--s'+(i+1)),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0}));
+  const xs=sets[0].pts.map(p=>p[0]);
+  (opt.refs||[]).forEach(r=>ds.push({label:r.label,data:r.data,borderColor:css('--ref'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:0,ref:true}));
+  const y={ticks:{color:m,callback:v=>opt.log?([1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10].includes(v)?fmt(v):''):fmt(v)},grid:{color:g},border:{display:false},title:{display:!!opt.ytitle,text:opt.ytitle,color:m}};
+  if(opt.log)y.type='logarithmic';Object.assign(y,opt.y||{});
+  charts.push(new Chart(document.getElementById(id),{type:'line',data:{datasets:ds},options:{
+    maintainAspectRatio:false,animation:false,
+    interaction:{mode:'index',intersect:false,axis:'x'},
+    plugins:{legend:{display:false},tooltip:{filter:i=>!i.dataset.ref,callbacks:{title:it=>it.length?opt.xtip(it[0].parsed.x):'',label:i=>' '+i.dataset.label+': '+opt.tip(i.parsed.y)}}},
+    scales:{x:{type:'linear',min:xs[0],max:xs[xs.length-1],title:{display:true,text:opt.xtitle,color:m},ticks:{color:m},grid:{color:g}},y}}}));
+}
+function build(){
+  charts.splice(0).forEach(c=>c.destroy());
+  Chart.defaults.font.family=css('--body');
+  const paces=x=>Math.round(x)+' paces';
+  make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
+  make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
+  make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
+  make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
+  make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
+}
+try{build()}catch(e){console.error(e)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+new MutationObserver(build).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+</body>
+</html>
