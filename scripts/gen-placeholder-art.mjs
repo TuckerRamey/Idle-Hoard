@@ -247,6 +247,78 @@ dragon('ancient-dragon.png', 80, 60, { body: '#a8743a', dark: '#5e3c1c', belly: 
   save('metals.png', s);
 }
 
+// ---------- the Kogoat's pile: 32x16 frames, 4 sizes; one row per top metal (copper, silver, gold, platinum, gems) ----------
+{
+  const FW = 32, FH = 16, N = 4;
+  const rows = [
+    ['#b87333', '#8a5226', '#e09a5c'],
+    ['#c9ced6', '#8f97a3', '#f2f4f7'],
+    ['#e8b830', '#a87d16', '#fff0a0'],
+    ['#d8dde6', '#9aa3b4', '#ffffff'],
+    ['#b87333', '#8a5226', '#e09a5c'],
+  ];
+  const gems = ['#e0405a', '#4a8ae0', '#5ad0a0', '#c070e0', '#f6f0d0'];
+  const s = sheet(FW * N, FH * rows.length);
+  rows.forEach(([base, shade, hi], row) => {
+    for (let f = 0; f < N; f++) {
+      const c = cell(s, f * FW, row * FH, FW, FH);
+      const r = rng(500 + row * 10 + f);
+      const rx = 4 + f * 3.5, ry = 1.5 + f * 2.5;
+      // copper underneath, the newest metal on top
+      c.ellipse(FW / 2, FH - 1, rx, ry, '#b87333', '#8a5226');
+      if (row > 0) c.ellipse(FW / 2, FH - 1 - ry * 0.25, rx * 0.8, ry * 0.8, base, shade);
+      for (let i = 0; i < 6 + f * 10; i++) {
+        const a = r() * Math.PI, d = Math.sqrt(r());
+        c.put(FW / 2 + Math.cos(a) * rx * d * 0.9, FH - 1 - Math.sin(a) * ry * d * 0.9, row === 4 ? gems[Math.floor(r() * gems.length)] : r() < 0.5 ? hi : shade);
+      }
+    }
+  });
+  save('goat-pile.png', s);
+}
+
+// ---------- the Kogoat: 12x12 frames; rows 0-5 = its forms (2 frames: still, pupils vibrating), row 6 = buried (horns only) ----------
+{
+  const FW = 12, FH = 12;
+  // coat, horns, eyes, and flecks for each form: plain, copper-flecked, silver-eyed, gold-horned, platinum, Hoard-Goat
+  const forms = [
+    { coat: '#e8e2d4', dark: '#b9b0a0', horn: '#8a6d4a', eye: '#3a2a1a' },
+    { coat: '#e8e2d4', dark: '#b9b0a0', horn: '#8a6d4a', eye: '#3a2a1a', fleck: '#c9803e' },
+    { coat: '#e8e2d4', dark: '#b9b0a0', horn: '#8a6d4a', eye: '#aeb6c2', fleck: '#c9803e' },
+    { coat: '#e8e2d4', dark: '#b9b0a0', horn: '#e8b830', eye: '#aeb6c2', fleck: '#c9803e' },
+    { coat: '#dfe4ec', dark: '#a9b1bf', horn: '#e8b830', eye: '#aeb6c2', fleck: '#ffffff' },
+    { coat: '#dfe4ec', dark: '#a9b1bf', horn: '#e8b830', eye: '#aeb6c2', fleck: '#ffffff', gem: '#e0405a' },
+  ];
+  const s = sheet(FW * 2, FH * (forms.length + 1));
+  forms.forEach((k, row) => {
+    for (let f = 0; f < 2; f++) {
+      const c = cell(s, f * FW, row * FH, FW, FH);
+      // body, legs and a stubby tail, facing left
+      c.rect(3, 5, 7, 4, k.coat);
+      c.rect(3, 8, 7, 1, k.dark);
+      c.put(10, 5, k.coat);
+      for (const x of [3, 5, 7, 9]) c.rect(x, 9, 1, 3, k.dark);
+      // head and beard
+      c.rect(0, 3, 4, 3, k.coat);
+      c.put(1, 6, k.dark);
+      // horns
+      c.put(2, 2, k.horn);
+      c.put(3, 1, k.horn);
+      c.put(3, 2, k.horn);
+      if (k.gem) c.put(3, 1, k.gem);
+      // the eye: its pupil shifts on the second frame
+      c.put(1, 4, k.eye);
+      if (f === 1) c.put(0, 4, k.eye);
+      if (k.fleck) for (const [x, y] of [[4, 6], [7, 5], [8, 7], [5, 7]]) c.put(x, y, k.fleck);
+    }
+  });
+  const c = cell(s, 0, forms.length * FH, FW, FH);
+  c.put(4, 10, '#8a6d4a');
+  c.put(5, 9, '#8a6d4a');
+  c.put(7, 10, '#8a6d4a');
+  c.put(6, 9, '#8a6d4a');
+  save('kogoat.png', s);
+}
+
 // ---------- kobolds: 12x12 frames; row 0 = walk (4), 1 = carry (4), 2 = work (4) ----------
 // The chief variant wears a cape and a little crown, and row 2 is a pointing
 // "directing" pose instead of swinging a pick.

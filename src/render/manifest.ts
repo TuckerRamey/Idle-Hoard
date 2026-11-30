@@ -66,6 +66,28 @@ export const SPRITES: Record<string, SpriteDef> = {
   'kobold-shaman': { src: art('kobold-shaman.png'), frameW: 12, frameH: 12, animations: KOBOLD_ANIMS },
   'kobold-hunter': { src: art('kobold-hunter.png'), frameW: 12, frameH: 12, animations: KOBOLD_ANIMS },
   'kobold-scout': { src: art('kobold-scout.png'), frameW: 12, frameH: 12, animations: KOBOLD_ANIMS },
+  // The Kogoat's own pile in a corner of the lair: the frame is its size, the row its newest metal.
+  'goat-pile': {
+    src: art('goat-pile.png'),
+    frameW: 32,
+    frameH: 16,
+    animations: { copper: { row: 0, frames: 4, fps: 0 }, silver: { row: 1, frames: 4, fps: 0 }, gold: { row: 2, frames: 4, fps: 0 }, platinum: { row: 3, frames: 4, fps: 0 }, gems: { row: 4, frames: 4, fps: 0 } },
+  },
+  // The Kogoat: one row per form (its pupils vibrate on the second frame), and its horns poking out while it's buried.
+  kogoat: {
+    src: art('kogoat.png'),
+    frameW: 12,
+    frameH: 12,
+    animations: {
+      form0: { row: 0, frames: 2, fps: 0 },
+      form1: { row: 1, frames: 2, fps: 0 },
+      form2: { row: 2, frames: 2, fps: 0 },
+      form3: { row: 3, frames: 2, fps: 0 },
+      form4: { row: 4, frames: 2, fps: 0 },
+      form5: { row: 5, frames: 2, fps: 0 },
+      buried: { row: 6, frames: 1, fps: 0 },
+    },
+  },
   // Hats for named kobolds, drawn over the kobold at the same spot. One frame per look.
   hats: { src: art('hats.png'), frameW: 12, frameH: 12, animations: { looks: { row: 0, frames: 6, fps: 0 } } },
   // Kobolds with no job yet. They mostly stand about.
