@@ -127,7 +127,7 @@ export class LineageView {
     // won this run: they go with the kobold who carries the egg to the next warren
     for (const h of HEIRLOOMS)
       if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
-        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new colour when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
+        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new color when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
     if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
     if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the market town to bring back the egg the townsfolk stole.' });
     syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
@@ -152,7 +152,7 @@ export class LineageView {
     syncList(this.milestones, rowsMs, (m) => m.id, () => document.createElement('li'), (el, m) => setText(el, m.text));
     // legacy
     const spend = spendablePoints(s);
-    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
+    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has gotten (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
     syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
       const p = pendingRank(s, b.id);

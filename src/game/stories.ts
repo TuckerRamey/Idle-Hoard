@@ -30,7 +30,7 @@ export const STORIES: Record<string, Story[]> = {
     { title: 'Bunkbuilder', text: '{kobold} built a bed that sleeps four, stacked. The one on top gets nosebleeds.', trait: 'Sleeps upside down' },
     { title: 'the Snorer', text: '{kobold} snored so hard a new room fell open behind the wall.', trait: 'Snores like a rockslide' },
     { title: 'Pillowhoarder', text: '{kobold} was found asleep on forty-one stolen pillows. They had no explanation.', trait: 'Collects pillows' },
-    { title: 'Tunnelnose', text: '{kobold} followed a smell through the wall and came out in a nicer part of the den.', trait: 'Can smell a draught a mile off' },
+    { title: 'Tunnelnose', text: '{kobold} followed a smell through the wall and came out in a nicer part of the den.', trait: 'Can smell a draft a mile off' },
   ],
   fields: [
     { title: 'the Mossy', text: '{kobold} fell asleep in the moss and woke up with some growing on them. It suits them.', trait: 'Has a little moss on one shoulder' },
@@ -42,7 +42,7 @@ export const STORIES: Record<string, Story[]> = {
     { title: 'Goatwhisperer', text: "A goat followed {kobold} home from the pens and wouldn't leave. Now it has a bed.", trait: 'Followed around by a goat' },
     { title: 'the Trampled', text: '{kobold} got stepped on by everything in the pen, one after another, and got up every time.', trait: 'Walks with a limp, proudly' },
     { title: 'Eggfinder', text: "{kobold} found eggs where no egg should be. Nobody knows what laid them. They're delicious.", trait: 'Checks every corner for eggs' },
-    { title: 'Ratrider', text: '{kobold} rode the biggest cave rat three times round the pen before it noticed.', trait: 'Rides anything with legs' },
+    { title: 'Ratrider', text: '{kobold} rode the biggest cave rat three times around the pen before it noticed.', trait: 'Rides anything with legs' },
   ],
   grove: [
     { title: 'Capwearer', text: '{kobold} wore a mushroom cap as a hat for a week. It grew a little.', trait: 'Smells of mushrooms' },

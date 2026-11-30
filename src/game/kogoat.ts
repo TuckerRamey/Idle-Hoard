@@ -27,7 +27,7 @@ export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems'] as const
 /** What it comes out as after each burial. */
 export const FORMS: { name: string; looks: string; now: string }[] = [
   { name: 'The copper-flecked Kogoat', looks: 'Its coat shines like a new penny.', now: 'Its pupils vibrate when it is annoyed, and the dragon will not look at it.' },
-  { name: 'The silver-eyed Kogoat', looks: 'Its eyes have gone the colour of old coins.', now: 'It has started staring at things until they stop.' },
+  { name: 'The silver-eyed Kogoat', looks: 'Its eyes have gone the color of old coins.', now: 'It has started staring at things until they stop.' },
   { name: 'The gold-horned Kogoat', looks: 'Its horns have turned to gold.', now: 'The dragon pays it rent.' },
   { name: 'The platinum Kogoat', looks: 'It rings faintly when it walks.', now: 'The deep stair is afraid of it.' },
   { name: 'The Hoard-Goat', looks: 'Gems are set in its horns. It is, arguably, a small dragon.', now: 'It sleeps on the big hoard now, and the dragon sleeps beside it.' },

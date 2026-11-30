@@ -138,7 +138,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { greens: 2_000, iron: 200 },
     effects: [m('greens', 1.4), { kind: 'flat', target: 'greens', add: 5 }],
-    doneText: 'Glowmoss took root in the fields. The warren is never quite dark any more.',
+    doneText: 'Glowmoss took root in the fields. The warren is never quite dark anymore.',
   },
   // ---------- digging ----------
   {
@@ -421,7 +421,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 18,
     cost: { wood: 600, meat: 300 },
     effects: [{ kind: 'raidPower', mult: 1.25 }],
-    doneText: 'War drums. The dragon likes them. The neighbours do not.',
+    doneText: 'War drums. The dragon likes them. The neighbors do not.',
   },
   {
     id: 'shield-walls',
