@@ -167,6 +167,36 @@ export function newKogoatLegacy(): KogoatLegacy {
   return { foundRun: 0, evolution: 0, secretRun: 0, pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} } };
 }
 
+/** The snails, kept from run to run. */
+export interface SnailLegacy {
+  /** The run the jar was found (0: not yet). Snails come to every warren after it. */
+  jarRun: number;
+  /** Share of storable wood and stone the snails leave alone. The player sets it. */
+  reserve: number;
+}
+
+/** The snails, this run. Times are epoch ms; 0 means not set yet. */
+export interface SnailRun {
+  n: number;
+  /** How many sit in each room. */
+  rooms: Record<string, number>;
+  breedAt: number;
+  shuffleAt: number;
+  lineAt: number;
+  /** When "the snails have stopped" was last said. */
+  heldAt: number;
+  /** Said they've stopped multiplying, this run. */
+  full: boolean;
+}
+
+export function newSnailRun(): SnailRun {
+  return { n: 0, rooms: {}, breedAt: 0, shuffleAt: 0, lineAt: 0, heldAt: 0, full: false };
+}
+
+export function newSnailLegacy(): SnailLegacy {
+  return { jarRun: 0, reserve: TUNING.snails.reserveStart };
+}
+
 /** Keepsakes: special oddities that come along to the next warren. */
 export interface Keepsakes {
   /** Picked this run to come along to the next warren. */
@@ -205,6 +235,7 @@ export interface Legacy {
   heirTiers: Record<string, number>;
   kogoat: KogoatLegacy;
   keepsakes: Keepsakes;
+  snails: SnailLegacy;
   // ---- this run ----
   peakKobolds: number;
   /** Worth poured into the Chief's tomb (before shine), and kobolds sent down the deep stair. */
@@ -217,7 +248,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
 }
 
 export interface GameState {
@@ -269,6 +300,8 @@ export interface GameState {
   legacy: Legacy;
   /** The Kogoat this run (only does anything once it's behaving oddly). */
   kogoat: KogoatRun;
+  /** The snails this run (none until the run after the jar is found). */
+  snails: SnailRun;
 }
 
 export function newDragon(): DragonState {
@@ -314,6 +347,7 @@ export function newGame(now: number): GameState {
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
     kogoat: newKogoatRun(),
+    snails: newSnailRun(),
   };
 }
 

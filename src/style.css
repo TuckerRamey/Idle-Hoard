@@ -219,3 +219,8 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .room .dig { font-size: 12px; }
 .icon { display: inline-block; vertical-align: -1px; image-rendering: pixelated; }
 .room .dig .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* the snails: a mark and a count by the room's name */
+.snail { display: inline-flex; align-items: center; gap: 2px; }
+.snail:empty { display: none; }
+.snail .num { font-size: 11px; color: var(--muted); }

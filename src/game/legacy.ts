@@ -13,6 +13,7 @@ import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MIL
 import { RESEARCH, timesDone } from './research';
 import { packForNextRun } from './keepsakes';
 import { kogoatComesAlong } from './kogoat';
+import { findJar, snailsComeAlong } from './snails';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
@@ -57,12 +58,16 @@ export function reach(state: GameState, id: string): string[] {
 }
 
 /** A raid was won: note the place, and the milestone if it has one. */
-export function noteRaidWin(state: GameState, target: string, _t: number): string[] {
+export function noteRaidWin(state: GameState, target: string, t: number): string[] {
   const leg = state.legacy;
   if (!leg.beaten.includes(target)) leg.beaten.push(target);
   const out: string[] = [];
   if (milestoneDef(`raid:${target}`)) out.push(...reach(state, `raid:${target}`));
   if (target === 'market-town' && challengeOn(state, 'hurry')) out.push(...finishChallenge(state));
+  if (target === 'wizard-tower') {
+    const jar = findJar(state, t);
+    if (jar) out.push(jar);
+  }
   return out;
 }
 
@@ -183,6 +188,8 @@ export function spendablePoints(state: GameState): number {
 
 /** Buy the next rank of a boost. It takes effect from the next warren. */
 export function buyRank(state: GameState, id: BoostId): boolean {
+  // the Snail burrow only once there are snails to give it to
+  if (id === 'snails' && !state.legacy.snails.jarRun) return false;
   const c = rankCost(state, id);
   if (c === null || spendablePoints(state) < c - 1e-9) return false;
   state.legacy.points -= c;
@@ -212,6 +219,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     heirTiers: nextHeirTiers(state),
     kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
+    snails: { ...old.snails },
   };
   const next = newGame(now);
   next.legacy = leg;
@@ -225,6 +233,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   // keepsakes come along with the egg
   for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
   kogoatComesAlong(state, next, now);
+  snailsComeAlong(state, next, now);
   return next;
 }
 

@@ -97,6 +97,20 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Snails over a run</h2>
+  <div class="legend" id="lg-snails"></div>
+  <div class="chart"><canvas id="c-snails" aria-label="Snails in the warren by hours into the run, for each Snail burrow rank"></canvas></div>
+  <p class="note" id="n-snails"></p>
+</section>
+
+<section>
+  <h2>Wood the snails would spend an hour</h2>
+  <div class="legend" id="lg-snailcost"></div>
+  <div class="chart"><canvas id="c-snailcost" aria-label="Wood per hour all the snails would spend if every room they sit in were this size"></canvas></div>
+  <p class="note" id="n-snailcost"></p>
+</section>
+
+<section>
   <h2>What carries over, by run</h2>
   <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
@@ -121,6 +135,8 @@ legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power
 legend('lg-warren',D.warren.map(s=>s.label));
 legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
 legend('lg-research',D.research.map(s=>s.label));
+legend('lg-snails',D.snails.count.map(s=>s.label));
+legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.snails.woodPerWorker)+' wood an hour)']);
 
 // what the numbers say, worked out from the data so it stays true after a retune
 (function(){
@@ -145,6 +161,13 @@ legend('lg-research',D.research.map(s=>s.label));
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
   document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
   document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing ×'+D.rankRise+' the last.';
+  const sn=D.snails,c0=sn.cost[0],cN=sn.cost[sn.cost.length-1];
+  const day=sn.count[0].cap*sn.pacesPerHour*24;
+  const over=first(c0,v=>v>10*sn.woodPerWorker);
+  add(false,'Snails are cheap help early and want more than the warren makes late.','At the starting cap, '+sn.count[0].cap+' snails add '+n0(day)+' paces a day across the warren, about what '+(sn.count[0].cap*sn.pacesPerHour/sn.digPerKobold).toFixed(1)+' kobold diggers do before boosts. They fill that cap '+sn.full[0]+' hours into a run, and the top cap of '+sn.count[sn.count.length-1].cap+' in '+sn.full[sn.full.length-1]+' hours. Once their rooms pass '+(over??'1,000')+' paces, '+c0.label+' want more wood than 10 woodcutters make, and the reserve is what stops them.');
+  const firstGrove=sn.reserve*sn.storeHours*(sn.roomStart/sn.pacesPerWorker)*sn.woodPerWorker;
+  document.getElementById('n-snails').textContent='Each new warren starts with '+sn.count[0].pts[0][1]+'. Every '+sn.breedHours+' hours there is one more for every '+sn.breedPer+', rounded up, up to the cap. Each Snail burrow rank adds '+(sn.count[1].cap-sn.count[0].cap)/2+' to the cap.';
+  document.getElementById('n-snailcost').textContent='If every room the snails sit in were this size, at '+sn.pacesPerHour+' pace an hour each and the room\'s normal dig cost. Stone is the same. Log scale. Snails only spend what is above the reserve ('+Math.round(sn.reserve*100)+'% of storage to start), so with a new '+sn.roomStart+'-pace mushroom field holding '+n0(firstGrove*2)+' wood, they leave the first '+n0(firstGrove)+' alone.';
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
 })();
 
@@ -175,6 +198,8 @@ function build(){
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
   make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
   make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
+  make('c-snails',D.snails.count,{xtitle:'Hours into the run',ytitle:'Snails',xtip:x=>x+' h',tip:v=>v+' snails',y:{min:0}});
+  make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}

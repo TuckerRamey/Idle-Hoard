@@ -149,6 +149,7 @@ export const BOOSTS: { id: BoostId; name: string; text: (each: number) => string
   { id: 'war', name: 'War chief', text: (n) => `Raids are ${Math.round(n * 100)}% stronger.` },
   { id: 'eye', name: "Chief's eye", text: (n) => `Everything works ${Math.round(n * 100)}% better.` },
   { id: 'keepsake', name: 'Keepsake slot', text: () => 'One more special oddity from the shelf can come along to each new warren. Each time one comes along, its perk gets a little stronger.' },
+  { id: 'snails', name: 'Snail burrow', text: (n) => `The snails get a damp corner of their own: ${n} more can live in each new warren. They did not say thank you.` },
 ];
 
 /** Ranks in effect this run. */

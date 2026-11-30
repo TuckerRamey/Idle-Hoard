@@ -26,3 +26,10 @@ export const KOGOAT_ICON = px(
   { h: '#8a6d4a', w: '#e8e2d4', e: '#3a2a1a', n: '#c99a8a', b: '#b9b0a0' },
   'the Kogoat',
 );
+
+/** A snail: a spiral shell on a long, slow foot. */
+export const SNAIL_ICON = px(
+  ['........', '...ppp..', '..pllpp.', '..plpdp.', '..ppdpp.', 'e..ppp..', 'ffffffff', '.ffffff.'],
+  { p: '#9b6fb8', l: '#d8c2ea', d: '#5e3f78', f: '#a9c4a0', e: '#a9c4a0' },
+  'snails',
+);

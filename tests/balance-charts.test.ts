@@ -121,6 +121,30 @@ export function balanceData() {
     pts: range(50, 1200, 10).map((n) => [n, round(Math.max(0, dug(Math.max(TUNING.denStart, (n * TUNING.pacesPerBed) / c.beds), TUNING.denStart)) * c.cost)]),
   }));
 
+  // 7. the snails: how many over a run by Snail burrow rank, and what they'd spend an hour against room size
+  const SN = TUNING.snails;
+  const snailCount = [0, 2, 4].map((r) => {
+    const cap = SN.cap + TUNING.boosts.snails.each * r;
+    let n = Math.min(SN.start, cap);
+    const pts: number[][] = [];
+    for (let h = 0; h <= 120; h += 1) {
+      if (h > 0 && h % SN.breedHours === 0) n = Math.min(cap, n + Math.max(1, Math.ceil(n / SN.breedPer)));
+      pts.push([h, n]);
+    }
+    return { label: `Burrow rank ${r} (cap ${cap})`, cap, pts };
+  });
+  const snailFull = snailCount.map((c) => c.pts.find((p) => p[1] >= c.cap)![0]);
+  // every snail in a room of this size, each at its pace an hour; wood per hour (stone is the same)
+  const snailCost = snailCount.map((c) => ({
+    label: `${c.cap} snails`,
+    pts: range(20, 1000, 10).map((size) => [size, round(c.cap * SN.pacesPerHour * TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep), 1)]),
+  }));
+  const snails = {
+    count: snailCount, cost: snailCost, full: snailFull,
+    pacesPerHour: SN.pacesPerHour, digPerKobold: TUNING.digPacesPerHour, woodPerWorker: TUNING.perWorkerPerHour.wood,
+    breedHours: SN.breedHours, breedPer: SN.breedPer, reserve: SN.reserveStart, storeHours: TUNING.storageHours, pacesPerWorker: TUNING.pacesPerWorker, roomStart: TUNING.roomStart,
+  };
+
   // carry-over, by run
   const carry = runs.map((run) => {
     const t = tierIn(run);
@@ -139,7 +163,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, carry,
   };
 }
 
