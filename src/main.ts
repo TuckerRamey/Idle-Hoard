@@ -253,7 +253,11 @@ let speed = 1;
 
 function tickOnce() {
   if (catching) return;
-  if (speed > 1) state.settings.skew += (speed - 1) * TICK_MS;
+  if (speed > 1) {
+    state.settings.skew += (speed - 1) * TICK_MS;
+    state.settings.debugTime.sped += ((speed - 1) * TICK_MS) / 1000;
+    showDebugTime();
+  }
   // a laptop that slept with the game showing skips visibilitychange, so a long gap here is caught up like a return
   if (now() - state.lastTick > CATCH_UP_SLICE * 1000) {
     catchUp();
@@ -394,6 +398,7 @@ function startOver() {
   state.settings.motion = motion;
   save();
   refresh();
+  showDebugTime();
 }
 const resetBtn = document.querySelector('#reset') as HTMLButtonElement;
 resetBtn.addEventListener('click', () => {
@@ -410,6 +415,24 @@ function showSpeed() {
   speedBadge.textContent = `${speed}×`;
 }
 showSpeed();
+// time tracker: how much game time the speed-up and skips have added (also cleared by starting over)
+const debugTools = document.querySelector('#debug-tools') as HTMLDetailsElement;
+const debugTimeEl = document.querySelector('#debug-time') as HTMLElement;
+function formatLong(seconds: number): string {
+  const d = Math.floor(seconds / 86400);
+  return d > 0 ? `${d}d ${formatDuration(seconds % 86400)}` : formatDuration(seconds);
+}
+function showDebugTime() {
+  if (!debugTools.open) return;
+  const { sped, skipped } = state.settings.debugTime;
+  debugTimeEl.textContent = `${formatLong(sped + skipped)} (sped up ${formatLong(sped)} · skipped ${formatLong(skipped)})`;
+}
+debugTools.addEventListener('toggle', showDebugTime);
+document.querySelector('#debug-time-clear')!.addEventListener('click', () => {
+  state.settings.debugTime = { sped: 0, skipped: 0 };
+  save();
+  showDebugTime();
+});
 for (const b of speedBtns)
   b.addEventListener('click', () => {
     speed = Number(b.dataset.speed) || 1;
@@ -421,6 +444,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
     const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
     creditTime(false);
     state.settings.skew += secs * 1000;
+    state.settings.debugTime.skipped += secs;
+    showDebugTime();
     debugStatus.textContent = `Skipping ${formatDuration(secs)}…`;
     await catchUp();
     refresh();
