@@ -15,6 +15,7 @@ import { legacyStep } from './legacy';
 import { addPoints, flat, lairShare, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
+import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
 import { emptyRes, rng, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -621,6 +622,13 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
     dig(state, def.id, rate * f * h);
     const mark = sizeMilestone(before);
     if (roomSize(state, def.id) >= mark - 1e-6) r.dug.push({ room: def.id, size: mark });
+  }
+  // the snails grow the rooms they sit in, out of what's above the reserve
+  const sn = snailStep(state, h, at, rand);
+  r.events.push(...sn.lines);
+  for (const g of sn.grown) {
+    const mark = sizeMilestone(g.before);
+    if (roomSize(state, g.room) >= mark - 1e-6) r.dug.push({ room: g.room, size: mark });
   }
   const d = dragonStep(state, dt, at, rand);
   r.events.push(...d.lines);

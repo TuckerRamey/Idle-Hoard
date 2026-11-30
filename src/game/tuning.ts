@@ -292,6 +292,8 @@ export const TUNING = {
     eye: { each: 0.04, cost: 25, max: 0 },
     /** Keepsake slots: one more special oddity can come along to each new warren. Each slot costs `rise` times the last. */
     keepsake: { each: 1, cost: 10, max: 5, rise: 2 },
+    /** Snail burrow: the snails' cap goes up this much a rank. Shown once the wizard's jar of snails is found. */
+    snails: { each: 4, cost: 10, max: 4 },
   },
 
   // ---------- keepsakes: special oddities that come along to the next warren ----------
@@ -333,6 +335,31 @@ export const TUNING = {
     encounterHours: [6, 12] as [number, number],
     /** Lost kobolds it brings home (the gold encounter), [min, max]. */
     lostKobolds: [2, 4] as [number, number],
+  },
+
+  // ---------- the snails: the wizard's experiment ----------
+  snails: {
+    /** Snails waiting in each new warren, once the jar is found. */
+    start: 2,
+    /** The most there can be, before Snail burrow ranks. */
+    cap: 8,
+    /** Every this many hours, one more snail for every `breedPer` snails, rounded up. */
+    breedHours: 12,
+    breedPer: 4,
+    /** Hours between shuffles into the smallest rooms. */
+    shuffleHours: 6,
+    /** Paces each snail grows its room per hour, at the room's normal dig cost. Kobold dig boosts don't apply. */
+    pacesPerHour: 1,
+    /** The reserve: snails leave this share of storable wood and stone alone. The player sets it in steps of `reserveStep`, up to `reserveMax`. */
+    reserveStart: 0.5,
+    reserveStep: 0.1,
+    reserveMax: 0.9,
+    /** Hours between their chronicle lines, at random in [min, max]. */
+    lineHours: [10, 30] as [number, number],
+    /** Hours before "the snails have stopped" can be said again. */
+    heldLineHours: 24,
+    /** Chance of a line when the Kogoat stares them out of a room. */
+    kogoatLineChance: 0.5,
   },
 
   // ---------- the hoard's room in the lair ----------

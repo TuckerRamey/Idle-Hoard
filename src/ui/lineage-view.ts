@@ -153,7 +153,7 @@ export class LineageView {
     // legacy
     const spend = spendablePoints(s);
     setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has gotten (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
-    syncList(this.boosts, BOOSTS, (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
+    syncList(this.boosts, BOOSTS.filter((b) => b.id !== 'snails' || s.legacy.snails.jarRun > 0), (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
       const p = pendingRank(s, b.id);
       const cost = rankCost(s, b.id);

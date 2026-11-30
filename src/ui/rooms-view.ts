@@ -29,8 +29,9 @@ import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
-import { KOGOAT_ICON, STONE_ICON, WOOD_ICON } from './icons';
+import { KOGOAT_ICON, SNAIL_ICON, STONE_ICON, WOOD_ICON } from './icons';
 import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
+import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn } from '../game/snails';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const UNIT: Record<string, string> = { research: 'research', explore: 'exploring', refine: 'worth refined' };
@@ -40,6 +41,10 @@ export class RoomsView {
   private pop = $('#pop-line');
   private newcomer = $<HTMLSelectElement>('#newcomer');
   private optionsKey = '';
+  private snailBox = $('#snail-box');
+  private snailLine = $('#snail-line');
+  private snailHeld = $('#snail-held');
+  private snailReserve = $<HTMLSelectElement>('#snail-reserve');
 
   constructor(
     private getState: () => GameState,
@@ -48,6 +53,15 @@ export class RoomsView {
     stepPicker($('.tab-panel[data-tab="rooms"] .step'));
     this.newcomer.addEventListener('change', () => {
       this.getState().newcomer = this.newcomer.value;
+      this.onChange();
+    });
+    const S = TUNING.snails;
+    for (let i = 0; i * S.reserveStep <= S.reserveMax + 1e-9; i++) {
+      const v = Math.round(i * S.reserveStep * 100);
+      this.snailReserve.appendChild(Object.assign(document.createElement('option'), { value: String(v), textContent: `${v}%` }));
+    }
+    this.snailReserve.addEventListener('change', () => {
+      setSnailReserve(this.getState(), Number(this.snailReserve.value) / 100);
       this.onChange();
     });
   }
@@ -67,12 +81,33 @@ export class RoomsView {
       this.newcomer.replaceChildren(...opts.map(([v, t]) => Object.assign(document.createElement('option'), { value: v, textContent: t })));
     }
     if (this.newcomer.value !== s.newcomer) this.newcomer.value = s.newcomer;
+    this.snails(s, open);
     syncList(this.list, open, (r) => r.id, (r) => this.row(r), (el, r) => this.fill(el, r));
+  }
+
+  /** The snail box: how many, where, and the reserve, the one thing about them the player controls. */
+  private snails(s: GameState, open: RoomDef[]) {
+    const on = snailsActive(s);
+    this.snailBox.hidden = !on;
+    if (!on) return;
+    const n = s.snails.n;
+    const where = open.filter((r) => snailsIn(s, r.id) > 0).map((r) => `${r.name.toLowerCase()} (${snailsIn(s, r.id)})`);
+    setText(
+      this.snailLine,
+      `${formatNumber(n)} of ${formatNumber(snailCap(s))} snails${where.length ? `, in the ${where.join(', ')}` : ''}. They do not appear to be doing anything. Each one grows the room it sits in by ${formatNumber(TUNING.snails.pacesPerHour)} pace${TUNING.snails.pacesPerHour === 1 ? '' : 's'} an hour, at the room's dig cost, and every few hours they move to the smallest rooms.`,
+    );
+    const v = String(Math.round(s.legacy.snails.reserve * 100));
+    if (this.snailReserve.value !== v) this.snailReserve.value = v;
+    const f = snailFloor(s);
+    setText(
+      this.snailHeld,
+      `They will not touch the last ${formatNumber(f.wood)} wood or ${formatNumber(f.stone)} stone. Nobody told them. They just know.${snailsHeld(s) ? ' Right now they have stopped: the warren is under the line.' : ''}`,
+    );
   }
 
   private row(r: RoomDef): HTMLElement {
     const li = html(
-      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
+      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="snails note"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
     );
     li.querySelector('b')!.textContent = r.name;
     li.querySelector('.row-main')!.setAttribute('title', r.description);
@@ -104,6 +139,14 @@ export class RoomsView {
       goat.innerHTML = goatHere ? KOGOAT_ICON : '';
     }
     goat.title = bonus > 0 ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.` : goatHere ? 'The Kogoat is buried in its pile.' : '';
+    const sn = snailsIn(s, r.id);
+    const snail = li.querySelector('.snail') as HTMLElement;
+    if (snail.dataset.n !== String(sn)) {
+      snail.dataset.n = String(sn);
+      snail.innerHTML = sn ? `${SNAIL_ICON}<span class="num">${sn}</span>` : '';
+    }
+    snail.title = sn ? `${sn} snail${sn === 1 ? '' : 's'} here.` : '';
+    setText(li.querySelector('.snails')!, sn ? `${sn} snail${sn === 1 ? '' : 's'}. ${sn === 1 ? 'It does' : 'They do'} not appear to be doing anything.${snailsHeld(s) ? '' : ` The room grows ${formatNumber(sn * TUNING.snails.pacesPerHour)} pace${sn * TUNING.snails.pacesPerHour === 1 ? '' : 's'} an hour anyway.`}` : '');
     if (r.id === 'lair') {
       stats.push([formatNumber(s.dragon.size), 'dragon'], [formatNumber(hoardPaces(s)), 'hoard'], [formatNumber(lairFree(s)), 'free']);
       const pile = pilePaces(s);

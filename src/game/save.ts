@@ -189,6 +189,7 @@ function normalizeLegacy(v: unknown): Legacy {
     heirTiers: normalizeHeirTiers(l, known),
     kogoat: normalizeKogoatLegacy(l.kogoat),
     keepsakes: normalizeKeepsakes(l.keepsakes),
+    snails: normalizeSnailLegacy(l.snails),
   };
 }
 
@@ -227,6 +228,20 @@ function normalizeKeepsakes(v: unknown): Legacy['keepsakes'] {
   for (const [id, n] of Object.entries(obj(k.levels))) if (keepsakeDef(id)) levels[id] = Math.max(0, Math.min(TUNING.keepsakes.maxLevel, Math.floor(num(n, 0))));
   const ok = (x: string) => !!keepsakeDef(x);
   return { packed: [...new Set(strs(k.packed, ok))], came: [...new Set(strs(k.came, ok))], levels, humAt: num(k.humAt, 0) };
+}
+
+function normalizeSnailLegacy(v: unknown): Legacy['snails'] {
+  const k = obj(v);
+  const S = TUNING.snails;
+  const steps = Math.round(num(k.reserve, S.reserveStart) / S.reserveStep);
+  return { jarRun: Math.max(0, Math.floor(num(k.jarRun, 0))), reserve: Math.min(S.reserveMax, steps * S.reserveStep) };
+}
+
+function normalizeSnailRun(v: unknown): GameState['snails'] {
+  const k = obj(v);
+  const rooms: Record<string, number> = {};
+  for (const [id, n] of Object.entries(obj(k.rooms))) if (ROOMS.some((r) => r.id === id) && Math.floor(num(n, 0)) > 0) rooms[id] = Math.floor(num(n, 0));
+  return { n: Math.floor(num(k.n, 0)), rooms, breedAt: num(k.breedAt, 0), shuffleAt: num(k.shuffleAt, 0), lineAt: num(k.lineAt, 0), heldAt: num(k.heldAt, 0), full: k.full === true };
 }
 
 function normalizeKogoatRun(v: unknown): GameState['kogoat'] {
@@ -358,6 +373,7 @@ export function normalize(raw: unknown, now: number): GameState {
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
     legacy,
     kogoat: normalizeKogoatRun(s.kogoat),
+    snails: normalizeSnailRun(s.snails),
   };
 }
 

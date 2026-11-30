@@ -28,6 +28,7 @@ export const ODDITIES: OddityDef[] = [
   { id: 'raid-banners', name: 'Raid banners', description: '{n} banners torn down by the dragon and carried home. The kobolds sleep under them.', stacks: true },
   { id: 'town-bell', name: 'A town bell', description: 'The dragon carried it home from a raid. Somebody rings it whenever it wakes up.', stacks: false },
   { id: 'wizard-hat', name: "A wizard's hat", description: 'Still a little bit magic. It changes color when the Chief lies.', stacks: false },
+  { id: 'snail-jar', name: 'A jar of snails', description: "From the wizard's tower, labelled DO NOT. Nobody opened it. There are snails on the outside of it anyway.", stacks: false },
   { id: 'shed-skins', name: 'Shed dragon skins', description: '{n} of them, each bigger than the last. Kept rolled up beside the hoard like rugs.', stacks: true },
   // brought back by explorers
   { id: 'map-scraps', name: 'Map scraps', description: '{n} scraps of maps from somebody else\'s expeditions. None of them agree with each other.', stacks: true, expedition: true },
