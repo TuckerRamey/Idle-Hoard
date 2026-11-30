@@ -12,7 +12,6 @@ import {
   fits,
   nextSpotAt,
   food,
-  inRoom,
   population,
   roomOutput,
   roomSize,
@@ -122,7 +121,6 @@ export class RoomsView {
 
   private fill(li: HTMLElement, r: RoomDef) {
     const s = this.getState();
-    const n = inRoom(s, r.id);
     const f = fits(s, r.id);
     const size = roomSize(s, r.id);
     const sp = spare(s, r.id);
@@ -181,7 +179,7 @@ export class RoomsView {
       dig = blocked
         ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
         : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces / h · each pace <span class="num">${WOOD_ICON} ${formatNumber(c.wood)}</span> <span class="num">${STONE_ICON} ${formatNumber(c.stone)}</span>`;
-    } else if (r.makes && n >= f) dig = 'Full. Put more in and the extra will dig it bigger.';
+    }
     const digEl = li.querySelector<HTMLElement>('.dig')!;
     if (digEl.dataset.html !== dig) {
       digEl.dataset.html = dig;
