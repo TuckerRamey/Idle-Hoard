@@ -4,6 +4,7 @@ import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
 import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
+import { idleMoment, idleMomentChance } from './game/idle-moments';
 import { browserStore, exportSave, importSave, load, write } from './game/save';
 import { addChronicle, newGame, type GameState } from './game/state';
 import { TUNING } from './game/tuning';
@@ -260,6 +261,8 @@ function tickOnce() {
   }
   creditTime(true);
   if (Math.random() < happeningChance(state, TICK_MS / 1000)) maybeHappen();
+  // the dragon, home with nothing to do, does a little something now and then
+  if (Math.random() < idleMomentChance(state, TICK_MS / 1000)) idleMoment(state, now(), Math.random);
   updatePanels();
   chiefPanel.update();
   chronicle.update(now());
