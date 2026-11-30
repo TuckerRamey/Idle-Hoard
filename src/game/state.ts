@@ -201,6 +201,8 @@ export interface Legacy {
   challenge: { id: string; status: 'on' | 'done' | 'failed' } | null;
   /** Run gates passed (see TUNING.legacy.runGates): how many new runs were opened the hard way. */
   gate: number;
+  /** Each heirloom's tier in effect this run. It rises by at most one a run, while it has milestones to show for it. */
+  heirTiers: Record<string, number>;
   kogoat: KogoatLegacy;
   keepsakes: Keepsakes;
   // ---- this run ----
@@ -215,7 +217,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
 }
 
 export interface GameState {

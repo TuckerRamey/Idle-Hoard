@@ -14,7 +14,7 @@ import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, RESOURCES, ROOMS, type ResourceId } from './data';
 import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
-import { CHALLENGES, MILESTONES } from './heirlooms';
+import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
 import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite } from './state';
 
@@ -186,9 +186,28 @@ function normalizeLegacy(v: unknown): Legacy {
     stair: Math.floor(num(l.stair, 0)),
     beaten: strs(l.beaten),
     reached: strs(l.reached, known),
+    heirTiers: normalizeHeirTiers(l, known),
     kogoat: normalizeKogoatLegacy(l.kogoat),
     keepsakes: normalizeKeepsakes(l.keepsakes),
   };
+}
+
+/** Older saves had no stored tiers: they keep what the milestones from earlier runs gave. */
+function normalizeHeirTiers(l: Record<string, any>, known: (x: string) => boolean): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (l.heirTiers && typeof l.heirTiers === 'object') {
+    for (const h of HEIRLOOMS) {
+      const n = Math.max(0, Math.min(4, Math.floor(num(l.heirTiers[h.id], 0))));
+      if (n) out[h.id] = n;
+    }
+    return out;
+  }
+  const reached = new Set(strs(l.reached, known));
+  for (const h of HEIRLOOMS) {
+    const n = Math.min(4, strs(l.milestones, known).filter((m) => !reached.has(m) && MILESTONES.find((x) => x.id === m)?.track === h.track).length);
+    if (n) out[h.id] = n;
+  }
+  return out;
 }
 
 function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {

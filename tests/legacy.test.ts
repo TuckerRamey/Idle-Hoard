@@ -2,7 +2,7 @@ import { buyRank } from '../src/game/legacy';
 import { describe, expect, it } from 'vitest';
 import { advanceTo, beds, digRate, hoardValue, population, rawHoardValue, shine } from '../src/game/economy';
 import { growRate } from '../src/game/dragon';
-import { eggShine, heirloomTier, pendingRank, rank, rankCost } from '../src/game/heirlooms';
+import { eggShine, heirloomTier, nextHeirTiers, pendingRank, rank, rankCost } from '../src/game/heirlooms';
 import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, runGateText, sendDownStair } from '../src/game/legacy';
 import { raidBlocked, raidPower, raidReturn, sendRaid } from '../src/game/raids';
 import { available, projectCost, researchDef, startResearch, addPoints, openResearch, timesDone } from '../src/game/research';
@@ -10,6 +10,12 @@ import { deserialize, serialize } from '../src/game/save';
 import { targetDef } from '../src/game/data';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';
+
+/** As if a new warren started: the heirlooms take their next tier, and this run's milestones count as earlier ones. */
+function settle(s: ReturnType<typeof game>) {
+  s.legacy.heirTiers = nextHeirTiers(s);
+  s.legacy.reached = [];
+}
 
 /** Win a raid against a place outright. */
 function win(s: ReturnType<typeof game>, target: string, t = T0) {
@@ -33,7 +39,7 @@ describe('new runs', () => {
     expect(heirloomTier(s, 'egg')).toBe(0);
     expect(heirloomTier(s, 'egg', true)).toBe(1);
     expect(hoardValue(s)).toBeCloseTo(worth);
-    s.legacy.reached = []; // as if from an earlier run
+    settle(s);
     expect(shine(s)).toBeCloseTo(TUNING.legacy.egg.shine[1]);
     expect(hoardValue(s)).toBeGreaterThan(worth * 1.4);
     // a second win doesn't count twice
@@ -42,17 +48,22 @@ describe('new runs', () => {
     expect(s.legacy.points).toBe(TUNING.legacy.milestonePoints);
   });
 
-  it('each raid milestone raises the egg a tier, up to platinum', () => {
+  it('each raid milestone raises the egg a tier, up to platinum, but only one a run', () => {
     const s = hatched(game(), 300);
     for (const t of ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city']) win(s, t);
-    expect(heirloomTier(s, 'egg', true)).toBe(4);
-    s.legacy.reached = [];
+    expect(heirloomTier(s, 'egg', true)).toBe(1);
+    // the rest wait for later warrens, one a run
+    for (let run = 1; run <= 4; run++) {
+      settle(s);
+      expect(heirloomTier(s, 'egg')).toBe(run);
+    }
+    settle(s);
     expect(heirloomTier(s, 'egg')).toBe(4);
     expect(eggShine(s)).toBe(5);
     const before = raidPower(s, 0);
     win(s, 'kings-castle');
     expect(eggShine(s)).toBe(5); // the crown waits for the next warren too
-    s.legacy.reached = [];
+    settle(s);
     expect(eggShine(s)).toBeCloseTo(1 + 4 * (1 + TUNING.legacy.crown));
     expect(raidPower(s, 0)).toBeGreaterThan(before);
   });
@@ -184,7 +195,7 @@ describe('challenges and other milestones', () => {
     expect(lines.join(' ')).toMatch(/Small band/);
     expect(s.legacy.challenge.status).toBe('done');
     expect(heirloomTier(s, 'hat', true)).toBe(1);
-    s.legacy.reached = [];
+    settle(s);
     expect(beds(s)).toBe(Math.floor((TUNING.denStart / TUNING.pacesPerBed) * 1.1));
     expect(s.legacy.points).toBe(TUNING.legacy.milestonePoints + TUNING.legacy.challengePoints);
   });
@@ -214,7 +225,8 @@ describe('challenges and other milestones', () => {
     const s = hatched(game(), 352);
     legacyStep(s, T0);
     expect(heirloomTier(s, 'scale')).toBe(0);
-    expect(heirloomTier(s, 'scale', true)).toBe(2);
+    // two milestones in one run: the scale still only rises one tier
+    expect(heirloomTier(s, 'scale', true)).toBe(1);
     expect(s.legacy.record).toBe(352);
   });
 

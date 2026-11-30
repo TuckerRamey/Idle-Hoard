@@ -9,7 +9,7 @@
 import { TARGETS } from './data';
 import { population, rawHoardValue } from './economy';
 import { recordDeath } from './fears';
-import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
+import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
 import { RESEARCH, timesDone } from './research';
 import { packForNextRun } from './keepsakes';
 import { kogoatComesAlong } from './kogoat';
@@ -209,6 +209,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total }].slice(-50),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
+    heirTiers: nextHeirTiers(state),
     kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
   };

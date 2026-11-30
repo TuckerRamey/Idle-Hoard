@@ -78,16 +78,31 @@ function settled(state: GameState, id: string): boolean {
   return hasMilestone(state, id) && !state.legacy.reached.includes(id);
 }
 
-/**
- * 0 (not found yet) to 4 (platinum): the tier in effect this run, from
- * milestones of earlier runs. With `next`, the tier the next warren will have.
- */
-export function heirloomTier(state: GameState, id: string, next = false): number {
+/** Milestones reached on an heirloom's track, ever (or, with `settledOnly`, before this run). */
+export function trackMilestones(state: GameState, id: string, settledOnly = false): number {
   const h = HEIRLOOMS.find((x) => x.id === id);
   if (!h) return 0;
   let n = 0;
-  for (const m of state.legacy.milestones) if (milestoneDef(m)?.track === h.track && (next || settled(state, m))) n++;
-  return Math.min(4, n);
+  for (const m of state.legacy.milestones) if (milestoneDef(m)?.track === h.track && (!settledOnly || settled(state, m))) n++;
+  return n;
+}
+
+/**
+ * 0 (not found yet) to 4 (platinum): the tier in effect this run. It rises
+ * by at most one a run, while there are milestones on its track to show for
+ * it; extra ones wait for later warrens. With `next`, the tier the next
+ * warren will have.
+ */
+export function heirloomTier(state: GameState, id: string, next = false): number {
+  if (!HEIRLOOMS.some((x) => x.id === id)) return 0;
+  const cur = Math.min(4, state.legacy.heirTiers[id] ?? 0);
+  if (!next) return cur;
+  return Math.min(4, cur + (trackMilestones(state, id) > cur ? 1 : 0));
+}
+
+/** The tiers for the next warren: each heirloom up by one, if it has a milestone to show for it. */
+export function nextHeirTiers(state: GameState): Record<string, number> {
+  return Object.fromEntries(HEIRLOOMS.map((h) => [h.id, heirloomTier(state, h.id, true)]));
 }
 
 export function heirloomName(state: GameState, id: string, next = false): string {
