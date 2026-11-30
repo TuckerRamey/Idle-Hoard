@@ -365,6 +365,15 @@ export function normalize(raw: unknown, now: number): GameState {
     colonies: normalizeColonies(s.colonies),
     fears,
     losses: { died: Math.floor(num(obj(s.losses).died, 0)), mishapAcc: Math.min(1, num(obj(s.losses).mishapAcc, 0)) },
+    candidates: Object.fromEntries(
+      Object.entries(obj(s.candidates)).map(([seat, list]) => [
+        seat,
+        (Array.isArray(list) ? list : [])
+          .filter((c) => typeof obj(c).name === 'string' && typeof obj(c).perk === 'string')
+          .slice(0, TUNING.candidatesMax)
+          .map((c) => ({ name: obj(c).name as string, perk: obj(c).perk as string, look: Math.floor(num(obj(c).look, 0)) })),
+      ]),
+    ),
     stories: Object.fromEntries(Object.entries(obj(s.stories)).map(([k, v]) => [k, Math.min(1, Math.max(0, num(v, 0)))])),
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),

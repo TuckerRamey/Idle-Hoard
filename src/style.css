@@ -195,6 +195,10 @@ button.star[aria-pressed='true'], button.star[aria-pressed='true']:hover:not(:di
 .room .dig { color: var(--copper); }
 .hint.info.danger { color: var(--muted); }
 .perk-offer { display: grid; gap: 6px; margin-top: 4px; }
+.candidates { display: grid; gap: 10px; margin-bottom: 10px; }
+.candidates:empty { display: none; }
+.candidate-seat { display: grid; gap: 6px; }
+.candidate-seat p { margin: 0; }
 .perk-offer p { margin: 0; }
 .perk-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 button.perk { display: grid; gap: 2px; text-align: left; padding: 8px 10px; white-space: normal; height: auto; }

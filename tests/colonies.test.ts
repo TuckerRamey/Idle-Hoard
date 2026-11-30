@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, tick } from '../src/game/economy';
 import { colonyRoom, foundBlocked, foundColony, foundingCost, rollSite, setFocus, siteChance, siteKind, siteSeat, SITE_KINDS } from '../src/game/colonies';
-import { moveNamed, nameKobold, seats } from '../src/game/named';
-import { rng } from '../src/game/state';
+import { appoint, seats } from '../src/game/named';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
@@ -18,8 +17,9 @@ function seated() {
   s.colonies.sites.push({ id: 1, kind: 'dwarf-hall', foundAt: T0, colony: null });
   s.colonies.nextId = 2;
   s.idle = 1;
-  const k = nameKobold(s, 'idle', 'the Bold', '', T0, rng(s))!;
-  expect(moveNamed(s, k.id, siteSeat(1), T0)).toBe(true);
+  s.candidates[siteSeat(1)] = [{ name: 'Bold', perk: 'taskmaster', look: 0 }];
+  const k = appoint(s, siteSeat(1), 0, T0)!;
+  expect(k).not.toBe(null);
   return { s, k };
 }
 

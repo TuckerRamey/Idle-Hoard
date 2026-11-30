@@ -51,6 +51,13 @@ export interface ColonySite {
   colony: { focus: 'food' | 'build' | 'metals'; pop: number; foundedAt: number } | null;
 }
 
+/** A crowd kobold asking to be appointed to a seat, and the trick they'd bring. */
+export interface Candidate {
+  name: string;
+  perk: string;
+  look: number;
+}
+
 export interface NamedKobold {
   id: number;
   name: string;
@@ -297,6 +304,8 @@ export interface GameState {
   losses: { died: number; mishapAcc: number };
   /** The clock toward each room's next work story. */
   stories: Record<string, number>;
+  /** Crowd kobolds asking for an empty bench or warden's seat, by seat. */
+  candidates: Record<string, Candidate[]>;
   arrivalProgress: number;
   lastTick: number;
   createdAt: number;
@@ -345,6 +354,7 @@ export function newGame(now: number): GameState {
     fears: {},
     losses: { died: 0, mishapAcc: 0 },
     stories: {},
+    candidates: {},
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,

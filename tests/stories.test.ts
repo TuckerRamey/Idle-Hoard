@@ -41,24 +41,21 @@ describe('work stories', () => {
   });
 });
 
-describe('Pathfinders', () => {
-  it('a find names an explorer only some of the time', () => {
+describe('naming is the same in every room', () => {
+  it('finds never name an explorer; only work stories do', () => {
     const s = game();
     s.crews.expedition = 50;
     s.rooms.lab.size = 1;
     for (let i = 0; i < 20; i++) discover(s, T0, Math.random);
-    // seats are few early, but well under one name per find
-    expect(namedIn(s, 'expedition').length).toBeLessThan(10);
+    expect(namedIn(s, 'expedition').length).toBe(0);
   });
 
-  it('names spread: a room with names already is less likely to get the next', () => {
+  it('the lab names its kobolds through its own work stories', () => {
     const s = game();
-    s.crews.expedition = 10;
-    nameKobold(s, 'expedition', 'Pathfinder', '', T0, () => 0.1);
-    // rand 0.2 is under the share, but not under the share split two ways
-    s.explore.points = 0;
-    discover(s, T0, () => 0.2);
-    expect(namedIn(s, 'expedition').length).toBe(1);
+    s.research.done.push('scientific-method');
+    s.crews.lab = 5;
+    storyStep(s, 'lab', TUNING.stories.hours, T0, rng(s), () => '');
+    expect(namedIn(s, 'lab').length).toBe(1);
   });
 });
 

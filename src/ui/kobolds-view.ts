@@ -5,17 +5,19 @@ import { gameNow } from '../game/clock';
 import { roomName } from '../game/economy';
 import { isSiteSeat } from '../game/colonies';
 import { thePlace } from '../game/fears';
-import { CRAFTER, elderBonus, emptySeats, fullName, holderOf, moveNamed, seatName, seats } from '../game/named';
+import { CRAFTER, appoint, appointedSeat, demote, elderBonus, emptySeats, fullName, seatName, seats } from '../game/named';
+import { addChronicle } from '../game/state';
 import type { GameState, NamedKobold } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { timeAgo } from './chronicle';
-import { $, html, setHidden, setText, syncList } from './dom';
+import { $, confirmTap, html, setHidden, setText, syncList } from './dom';
 import { choosePerk, perkDef, perksEarned } from '../game/perks';
 import { formatHours } from '../game/format-time';
 
 export class KoboldsView {
   private line = $('#named-line');
   private list = $('#named');
+  private cands = $('#candidates');
   private fearsBox = $('#fears-section');
   private fearsCount = $('#fears-count');
   private fears = $('#fears');
@@ -31,8 +33,10 @@ export class KoboldsView {
     const empty = emptySeats(s);
     setText(
       this.line,
-      `${s.named.length} of ${all.length} names: every named kobold holds one elder seat, one per room. They become its elder after ${TUNING.elderHours} hours of work. Pick a seat someone else holds and the two swap. A moved elder stays an elder and picks their tricks again for the new seat.${empty.length ? ` Free seats: ${empty.map((x) => (x === CRAFTER ? 'crafting bench' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
+      `${s.named.length} of ${all.length} seats filled. Each room has one elder's seat. While it's empty, the next work story there names the kobold it happened to, so busy rooms fill theirs sooner. After ${TUNING.elderHours} hours of work they become its elder. The crafting bench and wardens are filled by crowd kobolds who ask for the job.${empty.length ? ` Empty seats: ${empty.map((x) => (x === CRAFTER ? 'crafting bench' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
     );
+    const asking = empty.filter((x) => appointedSeat(x));
+    syncList(this.cands, asking, (x) => x, () => html('<div class="candidate-seat"><p class="desc"></p><div class="perk-buttons"></div></div>'), (el, seat) => this.fillCandidates(el, seat));
     const named = [...s.named].sort((a, b) => (b.elderSince !== null ? 1 : 0) - (a.elderSince !== null ? 1 : 0) || b.hours - a.hours);
     syncList(this.list, named, (k) => String(k.id), (k) => this.row(k), (el, k) => this.fill(el, k, now));
     const fears = Object.entries(s.fears).sort((a, b) => b[1].firstAt - a[1].firstAt);
@@ -50,11 +54,48 @@ export class KoboldsView {
     );
   }
 
+  private fillCandidates(el: HTMLElement, seat: string) {
+    const s = this.getState();
+    const list = s.candidates[seat] ?? [];
+    const title = seatName(seat, s).toLowerCase();
+    setText(el.querySelector('p')!, list.length ? `Asking to be ${title} (pick one, the others go back to the crowd):` : `Nobody has asked to be ${title} yet.`);
+    const btns = el.querySelector('.perk-buttons') as HTMLElement;
+    const key = list.map((c) => `${c.name}:${c.perk}`).join();
+    if (btns.dataset.key === key) return;
+    btns.dataset.key = key;
+    btns.replaceChildren(
+      ...list.map((c, i) => {
+        const def = perkDef(c.perk);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'perk';
+        b.innerHTML = '<b></b><span class="desc"></span>';
+        b.querySelector('b')!.textContent = c.name;
+        b.querySelector('.desc')!.textContent = def ? `${def.name}: ${def.text}` : '';
+        b.addEventListener('click', () => {
+          const st = this.getState();
+          const k = appoint(st, seat, i, gameNow(st));
+          if (k) {
+            addChronicle(st, gameNow(st), `${k.name} is the new ${title}. The others who asked went back to work.`);
+            this.onChange();
+          }
+        });
+        return b;
+      }),
+    );
+  }
+
   private row(k: NamedKobold): HTMLElement {
-    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><label class="desc">Seat: <select class="room"></select></label></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
-    const sel = li.querySelector('select') as HTMLSelectElement;
-    sel.addEventListener('change', () => {
-      if (moveNamed(this.getState(), k.id, sel.value, gameNow(this.getState()))) this.onChange();
+    const li = html(`<li class="named"><details><summary><b></b> <span class="desc where"></span></summary><div class="named-body"><div class="desc traits"></div><div class="named-controls"><button type="button" class="demote" hidden>Send back to the crowd</button></div><div class="perks desc"></div><div class="perk-offer" hidden><p class="desc">Pick a new trick:</p><div class="perk-buttons"></div></div><ul class="history"></ul></div></details></li>`);
+    const btn = li.querySelector('.demote') as HTMLButtonElement;
+    btn.addEventListener('click', () => {
+      if (!confirmTap(btn, 'Tap again: they lose their name and tricks')) return;
+      const s = this.getState();
+      const line = demote(s, k.id);
+      if (line) {
+        addChronicle(s, gameNow(s), line);
+        this.onChange();
+      }
     });
     return li;
   }
@@ -102,21 +143,7 @@ export class KoboldsView {
         }),
       );
     }
-    const sel = li.querySelector('select') as HTMLSelectElement;
-    const opts = seats(s);
-    if (!opts.includes(k.room)) opts.unshift(k.room);
-    const label = (o: string) => {
-      const name = isSiteSeat(o) ? seatName(o, s) : o === CRAFTER ? 'Crafting bench' : roomName(o);
-      const other = o === k.room ? undefined : holderOf(s, o);
-      return other ? `${name} (swap with ${other.name})` : name;
-    };
-    const labels = opts.map(label);
-    const key = labels.join();
-    if (sel.dataset.key !== key) {
-      sel.dataset.key = key;
-      sel.replaceChildren(...opts.map((o, i) => Object.assign(document.createElement('option'), { value: o, textContent: labels[i] })));
-    }
-    if (sel.value !== k.room) sel.value = k.room;
+    setHidden(li.querySelector('.demote') as HTMLElement, k.elderSince === null);
     const hist = li.querySelector('.history')!;
     const hk = `${k.history.length}|${k.history[k.history.length - 1]?.t}|${Math.floor(now / 60000)}`;
     if ((hist as HTMLElement).dataset.key !== hk) {

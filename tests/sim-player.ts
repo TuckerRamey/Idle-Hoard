@@ -18,7 +18,7 @@ import { setCraft } from '../src/game/craft';
 import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
 import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
-import { elderOf, moveNamed } from '../src/game/named';
+import { appoint, elderOf } from '../src/game/named';
 import { BOOSTS, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
 import { legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 import { shine } from '../src/game/economy';
@@ -73,13 +73,12 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   if (log.firstRaidHours === null && s.dragon.raid) log.firstRaidHours = hours;
   for (const r of Object.keys(s.crews)) assign(s, r, -(s.crews[r] ?? 0));
   for (const d of s.discoveries) assignDiscovery(s, d.id, -d.n);
-  // colonies (with everyone pulled back to idle first, so the founders can go): seat a warden from the named kobolds who aren't elders, found it when affordable, and mine metals
+  // the crafting bench: appoint the first kobold who asks
+  if (s.candidates.crafter?.length) appoint(s, 'crafter', 0, now);
+  // colonies (with everyone pulled back to idle first, so the founders can go): appoint the first warden who asks, found it when affordable, and mine metals
   for (const site of s.colonies.sites) {
     const seat = siteSeat(site.id);
-    if (!elderOf(s, seat)) {
-      const free = s.named.find((k) => k.elderSince === null);
-      if (free) moveNamed(s, free.id, seat, now);
-    }
+    if (!elderOf(s, seat) && s.candidates[seat]?.length) appoint(s, seat, 0, now);
     if (!site.colony) {
       const line = foundColony(s, site.id, now);
       if (line) log.colonies.push({ hours, kind: site.kind });

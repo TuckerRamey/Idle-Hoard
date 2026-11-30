@@ -8,7 +8,6 @@
 import { GEMS, TARGETS, targetDef, type TargetDef } from './data';
 import { gemFits, hoardValue, population, store } from './economy';
 import { pickCause, recordDeath } from './fears';
-import { addHistory, fullName, nameKobold } from './named';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './legacy';
 import { kogoatStare } from './kogoat';
@@ -165,13 +164,6 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
     out.lines.push(`The dragon came back from the ${target.name.toLowerCase()} with ${loot}.${losses}`);
     out.lines.push(...noteRaidWin(state, target.id, t));
-    if (home > 0 && rand() < 0.5) {
-      const k = nameKobold(state, 'idle', 'Raid-rider', '', t, rand);
-      if (k) {
-        addHistory(k, t, `Rode on the dragon's back to the ${target.name.toLowerCase()} and came home.`);
-        out.lines.push(`One of the raiders won't stop talking about it. They're ${fullName(k)} now.`);
-      }
-    }
   } else {
     const hurt = raid.odds > 0.8;
     state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };

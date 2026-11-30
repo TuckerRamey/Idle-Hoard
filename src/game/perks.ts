@@ -55,9 +55,14 @@ export function perksEarned(k: NamedKobold, now: number): number {
   return Math.min(TUNING.elderPerks, 1 + Math.floor(days / TUNING.elderPerkDays));
 }
 
+/** Every perk that suits a seat. */
+export function perksForSeat(seat: string): PerkDef[] {
+  const kind = seat.startsWith('site:') ? 'site' : seat;
+  return PERKS.filter((p) => p.seats.includes(kind));
+}
+
 export function perkChoices(k: NamedKobold): PerkDef[] {
-  const seat = k.room.startsWith('site:') ? 'site' : k.room;
-  return PERKS.filter((p) => p.seats.includes(seat) && (p.stacks || !k.perks.includes(p.id)));
+  return perksForSeat(k.room).filter((p) => p.stacks || !k.perks.includes(p.id));
 }
 
 /** Put two perks in front of the player if the elder has earned one. Returns whether a new offer was made. */
