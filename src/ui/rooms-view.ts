@@ -19,15 +19,18 @@ import {
   spare,
   working,
   hoardPaces,
+  lairFree,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { ratio, stepSpeed, tiers } from '../game/shaman';
-import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
+import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
+import { KOGOAT_ICON, STONE_ICON, WOOD_ICON } from './icons';
+import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const UNIT: Record<string, string> = { research: 'research', explore: 'exploring', refine: 'worth refined' };
@@ -68,7 +71,9 @@ export class RoomsView {
   }
 
   private row(r: RoomDef): HTMLElement {
-    const li = html(`<li class="room"><div class="row-main"><div><b></b> <span class="count num"></span></div><div class="desc made"></div><div class="desc dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`);
+    const li = html(
+      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
+    );
     li.querySelector('b')!.textContent = r.name;
     li.querySelector('.row-main')!.setAttribute('title', r.description);
     li.querySelector('.minus')!.addEventListener('click', () => {
@@ -85,49 +90,80 @@ export class RoomsView {
     const n = inRoom(s, r.id);
     const f = fits(s, r.id);
     const size = roomSize(s, r.id);
-    setText(li.querySelector('.count')!, r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)}` : spare(s, r.id) ? `${formatNumber(spare(s, r.id))} digging` : '');
-    let made = '';
-    const res = MAKES[r.id];
-    if (r.id === 'lair') made = `${formatNumber(size)} cubic paces. The dragon fills ${formatNumber(s.dragon.size)} and the hoard ${formatNumber(hoardPaces(s))}.`;
-    else if (r.id === 'den') made = `${formatNumber(size)} cubic paces: ${formatNumber(beds(s))} beds.${nextLine(s, r.id, size, 'bed')}`;
-    else if (res) {
-      const out = roomOutput(s, r.id) * (r.id === 'fields' ? 1 : food(s).factor);
-      made = `${formatNumber(out)} ${res} an hour. Holds ${formatNumber(s.res[res])} of ${formatNumber(capacity(s, res))}.`;
-      if (r.id === 'pens' && working(s, 'pens')) made += ` The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
-    } else if (r.makes) made = `${formatNumber(roomOutput(s, r.id) * food(s).factor)} ${UNIT[r.makes] ?? ''} an hour.`;
-    if (r.id === 'shrine') {
-      const steps = tiers(s);
-      const k = ratio(s);
-      const fmt = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-US');
-      const work = roomOutput(s, r.id) * food(s).factor;
-      made = steps.length
-        ? `They refine ${steps.map(([from]) => `${fmt(work * stepSpeed(from))} ${from}`).join(' or ')} an hour (split across what they know; higher metals go slower). ${steps.map(([from, to]) => `${fmt(k)} ${from} make 1 ${to}`).join('; ')}, so each trade is worth ${Math.round((10 / k - 1) * 100)}% more than it took.`
-        : 'Research the kobold shaman to teach them to turn copper into silver.';
-    }
-    if (r.makes) made = `${formatNumber(size)} cubic paces, room for ${formatNumber(f)}.${nextLine(s, r.id, size, 'worker')} ${made}`;
-    setText(li.querySelector('.made')!, made);
     const sp = spare(s, r.id);
+    setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}`);
+    const stats: [string, string][] = [];
+    let note = '';
+    const res = MAKES[r.id];
+    const fed = r.id === 'fields' ? 1 : food(s).factor;
+    const goat = li.querySelector('.goat') as HTMLElement;
+    const bonus = kogoatRoomBonus(s, r.id);
+    const goatHere = bonus > 0 || (r.id === 'lair' && kogoatActive(s) && kogoatBuried(s));
+    if (goat.dataset.on !== String(goatHere)) {
+      goat.dataset.on = String(goatHere);
+      goat.innerHTML = goatHere ? KOGOAT_ICON : '';
+    }
+    goat.title = bonus > 0 ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.` : goatHere ? 'The Kogoat is buried in its pile.' : '';
+    if (r.id === 'lair') {
+      stats.push([formatNumber(s.dragon.size), 'dragon'], [formatNumber(hoardPaces(s)), 'hoard'], [formatNumber(lairFree(s)), 'free']);
+      const pile = pilePaces(s);
+      if (pile >= 0.01) note = `The Kogoat's pile takes ${formatNumber(pile)} paces in a corner. It is not part of the hoard.`;
+    } else if (r.id === 'den') {
+      stats.push([formatNumber(beds(s)), 'beds']);
+      const next = toNext(s, r.id, size);
+      if (next !== null) stats.push([formatNumber(next), 'paces to next bed']);
+    } else {
+      if (res) {
+        stats.push([formatNumber(roomOutput(s, r.id) * fed), `${res} / h`], [`${formatNumber(s.res[res])}/${formatNumber(capacity(s, res))}`, 'stored']);
+        if (r.id === 'pens' && working(s, 'pens')) note = `The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
+      } else if (r.id === 'shrine') {
+        const steps = tiers(s);
+        const work = roomOutput(s, r.id) * fed;
+        const k = ratio(s);
+        const fmt = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-US');
+        for (const [from] of steps) stats.push([fmt(work * stepSpeed(from)), `${from} / h`]);
+        note = steps.length
+          ? `${fmt(k)} of a metal make 1 of the next (+${Math.round((10 / k - 1) * 100)}% worth). Time is split across the steps; higher metals go slower.`
+          : 'Research the kobold shaman to teach them to turn copper into silver.';
+      } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
+      const next = toNext(s, r.id, size);
+      stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);
+    }
+    setStats(li.querySelector('.stats')!, stats);
+    setText(li.querySelector('.note')!, note);
     let dig = '';
     if (sp > 0) {
       const blocked = digBlocked(s, r.id);
       const c = digCost(s, size, r.id);
       dig = blocked
-        ? `${formatNumber(sp)} digging, but out of ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
-        : `${formatNumber(sp)} digging: ${formatNumber(digRate(s, r.id))} paces an hour, each ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone.`;
+        ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
+        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces / h · each pace <span class="num">${WOOD_ICON} ${formatNumber(c.wood)}</span> <span class="num">${STONE_ICON} ${formatNumber(c.stone)}</span>`;
     } else if (r.makes && n >= f) dig = 'Full. Put more in and the extra will dig it bigger.';
-    setText(li.querySelector('.dig')!, dig);
+    const digEl = li.querySelector<HTMLElement>('.dig')!;
+    if (digEl.dataset.html !== dig) {
+      digEl.dataset.html = dig;
+      digEl.innerHTML = dig;
+    }
     const e = elderOf(s, r.id);
     setText(li.querySelector('.elder')!, e ? `Elder: ${fullName(e)}` : '');
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
     setDisabled(li.querySelector('.plus')!, s.idle < 1);
-    setHidden(li.querySelector('.dig')!, !dig);
   }
 }
 
-/** " Room for one more at 50 paces (6 to dig)." */
-function nextLine(s: GameState, room: string, size: number, what: 'bed' | 'worker'): string {
+/** Value-and-label pairs in fixed cells, reusing the spans so nothing jumps. */
+function setStats(el: Element, stats: [string, string][]) {
+  while (el.children.length > stats.length) el.lastElementChild!.remove();
+  while (el.children.length < stats.length) el.appendChild(html('<span class="stat"><span class="v num"></span><span class="k"></span></span>'));
+  stats.forEach(([v, k], i) => {
+    const cell = el.children[i];
+    setText(cell.querySelector('.v')!, v);
+    setText(cell.querySelector('.k')!, k);
+  });
+}
+
+/** Paces left to dig before the next bed or worker fits, or null. */
+function toNext(s: GameState, room: string, size: number): number | null {
   const at = nextSpotAt(s, room);
-  if (at === null) return '';
-  const left = Math.max(0, at - size);
-  return ` ${what === 'bed' ? 'Next bed' : 'Room for one more'} at ${formatNumber(Math.ceil(at - 1e-9))} paces (${formatNumber(Math.ceil(left - 1e-9))} to dig).`;
+  return at === null ? null : Math.ceil(Math.max(0, at - size) - 1e-9);
 }

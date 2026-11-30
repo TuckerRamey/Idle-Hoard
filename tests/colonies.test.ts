@@ -92,3 +92,17 @@ describe('colonies', () => {
     }
   });
 });
+
+describe('colony income', () => {
+  it('a food colony counts toward the greens grown an hour', async () => {
+    const { food } = await import('../src/game/economy');
+    const { colonyIncome } = await import('../src/game/colonies');
+    const s = withWayfinding();
+    s.colonies.sites.push({ id: 1, kind: 'dwarf-hall', foundAt: T0, colony: { focus: 'food', pop: 40, foundedAt: T0 } });
+    const g = colonyIncome(s).greens ?? 0;
+    expect(g).toBeGreaterThan(0);
+    const before = food(s).made;
+    s.colonies.sites[0].colony = null;
+    expect(before - food(s).made).toBeCloseTo(g, 6);
+  });
+});

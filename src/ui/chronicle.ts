@@ -1,9 +1,10 @@
-// The chronicle: a short story log of what happened, newest first.
+// The chronicle: a story log of what happened, newest first, in a fixed-height
+// box that scrolls, so new lines don't push the rest of the page around.
 
-import type { GameState } from '../game/state';
+import { CHRONICLE_MAX, type GameState } from '../game/state';
 import { $ } from './dom';
 
-const SHOWN = 6;
+const SHOWN = CHRONICLE_MAX;
 
 export function timeAgo(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

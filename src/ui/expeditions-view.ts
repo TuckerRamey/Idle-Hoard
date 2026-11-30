@@ -85,7 +85,7 @@ export class ExpeditionsView {
   private fill(li: HTMLElement, d: Discovery) {
     const s = this.getState();
     const kind = discoveryKind(d.kind);
-    const res = kind?.gives === 'wood' ? 'mushroom wood' : (kind?.gives ?? '');
+    const res = kind?.gems ? 'gems' : kind?.gives === 'wood' ? 'mushroom wood' : (kind?.gives ?? '');
     setText(li.querySelector('.count')!, d.n ? `${formatNumber(d.n)} working` : '');
     const rate = d.n * mineRate(s, d) * food(s).factor;
     setText(li.querySelector('.left')!, `${formatNumber(d.left)} ${res} left${rate > 0 ? `, ${formatNumber(rate)} an hour (about ${formatHours((d.left / rate) * 3600)} to go)` : ''}.`);

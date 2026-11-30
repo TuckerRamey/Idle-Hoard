@@ -76,7 +76,8 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
 
 /* ---------- chronicle ---------- */
 .chronicle-head { margin-top: 12px; }
-.chronicle { list-style: none; margin: 0; padding: 0 2px; display: grid; gap: 4px; color: var(--muted); }
+.chronicle { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); height: 9.5em; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 6px 8px; }
+@media (min-width: 860px) { .chronicle { height: 16em; } }
 .chronicle li.latest { color: var(--text); }
 .chronicle .when { font-size: 11.5px; color: var(--muted); opacity: 0.8; white-space: nowrap; }
 
@@ -203,3 +204,18 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .link-btn:hover { color: var(--text); }
 .arrival-math { margin: 4px 0 6px; padding-left: 8px; border-left: 2px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .arrival-math[hidden], #arrival-row[hidden] { display: none; }
+
+/* rooms: name and count on one line, the numbers that matter in fixed cells, then status lines */
+.room .row-main { display: grid; gap: 4px; }
+.room-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.room-head .count { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 2px 8px; max-width: 360px; }
+.stats:empty { display: none; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat .v { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .k { font-size: 11px; color: var(--muted); }
+.room .note { font-size: 12px; }
+.room .note:empty { display: none; }
+.room .dig { font-size: 12px; }
+.icon { display: inline-block; vertical-align: -1px; image-rendering: pixelated; }
+.room .dig .num { white-space: nowrap; font-variant-numeric: tabular-nums; }

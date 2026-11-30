@@ -204,6 +204,16 @@ export function colonyOutput(state: GameState, siteId: number, now = state.lastT
   }
 }
 
+/** What every colony together sends home per hour. */
+export function colonyIncome(state: GameState, now = state.lastTick): Partial<Record<ResourceId, number>> {
+  const out: Partial<Record<ResourceId, number>> = {};
+  for (const s of state.colonies.sites) {
+    if (!s.colony) continue;
+    for (const [res, n] of Object.entries(colonyOutput(state, s.id, now))) out[res as ResourceId] = (out[res as ResourceId] ?? 0) + (n ?? 0);
+  }
+  return out;
+}
+
 /** Kobolds a colony gains per hour. */
 export function colonyGrowth(state: GameState, siteId: number): number {
   const s = state.colonies.sites.find((x) => x.id === siteId);

@@ -6,6 +6,7 @@
 import { DRAGON_LOOKS } from './data';
 import { hoardPaces, hoardValue, lairUsable } from './economy';
 import { raidReturn } from './raids';
+import { kogoatRoomBonus } from './kogoat';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
 import { mult, openResearch, researchOpen } from './research';
 import type { GameState } from './state';
@@ -19,7 +20,8 @@ export function meatNeed(state: GameState, size = state.dragon.size): number {
 
 /** Paces an hour it grows while happy. */
 export function growRate(state: GameState): number {
-  return TUNING.growPerHour * mult(state, 'grow') * scaleGrow(state) * friendGrow(state);
+  // the Kogoat on the hoard: the dragon grows faster, mostly out of spite
+  return TUNING.growPerHour * mult(state, 'grow') * scaleGrow(state) * friendGrow(state) * (1 + kogoatRoomBonus(state, 'lair'));
 }
 
 /** Hoard worth it needs to keep growing at a size. */
