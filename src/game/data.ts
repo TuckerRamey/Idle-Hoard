@@ -197,6 +197,8 @@ export interface DiscoveryKind {
   requires?: string;
   /** Ways kobolds die here, for the fear wall. */
   fears: string[];
+  /** Gives gems (by kind, cheap ones commonest) instead of `gives`. */
+  gems?: boolean;
 }
 
 export const DISCOVERY_KINDS: DiscoveryKind[] = [
@@ -270,6 +272,19 @@ export const DISCOVERY_KINDS: DiscoveryKind[] = [
     danger: [0.02, 0.05],
     weight: 0.3,
     requires: 'deep-expeditions',
+    fears: ['the deep things', 'hot rock', 'something that whispers'],
+  },
+  {
+    // only the Kogoat finds these
+    id: 'gem-vein',
+    name: 'Gem vein',
+    gives: 'copper',
+    gems: true,
+    rate: 2,
+    amount: [100, 400],
+    danger: [0.006, 0.02],
+    weight: 0,
+    requires: 'the-kogoat',
     fears: ['the deep things', 'hot rock', 'something that whispers'],
   },
 ];

@@ -2,6 +2,7 @@
 // food warning when there is one, and the next goal.
 
 import { gameNow } from '../game/clock';
+import { colonyIncome } from '../game/colonies';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed, researchPacesLeft } from '../game/dragon';
 import { arrivalSteps, arrivalSeconds, chiefRate, food, greensEaten, hoardPaces, hoardValue, lairFree, lairUsable, nextArrival, pensGreens, shine, shinyRate } from '../game/economy';
@@ -54,7 +55,7 @@ export class Hud {
     const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const).filter((g) => s.res[g] >= 1 || g !== 'iron').map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
     setText(this.goods, s.chief ? goods.join(' · ') : '');
     const full = lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1;
-    setText(this.rate, full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s))} copper / h`);
+    setText(this.rate, full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s) + (colonyIncome(s).copper ?? 0))} copper / h`);
     this.rate.classList.toggle('warn', full);
     const d = s.dragon;
     if (!d.hatched) {
@@ -94,7 +95,8 @@ export function foodLine(s: GameState): string {
   const kobolds = greensEaten(s);
   const grubs = pensGreens(s);
   const eaten = `${formatNumber(kobolds)} eaten by kobolds${grubs > 0 ? ` and ${formatNumber(grubs)} by the grubs` : ''}`;
-  let line = `Food: ${formatNumber(fd.made)} greens grown an hour, ${eaten}. ${formatNumber(s.res.greens)} in store.`;
+  const fromColonies = colonyIncome(s).greens ?? 0;
+  let line = `Food: ${formatNumber(fd.made)} greens grown an hour${fromColonies > 0 ? ` (${formatNumber(fromColonies)} from colonies)` : ''}, ${eaten}. ${formatNumber(s.res.greens)} in store.`;
   const gap = fd.wanted - fd.made;
   if (gap > 0 && s.res.greens >= 1) line += ` That runs out in ${formatHours((s.res.greens / gap) * 3600)}.`;
   return line;
@@ -106,7 +108,7 @@ export function arrivalMath(s: GameState): string[] {
   const n = (x: number) => formatNumber(x);
   const x = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString('en-US')}`;
   const out = [
-    `Appeal ${n(a.appeal)} = ${n(a.base)} to start + ${n(a.hoard)} for the hoard (${TUNING.appealPerWorthDecade} per tenfold of its ${n(a.worth)} worth) + ${n(a.dragon)} for the dragon (${TUNING.appealPerDragonPace} a pace) + ${n(a.oddities)} for ${a.oddityKinds} kind${a.oddityKinds === 1 ? '' : 's'} of oddity (${TUNING.appealPerOddity} each)${a.denElder > 1 ? `, all ${x(a.denElder)} for the den's elder` : ''}.`,
+    `Appeal ${n(a.appeal)} = ${n(a.base)} to start + ${n(a.hoard)} for the hoard (${TUNING.appealPerWorthDecade} per tenfold of its ${n(a.worth)} worth) + ${n(a.dragon)} for the dragon (${TUNING.appealPerDragonPace} a pace) + ${n(a.oddities)} for ${a.oddityKinds} kind${a.oddityKinds === 1 ? '' : 's'} of oddity (${TUNING.appealPerOddity} each)${a.pile > 0 ? ` + ${n(a.pile)} for the Kogoat's pile` : ''}${a.denElder > 1 ? `, all ${x(a.denElder)} for the den's elder` : ''}.${a.boost > 1 ? ` Kobolds come ${x(a.boost)} as fast for the town bell and the Kogoat.` : ''}`,
     `Wait = ${TUNING.secondsPerAppeal.toLocaleString('en-US')} seconds ÷ appeal = ${formatHours(a.wait)}.`,
     `Crowding ${x(a.crowd)} = 1 + (${n(a.pop)} kobolds ÷ ${TUNING.crowdScale}) to the power ${TUNING.crowdPower}.`,
   ];

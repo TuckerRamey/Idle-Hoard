@@ -4,6 +4,7 @@
 import { gameNow } from '../game/clock';
 import { TARGETS, type TargetDef } from '../game/data';
 import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
+import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
@@ -41,7 +42,7 @@ export class DragonView {
       facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
-      facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
+      facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
     }
     syncList(this.facts, facts, (_f) => String(facts.indexOf(_f)), () => document.createElement('li'), (el, f) => setText(el, f));
@@ -100,7 +101,15 @@ export class DragonView {
     const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
     const dragonPart = raidPower(s, 0);
     const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon: ${formatNumber(dragonPart)}, kobolds: ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${Math.round(o.chance * 100)}% to win.${losses}${hurt}`);
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${losses}${hurt}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
+}
+
+/** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */
+function winText(chance: number): string {
+  if (chance <= 0) return 'No chance to win.';
+  if (chance >= 1) return 'A sure win.';
+  const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
+  return `${pct}% to win.`;
 }

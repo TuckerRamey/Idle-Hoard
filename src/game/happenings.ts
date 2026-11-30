@@ -84,7 +84,9 @@ export function eligible(state: GameState): HappeningDef[] {
       (!h.needsJob || inRoom(state, h.needsJob) > 0) &&
       // a one-off oddity can only be found once
       !(h.oddity && state.oddities[h.oddity] && !ODDITIES.find((o) => o.id === h.oddity)?.stacks) &&
-      (h.text.includes('{kobold}') ? population(state) > 0 : true),
+      (h.text.includes('{kobold}') ? population(state) > 0 : true) &&
+      // the Kogoat only wanders in from the second run on, and only once ever
+      !(h.oddity === 'kogoat' && (state.legacy.run < 2 || state.legacy.kogoat.foundRun > 0)),
   );
 }
 
@@ -156,6 +158,7 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
     const rec = state.oddities[h.oddity];
     if (rec) rec.count += found;
     else state.oddities[h.oddity] = { count: found, firstAt: now };
+    if (h.oddity === 'kogoat' && !state.legacy.kogoat.foundRun) state.legacy.kogoat.foundRun = state.legacy.run;
   }
   let text = h.text.replaceAll('{chief}', state.chief.name).replaceAll('{kobold}', kobold).replaceAll('{n}', String(found));
   if (named) addHistory(named, now, text);

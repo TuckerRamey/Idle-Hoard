@@ -11,6 +11,8 @@ import { pickCause, recordDeath } from './fears';
 import { addHistory, fullName, nameKobold } from './named';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './legacy';
+import { kogoatStare } from './kogoat';
+import { keepsakeMult } from './keepsakes';
 import { mult } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -26,7 +28,7 @@ export function dragonPower(state: GameState): number {
 
 export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear)): number {
   const g = Math.min(sent, geared);
-  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state);
+  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
 }
 
 export interface RaidOdds {
@@ -46,7 +48,7 @@ export function raidOdds(state: GameState, target: TargetDef, sent: number): Rai
   const geared = Math.min(sent, state.gear);
   const power = raidPower(state, sent, geared);
   const odds = targetPower(state, target) / Math.max(1e-9, power);
-  const chance = Math.max(0.02, Math.min(0.98, 0.5 + 0.75 * (1 / odds - 1)));
+  const chance = Math.max(0, Math.min(1, 0.5 + TUNING.raids.oddsSlope * (1 / odds - 1)));
   const lossShare = Math.min(0.95, TUNING.raidLossBase * Math.min(1.5, odds) ** 2 * mult(state, 'raidLoss'));
   const expected = (sent - geared) * lossShare + geared * lossShare * TUNING.gearLoss;
   // most of the time losses land in this range
@@ -135,9 +137,15 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   for (let i = 0; i < raid.sent; i++) {
     const geared = i < raid.geared;
     if (rand() < share * (geared ? TUNING.gearLoss : 1)) {
+      const cause = pickCause(target.fears, rand);
+      const saved = kogoatStare(state, cause, t);
+      if (saved) {
+        out.lines.push(saved);
+        continue;
+      }
       lost++;
       if (geared) lostGeared++;
-      const line = recordDeath(state, pickCause(target.fears, rand), target.name, t);
+      const line = recordDeath(state, cause, target.name, t);
       if (line) out.lines.push(line);
     }
   }
@@ -185,7 +193,7 @@ const REBUILT = [
   'The {place} has started keeping a lookout. The lookout has started keeping a lot of coins.',
 ];
 
-function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
+export function takeLoot(state: GameState, target: TargetDef, rand: () => number): string {
   const parts: string[] = [];
   let full = false;
   for (const [k, n] of Object.entries(targetLoot(state, target))) {

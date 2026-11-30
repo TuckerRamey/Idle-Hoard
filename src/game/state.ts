@@ -20,7 +20,7 @@ export interface ChronicleEntry {
   text: string;
 }
 
-export const CHRONICLE_MAX = 40;
+export const CHRONICLE_MAX = 100;
 
 export interface Discovery {
   id: number;
@@ -132,6 +132,53 @@ export interface LineEntry {
   points: number;
 }
 
+/** The Kogoat's own business, kept from run to run. */
+export interface KogoatLegacy {
+  /** The run it wandered in (0: not yet). It starts behaving oddly from the run after. */
+  foundRun: number;
+  /** Burials so far: 0 to 5 (copper, silver, gold, platinum, gems). */
+  evolution: number;
+  /** The last run a secret was reached in: only one per run. */
+  secretRun: number;
+  /** Its own pile: pieces of each metal, and gems by kind. Not hoard worth. */
+  pile: { copper: number; silver: number; gold: number; platinum: number; gems: Record<string, number> };
+}
+
+/** The Kogoat, this run. Times are epoch ms; 0 means not set yet. */
+export interface KogoatRun {
+  /** The room it's in. */
+  room: string;
+  moveAt: number;
+  takeAt: number;
+  lineAt: number;
+  /** Buried in its pile until this time, or 0. */
+  buriedUntil: number;
+  /** When each encounter happens next, by evolution (0 copper ... 4 gems). */
+  encounterAt: number[];
+  /** The silver stare: 1 while it can stop a death. */
+  stare: number;
+}
+
+export function newKogoatRun(): KogoatRun {
+  return { room: 'lair', moveAt: 0, takeAt: 0, lineAt: 0, buriedUntil: 0, encounterAt: [0, 0, 0, 0, 0], stare: 0 };
+}
+
+export function newKogoatLegacy(): KogoatLegacy {
+  return { foundRun: 0, evolution: 0, secretRun: 0, pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} } };
+}
+
+/** Keepsakes: special oddities that come along to the next warren. */
+export interface Keepsakes {
+  /** Picked this run to come along to the next warren. */
+  packed: string[];
+  /** Came along to this warren. */
+  came: string[];
+  /** Times each has come along, ever (its level). */
+  levels: Record<string, number>;
+  /** When the singing stone may hum again. */
+  humAt: number;
+}
+
 /**
  * What carries from run to run: milestones (which set the heirlooms' tiers),
  * the Chieftain's legacy, and the Line of past runs. The per-run counters at
@@ -152,6 +199,12 @@ export interface Legacy {
   line: LineEntry[];
   /** This run's challenge, if one was picked. */
   challenge: { id: string; status: 'on' | 'done' | 'failed' } | null;
+  /** Run gates passed (see TUNING.legacy.runGates): how many new runs were opened the hard way. */
+  gate: number;
+  /** Each heirloom's tier in effect this run. It rises by at most one a run, while it has milestones to show for it. */
+  heirTiers: Record<string, number>;
+  kogoat: KogoatLegacy;
+  keepsakes: Keepsakes;
   // ---- this run ----
   peakKobolds: number;
   /** Worth poured into the Chief's tomb (before shine), and kobolds sent down the deep stair. */
@@ -164,7 +217,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
 }
 
 export interface GameState {
@@ -214,6 +267,8 @@ export interface GameState {
   settings: Settings;
   seed: number;
   legacy: Legacy;
+  /** The Kogoat this run (only does anything once it's behaving oddly). */
+  kogoat: KogoatRun;
 }
 
 export function newDragon(): DragonState {
@@ -258,6 +313,7 @@ export function newGame(now: number): GameState {
     settings: { motion: 'normal', goal: true, skew: 0 },
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
+    kogoat: newKogoatRun(),
   };
 }
 

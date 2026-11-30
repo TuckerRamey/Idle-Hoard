@@ -9,16 +9,41 @@
 import { TARGETS } from './data';
 import { population, rawHoardValue } from './economy';
 import { recordDeath } from './fears';
-import { CHALLENGES, challengeOn, hasMilestone, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
+import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
 import { RESEARCH, timesDone } from './research';
+import { packForNextRun } from './keepsakes';
+import { kogoatComesAlong } from './kogoat';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
 const L = TUNING.legacy;
 
-/** New runs are open once the market town has been beaten in any run. */
+/** What this run still needs before a new warren can start, or null once it can. */
+export function runGateNeeds(state: GameState): { place: string; won: boolean; size: number | null } | null {
+  const gate = state.legacy.gate;
+  const id = L.runGates[gate];
+  if (!id) return null;
+  const won = state.legacy.beaten.includes(id);
+  const size = gate > 0 && state.dragon.size < L.runGateSize ? L.runGateSize : null;
+  return won && size === null ? null : { place: id, won, size };
+}
+
+/**
+ * New runs open by beating the next place in runGates this run (the market
+ * town for the first), and from the second on by also raising the dragon to
+ * runGateSize paces in the same run. After the last gate they stay open.
+ */
 export function newRunsOpen(state: GameState): boolean {
-  return hasMilestone(state, 'raid:market-town');
+  return runGateNeeds(state) === null;
+}
+
+/** "beat the dwarf hold and raise the dragon to 200 paces", for hints. */
+export function runGateText(state: GameState): string | null {
+  const g = runGateNeeds(state);
+  if (!g) return null;
+  const name = (TARGETS.find((t) => t.id === g.place)?.name ?? g.place).toLowerCase();
+  const parts = [...(g.won ? [] : [`beat the ${name}`]), ...(g.size ? [`raise the dragon to ${g.size} paces`] : [])];
+  return `${parts.join(' and ')}${state.legacy.gate > 0 ? ' in this run' : ''}`;
 }
 
 /** Mark a milestone reached. Returns chronicle lines (none if it was already reached). */
@@ -183,6 +208,10 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     points: old.points + card.total,
     line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total }].slice(-50),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
+    gate: Math.min(L.runGates.length, old.gate + 1),
+    heirTiers: nextHeirTiers(state),
+    kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
+    keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
   };
   const next = newGame(now);
   next.legacy = leg;
@@ -193,6 +222,9 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const b = TUNING.boosts;
   for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
   next.rooms.den.size += b.den.each * rank(next, 'den');
+  // keepsakes come along with the egg
+  for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
+  kogoatComesAlong(state, next, now);
   return next;
 }
 

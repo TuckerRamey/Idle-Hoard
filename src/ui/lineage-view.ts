@@ -25,7 +25,10 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import { failChallenge, legacyCard, newRunsOpen, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
+import { failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
+import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
+import { BURIALS, FORMS, kogoatActive } from '../game/kogoat';
+import { ODDITIES } from '../game/oddities';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -59,12 +62,16 @@ export class LineageView {
   private points = $('#points-line');
   private boosts = $('#boosts');
   private end = $('#rooms-end');
+  private gate = $('#run-gate');
   private tomb = $('#tomb-line');
   private stair = $('#stair-line');
   private stairN = $('#stair-n');
   private card = $('#legacy-card');
   private pick = $<HTMLSelectElement>('#challenge-pick');
   private pickText = $('#challenge-pick-text');
+  private keepBox = $('#keepsake-box');
+  private keepLine = $('#keepsake-line');
+  private keepPick = $('#keepsake-pick');
   private lineBox = $('#line-box');
   private lineList = $('#line');
   private n = 0;
@@ -138,10 +145,11 @@ export class LineageView {
       setHidden($('#challenge-quit'), c.status !== 'on');
     }
     // milestones
-    setText(this.msSummary, `Milestones · ${leg.milestones.length} of ${MILESTONES.length}`);
-    syncList(this.milestones, MILESTONES, (m) => m.id, () => document.createElement('li'), (el, m) =>
-      setText(el, `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})`),
-    );
+    const evo = leg.kogoat.evolution;
+    const secrets = leg.kogoat.foundRun ? BURIALS.map((b, i) => ({ id: `kogoat:${b}`, done: i < evo, text: i < evo ? `✓ ${FORMS[i].name}` : '· ???' })) : [];
+    setText(this.msSummary, `Milestones · ${leg.milestones.length + Math.min(evo, secrets.length)} of ${MILESTONES.length + secrets.length}`);
+    const rowsMs = [...MILESTONES.map((m) => ({ id: m.id, text: `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})` })), ...secrets];
+    syncList(this.milestones, rowsMs, (m) => m.id, () => document.createElement('li'), (el, m) => setText(el, m.text));
     // legacy
     const spend = spendablePoints(s);
     setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has gotten (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
@@ -160,6 +168,9 @@ export class LineageView {
     // the end-of-run rooms and a new warren
     const open = newRunsOpen(s);
     setHidden(this.end, !open);
+    const need = runGateText(s);
+    setHidden(this.gate, open || !need);
+    if (!open && need) setText(this.gate, `Next warren: ${need}.`);
     if (open) {
       setText(this.tomb, `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`);
       this.n = Math.min(this.n, s.idle);
@@ -175,6 +186,27 @@ export class LineageView {
         this.pick.replaceChildren(new Option('None', ''), ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)));
         this.pick.value = was;
       }
+      // keepsakes: special oddities to bring along, one per slot
+      const slots = keepsakeSlots(s);
+      const can = packable(s);
+      const packed = leg.keepsakes.packed;
+      setHidden(this.keepBox, !slots && !can.length);
+      setText(
+        this.keepLine,
+        slots
+          ? `${packed.length} of ${slots} keepsake slot${slots === 1 ? '' : 's'} packed. Each one that comes along goes up a level (up to ${TUNING.keepsakes.maxLevel}), and its perk with it.${kogoatActive(s) || s.legacy.kogoat.foundRun ? ' The Kogoat needs no slot: it comes along by itself.' : ''}`
+          : `Buy a Keepsake slot above to bring a special oddity along to the next warren.${s.legacy.kogoat.foundRun ? ' The Kogoat needs no slot: it comes along by itself.' : ''}`,
+      );
+      syncList(this.keepPick, slots ? can : [], (k) => k.id, (k) => this.keepRow(k.id), (el, k) => {
+        const name = ODDITIES.find((o) => o.id === k.id)?.name ?? k.id;
+        const on = packed.includes(k.id);
+        const lv = leg.keepsakes.levels[k.id] ?? 0;
+        setText(el.querySelector('b')!, `${on ? '✓ ' : ''}${name}`);
+        setText(el.querySelector('.desc')!, `Level ${lv}${on ? ` → ${Math.min(TUNING.keepsakes.maxLevel, lv + 1)}` : ''}. Makes ${k.says} better as it levels.`);
+        const go = el.querySelector('.go') as HTMLButtonElement;
+        setText(go, on ? 'Leave' : 'Pack');
+        setDisabled(go, !on && packed.length >= slots);
+      });
       const ch = CHALLENGES.find((x) => x.id === this.pick.value);
       setText(this.pickText, ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.');
     }
@@ -185,6 +217,14 @@ export class LineageView {
     syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
       setText(el, `Run ${e.run}: Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
     );
+  }
+
+  private keepRow(id: string): HTMLElement {
+    const li = html('<li><div class="row-main"><b></b><div class="desc"></div></div><button type="button" class="small go">Pack</button></li>');
+    li.querySelector('.go')!.addEventListener('click', () => {
+      if (togglePack(this.getState(), id)) this.onChange();
+    });
+    return li;
   }
 
   private boostRow(id: BoostId): HTMLElement {

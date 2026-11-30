@@ -211,6 +211,11 @@ export const TUNING = {
   hurtRestHours: 6,
   /** Places grow with each win there this run, and the dragon flies faster as it grows. */
   raids: {
+    /**
+     * Chance to win = 50% + this × (our power ÷ theirs − 1), from 0% to 100%.
+     * At 0.75: a sure loss at a third of their power, a sure win at 5/3 of it.
+     */
+    oddsSlope: 0.75,
     /** Each win: loot × this... */
     lootGrowth: 1.25,
     /** ...up to this many times the starting loot... */
@@ -229,6 +234,14 @@ export const TUNING = {
 
   // ---------- new runs: milestones, heirlooms and the Chieftain's legacy ----------
   legacy: {
+    /**
+     * Each new run opens by beating the next of these places. The first only
+     * needs the win; from the second on, the dragon must also reach
+     * runGateSize paces in that same run. Once all are passed (the platinum
+     * egg), new runs stay open.
+     */
+    runGates: ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city'],
+    runGateSize: 200,
     /** Each heirloom's bonus at copper, silver, gold and platinum (index 0 = none). */
     egg: { shine: [1, 1.5, 2, 3, 5], raid: [1, 1.1, 1.2, 1.35, 1.5] },
     notebook: { research: [1, 1.15, 1.3, 1.5, 2], mishap: [1, 0.8, 0.6, 0.4, 0.2] },
@@ -277,6 +290,49 @@ export const TUNING = {
     lore: { each: 0.08, cost: 15, max: 10 },
     war: { each: 0.08, cost: 15, max: 0 },
     eye: { each: 0.04, cost: 25, max: 0 },
+    /** Keepsake slots: one more special oddity can come along to each new warren. Each slot costs `rise` times the last. */
+    keepsake: { each: 1, cost: 10, max: 5, rise: 2 },
+  },
+
+  // ---------- keepsakes: special oddities that come along to the next warren ----------
+  keepsakes: {
+    /** An oddity's level goes up by 1 each time it comes along, up to this. */
+    maxLevel: 5,
+    /** Hours between the singing stone's worried hums while greens run short. */
+    humHours: 12,
+  },
+
+  // ---------- the Kogoat ----------
+  kogoat: {
+    /** Everything this much better while it's on the shelf, plus this much more per evolution. */
+    allBase: 0.02,
+    allPer: 0.01,
+    /** Hours between its trips to the hoard, at random in [min, max]. */
+    takeHours: [24, 48] as [number, number],
+    /** Each trip it takes this share of each metal it collects... */
+    takeShare: 0.005,
+    /** ...while its pile holds less than this share of the hoard's amount of that metal. */
+    pileCap: 0.05,
+    /** Kobold appeal per tenfold of its pile's worth (the hoard gives appealPerWorthDecade). */
+    pileAppealPerWorthDecade: 2,
+    /** If its pile doesn't fit in a new lair, the lair is dug out to fit it plus this many paces. */
+    digExtra: 5,
+    /** Pieces of a metal its pile needs to bury itself in (the secret), and gems for the last one. */
+    buryPieces: 50_000,
+    buryGems: 10_000,
+    /** Hours it stays buried before it comes out changed. */
+    buryHours: 24,
+    /** Hours between moves to another room, at random in [min, max]. */
+    wanderHours: [3, 8] as [number, number],
+    /** The room it's in works this much better, plus this much more per evolution. */
+    roomBonus: 0.1,
+    roomBonusPer: 0.05,
+    /** Hours between its strange chronicle lines, at random in [min, max]. */
+    lineHours: [12, 36] as [number, number],
+    /** Hours between each of its encounters, each on its own timer, at random in [min, max]. */
+    encounterHours: [6, 12] as [number, number],
+    /** Lost kobolds it brings home (the gold encounter), [min, max]. */
+    lostKobolds: [2, 4] as [number, number],
   },
 
   // ---------- the hoard's room in the lair ----------
