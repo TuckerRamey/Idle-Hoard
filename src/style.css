@@ -113,6 +113,7 @@ select { max-width: 100%; font: inherit; color: var(--text); background: var(--b
 .dragon { margin-top: 6px; display: grid; gap: 2px; }
 .request { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); }
 .request p { margin: 0 0 4px; }
+.info-panel { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .molt-head { margin-top: 4px; }
 .molt { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--muted); }
 .molt li.met { color: var(--accent); }
