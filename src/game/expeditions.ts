@@ -9,8 +9,7 @@ import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
 import { gemFits, generalMult } from './economy';
-import { addHistory, elderBonus, fullName, nameKobold, namedIn } from './named';
-import { namesHere } from './stories';
+import { addHistory, elderBonus, fullName, holderOf } from './named';
 import { ODDITIES } from './oddities';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
@@ -84,8 +83,8 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
   }
   state.explore.found += 1;
   const same = state.discoveries.find((d) => d.kind === kind.id);
-  const who = finderOf(state, t, rand);
-  const finder = who ? (who.fresh ? `an explorer, now ${fullName(who.k)},` : fullName(who.k)) : 'the explorers';
+  const who = finderOf(state);
+  const finder = who ? fullName(who.k) : 'the explorers';
   if (same) {
     // merge: the amounts add up and the danger is averaged by amount
     same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
@@ -136,14 +135,10 @@ export function randomGem(rand: () => number) {
   return GEMS[i];
 }
 
-/** Who made a find: now and then a new Pathfinder, otherwise a named explorer if there is one. */
-function finderOf(state: GameState, t: number, rand: () => number): { k: NamedKobold; fresh: boolean } | null {
-  if (namesHere(state, 'expedition', TUNING.stories.pathfinderShare, rand)) {
-    const k = nameKobold(state, 'expedition', 'Pathfinder', '', t, rand);
-    if (k) return { k, fresh: true };
-  }
-  const here = namedIn(state, 'expedition');
-  return here.length ? { k: here[Math.floor(rand() * here.length) % here.length], fresh: false } : null;
+/** Who made a find: the expedition room's named kobold, if it has one. Finds never name anyone. */
+function finderOf(state: GameState): { k: NamedKobold } | null {
+  const k = holderOf(state, 'expedition');
+  return k ? { k } : null;
 }
 
 /** First letter lower-cased, so "Iron seam in the Echo Hall" keeps its proper name mid-sentence. */

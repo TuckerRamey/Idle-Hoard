@@ -31,7 +31,7 @@ function newsKey(s: GameState, tab: TabId): string {
     case 'dragon':
       return `${raidsOpen(s)}|${s.dragon.raid ? 'away' : 'home'}`;
     case 'kobolds':
-      return `${s.named.length}|${s.named.filter((k) => k.elderSince !== null).length}|${Object.keys(s.fears).length}|${Object.keys(s.oddities).length}|${s.named.filter((k) => k.offer.length).length}`;
+      return `${s.named.length}|${s.named.filter((k) => k.elderSince !== null).length}|${Object.keys(s.fears).length}|${Object.keys(s.oddities).length}|${s.named.filter((k) => k.offer.length).length}|${Object.values(s.candidates).flat().length}`;
     case 'lineage':
       return `${s.legacy.milestones.length}`;
     default:

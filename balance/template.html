@@ -111,6 +111,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Hours until an empty elder seat is filled</h2>
+  <div class="legend" id="lg-elders"></div>
+  <div class="chart"><canvas id="c-elders" aria-label="Hours until an empty room seat gets a named kobold, and until they are its elder, by kobolds working the room"></canvas></div>
+  <p class="note" id="n-elders"></p>
+</section>
+
+<section>
   <h2>What carries over, by run</h2>
   <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
@@ -136,6 +143,7 @@ legend('lg-warren',D.warren.map(s=>s.label));
 legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
 legend('lg-research',D.research.map(s=>s.label));
 legend('lg-snails',D.snails.count.map(s=>s.label));
+legend('lg-elders',D.elders.sets.map(s=>s.label));
 legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.snails.woodPerWorker)+' wood an hour)']);
 
 // what the numbers say, worked out from the data so it stays true after a retune
@@ -168,6 +176,9 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const firstGrove=sn.reserve*sn.storeHours*(sn.roomStart/sn.pacesPerWorker)*sn.woodPerWorker;
   document.getElementById('n-snails').textContent='Each new warren starts with '+sn.count[0].pts[0][1]+'. Every '+sn.breedHours+' hours there is one more for every '+sn.breedPer+', rounded up, up to the cap. Each Snail burrow rank adds '+(sn.count[1].cap-sn.count[0].cap)/2+' to the cap.';
   document.getElementById('n-snailcost').textContent='If every room the snails sit in were this size, at '+sn.pacesPerHour+' pace an hour each and the room\'s normal dig cost. Stone is the same. Log scale. Snails only spend what is above the reserve ('+Math.round(sn.reserve*100)+'% of storage to start), so with a new '+sn.roomStart+'-pace mushroom field holding '+n0(firstGrove*2)+' wood, they leave the first '+n0(firstGrove)+' alone.';
+  const el=D.elders,eN=el.sets[0];
+  add(false,'Busy rooms fill their elder seat fast.','An empty seat gets a named kobold after '+el.storyHours+' worker-hours there: about '+at(eN,45).toFixed(1)+' h with 45 kobolds, '+at(eN,10).toFixed(0)+' h with 10 and '+at(eN,2).toFixed(0)+' h with 2. They are elder '+el.elderHours+' h later. Crowd kobolds ask for the crafting bench and wardens\' seats about every '+el.candidateHours+' h, so the first shows up in about '+el.candidateHours+' h and a full choice of '+el.candidatesMax+' in about '+el.candidateHours*el.candidatesMax+' h.');
+  document.getElementById('n-elders').textContent='Every room with a seat follows the same rule: one work story per '+el.storyHours+' worker-hours (the den counts everyone in it), and while the seat is empty the story names the kobold it happened to. Finds, mishaps, raids and happenings never name anyone. Hunger slows it down: only well-fed worker-hours count in full. After a demotion the room starts over from here.';
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
 })();
 
@@ -200,6 +211,7 @@ function build(){
   make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
   make('c-snails',D.snails.count,{xtitle:'Hours into the run',ytitle:'Snails',xtip:x=>x+' h',tip:v=>v+' snails',y:{min:0}});
   make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
+  make('c-elders',D.elders.sets,{xtitle:'Kobolds working the room',ytitle:'Hours',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' h',y:{min:0,max:70}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}

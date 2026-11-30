@@ -3,7 +3,7 @@ import { assign, digCost, fits, population, tick } from '../src/game/economy';
 import { choosePerk, offerPerk } from '../src/game/perks';
 import { assignDiscovery, discover, discoveryStep, exploreStep, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';
-import { canName, elderBonus, moveNamed, nameKobold, namedStep, seats } from '../src/game/named';
+import { appoint, canName, demote, elderBonus, nameKobold, namedIn, namedStep, seats } from '../src/game/named';
 import { craftStep } from '../src/game/craft';
 import { rng, type Discovery } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
@@ -81,15 +81,26 @@ describe('discoveries', () => {
 });
 
 describe('named kobolds and elders', () => {
-  it('there are only as many names as seats', () => {
+  it('there are only as many names as seats, one per room', () => {
     const s = game();
-    s.idle = 50;
-    const n = seats(s).length;
-    for (let i = 0; i < 50; i++) nameKobold(s, 'idle', 'the Test', '', T0, rng(s));
-    expect(s.named.length).toBe(n);
-    expect(canName(s)).toBe(false);
-    s.research.done.push('scientific-method');
-    expect(canName(s)).toBe(true); // the lab adds a seat
+    for (const r of ['den', 'fields', 'pens', 'grove', 'quarry', 'expedition', 'shrine']) s.crews[r] = 3;
+    for (const r of Object.keys(s.crews)) {
+      nameKobold(s, r, 'the Test', '', T0, rng(s));
+      nameKobold(s, r, 'the Test', '', T0, rng(s));
+    }
+    for (const r of Object.keys(s.crews)) expect(namedIn(s, r).length).toBeLessThanOrEqual(1);
+    expect(s.named.length).toBeLessThanOrEqual(seats(s).length);
+  });
+
+  it('a room whose seat is held names nobody new, and a room with no seat names nobody', () => {
+    const s = game();
+    s.crews.quarry = 2;
+    expect(nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))).not.toBe(null);
+    expect(nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))).toBe(null);
+    expect(s.crews.quarry).toBe(1);
+    s.idle = 1;
+    expect(nameKobold(s, 'idle', 'the Test', '', T0, rng(s))).toBe(null);
+    expect(canName(s)).toBe(true);
   });
 
   it('a named kobold who works a room long enough becomes its elder, and the room works better', () => {
@@ -130,9 +141,19 @@ describe('named kobolds and elders', () => {
       offerPerk(k, T0 + 100 * 24 * H, rng(s));
       expect(k.offer).not.toContain('roomy');
     }
-    // giving up the seat loses the perks
-    moveNamed(s, k.id, 'idle', T0);
-    expect(k.perks).toEqual([]);
+  });
+
+  it('demoting an elder sends them back to the crowd and opens the seat', () => {
+    const s = game();
+    s.crews.quarry = 3;
+    const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
+    expect(demote(s, k.id)).toBe(null); // not an elder yet
+    namedStep(s, TUNING.elderHours * 3600, T0, rng(s));
+    expect(demote(s, k.id)).toContain(k.name);
+    expect(s.named).not.toContain(k);
+    expect(s.crews.quarry).toBe(3);
+    expect(elderBonus(s, 'quarry', T0)).toBe(1);
+    expect(nameKobold(s, 'quarry', 'the Next', '', T0, rng(s))).not.toBe(null);
   });
 
   it('perks change their room', () => {
@@ -148,14 +169,26 @@ describe('named kobolds and elders', () => {
     expect(digCost(s, 100, 'quarry').wood).toBeCloseTo(before.cost * (1 - TUNING.perk.thrifty));
   });
 
-  it('the crafting elder makes kits from iron and wood', () => {
+  it('crowd kobolds ask for the crafting bench, up to a few, and the player picks one', () => {
     const s = game();
     s.research.done.push('scientific-method', 'tunnel-maps', 'iron-sense', 'crafting-elder');
-    s.idle = 1;
-    const k = nameKobold(s, 'idle', 'the Test', '', T0, rng(s))!;
-    k.hours = TUNING.elderHours;
-    namedStep(s, 1, T0);
+    s.idle = 5;
+    namedStep(s, 1000 * 3600, T0, () => 0);
+    expect(s.candidates.crafter.length).toBe(1);
+    for (let i = 0; i < 10; i++) namedStep(s, 1000 * 3600, T0, () => 0);
+    expect(s.candidates.crafter.length).toBe(TUNING.candidatesMax);
+    const names = s.candidates.crafter.map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
+    const perk = s.candidates.crafter[1].perk;
+    const k = appoint(s, 'crafter', 1, T0)!;
     expect(k.room).toBe('crafter');
+    expect(k.elderSince).toBe(T0);
+    expect(k.perks).toEqual([perk]);
+    expect(s.idle).toBe(4);
+    expect(s.candidates.crafter).toBeUndefined();
+    // a held seat gets no more asking
+    namedStep(s, 1000 * 3600, T0, () => 0);
+    expect(s.candidates.crafter).toBeUndefined();
     s.res.iron = 100;
     s.res.wood = 100;
     craftStep(s, 3, T0);

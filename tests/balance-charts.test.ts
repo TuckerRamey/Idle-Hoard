@@ -145,6 +145,17 @@ export function balanceData() {
     breedHours: SN.breedHours, breedPer: SN.breedPer, reserve: SN.reserveStart, storeHours: TUNING.storageHours, pacesPerWorker: TUNING.pacesPerWorker, roomStart: TUNING.roomStart,
   };
 
+  // 8. elders: how long an empty room seat waits for a name, and for an elder, by crew size.
+  // A room tells a story every stories.hours worker-hours (well fed), and while its seat is
+  // empty the story names someone. The named kobold becomes elder after elderHours more.
+  const elders = {
+    storyHours: TUNING.stories.hours, elderHours: TUNING.elderHours, candidateHours: TUNING.candidateHours, candidatesMax: TUNING.candidatesMax,
+    sets: [
+      { label: 'Until someone is named', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n, 2)]) },
+      { label: 'Until they are elder', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n + TUNING.elderHours, 2)]) },
+    ],
+  };
+
   // carry-over, by run
   const carry = runs.map((run) => {
     const t = tierIn(run);
@@ -163,7 +174,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, carry,
   };
 }
 

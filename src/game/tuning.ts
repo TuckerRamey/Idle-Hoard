@@ -101,13 +101,11 @@ export const TUNING = {
   /** ...and this share of them kill the researcher (named ones are only singed). */
   mishapDeathShare: 0.25,
 
-  /** Work stories (every room with a seat but the lab): one per this many worker-hours there... */
+  /** Work stories (every room with a seat): one per this many worker-hours there, naming a kobold while the seat is empty... */
   stories: {
     hours: 50,
     /** ...each giving this many hours of the room's work at once. */
     burstHours: 1,
-    /** A discovery gives an explorer a name only this share of the time (less if the room already has names). */
-    pathfinderShare: 0.25,
   },
 
   // ---------- shamans ----------
@@ -145,6 +143,10 @@ export const TUNING = {
   elderPerkDays: 2,
   /** ...up to this many. */
   elderPerks: 4,
+  /** While the crafting bench or a warden's seat is empty, a crowd kobold asks for it about once per this many hours... */
+  candidateHours: 4,
+  /** ...and up to this many wait at once. */
+  candidatesMax: 3,
   // ---------- colonies ----------
   colony: {
     /** Chance a discovery also turns up a colony site, once Wayfinding is done... */

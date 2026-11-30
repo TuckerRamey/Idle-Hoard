@@ -1,9 +1,11 @@
 // Work stories: small, memorable things that happen to kobolds at work. Every
-// room with an elder's seat has its own (the lab's are its mishaps). A story
-// comes once per so many worker-hours in its room, gives a kobold there a name
-// if one is free, and gives a small burst of the room's work. Stories never kill.
+// room with an elder's seat has its own. A story comes once per so many
+// worker-hours in its room, so a busy room gets them sooner. While the room's
+// seat is empty, the story names the kobold it happened to; it's the only way
+// a room gets a named kobold. Each gives a small burst of the room's work.
+// Stories never kill.
 
-import { addHistory, canName, fullName, nameKobold, namedIn } from './named';
+import { addHistory, fullName, nameKobold, namedIn } from './named';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -23,6 +25,7 @@ export const WORKER: Record<string, string> = {
   quarry: 'a digger in the deep hole',
   expedition: 'an explorer',
   shrine: 'a shaman',
+  lab: 'a researcher',
 };
 
 export const STORIES: Record<string, Story[]> = {
@@ -68,18 +71,16 @@ export const STORIES: Record<string, Story[]> = {
     { title: 'Dreamreader', text: '{kobold} dreamed of gold and woke up holding some. They are not telling how.', trait: 'Talks in their sleep' },
     { title: 'the Off-key', text: "{kobold} sang the chant wrong and it worked better. They've been asked never to learn it properly.", trait: 'Sings off key' },
   ],
+  lab: [
+    { title: 'Inkclaw', text: '{kobold} copied out every note in the lab by hand. Some of them were shopping lists.', trait: 'Ink on every claw' },
+    { title: 'the Sleepless', text: '{kobold} stayed up three nights watching a jar. On the fourth night the jar did something.', trait: 'Never seems to sleep' },
+    { title: 'Twicetester', text: '{kobold} ran every test twice to be sure. Then once more, because the second time felt lucky.', trait: 'Checks everything again' },
+    { title: 'Jarlabeler', text: "{kobold} labeled every jar in the lab. One of the labels says \"do not\". Nobody knows what's in it.", trait: 'Labels everything' },
+  ],
 };
 
 export const STORY_ROOMS = Object.keys(STORIES);
 
-/**
- * Should a find or a story in `room` give someone a new name? A free name is
- * likelier to go to a room that holds fewer named kobolds, so names spread
- * across the warren. `share` scales the whole chance.
- */
-export function namesHere(state: GameState, room: string, share: number, rand: () => number): boolean {
-  return canName(state) && rand() < share / (1 + namedIn(state, room).length);
-}
 
 /**
  * Stories for `hours` of work in `room` (worker-hours, already scaled by how
@@ -97,7 +98,7 @@ export function storyStep(state: GameState, room: string, hours: number, t: numb
     const st = list[Math.floor(rand() * list.length) % list.length];
     const here = namedIn(state, room);
     let text: string;
-    const fresh = namesHere(state, room, 1, rand) ? nameKobold(state, room, st.title, '', t, rand) : null;
+    const fresh = nameKobold(state, room, st.title, '', t, rand);
     if (fresh) {
       addHistory(fresh, t, st.text.replaceAll('{kobold}', 'They'));
       fresh.traits.push(st.trait);

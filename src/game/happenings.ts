@@ -3,9 +3,8 @@
 
 import { KOBOLD_NAMES } from './chief';
 import { ODDITIES } from './oddities';
-import { ROOMS } from './data';
 import { chiefRate, inRoom, population, shinyRate, store } from './economy';
-import { addHistory, canName, fullName, nameKobold, namedIn } from './named';
+import { addHistory, namedIn } from './named';
 import { addChronicle, type GameState, type NamedKobold } from './state';
 
 export interface HappeningDef {
@@ -90,29 +89,6 @@ export function eligible(state: GameState): HappeningDef[] {
   );
 }
 
-/**
- * Happenings memorable enough to give a crowd kobold a name: [title, trait].
- * About half the time the kobold involved becomes named; a named kobold who
- * is picked adds it to their story instead.
- */
-export const NAMING: Record<string, [string, string]> = {
-  well: ['Wellborn', 'Can hold their breath for ages'],
-  'cave-in': ['the Unburied', 'Digs out of anything'],
-  sneeze: ['Sneezer', 'Sneezes at the worst moments'],
-  'crab-rock': ['Crabwise', 'Checks every rock twice'],
-  'tiny-sword': ['Swordpuller', 'Carries a sword one kobold tall'],
-  bat: ['Batbane', 'Holds grudges against bats'],
-  singed: ['the Singed', 'Singed tail'],
-  lunch: ['the Lost', 'No sense of direction at all'],
-  'mine-cart': ['Cartrider', 'Rides anything with wheels'],
-  hat: ['Big-hat', 'Wears a hat far too big'],
-  toad: ['Toadfriend', 'Friends with a very large toad'],
-  spores: ['the Glowing', 'Glows faintly in the dark'],
-  window: ['Windowmaker', 'Thinks every wall needs a window'],
-  'old-coins': ['Finderkeeper', 'Always finds the coins'],
-  'wrong-sack': ['Wrongsack', 'Never checks the sack'],
-};
-
 let lastId = '';
 
 /**
@@ -130,24 +106,10 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
   const names = KOBOLD_NAMES.filter((n) => n !== state.chief!.name);
   let kobold = names[Math.floor(rand() * names.length) % names.length];
   let named: NamedKobold | null = null;
-  let newlyNamed = false;
+  // happenings never name anyone (rooms' work stories do); a named kobold may get the story
   if (h.text.includes('{kobold}')) {
     const pool = h.needsJob ? namedIn(state, h.needsJob) : state.named;
-    const naming = NAMING[h.id];
     if (pool.length && rand() < 0.4) named = pool[Math.floor(rand() * pool.length) % pool.length];
-    else if (naming && !canName(state) && pool.length) named = pool[Math.floor(rand() * pool.length) % pool.length];
-    else if (naming && rand() < 0.5) {
-      const jobs = h.needsJob ? [h.needsJob] : [...ROOMS.map((j) => j.id).filter((j) => (state.crews[j] ?? 0) > 0), ...(state.idle > 0 ? ['idle'] : [])];
-      if (jobs.length) {
-        const job = jobs[Math.floor(rand() * jobs.length) % jobs.length];
-        named = nameKobold(state, job, naming[0], '', now, rand);
-        if (named) {
-          named.history = [];
-          named.traits.push(naming[1]);
-          newlyNamed = true;
-        }
-      }
-    }
     if (named) kobold = named.name;
   }
   const gain = store(state, 'copper', (h.rewardSeconds * (chiefRate(state) + shinyRate(state))) / 3600);
@@ -162,7 +124,6 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
   }
   let text = h.text.replaceAll('{chief}', state.chief.name).replaceAll('{kobold}', kobold).replaceAll('{n}', String(found));
   if (named) addHistory(named, now, text);
-  if (newlyNamed && named) text += ` Ever since, they've been ${fullName(named)}.`;
   if (gain >= 1) text += ` (+${Math.floor(gain).toLocaleString('en-US')} copper)`;
   addChronicle(state, now, text);
   return h;

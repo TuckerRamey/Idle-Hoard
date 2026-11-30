@@ -1,8 +1,9 @@
-// Lab mishaps: loud, sometimes deadly, and how most kobolds get their names.
+// Lab mishaps: loud and sometimes deadly. They don't name anyone (the lab's
+// work stories do that, like every room's); a named kobold there may get the story.
 
 import { perkCount } from './perks';
 import { recordDeath } from './fears';
-import { addHistory, fullName, nameOrCredit } from './named';
+import { addHistory, fullName, holderOf } from './named';
 import { notebookMishap } from './heirlooms';
 import { addPoints, mult } from './research';
 import type { GameState } from './state';
@@ -44,18 +45,13 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
       out.lines.push(recordDeath(state, m.cause, 'Laboratory', t) ?? `${m.text.replaceAll('{kobold}', 'A researcher')} They did not survive it.`);
       continue;
     }
-    const got = nameOrCredit(state, 'lab', m.title, t, rand);
-    if (!got) continue;
-    const { k, fresh } = got;
+    const k = holderOf(state, 'lab');
     let text: string;
-    if (fresh) {
-      addHistory(k, t, m.text.replaceAll('{kobold}', 'They'));
-      text = `${m.text.replaceAll('{kobold}', 'A researcher')} From now on they are ${fullName(k)}.`;
-    } else {
+    if (k && rand() < 0.5) {
       addHistory(k, t, m.text.replaceAll('{kobold}', k.name));
+      if (!k.traits.includes(m.trait)) k.traits.push(m.trait);
       text = m.text.replaceAll('{kobold}', fullName(k));
-    }
-    if (!k.traits.includes(m.trait)) k.traits.push(m.trait);
+    } else text = m.text.replaceAll('{kobold}', 'A researcher');
     const cur = state.research.current;
     if (m.research && cur) {
       for (const d of addPoints(state, cur.need * m.research)) out.lines.push(d.doneText);

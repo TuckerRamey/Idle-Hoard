@@ -557,11 +557,18 @@ function storyBurst(state: GameState, r: TickResult, room: string, at: number): 
     state.explore.points += out;
     return 'the explorers are closer to their next find';
   }
+  if (def?.makes === 'research') {
+    for (const done of addPoints(state, out)) {
+      r.learned.push(done.id);
+      r.events.push(done.doneText);
+    }
+    return 'the lab got ahead on its research';
+  }
   if (def?.makes === 'refine') {
     r.events.push(...refineStep(state, out));
     return 'the shamans got ahead on their refining';
   }
-  if (def?.makes && def.makes !== 'research') {
+  if (def?.makes) {
     const kept = keep(state, r, def.makes, out);
     return kept >= 1 ? `+${formatAmount(kept)} ${def.makes === 'wood' ? 'mushroom wood' : def.makes}` : '';
   }
