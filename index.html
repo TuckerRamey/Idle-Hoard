@@ -181,15 +181,16 @@
           <details id="debug-tools" class="settings debug-tools">
             <summary>Debug tools</summary>
             <p class="desc">For testing. Skipping ahead works time through like being away (up to a day at a time).</p>
+            <div class="step-row"><span class="desc">Game time passed</span>
+              <strong id="debug-time-total"></strong>
+              <button type="button" id="debug-time-clear" class="small">Clear</button>
+            </div>
+            <p id="debug-time" class="desc"></p>
             <div class="step-row"><span class="desc">Skip ahead</span>
               <div class="step"><button type="button" class="small" data-skip="3600">1h</button><button type="button" class="small" data-skip="28800">8h</button><button type="button" class="small" data-skip="86400">24h</button></div>
             </div>
             <div class="step-row"><span class="desc">Speed</span>
               <div id="debug-speed" class="step" role="group" aria-label="Game speed"><button type="button" class="small" data-speed="1">1×</button><button type="button" class="small" data-speed="10">10×</button><button type="button" class="small" data-speed="100">100×</button></div>
-            </div>
-            <div class="step-row"><span class="desc">Time added</span>
-              <span id="debug-time" class="desc" aria-live="off"></span>
-              <button type="button" id="debug-time-clear" class="small">Clear</button>
             </div>
             <button type="button" id="debug-reset" class="danger">Reset progress</button>
             <p id="debug-status" class="desc" aria-live="polite"></p>

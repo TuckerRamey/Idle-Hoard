@@ -370,7 +370,11 @@ export function normalize(raw: unknown, now: number): GameState {
     lastTick: num(s.lastTick, now),
     createdAt: num(s.createdAt, now),
     settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false, skew: Math.max(0, num(settings.skew, 0)),
-      debugTime: { sped: Math.max(0, num(obj(settings.debugTime).sped, 0)), skipped: Math.max(0, num(obj(settings.debugTime).skipped, 0)) },
+      debugTime: {
+        sped: Math.max(0, num(obj(settings.debugTime).sped, 0)),
+        skipped: Math.max(0, num(obj(settings.debugTime).skipped, 0)),
+        since: num(obj(settings.debugTime).since, num(s.createdAt, now)),
+      },
     },
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
     legacy,
