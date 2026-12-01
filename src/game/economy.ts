@@ -261,7 +261,7 @@ export interface FoodPicture {
 
 export function greensEaten(state: GameState): number {
   const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, 'fields', 'light-eaters'));
-  return (population(state) - inRoom(state, 'fields') * light) * TUNING.greensPerKobold * mult(state, 'eat');
+  return (population(state) - inRoom(state, 'fields') * light) * eatPerKobold(state);
 }
 
 export function pensGreens(state: GameState): number {
@@ -344,12 +344,24 @@ export function appeal(state: GameState): number {
 /** Hours of greens in store that count toward feeding a newcomer. */
 const STOCK_HOURS = 12;
 
+/** Greens one kobold eats an hour, after research. */
+export function eatPerKobold(state: GameState): number {
+  return TUNING.greensPerKobold * mult(state, 'eat');
+}
+
+/** Spare greens an hour that bring kobolds at full speed: arrivalFoodKobolds kobolds' worth of eating. */
+export function arrivalFoodSpare(state: GameState): number {
+  return TUNING.arrivalFoodKobolds * eatPerKobold(state);
+}
+
 /** 0 to 1: how much food lets kobolds in. Just enough food lets nobody in. */
 export function arrivalFood(state: GameState): number {
   const wanted = greensEaten(state) + pensGreens(state);
   if (wanted <= 0) return 1;
   const supply = roomOutput(state, 'fields') + state.res.greens / STOCK_HOURS;
-  return Math.max(0, Math.min(1, (supply / wanted - 1) / TUNING.arrivalFoodMargin));
+  const need = arrivalFoodSpare(state);
+  if (need <= 0) return supply > wanted ? 1 : 0;
+  return Math.max(0, Math.min(1, (supply - wanted) / need));
 }
 
 /**
@@ -432,7 +444,7 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
 /** Where the next newcomer goes when newcomers are set to "where needed". */
 export function autoRoom(state: GameState): string {
   const fd = food(state);
-  if (fd.made < (fd.wanted + TUNING.greensPerKobold) * (1 + TUNING.arrivalFoodMargin / 2)) {
+  if (fd.made < fd.wanted + eatPerKobold(state) + arrivalFoodSpare(state) / 2) {
     // short on food: the fields, or once they're full, dig them bigger (fetching what digging needs first)
     if (working(state, 'fields') < fits(state, 'fields')) return 'fields';
     const blocked = digBlocked(state, 'fields');

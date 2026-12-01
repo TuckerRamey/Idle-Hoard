@@ -75,10 +75,11 @@ export const TUNING = {
   /** ...and crowding grows as (kobolds ÷ crowdScale) to this power. */
   crowdPower: 1.8,
   /**
-   * Food in the formula: greens made ÷ greens needed. At 1 (just enough)
-   * nobody new comes; at 1 + this margin or more they come at full speed.
+   * Food in the formula: spare greens (made minus eaten). With none spare
+   * nobody new comes; with this many kobolds' worth of eating spare or more
+   * they come at full speed, and in between it scales evenly.
    */
-  arrivalFoodMargin: 0.3,
+  arrivalFoodKobolds: 2,
 
   // ---------- the dragon ----------
   /** Size when it hatches (cubic paces). */
