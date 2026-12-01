@@ -287,7 +287,8 @@ export function food(state: GameState, dt = 0): FoodPicture {
 
 /** Wood and stone for one more cubic pace of a room this big. */
 export function digCost(state: GameState, size: number, room = ''): { wood: number; stone: number } {
-  const k = (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
+  const work = room !== '' && room !== 'den' && room !== 'lair';
+  const k = (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 

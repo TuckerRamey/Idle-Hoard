@@ -137,7 +137,7 @@ export function balanceData() {
   // every snail in a room of this size, each at its pace an hour; wood per hour (stone is the same)
   const snailCost = snailCount.map((c) => ({
     label: `${c.cap} snails`,
-    pts: range(20, 1000, 10).map((size) => [size, round(c.cap * SN.pacesPerHour * TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** (size / TUNING.digCostStep), 1)]),
+    pts: range(20, 1000, 10).map((size) => [size, round(c.cap * SN.pacesPerHour * TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** (Math.max(0, size - TUNING.workRoomDigOffset) / TUNING.digCostStep), 1)]),
   }));
   const snails = {
     count: snailCount, cost: snailCost, full: snailFull,
@@ -153,6 +153,39 @@ export function balanceData() {
     sets: [
       { label: 'Until someone is named', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n, 2)]) },
       { label: 'Until they are elder', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n + TUNING.elderHours, 2)]) },
+    ],
+  };
+
+  // 9. food: how many kobolds the moss fields keep arriving, by fields size. Fields full, nothing
+  // in store, no research or elders. Arrivals stop when greens made = greens eaten and come at
+  // full speed with arrivalFoodMargin to spare. Herders' animals eat pensGreensPerHerder each.
+  const G = TUNING.perWorkerPerHour.greens;
+  const eat = TUNING.greensPerKobold;
+  const herd = TUNING.pensGreensPerHerder;
+  const full = 1 + TUNING.arrivalFoodMargin;
+  const fieldFit = (size: number) => Math.floor(size / TUNING.pacesPerWorker + 1e-9);
+  const food = {
+    roomStart: TUNING.roomStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, margin: TUNING.arrivalFoodMargin,
+    startGreens: TUNING.startStock.greens,
+    sets: [
+      { label: 'Arrivals stop, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / eat, 1)]) },
+      { label: 'Full speed, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / full / eat, 1)]) },
+      { label: 'Arrivals stop, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * (G - herd)) / eat, 1)]) },
+      { label: 'Full speed, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, fieldFit(s) * (G / full - herd)) / eat, 1)]) },
+    ],
+  };
+
+  // 10. digging a work room: wood for each worker's space, and in all from the starting room.
+  // Work rooms dig as if workRoomDigOffset paces smaller than they are. Stone is the same.
+  const workDug = (from: number, to: number) =>
+    TUNING.digCostBase.wood * k * ((1 + TUNING.digCostRise) ** ((to - TUNING.workRoomDigOffset) / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** ((from - TUNING.workRoomDigOffset) / TUNING.digCostStep));
+  const startFit = Math.floor(TUNING.roomStart / TUNING.pacesPerWorker);
+  const P = TUNING.pacesPerWorker;
+  const workDig = {
+    startFit, offset: TUNING.workRoomDigOffset,
+    sets: [
+      { label: 'In all, from the starting room', pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug(TUNING.roomStart, n * P))]) },
+      { label: 'For this worker\'s space alone', pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug((n - 1) * P, n * P), 1)]) },
     ],
   };
 
@@ -174,7 +207,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, carry,
   };
 }
 

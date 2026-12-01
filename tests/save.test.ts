@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, assign } from '../src/game/economy';
 import { BACKUP_KEY, deserialize, exportSave, importSave, load, SAVE_KEY, serialize, type KeyValueStore } from '../src/game/save';
+import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
 function memStore(): KeyValueStore & { data: Map<string, string> } {
@@ -35,6 +36,22 @@ describe('saves', () => {
     expect(r.state.res.copper).toBe(0);
     expect(r.state.settings).toEqual({ motion: 'low', goal: false, skew: 0, debugTime: { sped: 0, skipped: 0, since: T0 } });
     expect(store.data.get(BACKUP_KEY)).toBe(old);
+  });
+
+  it('a version 4 game gets the bigger starting rooms, keeping rooms already bigger', () => {
+    const store = memStore();
+    const s = game();
+    s.rooms.fields.size = 20;
+    s.rooms.grove.size = 45;
+    s.rooms.den.size = 25;
+    const file = JSON.parse(serialize(s, T0));
+    file.version = 4;
+    store.set(SAVE_KEY, JSON.stringify(file));
+    const r = load(store, T0);
+    expect(r.kind).toBe('loaded');
+    expect(r.state.rooms.fields.size).toBe(TUNING.roomStart);
+    expect(r.state.rooms.grove.size).toBe(45);
+    expect(r.state.rooms.den.size).toBe(25);
   });
 
   it('a broken save is kept aside and a new game starts', () => {

@@ -18,8 +18,8 @@ export const TUNING = {
   pacesPerWorker: 10,
   /** Cubic paces per bed in the den. */
   pacesPerBed: 5,
-  /** Size every room starts at. */
-  roomStart: 20,
+  /** Size every work room starts at: room for 3 workers. */
+  roomStart: 30,
   /** The den starts big enough for a first squabble. */
   denStart: 50,
   /** The lair starts bigger: the dragon and its hoard live there. */
@@ -34,6 +34,12 @@ export const TUNING = {
   digCostRise: 0.5,
   /** ...for every this many paces the room already has: cost = base × (1 + rise) ^ (size / step). */
   digCostStep: 100,
+  /**
+   * Work rooms (not the den or lair) dig as if they were this many paces
+   * smaller. They start 10 paces bigger than they used to, so the space for
+   * a 4th worker costs what the 3rd used to, and so on: 3 is the new 2.
+   */
+  workRoomDigOffset: 10,
 
   // ---------- work ----------
   /** What one worker makes per hour at full pace. */

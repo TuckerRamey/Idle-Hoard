@@ -8,9 +8,9 @@ describe('rooms', () => {
     const s = game();
     s.idle = 5;
     assign(s, 'quarry', 5);
-    expect(fits(s, 'quarry')).toBe(2);
-    expect(working(s, 'quarry')).toBe(2);
-    expect(spare(s, 'quarry')).toBe(3);
+    expect(fits(s, 'quarry')).toBe(3);
+    expect(working(s, 'quarry')).toBe(3);
+    expect(spare(s, 'quarry')).toBe(2);
     s.res.wood = 1000;
     s.res.stone = 1000;
     s.res.greens = 10_000;
@@ -34,6 +34,14 @@ describe('rooms', () => {
   it('digging costs rise with size', () => {
     const s = game();
     expect(digCost(s, 500).wood).toBeGreaterThan(digCost(s, 100).wood * 5);
+  });
+
+  it('3 is the new 2: a work room digs like one 10 paces smaller, the den and lair do not', () => {
+    const s = game();
+    expect(digCost(s, 40, 'fields').wood).toBeCloseTo(digCost(s, 30).wood);
+    expect(digCost(s, TUNING.roomStart, 'quarry').wood).toBeCloseTo(digCost(s, TUNING.roomStart - TUNING.workRoomDigOffset).wood);
+    expect(digCost(s, 100, 'den').wood).toBeCloseTo(digCost(s, 100).wood);
+    expect(digCost(s, 100, 'lair').wood).toBeCloseTo(digCost(s, 100).wood);
   });
 
   it("diggers stop without wood or stone", () => {

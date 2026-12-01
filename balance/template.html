@@ -70,6 +70,20 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Kobolds the moss fields can feed</h2>
+  <div class="legend" id="lg-food"></div>
+  <div class="chart"><canvas id="c-food" aria-label="Warren size at which arrivals slow and stop for lack of greens, by moss field size"></canvas></div>
+  <p class="note" id="n-food"></p>
+</section>
+
+<section>
+  <h2>Wood to dig a work room</h2>
+  <div class="legend" id="lg-workdig"></div>
+  <div class="chart"><canvas id="c-workdig" aria-label="Wood to dig a work room for each worker, alone and in all from the starting room"></canvas></div>
+  <p class="note" id="n-workdig"></p>
+</section>
+
+<section>
   <h2>Days to grow the warren</h2>
   <div class="legend" id="lg-warren"></div>
   <div class="chart"><canvas id="c-warren" aria-label="Days of arrivals to reach each warren size"></canvas></div>
@@ -139,6 +153,8 @@ function legend(id,labels,refs){
 }
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
+legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomStart+' paces)']);
+legend('lg-workdig',D.workDig.sets.map(s=>s.label));
 legend('lg-warren',D.warren.map(s=>s.label));
 legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
 legend('lg-research',D.research.map(s=>s.label));
@@ -153,6 +169,10 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const h1=D.hoard[0],h5=D.hoard[D.hoard.length-1];
   const per10=at(h1,310)/at(h1,300);
   add(true,'Dragon size grows with the log of the hoard.','Every 10 paces needs ×'+per10.toFixed(2)+' the hoard. A 300-pace dragon needs '+fmt(at(h1,300))+' before shine in run 1, 400 paces needs '+fmt(at(h1,400))+', and 500 needs '+fmt(at(h1,500))+'. By run 5 the egg\'s shine only moves the ceiling up '+D.carry[D.carry.length-1].ceiling+' paces.');
+  const fd=D.food,fs=fd.sets,fStart=at(fs[0],fd.roomStart),fFull=at(fs[1],fd.roomStart),fPens=at(fs[2],fd.roomStart);
+  add(true,'The starting fields keep kobolds coming at full speed up to about '+Math.round(fFull)+'.','With the moss fields at their starting '+fd.roomStart+' paces ('+Math.floor(fd.roomStart/fd.pacesPerWorker)+' field kobolds), arrivals are at full speed up to '+fFull.toFixed(1)+' kobolds and stop at '+fStart.toFixed(1)+'. Staff the pens as fully and they stop at '+fPens.toFixed(1)+'. Each field kobold dug room for adds '+(fd.greens/fd.eat).toFixed(0)+' to where they stop.');
+  const wd=D.workDig,wa=wd.sets[0];
+  add(false,'Work rooms are cheap to dig for a long while.','From the starting room (space for '+wd.startFit+'), space for '+(wd.startFit+2)+' costs '+n0(at(wa,wd.startFit+2))+' wood and the same in stone. Space for 10 costs '+n0(at(wa,10))+', for 20 '+n0(at(wa,20))+' and for 50 '+n0(at(wa,50))+'.');
   const g=D.gates;
   const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,300))).join(', ');
   const w=D.warren[0];
@@ -166,6 +186,8 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
   add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
   document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ 45) to the power 1.8. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), a pile of 50k copper and 50k silver (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
+  document.getElementById('n-food').textContent='Warren size counts every kobold, the field kobolds and herders too, but not the Chief. One field kobold grows '+fd.greens+' greens an hour and everyone eats '+fd.eat+'; each herder\'s animals eat '+fd.herd+' more. Arrivals stop when greens grown only cover what is eaten and come at full speed with '+Math.round(fd.margin*100)+'% to spare. Greens in store count as a twelfth an hour, so the '+fd.startGreens+' a new warren starts with add about '+(fd.startGreens/12/fd.eat).toFixed(1)+' kobolds until they are eaten. No research, elders or colonies.';
+  document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
   document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
   document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing ×'+D.rankRise+' the last.';
@@ -206,6 +228,8 @@ function build(){
   const paces=x=>Math.round(x)+' paces';
   make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
+  make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
+  make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
   make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
   make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});

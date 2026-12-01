@@ -41,7 +41,7 @@ describe('the snails', () => {
 
   it('start in the smallest rooms, one each', () => {
     const s = snailWarren();
-    // the five work rooms all start at 20 paces, smaller than the den and lair
+    // the five work rooms all start at 30 paces, smaller than the den and lair
     const smallest = Object.keys(s.snails.rooms);
     expect(smallest.length).toBe(2);
     for (const r of smallest) expect(roomSize(s, r)).toBe(TUNING.roomStart);
