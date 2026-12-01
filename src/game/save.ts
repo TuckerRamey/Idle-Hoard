@@ -21,7 +21,7 @@ import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonS
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = 'idle-hoard.save';
 export const BACKUP_KEY = 'idle-hoard.save.backup';
 export const UNREADABLE_KEY = 'idle-hoard.save.unreadable';
@@ -43,10 +43,26 @@ const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && 
  */
 const startOver: Migration = (s) => ({ settings: s?.settings });
 
+/**
+ * Version 5: work rooms start at 30 paces (room for 3) instead of 20. Any
+ * work room still smaller than that is raised to it, so a run in progress
+ * gets the bigger start too.
+ */
+const biggerStartRooms: Migration = (s) => {
+  const rooms = s?.rooms;
+  if (!rooms || typeof rooms !== 'object') return s;
+  for (const [id, r] of Object.entries(rooms as Record<string, any>)) {
+    if (id === 'den' || id === 'lair' || !r || typeof r !== 'object') continue;
+    if (typeof r.size === 'number' && r.size < TUNING.roomStart) r.size = TUNING.roomStart;
+  }
+  return s;
+};
+
 export const MIGRATIONS: Record<number, Migration> = {
   1: startOver,
   2: startOver,
   3: startOver,
+  4: biggerStartRooms,
 };
 
 /** Minimal key/value store, so a desktop wrapper can swap in file storage. */
