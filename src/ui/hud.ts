@@ -116,9 +116,9 @@ export function arrivalMath(s: GameState): string[] {
   if (a.hat > 1) out.push(`The first Chief's hat ÷${(Math.round(a.hat * 100) / 100).toLocaleString('en-US')}.`);
   out.push(
     a.food <= 0
-      ? `Food: greens grown only just cover what's eaten, so nobody new comes. They need ${Math.round(TUNING.arrivalFoodMargin * 100)}% spare to come at full speed.`
+      ? `Food: greens grown only just cover what's eaten, so nobody new comes. They need ${spareText(TUNING.arrivalFoodKobolds)} spare to come at full speed.`
       : a.food < 1
-        ? `Food ÷${(Math.round(a.food * 100) / 100).toLocaleString('en-US')}: greens are only a little ahead of what's eaten. ${Math.round(TUNING.arrivalFoodMargin * 100)}% spare brings them at full speed.`
+        ? `Food ÷${(Math.round(a.food * 100) / 100).toLocaleString('en-US')}: greens are only a little ahead of what's eaten. ${spareText(TUNING.arrivalFoodKobolds)} spare brings them at full speed.`
         : `Food: plenty of spare greens, so no slowdown.`,
   );
   out.push(Number.isFinite(a.every) ? `One every ${formatHours(a.every)} (never faster than ${formatHours(TUNING.minArrivalSeconds)}), while there are free beds (${n(Math.max(0, a.free))} now).` : 'No one can come until there are more spare greens.');
@@ -147,4 +147,9 @@ export function dragonLine(s: GameState, now: number): string {
     default:
       return `Growing ${formatNumber(growRate(s))} paces an hour. It ${meat}.${lesson}`;
   }
+}
+
+/** "2 kobolds' worth" of greens. */
+function spareText(n: number): string {
+  return `${n} kobold${n === 1 ? "'s" : "s'"} worth`;
 }

@@ -158,20 +158,20 @@ export function balanceData() {
 
   // 9. food: how many kobolds the moss fields keep arriving, by fields size. Fields full, nothing
   // in store, no research or elders. Arrivals stop when greens made = greens eaten and come at
-  // full speed with arrivalFoodMargin to spare. Herders' animals eat pensGreensPerHerder each.
+  // full speed with arrivalFoodKobolds kobolds' worth of eating to spare. Herders' animals eat pensGreensPerHerder each.
   const G = TUNING.perWorkerPerHour.greens;
   const eat = TUNING.greensPerKobold;
   const herd = TUNING.pensGreensPerHerder;
-  const full = 1 + TUNING.arrivalFoodMargin;
+  const spareK = TUNING.arrivalFoodKobolds;
   const fieldFit = (size: number) => Math.floor(size / TUNING.pacesPerWorker + 1e-9);
   const food = {
-    roomStart: TUNING.roomStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, margin: TUNING.arrivalFoodMargin,
+    roomStart: TUNING.roomStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, spareK,
     startGreens: TUNING.startStock.greens,
     sets: [
       { label: 'Arrivals stop, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / eat, 1)]) },
-      { label: 'Full speed, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / full / eat, 1)]) },
+      { label: 'Full speed, pens empty', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, (fieldFit(s) * G) / eat - spareK), 1)]) },
       { label: 'Arrivals stop, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * (G - herd)) / eat, 1)]) },
-      { label: 'Full speed, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, fieldFit(s) * (G / full - herd)) / eat, 1)]) },
+      { label: 'Full speed, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, (fieldFit(s) * (G - herd)) / eat - spareK), 1)]) },
     ],
   };
 

@@ -110,6 +110,22 @@ describe('food', () => {
     expect(arrivalFood(s)).toBe(1);
   });
 
+  it('arrivals reach full speed with a few kobolds\' worth of greens to spare, scaling evenly below that', async () => {
+    const { greensEaten, pensGreens, roomOutput, eatPerKobold } = await import('../src/game/economy');
+    const s = game();
+    s.idle = 3;
+    assign(s, 'fields', 3);
+    s.res.greens = 0;
+    const spare = roomOutput(s, 'fields') - greensEaten(s) - pensGreens(s);
+    expect(arrivalFood(s)).toBeCloseTo(Math.min(1, spare / (TUNING.arrivalFoodKobolds * eatPerKobold(s))));
+    // store adds a twelfth an hour: top it up to exactly one kobold's worth short of full speed
+    const need = TUNING.arrivalFoodKobolds * eatPerKobold(s);
+    if (spare < need) {
+      s.res.greens = (need - spare) * 12;
+      expect(arrivalFood(s)).toBeCloseTo(1);
+    }
+  });
+
   it('newcomers set to "where needed" go to the fields when food is short', () => {
     const s = game();
     s.newcomer = 'auto';
