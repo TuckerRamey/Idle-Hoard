@@ -18,10 +18,19 @@ body { font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; }
   .layout { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); align-items: start; }
 }
 
+/* The cutaway is taller than most screens: it scrolls inside this box. */
+.scene-view {
+  max-height: 72vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 6px;
+  background: #07050a;
+}
 #scene {
   display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  margin: 0 auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border-radius: 6px;
