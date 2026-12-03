@@ -1,0 +1,32 @@
+{
+  "file": "kobold_stand.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    260,
+    260,
+    260,
+    260
+  ],
+  "head_points": [
+    [
+      41,
+      25
+    ],
+    [
+      41,
+      26
+    ],
+    [
+      41,
+      26
+    ],
+    [
+      41,
+      26
+    ]
+  ]
+}

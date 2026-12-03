@@ -1,0 +1,63 @@
+{
+  "file": "kobold_moss_pluck.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 6,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    150,
+    130,
+    140,
+    170,
+    140,
+    160
+  ],
+  "head_points": [
+    [
+      48,
+      32
+    ],
+    [
+      48,
+      32
+    ],
+    [
+      46,
+      28
+    ],
+    [
+      42,
+      26
+    ],
+    [
+      42,
+      26
+    ],
+    [
+      42,
+      26
+    ]
+  ],
+  "hand_points": [
+    null,
+    [
+      46,
+      54
+    ],
+    [
+      46,
+      47
+    ],
+    [
+      45,
+      39
+    ],
+    [
+      37,
+      43
+    ],
+    null
+  ],
+  "note": "Moss is pocketed in the hip pouch at the end of each loop."
+}

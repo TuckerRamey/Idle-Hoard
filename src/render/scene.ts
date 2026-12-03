@@ -6,7 +6,7 @@
 // beneath it (see layout.ts). Each room shows its kobolds at their job, and
 // its spare kobolds digging at the dig face on its right.
 
-import { HOARD_SIZE_THRESHOLDS, roomDef } from '../game/data';
+import { GEMS, HOARD_SIZE_THRESHOLDS } from '../game/data';
 import { look } from '../game/dragon';
 import { digBlocked, hoardValue, spare, working } from '../game/economy';
 import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
@@ -14,7 +14,10 @@ import { namedIn } from '../game/named';
 import { ratio, tiers } from '../game/shaman';
 import type { GameState, MotionSetting, NamedKobold } from '../game/state';
 import { type Band, layout } from './layout';
-import { ART, type ArtRef, DIG_WALL_X, drawnSize, PAT_CONTACT, SPRITES } from './manifest';
+import {
+  BENCH_OFFSET, CHIEF_HAT, CHOP_POINT, DIG_WALL_X, drawnSize, GOAT_BURIED, GOAT_FORMS, GRUB_OFFSET, HOARD, HOARD_LAYERS, HOARD_SIZES,
+  type HatDef, type KoboldStrip, LOADS, NAMED_HATS, PAT_CONTACT, PILE_LIFT, PILE_SIZES, type Point, QUARRY_HOLE_OFFSET, SHRINE_GLOW_AT, SPRITES, TREE_STEM_X,
+} from './manifest';
 
 export interface DrawOp {
   sprite: string;
@@ -23,9 +26,11 @@ export interface DrawOp {
   x: number;
   y: number;
   flip?: boolean;
+  /** Ops in a row sharing a group are drawn once into a cached picture and reused while they don't change (the hoard's layers). */
+  group?: string;
 }
 
-/** A kobold that can make a noise: where its head is, and which way it faces. */
+/** A kobold that can make a noise: where a bubble's tail tip goes, and which way it faces. */
 export interface Speaker {
   id: string;
   x: number;
@@ -39,21 +44,11 @@ export interface Scene {
   speakers: Speaker[];
 }
 
-/** Silver or gold shows on the pile once it's this share of the hoard's worth. */
-const METAL_SHARE = 0.05;
 /** Most kobolds shown at a room's job, and digging at its dig face, to keep it readable and cheap. */
 export const MAX_VISIBLE_PER_WORKER = 6;
 export const MAX_VISIBLE_DIGGERS = 3;
 /** Diggers stand this far apart at the dig face. */
 const DIGGER_GAP = 30;
-/** Room left clear in front of the dig face for the diggers, when there are any. */
-function digZone(n: number): number {
-  return n > 0 ? 54 + DIGGER_GAP * (Math.min(n, MAX_VISIBLE_DIGGERS) - 1) + 8 : 8;
-}
-/** Stand-in art walks at its old speeds, times its upscale. */
-const OLD_SPEED_SCALE = 4;
-/** The Chief hauls a little slower than a scavenger: they keep stopping to admire the egg. */
-const CHIEF_SPEED = 14 * OLD_SPEED_SCALE;
 /** How long a hauler spends at their job before carrying the load back. */
 const HAUL_WORK_MS = 3000;
 /** Each shaman screams about this often while there's metal to refine. */
@@ -63,9 +58,22 @@ const DRAGON_CYCLE_MS = 28000;
 const DRAGON_SNORE_MS = 20000;
 /** After hatching, the Chief gives orders, then now and then goes and pats the dragon while it snores. */
 const PAT_AT_MS = 6000;
-const PAT_WALK_MS = 1000;
 const PAT_TIMES = 2;
-const HOARD_X = 190; // centre of the hoard
+/** The front digger props up the ceiling about this often, and the post stands at the face a while after. */
+const PROP_EVERY_MS = 60000;
+const POST_STAYS_MS = 20000;
+/** A back digger digs this long between trips with the rubble basket. */
+const RUBBLE_DIG_MS = 8000;
+/** Den kobolds change between sleeping, eating and standing about this often. */
+const DEN_TURN_MS = 20000;
+/** A herder pats a grub about this often. */
+const GRUB_PAT_EVERY_MS = 30000;
+/** The mushroom tree stands this long, then lies felled for the rest of the cycle. */
+const TREE_CYCLE_MS = 40000;
+const TREE_STANDS_MS = 30000;
+/** Chance a lab pour goes wrong. */
+const EXPLODE_CHANCE = 1 / 200;
+const HOARD_X = 250; // centre of the hoard
 const PILE_X = 64; // centre of the Kogoat's pile, by the lair door
 
 export function hoardSize(worth: number): number {
@@ -82,82 +90,161 @@ export function stepMs(motion: MotionSetting): number {
 }
 
 /** How long one pass of an animation takes, in ms (0 for a still). */
-export function animLength(sprite: string, anim: string): number {
+export function animLength(sprite: string, anim = 'main'): number {
   const a = SPRITES[sprite]?.animations[anim];
   if (!a) return 0;
   if (a.durations) return a.durations.reduce((s, d) => s + d, 0);
   return a.fps > 0 ? (a.frames / a.fps) * 1000 : 0;
 }
 
+/** Whole frames played `t` ms into a looping strip, and the frame showing. */
+function framesIn(sprite: string, anim: string, t: number): { k: number; frame: number } {
+  const a = SPRITES[sprite]?.animations[anim];
+  if (!a || a.frames <= 1) return { k: 0, frame: 0 };
+  const total = animLength(sprite, anim);
+  if (total <= 0) return { k: 0, frame: 0 };
+  const loops = Math.floor(Math.max(0, t) / total);
+  let p = Math.max(0, t) - loops * total;
+  const ds = a.durations ?? Array<number>(a.frames).fill(total / a.frames);
+  for (let i = 0; i < ds.length; i++) {
+    if (p < ds[i]) return { k: loops * a.frames + i, frame: i };
+    p -= ds[i];
+  }
+  return { k: loops * a.frames + a.frames - 1, frame: a.frames - 1 };
+}
+
 /**
  * The frame showing `t` ms into an animation. Strips with per-frame timings hold their first
- * frame on low motion, rather than jumping about once a second.
+ * frame on low motion, rather than jumping about once a second; one-shots hold their last.
  */
 export function frameAt(sprite: string, anim: string, t: number, low = false): number {
   const a = SPRITES[sprite]?.animations[anim];
   if (!a || a.frames <= 1) return 0;
   if (a.durations) {
     if (low) return 0;
-    const total = animLength(sprite, anim);
-    let p = a.loop === false ? Math.min(Math.max(0, t), total - 1) : ((t % total) + total) % total;
-    for (let i = 0; i < a.durations.length; i++) {
-      if (p < a.durations[i]) return i;
-      p -= a.durations[i];
-    }
-    return a.frames - 1;
+    if (a.loop === false && t >= animLength(sprite, anim)) return a.frames - 1;
+    return framesIn(sprite, anim, t).frame;
   }
   if (a.fps <= 0) return 0;
   return Math.floor((Math.max(0, t) / 1000) * a.fps) % a.frames;
 }
 
-/** A sprite's head point in scene pixels, for a draw op (mirrored when flipped). */
-export function headOf(op: DrawOp): { x: number; y: number } {
+/** How long a walking strip takes to cover `dist` pixels, moving its own step on each frame. */
+export function walkMs(sprite: string, dist: number): number {
+  const a = SPRITES[sprite]?.animations.main;
+  if (!a?.move) return 0;
+  const frames = Math.ceil(Math.abs(dist) / a.move);
+  return frames * (animLength(sprite) / a.frames);
+}
+
+/** How far a walking strip has gone `t` ms in (whole frames only, so the feet don't slide), and its frame. */
+export function walkAt(sprite: string, t: number, dist: number, low = false): { dx: number; frame: number } {
+  const a = SPRITES[sprite]?.animations.main;
+  const { k, frame } = framesIn(sprite, 'main', t);
+  return { dx: Math.min(Math.abs(dist), k * (a?.move ?? 0)), frame: low ? 0 : frame };
+}
+
+/** A strip's point for a frame, mirrored when flipped, in scene pixels. */
+function pointOf(op: DrawOp, p: Point): { x: number; y: number } {
   const d = SPRITES[op.sprite];
   const k = d?.scale ?? 1;
-  const [hx, hy] = d?.animations[op.anim]?.head ?? d?.head ?? [0, 0];
-  const fx = op.flip ? (d?.frameW ?? 0) - 1 - hx : hx;
-  return { x: op.x + fx * k, y: op.y + hy * k };
+  const fx = op.flip ? (d?.frameW ?? 0) - 1 - p[0] : p[0];
+  return { x: op.x + fx * k, y: op.y + p[1] * k };
+}
+
+export function headOf(op: DrawOp): { x: number; y: number } | null {
+  const h = SPRITES[op.sprite]?.animations[op.anim]?.heads?.[op.frame];
+  return h ? pointOf(op, h) : null;
+}
+
+export function handOf(op: DrawOp): { x: number; y: number } | null {
+  const h = SPRITES[op.sprite]?.animations[op.anim]?.hands?.[op.frame];
+  return h ? pointOf(op, h) : null;
 }
 
 /** The op that stands a sprite's feet on `floorY`, with its frame box starting at `x`. */
-function stand(ref: ArtRef, x: number, floorY: number, frame: number, flip = false): DrawOp {
-  const d = SPRITES[ref.sprite];
+function stand(sprite: string, x: number, floorY: number, frame: number, flip = false, anim = 'main'): DrawOp {
+  const d = SPRITES[sprite];
   const k = d?.scale ?? 1;
   const feet = d?.feet ?? (d?.frameH ?? 0) - 1;
-  return { sprite: ref.sprite, anim: ref.anim, frame, x: Math.round(x), y: Math.round(floorY - (feet + 1) * k), flip: flip || undefined };
+  return { sprite, anim, frame, x: Math.round(x), y: Math.round(floorY - (feet + 1) * k), flip: flip || undefined };
 }
 
-/** A named kobold's hat, with its head point on the kobold's; it bobs with the head on stand-in walking frames. */
-function hat(lookId: number, o: DrawOp): DrawOp {
-  const h = SPRITES.hats;
-  const k = h.scale ?? 1;
+/** A hat on a kobold, from the head point and the hat's offset; mirrored with the kobold. */
+export function hatOp(h: HatDef, o: DrawOp): DrawOp | null {
+  const head = SPRITES[o.sprite]?.animations[o.anim]?.heads?.[o.frame];
+  if (!head) return null;
+  const fw = SPRITES[o.sprite].frameW;
+  const x = o.flip ? o.x + (fw - 1 - head[0]) - h.offset[0] - h.w + 1 : o.x + head[0] + h.offset[0];
+  return { sprite: h.sprite, anim: 'main', frame: 0, x, y: o.y + head[1] + h.offset[1], flip: o.flip };
+}
+
+/** Where a bubble's tail tip goes: just above the head, and above any hat. */
+export function bubblePoint(o: DrawOp, h?: HatDef): { x: number; y: number } | null {
   const head = headOf(o);
-  const [hx, hy] = h.head ?? [0, 0];
-  const fx = o.flip ? h.frameW - 1 - hx : hx;
-  const old = (SPRITES[o.sprite]?.scale ?? 1) > 1;
-  const bob = old && (o.anim === 'walk' || o.anim === 'carry') && o.frame % 2 === 1 ? k : 0;
-  return { sprite: 'hats', anim: 'looks', frame: lookId, x: head.x - fx * k, y: head.y - hy * k + bob, flip: o.flip };
+  if (!head) return null;
+  let y = head.y - 5;
+  if (h) y = Math.min(y, head.y + h.offset[1] - 2);
+  return { x: head.x + (o.flip ? -2 : 2), y };
 }
 
-/** Pile half-width and height for a hoard size, matching the placeholder art (drawn 2x). */
-function pileShape(size: number) {
-  return { rx: (10 + size * 9) * 2, ry: (3 + size * 6) * 2 };
-}
-
-/** The goat pile's frame for its size in paces. */
-function pileFrame(paces: number): number {
-  return paces < 0.5 ? 0 : paces < 3 ? 1 : paces < 15 ? 2 : 3;
-}
-
-/** How tall the goat pile is drawn, so the goat stands on top of it. */
-function pileHeight(paces: number): number {
-  return paces > 0 ? Math.round((2 + pileFrame(paces) * 2.5) * 2) : 0;
-}
-
-/** Whether the shamans have metal to work. */
-function refining(state: GameState): boolean {
+/** Whether the shamans have metal to work, and which (the highest step with enough). */
+function refiningMetal(state: GameState): string | null {
   const r = ratio(state);
-  return tiers(state).some(([from]) => (state.res[from] ?? 0) >= r);
+  const steps = tiers(state).filter(([from]) => (state.res[from] ?? 0) >= r);
+  return steps.length ? steps[steps.length - 1][0] : null;
+}
+
+/** A repeatable 0..1 from a few whole numbers. */
+function hash(a: number, b: number, c = 0): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(c + 0x27d4eb2f, 0x165667b1);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+function roomSeed(room: string): number {
+  let h = 0;
+  for (let i = 0; i < room.length; i++) h = (h * 31 + room.charCodeAt(i)) | 0;
+  return h;
+}
+
+/** The rubble pile sits this far behind the last digger. */
+const RUBBLE_BEHIND = 40;
+/** Room left clear in front of the dig face for the diggers and their rubble pile, when there are any. */
+function digZone(n: number): number {
+  return n > 0 ? DIG_WALL_X + DIGGER_GAP * (Math.min(n, MAX_VISIBLE_DIGGERS) - 1) + RUBBLE_BEHIND + 24 : 8;
+}
+
+/** The hoard's pieces of each kind: coins and gems. */
+function hoardPieces(state: GameState): Record<string, number> {
+  let gems = 0;
+  for (const g of GEMS) gems += state.gems[g.id] ?? 0;
+  return { copper: state.res.copper ?? 0, silver: state.res.silver ?? 0, gold: state.res.gold ?? 0, platinum: state.res.platinum ?? 0, gems };
+}
+
+/** What the hoard looks like: its size, the metal underneath, each kind's coverage (0 to 5) and its sparkle (1 to 3). */
+export function hoardLook(state: GameState): { size: (typeof HOARD_SIZES)[number]; base: string; levels: Record<string, number>; sparkle: number } {
+  const size = HOARD_SIZES[Math.min(hoardSize(hoardValue(state)), HOARD_SIZES.length - 1)];
+  const pieces = hoardPieces(state);
+  const total = Object.values(pieces).reduce((s, v) => s + v, 0);
+  const levels: Record<string, number> = {};
+  for (const m of HOARD_LAYERS) levels[m] = total > 0 && pieces[m] > 0 ? Math.max(1, Math.min(5, Math.ceil((pieces[m] / total) * 5))) : 0;
+  const metals = ['copper', 'silver', 'gold', 'platinum'];
+  let base = 'copper';
+  for (const m of metals) if (pieces[m] > pieces[base]) base = m;
+  if (total > 0 && metals.every((m) => pieces[m] === 0)) base = 'platinum';
+  const rich = total > 0 ? (pieces.gold + pieces.platinum + pieces.gems) / total : 0;
+  const mixed = total > 0 ? 1 - pieces.copper / total : 0;
+  const sparkle = rich >= 0.2 ? 3 : mixed >= 0.03 ? 2 : 1;
+  return { size, base, levels, sparkle };
+}
+
+interface KoboldOpts {
+  hat?: HatDef;
+  load?: { sprite: string; w: number; h: number };
+  /** False while a kobold can't make a noise (a shaman mid-scream). */
+  speaks?: boolean;
 }
 
 class SceneBuilder {
@@ -169,150 +256,290 @@ class SceneBuilder {
     readonly low: boolean,
   ) {}
 
-  /** Add a kobold: its sprite, its hat if it's named, and it as someone who can make a noise. */
-  kobold(id: string, op: DrawOp, star?: NamedKobold) {
+  /** Add a kobold: its strip (in layers if it carries something), its hat, and it as someone who can make a noise. */
+  kobold(id: string, op: DrawOp, o: KoboldOpts = {}) {
     this.ops.push(op);
-    if (star) this.ops.push(hat(star.look, op));
-    const h = headOf(op);
-    this.speakers.push({ id, x: h.x, y: h.y, right: !op.flip });
+    if (o.load) {
+      const hand = handOf(op);
+      const arm = `${op.sprite}_arm`;
+      if (hand) this.ops.push({ sprite: o.load.sprite, anim: 'main', frame: 0, x: Math.round(hand.x - o.load.w / 2), y: Math.round(hand.y - o.load.h / 2), flip: op.flip });
+      if (SPRITES[arm]) this.ops.push({ ...op, sprite: arm });
+    }
+    if (o.hat) {
+      const h = hatOp(o.hat, op);
+      if (h) this.ops.push(h);
+    }
+    if (o.speaks === false) return;
+    const p = bubblePoint(op, o.hat);
+    if (p) this.speakers.push({ id, x: p.x, y: p.y, right: !op.flip });
   }
 
-  frame(ref: ArtRef, t: number) {
-    return frameAt(ref.sprite, ref.anim, t, this.low);
+  frame(sprite: string, t: number) {
+    return frameAt(sprite, 'main', t, this.low);
+  }
+
+  /** A named kobold's hat, if they have one. */
+  hatOf(star?: NamedKobold): HatDef | undefined {
+    return star ? NAMED_HATS[((star.look % NAMED_HATS.length) + NAMED_HATS.length) % NAMED_HATS.length] : undefined;
+  }
+
+  /** Where a room's workers stand, spread across the floor short of the dig face; fewer if they don't fit `minGap` apart. */
+  slots(band: Band, n: number, minGap: number, reserve = 64, maxGap = 40): number[] {
+    const from = band.doorX + 6;
+    const to = Math.max(from, band.wallX - digZone(spare(this.state, band.room)) - reserve);
+    const fit = Math.max(1, Math.floor((to - from) / minGap) + 1);
+    const m = Math.min(n, fit);
+    const gap = m > 1 ? Math.max(minGap, Math.min(maxGap, (to - from) / (m - 1))) : 0;
+    return Array.from({ length: m }, (_, i) => from + i * gap);
   }
 
   /** The spare kobolds digging at a room's dig face, or sitting it out when digging is blocked. */
   diggers(band: Band, stars: NamedKobold[] = []) {
     const n = Math.min(spare(this.state, band.room), MAX_VISIBLE_DIGGERS);
+    if (n === 0) return;
     const blocked = digBlocked(this.state, band.room);
+    const xs = Array.from({ length: n }, (_, i) => band.wallX - DIG_WALL_X - i * DIGGER_GAP);
+    const pileX = Math.max(band.doorX + 40, xs[n - 1] - RUBBLE_BEHIND);
+    this.ops.push(stand('rubble_pile', pileX, band.floorY, 0));
+    const seed = roomSeed(band.room);
     for (let i = 0; i < n; i++) {
-      const ref = blocked ? ART.wait : ART.dig;
-      const x = blocked ? band.wallX - drawnSize(ref.sprite).w - 4 - i * DIGGER_GAP : band.wallX - DIG_WALL_X - i * DIGGER_GAP;
-      const op = stand(ref, x, band.floorY, blocked ? 0 : this.frame(ref, this.t + i * 170));
-      this.kobold(`${band.room}:d${i}`, op, stars[i]);
+      const id = `${band.room}:d${i}`;
+      const hat = this.hatOf(stars[i]);
+      if (blocked) {
+        this.kobold(id, stand('kobold_sit_wait', xs[i], band.floorY, this.frame('kobold_sit_wait', this.t + i * 400)), { hat });
+        continue;
+      }
+      if (i === 0) {
+        // now and then the front digger props up the ceiling with a timber post, which stands there a while
+        const p = (this.t + (seed & 0xffff)) % PROP_EVERY_MS;
+        const prop = animLength('kobold_prop_ceiling');
+        if (p < prop + POST_STAYS_MS && p >= prop) this.ops.push(stand('timber_post', xs[0], band.floorY, 0));
+        if (p < prop) {
+          this.kobold(id, stand('kobold_prop_ceiling', xs[0], band.floorY, frameAt('kobold_prop_ceiling', 'main', p, this.low)), { hat });
+          continue;
+        }
+      }
+      if (i === n - 1 && n >= 2) {
+        // the back digger takes turns carrying rubble to the pile behind
+        const to = pileX + 20;
+        const dist = xs[i] - to;
+        const out = walkMs('kobold_walk_carry_basket', dist);
+        const back = walkMs('kobold_walk', dist);
+        const cycle = RUBBLE_DIG_MS + out + back;
+        const p = (this.t + i * 1300) % cycle;
+        if (p >= RUBBLE_DIG_MS && p < RUBBLE_DIG_MS + out) {
+          const w = walkAt('kobold_walk_carry_basket', p - RUBBLE_DIG_MS, dist, this.low);
+          this.kobold(id, stand('kobold_walk_carry_basket', xs[i] - w.dx, band.floorY, w.frame, true), { hat, load: LOADS.basket });
+          continue;
+        }
+        if (p >= RUBBLE_DIG_MS + out) {
+          const w = walkAt('kobold_walk', p - RUBBLE_DIG_MS - out, dist, this.low);
+          this.kobold(id, stand('kobold_walk', to + w.dx, band.floorY, w.frame), { hat });
+          continue;
+        }
+      }
+      this.kobold(id, stand('kobold_dig_claws', xs[i], band.floorY, this.frame('kobold_dig_claws', this.t + i * 170)), { hat });
     }
   }
 
-  /** Where a room's workers stand, spread across the floor short of the dig face. */
-  slots(band: Band, n: number, frameW: number): number[] {
-    const from = band.doorX + 10;
-    const to = Math.max(from, band.wallX - digZone(spare(this.state, band.room)) - frameW);
-    const gap = n > 1 ? Math.max(12, Math.min(40, (to - from) / (n - 1))) : 0;
-    return Array.from({ length: n }, (_, i) => from + i * gap);
-  }
-
-  station(band: Band) {
-    const def = roomDef(band.room)!;
+  fields(band: Band) {
     const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
     const stars = namedIn(this.state, band.room);
-    const ref: ArtRef = { sprite: def.sprite, anim: 'work' };
-    const shrine = band.room === 'shrine';
-    const busy = shrine && refining(this.state);
-    const xs = this.slots(band, n, drawnSize(def.sprite).w);
-    for (let i = 0; i < n; i++) {
-      let op: DrawOp;
-      if (shrine) {
-        // shamans scream in short staggered bursts while there's metal to refine, and chant between
-        const phase = (this.t + i * 1700 + (i * SCREAM_EVERY_MS) / Math.max(1, n)) % SCREAM_EVERY_MS;
-        const scream = animLength(ART.scream.sprite, ART.scream.anim);
-        if (busy && phase < scream) op = stand(ART.scream, xs[i], band.floorY, this.frame(ART.scream, phase));
-        else if (busy) op = stand(ART.chant, xs[i], band.floorY, this.frame(ART.chant, this.t + i * 370));
-        else op = stand({ sprite: def.sprite, anim: 'walk' }, xs[i], band.floorY, 0);
-      } else {
-        op = stand(ref, xs[i], band.floorY, this.frame(ref, this.t + i * 370));
-      }
-      this.kobold(`${band.room}:w${i}`, op, stars[i]);
-    }
+    const xs = this.slots(band, n, 44, 64, 56);
+    xs.forEach((x, i) => {
+      this.ops.push(stand('moss_patch', x + 13, band.floorY, 0));
+      this.kobold(`${band.room}:w${i}`, stand('kobold_moss_pluck', x, band.floorY, this.frame('kobold_moss_pluck', this.t + i * 230)), { hat: this.hatOf(stars[i]) });
+    });
   }
 
-  /** Haulers walk in from the door, work at the far end, and carry the load back out. */
-  haul(band: Band) {
-    const def = roomDef(band.room)!;
-    if (def.motion.kind !== 'haul') return;
+  pens(band: Band) {
     const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
     if (n === 0) return;
     const stars = namedIn(this.state, band.room);
-    const fw = drawnSize(def.sprite).w;
-    const from = band.doorX + 2;
-    const to = Math.max(from + 16, band.wallX - digZone(spare(this.state, band.room)) - fw);
-    const walkMs = ((to - from) / (def.motion.speed * OLD_SPEED_SCALE)) * 1000;
-    const cycle = 2 * walkMs + HAUL_WORK_MS;
-    for (let i = 0; i < n; i++) {
-      const p = (this.t + (cycle * i) / n) % cycle;
-      let op: DrawOp;
-      if (p < walkMs) {
-        const ref = { sprite: def.sprite, anim: 'walk' };
-        op = stand(ref, from + (to - from) * (p / walkMs), band.floorY, this.frame(ref, this.t + i * 130));
-      } else if (p < walkMs + HAUL_WORK_MS) {
-        const ref = { sprite: def.sprite, anim: 'work' };
-        op = stand(ref, to, band.floorY, this.frame(ref, this.t + i * 370));
+    const end = band.wallX - digZone(spare(this.state, band.room));
+    const xs = this.slots(band, n, 24, Math.max(64, (end - band.doorX) * 0.45), 34);
+    const fenceX = xs[xs.length - 1] + 44;
+    // grubs wiggle in the pen behind the fence
+    const grubs = Math.min(n, 4);
+    const penW = Math.max(64, end - fenceX);
+    for (let g = 0; g < grubs; g++) {
+      const gx = fenceX + 8 + ((penW - 64) * (g + 0.5)) / grubs;
+      this.ops.push(stand('grub_wiggle', gx, band.floorY, this.frame('grub_wiggle', this.t + g * 230), g % 2 === 1));
+    }
+    for (let x = fenceX; x < end; x += 64) this.ops.push(stand('pen_fence', x, band.floorY, 0));
+    // now and then the first herder pats a grub of their own
+    const pat = (this.t + (roomSeed(band.room) & 0xffff)) % GRUB_PAT_EVERY_MS;
+    const patLen = animLength('kobold_grub_pat') * 2;
+    xs.forEach((x, i) => {
+      const hat = this.hatOf(stars[i]);
+      if (i === 0 && pat < patLen) {
+        this.ops.push(stand('grub_wiggle', x + GRUB_OFFSET[0], band.floorY, this.frame('grub_wiggle', this.t)));
+        this.kobold(`${band.room}:w${i}`, stand('kobold_grub_pat', x, band.floorY, this.frame('kobold_grub_pat', pat)), { hat });
       } else {
-        const ref = { sprite: def.sprite, anim: 'carry' };
-        const q = (p - walkMs - HAUL_WORK_MS) / walkMs;
-        op = stand(ref, to - (to - from) * q, band.floorY, this.frame(ref, this.t + i * 130), true);
+        this.kobold(`${band.room}:w${i}`, stand('kobold_pens_toss_greens', x, band.floorY, this.frame('kobold_pens_toss_greens', this.t + i * 210)), { hat });
       }
-      this.kobold(`${band.room}:w${i}`, op, stars[i]);
+    });
+  }
+
+  lab(band: Band) {
+    const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
+    const stars = namedIn(this.state, band.room);
+    const xs = this.slots(band, n, 92, 96, 100);
+    const pour = animLength('kobold_lab_pour');
+    const blast = animLength('kobold_lab_explosion');
+    xs.forEach((x, i) => {
+      this.ops.push(stand('lab_bench', x + BENCH_OFFSET, band.floorY, 0));
+      // once in a while a pour goes wrong: the blast plays out, then back to pouring
+      const tt = this.t + i * 290;
+      const k = Math.floor(tt / pour);
+      let boom = -1;
+      for (let j = k - Math.ceil(blast / pour); j <= k; j++) if (hash(i, j, 7) < EXPLODE_CHANCE && tt - j * pour < blast) boom = j;
+      const op = boom >= 0
+        ? stand('kobold_lab_explosion', x, band.floorY, frameAt('kobold_lab_explosion', 'main', tt - boom * pour, this.low))
+        : stand('kobold_lab_pour', x, band.floorY, this.frame('kobold_lab_pour', tt));
+      this.kobold(`${band.room}:w${i}`, op, { hat: this.hatOf(stars[i]) });
+    });
+  }
+
+  shrine(band: Band) {
+    const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
+    const stars = namedIn(this.state, band.room);
+    const xs = this.slots(band, n, 30, 64, 40);
+    const metal = refiningMetal(this.state);
+    const mid = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : band.doorX + 40;
+    const circle = stand('shrine_circle', mid - 2, band.floorY, 0);
+    this.ops.push(circle);
+    if (metal && SPRITES[`shrine_glow_${metal}`]) {
+      const g = `shrine_glow_${metal}`;
+      this.ops.push({ sprite: g, anim: 'main', frame: this.frame(g, this.t), x: circle.x + SHRINE_GLOW_AT[0], y: circle.y + SHRINE_GLOW_AT[1] });
+    }
+    const scream = animLength('shaman_scream_with_staff');
+    xs.forEach((x, i) => {
+      // shamans chant, and scream in short staggered bursts while there's metal to refine.
+      // A scream is the shaman's own: it never sets off a noise, and a screaming shaman can't echo one.
+      const phase = (this.t + i * 1700 + (i * SCREAM_EVERY_MS) / Math.max(1, n)) % SCREAM_EVERY_MS;
+      const hat = this.hatOf(stars[i]);
+      if (metal && phase < scream) this.kobold(`${band.room}:w${i}`, stand('shaman_scream_with_staff', x, band.floorY, this.frame('shaman_scream_with_staff', phase)), { hat, speaks: false });
+      else if (metal) this.kobold(`${band.room}:w${i}`, stand('shaman_chant_with_staff', x, band.floorY, this.frame('shaman_chant_with_staff', this.t + i * 370)), { hat });
+      else this.kobold(`${band.room}:w${i}`, stand('shaman_chant_with_staff', x, band.floorY, 0), { hat });
+    });
+  }
+
+  /**
+   * Haulers walk in from the door, work at their spot, and walk back out: woodcutters chop at the
+   * mushroom tree and carry a sack, quarriers pick at a hole and carry rubble, explorers come home
+   * with a find, pack and head out again.
+   */
+  haul(band: Band, kind: 'grove' | 'quarry' | 'expedition') {
+    const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
+    if (n === 0) return;
+    const stars = namedIn(this.state, band.room);
+    const from = band.doorX + 2;
+    const end = band.wallX - digZone(spare(this.state, band.room));
+    let spots: number[];
+    if (kind === 'grove') {
+      // the felled tree lies to the right of its stump, so keep it clear of the dig face
+      const stem = Math.max(from + 90, end - 120);
+      const standing = (this.t % TREE_CYCLE_MS) < TREE_STANDS_MS;
+      this.ops.push(stand(standing ? 'mushroom_tree_standing' : 'mushroom_tree_felled', stem - TREE_STEM_X, band.floorY, 0));
+      spots = Array.from({ length: n }, (_, i) => stem - CHOP_POINT[0] - (i % 3) * 14);
+    } else {
+      const last = end - (kind === 'quarry' ? 64 + QUARRY_HOLE_OFFSET : 64);
+      spots = Array.from({ length: n }, (_, i) => Math.max(from + 16, last - (i % 4) * 40));
+      if (kind === 'quarry') for (const s of new Set(spots)) this.ops.push({ sprite: 'quarry_hole', anim: 'main', frame: 0, x: s + QUARRY_HOLE_OFFSET, y: band.floorY - 60 });
+    }
+    const inStrip: KoboldStrip = kind === 'expedition' ? 'kobold_expedition_return' : 'kobold_walk';
+    const workStrip: KoboldStrip = kind === 'grove' ? 'kobold_mushroom_chop' : kind === 'quarry' ? 'kobold_deephole_pick' : 'kobold_expedition_pack';
+    const outStrip: KoboldStrip = kind === 'grove' ? 'kobold_walk_carry_front' : kind === 'quarry' ? 'kobold_walk_carry_basket' : 'kobold_walk';
+    const load = kind === 'grove' ? LOADS.sack : kind === 'quarry' ? LOADS.basket : undefined;
+    const workMs = kind === 'expedition' ? animLength(workStrip) : HAUL_WORK_MS;
+    for (let i = 0; i < n; i++) {
+      const dist = Math.max(0, spots[i] - from);
+      const inMs = walkMs(inStrip, dist);
+      const outMs = walkMs(outStrip, dist);
+      const cycle = inMs + workMs + outMs;
+      const p = (this.t + (cycle * i) / n) % cycle;
+      const hat = this.hatOf(stars[i]);
+      const id = `${band.room}:w${i}`;
+      if (p < inMs) {
+        const w = walkAt(inStrip, p, dist, this.low);
+        this.kobold(id, stand(inStrip, from + w.dx, band.floorY, w.frame), { hat });
+      } else if (p < inMs + workMs) {
+        const q = p - inMs;
+        const f = kind === 'expedition' ? frameAt(workStrip, 'main', q, this.low) : this.frame(workStrip, this.t + i * 170);
+        this.kobold(id, stand(workStrip, spots[i], band.floorY, f), { hat });
+      } else {
+        const w = walkAt(outStrip, p - inMs - workMs, dist, this.low);
+        this.kobold(id, stand(outStrip, spots[i] - w.dx, band.floorY, w.frame, true), { hat, load });
+      }
     }
   }
 
-  /** The den: the kobolds with no job sleep or stand about, and the spare ones dig. */
+  /** The den: the kobolds with no job take turns sleeping in bed, eating and standing about; the spare ones dig. */
   den(band: Band) {
     const stars = namedIn(this.state, 'idle');
     const n = Math.min(this.state.idle + stars.length, MAX_VISIBLE_PER_WORKER);
-    const xs = this.slots(band, n, 48);
-    for (let i = 0; i < n; i++) {
-      // every other one is asleep; the rest stand about, now and then turning round
-      const asleep = i % 2 === 1;
-      const flip = !asleep && Math.floor((this.t + i * 2300) / 5000) % 2 === 1;
-      const op = stand(asleep ? ART.sleep : ART.stand, xs[i], band.floorY, 0, flip);
-      this.kobold(`idle:${i}`, op, stars[i]);
-    }
+    const xs = this.slots(band, n, 62, 64, 66);
+    xs.forEach((x, i) => {
+      this.ops.push(stand('bed_den', x, band.floorY, 0));
+      const turn = Math.floor((this.t + i * 6700) / DEN_TURN_MS) % 3;
+      const strip: KoboldStrip = turn === 0 ? 'kobold_den_sleep' : turn === 1 ? 'kobold_den_eat' : 'kobold_stand';
+      const flip = turn === 2 && Math.floor((this.t + i * 2300) / 5000) % 2 === 1;
+      this.kobold(`idle:${i}`, stand(strip, x, band.floorY, this.frame(strip, this.t + i * 310), flip), { hat: this.hatOf(stars[i]) });
+    });
+  }
+
+  /** The Kogoat, standing in a room or on its pile; it stares, and now and then its pupils vibrate. */
+  goat(x: number, floorY: number, lift: number, flip = false) {
+    const form = GOAT_FORMS[Math.min(GOAT_FORMS.length - 1, this.state.legacy.kogoat.evolution)];
+    const vibrate = this.t % 9000 > 7000;
+    const sprite = vibrate ? `kogoat_${form}_vibrate` : `kogoat_${form}`;
+    const w = drawnSize(sprite).w;
+    this.ops.push(stand(sprite, x - w / 2, floorY - lift, vibrate ? this.frame(sprite, this.t) : 0, flip));
   }
 
   lair(band: Band) {
     const state = this.state;
     const t = this.t;
     const floor = band.floorY;
-    // the pile grows with the hoard's worth; silver and gold show once they're a real part of it
-    const worth = hoardValue(state);
-    const size = hoardSize(worth);
-    const { w: hw, h: hh } = drawnSize('hoard');
-    const hx = HOARD_X - hw / 2;
-    const hy = floor + 2 - hh;
-    // The Kogoat's pile by the door, and the goat on it while it's in the lair
-    const goat = kogoatActive(state);
-    const pile = goat ? pilePaces(state) : 0;
-    const gp = drawnSize('goat-pile');
-    if (pile > 0) {
-      // the richest thing in it shows on top
-      const p = state.legacy.kogoat.pile;
-      const top = pileGems(state) > 0 ? 'gems' : p.platinum > 0 ? 'platinum' : p.gold > 0 ? 'gold' : p.silver > 0 ? 'silver' : 'copper';
-      this.ops.push({ sprite: 'goat-pile', anim: top, frame: pileFrame(pile), x: PILE_X - gp.w / 2, y: floor + 2 - gp.h });
-    }
-    const goatW = drawnSize('kogoat').w;
-    if (goat && kogoatBuried(state, t)) {
-      this.ops.push(stand({ sprite: 'kogoat', anim: 'buried' }, PILE_X - goatW / 2, floor - Math.max(0, pileHeight(pile) - 6), 0));
-    } else if (goat && state.kogoat.room === 'lair') {
-      // it stares; now and then its pupils begin to vibrate
-      const vibrate = t % 9000 > 7000 ? Math.floor(t / 125) % 2 : 0;
-      const ev = Math.min(5, state.legacy.kogoat.evolution);
-      this.ops.push(stand({ sprite: 'kogoat', anim: `form${ev}` }, PILE_X - goatW / 2, floor - pileHeight(pile), vibrate));
+    // The Kogoat's pile by the door, and the goat on it while it's in the lair (or buried in it)
+    if (kogoatActive(state)) {
+      const pile = pilePaces(state);
+      const size = pile < 0.5 ? 0 : pile < 3 ? 1 : pile < 15 ? 2 : 3;
+      if (kogoatBuried(state, t)) {
+        const b = GOAT_BURIED[Math.min(GOAT_BURIED.length - 1, state.legacy.kogoat.evolution)];
+        this.ops.push(stand(b, PILE_X - drawnSize(b).w / 2, floor, 0));
+      } else {
+        if (pile > 0) {
+          // the richest thing in it shows
+          const p = state.legacy.kogoat.pile;
+          const top = pileGems(state) > 0 ? 'gems' : p.platinum > 0 ? 'platinum' : p.gold > 0 ? 'gold' : p.silver > 0 ? 'silver' : 'copper';
+          const id = `pile_${top}_${PILE_SIZES[size]}`;
+          this.ops.push(stand(id, PILE_X - drawnSize(id).w / 2, floor, 0));
+        }
+        if (state.kogoat.room === 'lair') this.goat(PILE_X, floor, pile > 0 ? PILE_LIFT[size] : 0);
+      }
     }
 
-    this.ops.push({ sprite: 'hoard', anim: 'sizes', frame: size, x: hx, y: hy });
-    if (worth > 0 && (state.res.silver * 10 + state.res.platinum * 1000) / worth >= METAL_SHARE) this.ops.push({ sprite: 'metals', anim: 'silver', frame: size, x: hx, y: hy });
-    if (worth > 0 && (state.res.gold * 100) / worth >= METAL_SHARE) this.ops.push({ sprite: 'metals', anim: 'gold', frame: size, x: hx, y: hy });
-    const { rx, ry } = pileShape(size);
-    const pileTop = floor + 2 - 2 - ry;
+    // The hoard: the metal underneath, a layer for each kind it holds, and its sparkle
+    const h = hoardLook(state);
+    const info = HOARD[h.size];
+    const hx = HOARD_X - info.frame / 2;
+    const hy = floor - (info.bottom_row + 1);
+    this.ops.push({ sprite: `hoard_${h.size}_base_${h.base}`, anim: 'main', frame: 0, x: hx, y: hy, group: 'hoard' });
+    for (const m of HOARD_LAYERS) if (h.levels[m] > 0) this.ops.push({ sprite: `hoard_${h.size}_${m}_${h.levels[m]}`, anim: 'main', frame: 0, x: hx, y: hy, group: 'hoard' });
+    const sp = `hoard_${h.size}_sparkle_${h.sparkle}`;
+    this.ops.push({ sprite: sp, anim: 'main', frame: this.frame(sp, t), x: hx, y: hy });
+    const pileTop = floor - info.pile_height;
+    const hoardLeft = HOARD_X - info.pile_width / 2;
 
-    // Egg or dragon on top of the hoard
+    // Egg or dragon on top of the hoard (the dragon is still the older art)
     const hatched = state.dragon.hatched;
     const spriteId = hatched ? look(state.dragon.size).sprite : 'egg';
-    const sp = SPRITES[spriteId];
     let dragonLeft = HOARD_X;
     // away raiding: the pile sits unguarded
-    if (sp && !(hatched && state.dragon.raid)) {
-      const { w, h } = drawnSize(spriteId);
+    if (SPRITES[spriteId] && !(hatched && state.dragon.raid)) {
+      const { w, h: dh } = drawnSize(spriteId);
       let anim: string;
       let frame: number;
       if (!hatched) {
@@ -324,39 +551,47 @@ class SceneBuilder {
         anim = t % DRAGON_CYCLE_MS < DRAGON_SNORE_MS ? 'snore' : 'count';
         frame = frameAt(spriteId, anim, t);
       }
-      const sink = !hatched ? 10 : Math.round(h * 0.12);
+      const sink = !hatched ? 6 : Math.round(dh * 0.12);
       dragonLeft = Math.round(HOARD_X - w / 2);
-      this.ops.push({ sprite: spriteId, anim, frame, x: dragonLeft, y: pileTop - h + sink });
+      this.ops.push({ sprite: spriteId, anim, frame, x: dragonLeft, y: pileTop - dh + sink });
     }
 
-    // The Chief hauls copper alone while it's still an egg, then stands by the hoard giving orders,
-    // and every so often goes over to pat the dragon while it snores.
+    // The Chief, in the top hat: hauls copper alone while it's still an egg, then stands by the hoard
+    // giving orders, and every so often goes over to pat the dragon while it snores.
     if (state.chief) {
-      const standX = HOARD_X - rx - 52;
+      const opts = { hat: CHIEF_HAT };
+      const standX = Math.max(band.doorX + 40, hoardLeft - 52);
       if (!hatched) {
         const from = band.doorX + 2;
-        const to = Math.max(from + 16, standX);
-        const pickup = animLength(ART.pickup.sprite, ART.pickup.anim);
-        const walk = ((to - from) / CHIEF_SPEED) * 1000;
-        const cycle = pickup + 2 * walk;
-        const p = t % cycle;
-        let op: DrawOp;
-        if (p < pickup) op = stand(ART.pickup, from, floor, this.frame(ART.pickup, p));
-        else if (p < pickup + walk) op = stand(ART.chiefCarry, from + (to - from) * ((p - pickup) / walk), floor, this.frame(ART.chiefCarry, t));
-        else op = stand(ART.chiefWalk, to - (to - from) * ((p - pickup - walk) / walk), floor, this.frame(ART.chiefWalk, t), true);
-        this.kobold('chief', op);
+        const dist = Math.max(16, standX - from);
+        const pickup = animLength('chief_pickup_copper');
+        const walk = walkMs('kobold_walk', dist);
+        const p = t % (pickup + 2 * walk);
+        if (p < pickup) this.kobold('chief', stand('chief_pickup_copper', from, floor, this.frame('chief_pickup_copper', p)), opts);
+        else if (p < pickup + walk) {
+          const w = walkAt('kobold_walk', p - pickup, dist, this.low);
+          this.kobold('chief', stand('kobold_walk', from + w.dx, floor, w.frame), opts);
+        } else {
+          const w = walkAt('kobold_walk', p - pickup - walk, dist, this.low);
+          this.kobold('chief', stand('kobold_walk', from + dist - w.dx, floor, w.frame, true), opts);
+        }
       } else {
         // the hand lands on the dragon's flank (or the near side of the pile, if it's away)
         const patX = Math.max(standX, Math.min(dragonLeft + 8, HOARD_X) - PAT_CONTACT[0]);
-        const patLen = animLength(ART.pat.sprite, ART.pat.anim) * PAT_TIMES;
+        const dist = patX - standX;
+        const walk = walkMs('kobold_walk', dist);
+        const patLen = animLength('chief_pat_dragon') * PAT_TIMES;
         const p = t % DRAGON_CYCLE_MS;
-        const s0 = PAT_AT_MS, s1 = s0 + PAT_WALK_MS, s2 = s1 + patLen, s3 = s2 + PAT_WALK_MS;
-        let op: DrawOp;
-        if (p < s0 || p >= s3) op = stand(ART.chiefDirect, standX, floor, this.frame(ART.chiefDirect, t));
-        else if (p < s1) op = stand(ART.chiefWalk, standX + (patX - standX) * ((p - s0) / PAT_WALK_MS), floor, this.frame(ART.chiefWalk, t));
-        else if (p < s2) op = stand(ART.pat, patX, floor, this.frame(ART.pat, p - s1));
-        else op = stand(ART.chiefWalk, patX - (patX - standX) * ((p - s2) / PAT_WALK_MS), floor, this.frame(ART.chiefWalk, t), true);
-        this.kobold('chief', op);
+        const s0 = PAT_AT_MS, s1 = s0 + walk, s2 = s1 + patLen, s3 = s2 + walk;
+        if (p < s0 || p >= s3) this.kobold('chief', stand('chief_point_orders', standX, floor, this.frame('chief_point_orders', t)), opts);
+        else if (p < s1) {
+          const w = walkAt('kobold_walk', p - s0, dist, this.low);
+          this.kobold('chief', stand('kobold_walk', standX + w.dx, floor, w.frame), opts);
+        } else if (p < s2) this.kobold('chief', stand('chief_pat_dragon', patX, floor, this.frame('chief_pat_dragon', p - s1)), opts);
+        else {
+          const w = walkAt('kobold_walk', p - s2, dist, this.low);
+          this.kobold('chief', stand('kobold_walk', patX - w.dx, floor, w.frame, true), opts);
+        }
       }
     }
 
@@ -367,9 +602,7 @@ class SceneBuilder {
   goatIn(band: Band) {
     const state = this.state;
     if (!kogoatActive(state) || kogoatBuried(state, this.t) || state.kogoat.room !== band.room) return;
-    const ev = Math.min(5, state.legacy.kogoat.evolution);
-    const vibrate = this.t % 9000 > 7000 ? Math.floor(this.t / 125) % 2 : 0;
-    this.ops.push(stand({ sprite: 'kogoat', anim: `form${ev}` }, band.wallX - digZone(spare(state, band.room)) - 40, band.floorY, vibrate, true));
+    this.goat(band.wallX - digZone(spare(state, band.room)) - 40, band.floorY, 0, true);
   }
 }
 
@@ -380,24 +613,47 @@ export function buildScene(state: GameState, nowMs: number): Scene {
   const bands = layout(state);
   for (const band of bands) {
     if (!band.open) continue;
-    if (band.room === 'lair') {
-      b.lair(band);
-      continue;
+    switch (band.room) {
+      case 'lair':
+        b.lair(band);
+        continue;
+      case 'den':
+        b.den(band);
+        break;
+      case 'fields':
+        b.fields(band);
+        break;
+      case 'pens':
+        b.pens(band);
+        break;
+      case 'lab':
+        b.lab(band);
+        break;
+      case 'shrine':
+        b.shrine(band);
+        break;
+      case 'grove':
+      case 'quarry':
+      case 'expedition':
+        b.haul(band, band.room);
+        break;
     }
     b.goatIn(band);
-    if (band.room === 'den') b.den(band);
-    else if (roomDef(band.room)?.motion.kind === 'haul') b.haul(band);
-    else b.station(band);
     b.diggers(band);
   }
   return { bands, ops: b.ops, speakers: b.speakers };
+}
+
+/** A cheap fingerprint of some draw ops. */
+export function opsKey(ops: DrawOp[]): string {
+  let s = '';
+  for (const o of ops) s += `${o.sprite}${o.anim}${o.frame},${o.x},${o.y}${o.flip ? 'f' : ''};`;
+  return s;
 }
 
 /** A cheap fingerprint of a scene, to skip redraws when nothing moved. */
 export function sceneKey(bands: Band[], ops: DrawOp[]): string {
   let s = '';
   for (const b of bands) s += b.key;
-  s += '|';
-  for (const o of ops) s += `${o.sprite}${o.anim}${o.frame},${o.x},${o.y}${o.flip ? 'f' : ''};`;
-  return s;
+  return `${s}|${opsKey(ops)}`;
 }

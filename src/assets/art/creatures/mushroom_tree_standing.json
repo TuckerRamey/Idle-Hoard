@@ -1,0 +1,11 @@
+{
+ "file": "mushroom_tree_standing.png",
+ "size": [
+  96,
+  128
+ ],
+ "ground_row": 123,
+ "stem_centre_x": 48,
+ "felled_version": "mushroom_tree_felled.png",
+ "note": "Swap to mushroom_tree_felled.png when chopped down; both are left-aligned so the stump stays where the stem was."
+}

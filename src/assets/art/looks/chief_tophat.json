@@ -1,0 +1,9 @@
+{
+  "file": "chief_tophat.png",
+  "offset_from_head_point": [
+    -9,
+    -13
+  ],
+  "layer": "above the kobold",
+  "note": "Draw at (head_point.x + offset.x, head_point.y + offset.y) on every frame of any strip the chief plays."
+}

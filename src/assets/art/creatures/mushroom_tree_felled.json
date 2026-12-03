@@ -1,0 +1,9 @@
+{
+ "size": [
+  192,
+  128
+ ],
+ "ground_row": 123,
+ "stump_centre_x": 48,
+ "note": "Left-aligned with mushroom_tree_standing.png (96x128): the stump sits exactly where the stem stood; the mushroom falls to the right."
+}

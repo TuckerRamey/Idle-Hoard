@@ -1,0 +1,62 @@
+{
+  "sizes": {
+    "s1": {
+      "frame": 64,
+      "pile_width": 52,
+      "pile_height": 16,
+      "bottom_row": 59
+    },
+    "s2": {
+      "frame": 96,
+      "pile_width": 80,
+      "pile_height": 24,
+      "bottom_row": 91
+    },
+    "s3": {
+      "frame": 128,
+      "pile_width": 112,
+      "pile_height": 34,
+      "bottom_row": 123
+    },
+    "s4": {
+      "frame": 192,
+      "pile_width": 170,
+      "pile_height": 52,
+      "bottom_row": 187
+    },
+    "s5": {
+      "frame": 256,
+      "pile_width": 230,
+      "pile_height": 70,
+      "bottom_row": 251
+    },
+    "s6": {
+      "frame": 384,
+      "pile_width": 350,
+      "pile_height": 104,
+      "bottom_row": 379
+    }
+  },
+  "layer_order": [
+    "copper",
+    "silver",
+    "gold",
+    "platinum",
+    "gems"
+  ],
+  "levels": 5,
+  "how_to_draw": [
+    "base/hoard_<size>_base_<main metal>.png  (main metal = the metal the hoard has most of; use platinum if it's only gems)",
+    "then for each material in layer_order with level > 0: layers/hoard_<size>_<material>_<level>.png",
+    "then the sparkle loop on top: sparkle/hoard_<size>_sparkle_<1|2|3>.png (6 frames, left to right)"
+  ],
+  "levels_note": "level 1-5 ~ 20%..100% coverage. Pick each material's level from its share of the hoard; rarer metals stack on top, so a small share already shows.",
+  "sparkle_durations_ms": [
+    110,
+    110,
+    110,
+    110,
+    110,
+    110
+  ]
+}

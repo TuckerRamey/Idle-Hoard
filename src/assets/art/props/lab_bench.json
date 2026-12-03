@@ -1,0 +1,10 @@
+{
+  "file": "lab_bench.png",
+  "size": [
+    64,
+    64
+  ],
+  "bottom_row": 59,
+  "bench_top_row": 46,
+  "note": "Place it 31 px right of the pouring kobold's frame, behind the kobold, so the pour lands in the bowl."
+}

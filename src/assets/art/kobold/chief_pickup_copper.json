@@ -1,0 +1,82 @@
+{
+  "file": "chief_pickup_copper.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 9,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    220,
+    110,
+    140,
+    140,
+    110,
+    280,
+    130,
+    150,
+    180
+  ],
+  "head_points": [
+    [
+      41,
+      25
+    ],
+    [
+      46,
+      29
+    ],
+    [
+      49,
+      32
+    ],
+    [
+      49,
+      32
+    ],
+    [
+      44,
+      27
+    ],
+    [
+      41,
+      25
+    ],
+    [
+      42,
+      26
+    ],
+    [
+      42,
+      26
+    ],
+    [
+      41,
+      25
+    ]
+  ],
+  "hand_points": [
+    null,
+    null,
+    null,
+    [
+      47,
+      55
+    ],
+    [
+      46,
+      41
+    ],
+    [
+      46,
+      34
+    ],
+    [
+      37,
+      43
+    ],
+    null,
+    null
+  ],
+  "grab_frame": 3,
+  "note": "Copper nugget is part of the sprite; pocketed in the pouch at the end."
+}

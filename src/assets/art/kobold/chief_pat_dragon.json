@@ -1,0 +1,50 @@
+{
+  "file": "chief_pat_dragon.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 6,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    220,
+    110,
+    140,
+    110,
+    140,
+    320
+  ],
+  "head_points": [
+    [
+      42,
+      25
+    ],
+    [
+      42,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      42,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      42,
+      25
+    ]
+  ],
+  "contact_frames": [
+    2,
+    4
+  ],
+  "contact_point_px": [
+    53,
+    39
+  ]
+}

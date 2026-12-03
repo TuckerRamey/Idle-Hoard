@@ -1,0 +1,24 @@
+{
+ "file": "shrine_glow_gold.png",
+ "frame_size": [
+  32,
+  32
+ ],
+ "frames": 8,
+ "durations_ms": [
+  110,
+  110,
+  110,
+  110,
+  110,
+  110,
+  110,
+  110
+ ],
+ "loop": true,
+ "offset_in_shrine": [
+  32,
+  18
+ ],
+ "note": "Coin being refined at the shrine. Draw over shrine_circle.png at offset_in_shrine (frame top-left)."
+}

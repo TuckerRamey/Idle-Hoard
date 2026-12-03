@@ -64,37 +64,34 @@ Saves live in `localStorage` under `idle-hoard.save` and carry a version number.
 
 ## Swapping in your own art
 
-Sprites are PNG sprite sheets in `src/assets/art/`, described in `src/render/manifest.ts`.
+The art is in `src/assets/art/`, one folder per kind: `kobold`, `looks` (hats), `creatures`, `kogoat`, `hoard`, `props`, `tiles` and `noises` (speech bubbles). `src/render/manifest.ts` reads it.
 
-The scene is a cutaway: the dragon's lair on top and every other room stacked beneath it, each with a dig face on its right where the room's spare kobolds dig. It's drawn at the resolution of the new kobold art: a 64×64 kobold frame is 64×64 scene pixels, and the canvas is only scaled up in whole steps. The scene is 480 pixels wide; the lair is 232 tall and each room band 88 (see `src/render/layout.ts`).
+The scene is a cutaway: the dragon's lair on top and every other room stacked beneath it, each with a dig face on its right where the room's spare kobolds dig. It's drawn at the kobold art's own resolution: a 64×64 kobold frame is 64×64 scene pixels, and the canvas is only scaled up in whole steps. The scene is 480 pixels wide. The lair is 232 tall, the mushroom field 136 (for its tree) and every other room 88 (see `src/render/layout.ts`).
 
-### New kobold strips (64×64)
+### Animated strips
 
-The format the kobold pack uses (`src/assets/art/kobold/`):
+Each animation is one strip with a JSON file next to it:
 
-- One strip per animation, 64×64 frames left to right, facing **right**, transparent background.
-- The lowest pixel of the feet on row 59 in every frame.
-- An entry in the JSON next to it (`kobold_jobs.json`) with `file`, `frames`, `durations_ms` per frame and `loop`.
+- Frames run left to right in one row, facing **right**, with a transparent background.
+- The JSON gives `frames`, `durations_ms` per frame, `loop`, and for kobolds `head_points` (where hats and bubbles go) and `hand_points` (where a carried load goes) for every frame. Walking strips also give `move_px_per_frame`, which the scene moves the kobold by on each frame so the feet don't slide.
+- In 64×64 kobold frames the lowest pixel of the feet is row 59; props, piles and creatures give their ground row as `bottom_row` or `ground_row`.
 
-To add one:
+To change a strip, replace its PNG and JSON under the same name. To add a new one, add it to the lists in `manifest.ts` and use it in `src/render/scene.ts`. A missing or misnamed file shows as a magenta box. The scene test also checks that every sprite points at a real file.
 
-1. Put the PNG in `src/assets/art/kobold/` and add its entry to `kobold_jobs.json`.
-2. In `manifest.ts`, add a sprite for it with `strip('<id>')`, and point the matching line in `ART` at it. Lines marked "stand-in" in `ART` are the old art waiting for their new strip. Room jobs (pluck moss, chop and so on) still use each room's old sprite and its `work` row; give them their own `ART` line as their strips arrive.
-3. Run `npm run dev` and look. A missing or misnamed file shows as a magenta box.
+### Layered pictures
 
-Speech bubbles live in `src/assets/art/noises/` with `noise_bubbles.json`; each bubble's `anchor_px` (the tail tip) is placed on the kobold's head point.
+- **Carry strips** (`kobold_walk_carry_front`, `kobold_walk_carry_basket`) are drawn as the body, then the load centred on the hand point, then the `_arm` layer on top.
+- **The hoard** is a base of its main metal, then a layer for each metal or gem it holds at a coverage level of 1–5, then a sparkle loop. The layers are cached, so they're only redrawn when the mix changes. The scene shows sizes s1–s5; s6 is too wide for the lair.
 
-### Older art (stand-ins)
+### Still the older art
 
-The older sheets are grids: **each animation is one row, frames go left to right**. The old kobold sheets are 12×12 frames with rows `walk`, `carry` and `work`, and are drawn 4× (`scale: 4`) until their new versions arrive. The dragons, egg, hoard and goat pile are drawn 2×. To change one, edit its entry in `manifest.ts` (`frameW`, `frameH`, `scale`, `feet`, `head`, and each animation's `row`, `frames`, `fps` or `durations`); when a new version comes at the full resolution, drop `scale`.
+The dragon and egg aren't made yet, so they're the older, smaller sheets drawn 2× (`scale: 2`): one row per animation, with `frameW`, `frameH`, `frames` and `fps` in `manifest.ts`. When the new dragon arrives, give it a JSON like the other strips. It can be up to 384 px; the lair will need to be taller for the biggest sizes. The Chief's pat is lined up for a dragon whose head is to the Chief's right.
 
 Notes:
 
-- `head` is where hats sit and bubbles point, in frame pixels, facing right. `feet` is the lowest row of the feet; the room's floor goes on the row below.
-- The hoard sheet is one row of 6 frames, smallest pile to biggest. The pile shapes in `pileShape` in `src/render/scene.ts` decide where the dragon sits and where the Chief stands; adjust them if your pile is a different shape.
-- Room backgrounds are painted in `src/render/backdrop.ts` as placeholders, and cached per room.
-- Keep frames from being shorter than 125 ms where it matters: the scene steps 8 times a second at most, so shorter frames get merged.
-- `npm run art:placeholder` regenerates the old placeholder art and **overwrites** those files, so don't run it after adding real art.
+- The scene steps 8 times a second at most, so frames shorter than 125 ms get merged.
+- Room backgrounds are painted from the tiles in `src/render/backdrop.ts` and cached per room.
+- `npm run art:placeholder` regenerates the old placeholder sheets. Only the dragon and egg ones are still used, and it **overwrites** them, so don't run it after adding real dragon art.
 
 ## Deploying
 

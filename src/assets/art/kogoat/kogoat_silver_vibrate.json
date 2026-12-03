@@ -1,0 +1,16 @@
+{
+  "file": "kogoat_silver_vibrate.png",
+  "still": "kogoat_silver.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "durations_ms": [
+    60,
+    60,
+    60,
+    60
+  ],
+  "loop": true,
+  "facing": "right",
+  "feet_bottom_row": 59
+}

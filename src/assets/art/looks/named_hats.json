@@ -1,0 +1,53 @@
+{
+  "note": "Draw at (head_point.x + offset.x, head_point.y + offset.y) on every frame.",
+  "hats": {
+    "miner": {
+      "file": "hat_miner.png",
+      "offset_from_head_point": [
+        -7,
+        -12
+      ],
+      "layer": "above the kobold"
+    },
+    "pot": {
+      "file": "hat_pot.png",
+      "offset_from_head_point": [
+        -8,
+        -7
+      ],
+      "layer": "above the kobold"
+    },
+    "mushroom": {
+      "file": "hat_mushroom.png",
+      "offset_from_head_point": [
+        -9,
+        -7
+      ],
+      "layer": "above the kobold"
+    },
+    "bones": {
+      "file": "hat_bones.png",
+      "offset_from_head_point": [
+        -7,
+        -6
+      ],
+      "layer": "above the kobold"
+    },
+    "knit": {
+      "file": "hat_knit.png",
+      "offset_from_head_point": [
+        -8,
+        -8
+      ],
+      "layer": "above the kobold"
+    },
+    "wizard": {
+      "file": "hat_wizard.png",
+      "offset_from_head_point": [
+        -9,
+        -10
+      ],
+      "layer": "above the kobold"
+    }
+  }
+}

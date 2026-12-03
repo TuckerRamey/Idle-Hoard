@@ -1,0 +1,64 @@
+{
+  "file": "kobold_deephole_pick.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 5,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    130,
+    170,
+    60,
+    90,
+    130
+  ],
+  "head_points": [
+    [
+      42,
+      25
+    ],
+    [
+      38,
+      24
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      47,
+      29
+    ],
+    [
+      45,
+      27
+    ]
+  ],
+  "hand_points": [
+    [
+      44,
+      40
+    ],
+    [
+      33,
+      27
+    ],
+    [
+      45,
+      36
+    ],
+    [
+      46,
+      43
+    ],
+    [
+      44,
+      44
+    ]
+  ],
+  "impact_frame": 3,
+  "impact_point_px": [
+    55,
+    54
+  ]
+}

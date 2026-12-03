@@ -1,0 +1,64 @@
+{
+  "file": "kobold_mushroom_chop.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 5,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    130,
+    160,
+    70,
+    110,
+    120
+  ],
+  "head_points": [
+    [
+      42,
+      25
+    ],
+    [
+      38,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      42,
+      25
+    ]
+  ],
+  "hand_points": [
+    [
+      44,
+      41
+    ],
+    [
+      33,
+      30
+    ],
+    [
+      46,
+      39
+    ],
+    [
+      47,
+      41
+    ],
+    [
+      46,
+      41
+    ]
+  ],
+  "impact_frame": 3,
+  "impact_point_px": [
+    60,
+    46
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "file": "quarry_hole.png",
+  "size": [
+    64,
+    64
+  ],
+  "note": "Cuts into the floor: draw it over the floor tile at the same y as a kobold frame. Place it 25 px right of the digging kobold's frame so the pick's strike point (55,54) lands on the stone's top."
+}

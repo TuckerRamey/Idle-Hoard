@@ -1,0 +1,90 @@
+{
+  "file": "kobold_walk_carry_front.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 8,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95
+  ],
+  "head_points": [
+    [
+      43,
+      24
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      23
+    ],
+    [
+      43,
+      24
+    ]
+  ],
+  "hand_points": [
+    [
+      47,
+      41
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      40
+    ],
+    [
+      47,
+      41
+    ]
+  ],
+  "move_px_per_frame": 2.333,
+  "load_layer": "between",
+  "arm_layer_file": "kobold_walk_carry_front_arm.png",
+  "note": "Draw order: kobold_walk_carry_front.png, then the load centred on the hand point, then kobold_walk_carry_front_arm.png (same frame) on top. The far arm is hidden behind the load."
+}

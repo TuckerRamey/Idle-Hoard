@@ -1,0 +1,47 @@
+{
+  "file": "shaman_scream.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 7,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    160,
+    90,
+    110,
+    110,
+    110,
+    110,
+    100
+  ],
+  "head_points": [
+    [
+      41,
+      25
+    ],
+    [
+      39,
+      24
+    ],
+    [
+      38,
+      23
+    ],
+    [
+      38,
+      24
+    ],
+    [
+      38,
+      23
+    ],
+    [
+      38,
+      24
+    ],
+    [
+      39,
+      24
+    ]
+  ]
+}
