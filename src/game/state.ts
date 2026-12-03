@@ -328,7 +328,7 @@ export function emptyRes(): Record<ResourceId, number> {
 
 export function newGame(now: number): GameState {
   const rooms: Record<string, { size: number }> = {};
-  for (const r of ROOMS) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : TUNING.roomStart };
+  for (const r of ROOMS) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
   return {
     res: { ...emptyRes(), ...TUNING.startStock },
     gems: {},

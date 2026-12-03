@@ -165,7 +165,7 @@ export function balanceData() {
   const spareK = TUNING.arrivalFoodKobolds;
   const fieldFit = (size: number) => Math.floor(size / TUNING.pacesPerWorker + 1e-9);
   const food = {
-    roomStart: TUNING.roomStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, spareK,
+    roomStart: TUNING.fieldsStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, spareK,
     startGreens: TUNING.startStock.greens,
     sets: [
       { label: 'Arrivals stop, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / eat, 1)]) },
@@ -189,6 +189,23 @@ export function balanceData() {
     ],
   };
 
+  // 11. the start: digger-hours to dig a work room from its starting size, with a room's first
+  // easyDigPaces cleared easyDigMult times as fast, and without (no research or elders).
+  const D0 = TUNING.digPacesPerHour;
+  const easyHours = (to: number, from = TUNING.roomStart) => {
+    const easyTo = Math.min(to, TUNING.easyDigPaces);
+    const easy = Math.max(0, easyTo - from) / (D0 * TUNING.easyDigMult);
+    return easy + Math.max(0, to - Math.max(from, TUNING.easyDigPaces)) / D0;
+  };
+  const start = {
+    roomStart: TUNING.roomStart, fieldsStart: TUNING.fieldsStart, denStart: TUNING.denStart, easyPaces: TUNING.easyDigPaces, easyMult: TUNING.easyDigMult,
+    perWorker: TUNING.pacesPerWorker, perBed: TUNING.pacesPerBed, greens: G, eat, spareK, digPerHour: D0,
+    sets: [
+      { label: 'Easy first ' + TUNING.easyDigPaces + ' paces', pts: range(TUNING.roomStart, 200, 5).map((s) => [s, round(easyHours(s), 1)]) },
+      { label: 'Normal speed all the way', pts: range(TUNING.roomStart, 200, 5).map((s) => [s, round((s - TUNING.roomStart) / D0, 1)]) },
+    ],
+  };
+
   // carry-over, by run
   const carry = runs.map((run) => {
     const t = tierIn(run);
@@ -207,7 +224,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry,
   };
 }
 
