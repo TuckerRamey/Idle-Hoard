@@ -1,4 +1,4 @@
-// Kobold noises: now and then one kobold says something ("weh", "yip", "kzzt"
+// Kobold noises: now and then one kobold says something ("weh", "yip", "kzzt", "mlem"
 // or a little tune), and kobolds near it may echo it, which can ripple on
 // through the warren. Cosmetic only: it lives in the renderer, is never saved
 // and has no effect on the game. It pauses with the renderer while the tab is

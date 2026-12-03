@@ -136,6 +136,40 @@
         9,
         15
       ]
+    },
+    "mlem_tail_left": {
+      "file": "bubble_mlem_tail_left.png",
+      "static": "bubble_mlem_static_tail_left.png",
+      "frame_width": 26,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        3,
+        14
+      ]
+    },
+    "mlem_tail_right": {
+      "file": "bubble_mlem_tail_right.png",
+      "static": "bubble_mlem_static_tail_right.png",
+      "frame_width": 26,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        22,
+        14
+      ]
     }
   }
 }

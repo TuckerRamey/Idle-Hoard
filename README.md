@@ -64,7 +64,7 @@ Saves live in `localStorage` under `idle-hoard.save` and carry a version number.
 
 ## Swapping in your own art
 
-The art is in `src/assets/art/`, one folder per kind: `kobold`, `looks` (hats), `creatures`, `kogoat`, `hoard`, `props`, `tiles` and `noises` (speech bubbles). `src/render/manifest.ts` reads it.
+The art is in `src/assets/art/`, one folder per kind: `kobold`, `looks` (hats), `creatures`, `kogoat`, `hoard`, `props`, `tiles` and `noises` (speech bubbles). `src/render/manifest.ts` reads it. The "mlem" bubble isn't from the art pack: it's the "kzzt" bubble with its letters redrawn, until a proper one is made.
 
 The scene is a cutaway: the dragon's lair on top and every other room stacked beneath it, each with a dig face on its right where the room's spare kobolds dig. It's drawn at the kobold art's own resolution: a 64×64 kobold frame is 64×64 scene pixels, and the canvas is only scaled up in whole steps. The scene is 480 pixels wide. The lair is 232 tall, the mushroom field 136 (for its tree) and every other room 88 (see `src/render/layout.ts`).
 

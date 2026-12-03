@@ -223,6 +223,8 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .room .row-main { display: grid; gap: 4px; }
 .room-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .room-head .count { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+/* the − and + sit level with the room's name, so lines coming and going below don't move them */
+.list li.room { align-items: flex-start; }
 .stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 2px 8px; max-width: 360px; }
 .stats:empty { display: none; }
 .stat { display: flex; flex-direction: column; min-width: 0; }
