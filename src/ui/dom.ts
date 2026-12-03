@@ -81,3 +81,29 @@ export function html<T extends HTMLElement = HTMLElement>(markup: string): T {
 export function setHidden(el: HTMLElement, v: boolean) {
   if (el.hidden !== v) el.hidden = v;
 }
+
+/**
+ * Keeps a box from shrinking as its lines come and go, so whatever sits below
+ * it stays put under the cursor. Call hold() after each update, and reset()
+ * when the player does something that should let it shrink (a resize, closing
+ * a section).
+ */
+export class HoldHeight {
+  private held = 0;
+  constructor(private el: HTMLElement) {}
+
+  hold() {
+    if (!this.el) return;
+    const h = Math.max(this.held, this.el.offsetHeight);
+    if (h === this.held) return;
+    this.held = h;
+    this.el.style.minHeight = `${h}px`;
+  }
+
+  reset() {
+    if (!this.el) return;
+    this.held = 0;
+    this.el.style.minHeight = '';
+    this.hold();
+  }
+}
