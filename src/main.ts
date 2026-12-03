@@ -4,6 +4,7 @@ import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
 import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
+import { runInSlices } from './game/slices';
 import { idleMoment, idleMomentChance } from './game/idle-moments';
 import { browserStore, exportSave, importSave, load, write } from './game/save';
 import { addChronicle, newGame, type GameState } from './game/state';
@@ -158,28 +159,30 @@ function catchUp(): Promise<void> {
   awayTitle.textContent = `Catching up on ${formatDuration(credited)} away…`;
   awayList.replaceChildren();
   awayEl.hidden = false;
-  catching = new Promise((done) => {
-    const slice = () => {
-      // a save was loaded or the game started over meanwhile: that game has its own time
-      if (state !== s) {
-        catching = null;
-        awayEl.hidden = true;
-        return done();
-      }
-      const until = performance.now() + CATCH_UP_BUDGET_MS;
-      while (s.lastTick < now && performance.now() < until) mergeResult(total, advanceTo(s, Math.min(now, s.lastTick + CATCH_UP_SLICE * 1000)));
-      if (s.lastTick < now) {
-        setTimeout(slice, 0);
-        return;
-      }
-      catching = null;
+  const work = runInSlices(() => {
+    // a save was loaded or the game started over meanwhile: that game has its own time
+    if (state !== s) return true;
+    const from = s.lastTick;
+    mergeResult(total, advanceTo(s, Math.min(now, s.lastTick + CATCH_UP_SLICE * 1000)));
+    // done, or (a clock that isn't a number) stuck: either way, stop
+    return s.lastTick >= now || !(s.lastTick > from);
+  }, CATCH_UP_BUDGET_MS);
+  // `catching` is cleared only once the work is done, never before it's set,
+  // and even if something goes wrong part way: a stuck flag would stop every tick after.
+  catching = work
+    .then(() => {
       awayEl.hidden = true;
+      if (state !== s) return;
       report(total, before, true);
       refresh();
-      done();
-    };
-    slice();
-  });
+    })
+    .catch((e) => {
+      awayEl.hidden = true;
+      console.error('Catching up failed', e);
+    })
+    .finally(() => {
+      catching = null;
+    });
   return catching;
 }
 
