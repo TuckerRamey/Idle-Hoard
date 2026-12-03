@@ -1,0 +1,141 @@
+{
+  "note": "Bubbles play once (no loop). anchor_px is the tail tip; place it just above the kobold's head (about pixel 44,20 of a 64x64 kobold frame). Use tail_left for kobolds facing right and tail_right for kobolds facing left; don't mirror in-engine or text reverses.",
+  "bubbles": {
+    "weh_tail_left": {
+      "file": "bubble_weh_tail_left.png",
+      "static": "bubble_weh_static_tail_left.png",
+      "frame_width": 23,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        3,
+        14
+      ]
+    },
+    "weh_tail_right": {
+      "file": "bubble_weh_tail_right.png",
+      "static": "bubble_weh_static_tail_right.png",
+      "frame_width": 23,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        19,
+        14
+      ]
+    },
+    "yip_tail_left": {
+      "file": "bubble_yip_tail_left.png",
+      "static": "bubble_yip_static_tail_left.png",
+      "frame_width": 19,
+      "frame_height": 18,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        3,
+        16
+      ]
+    },
+    "yip_tail_right": {
+      "file": "bubble_yip_tail_right.png",
+      "static": "bubble_yip_static_tail_right.png",
+      "frame_width": 19,
+      "frame_height": 18,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        15,
+        16
+      ]
+    },
+    "kzzt_tail_left": {
+      "file": "bubble_kzzt_tail_left.png",
+      "static": "bubble_kzzt_static_tail_left.png",
+      "frame_width": 26,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        3,
+        14
+      ]
+    },
+    "kzzt_tail_right": {
+      "file": "bubble_kzzt_tail_right.png",
+      "static": "bubble_kzzt_static_tail_right.png",
+      "frame_width": 26,
+      "frame_height": 16,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        22,
+        14
+      ]
+    },
+    "note_tail_left": {
+      "file": "bubble_note_tail_left.png",
+      "static": "bubble_note_static_tail_left.png",
+      "frame_width": 13,
+      "frame_height": 17,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        3,
+        15
+      ]
+    },
+    "note_tail_right": {
+      "file": "bubble_note_tail_right.png",
+      "static": "bubble_note_static_tail_right.png",
+      "frame_width": 13,
+      "frame_height": 17,
+      "frames": 4,
+      "durations_ms": [
+        60,
+        70,
+        900,
+        70
+      ],
+      "anchor_px": [
+        9,
+        15
+      ]
+    }
+  }
+}

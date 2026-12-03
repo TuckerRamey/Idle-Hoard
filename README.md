@@ -66,21 +66,35 @@ Saves live in `localStorage` under `idle-hoard.save` and carry a version number.
 
 Sprites are PNG sprite sheets in `src/assets/art/`, described in `src/render/manifest.ts`.
 
-A sheet is a grid of equal-sized frames: **each animation is one row, frames go left to right**. For example the kobold sheets (one per job, plus idle and chief) are 12×12 frames with rows `walk` (4 frames), `carry` (4) and `work` (4).
+The scene is a cutaway: the dragon's lair on top and every other room stacked beneath it, each with a dig face on its right where the room's spare kobolds dig. It's drawn at the resolution of the new kobold art: a 64×64 kobold frame is 64×64 scene pixels, and the canvas is only scaled up in whole steps. The scene is 480 pixels wide; the lair is 232 tall and each room band 88 (see `src/render/layout.ts`).
 
-To replace a sprite:
+### New kobold strips (64×64)
 
-1. Draw your sheet with the same layout and save it over the file in `src/assets/art/` (same name).
-2. If your frame size, frame count, row order or speed is different, edit that sprite's entry in `src/render/manifest.ts` (`frameW`, `frameH`, and each animation's `row`, `frames`, `fps`).
+The format the kobold pack uses (`src/assets/art/kobold/`):
+
+- One strip per animation, 64×64 frames left to right, facing **right**, transparent background.
+- The lowest pixel of the feet on row 59 in every frame.
+- An entry in the JSON next to it (`kobold_jobs.json`) with `file`, `frames`, `durations_ms` per frame and `loop`.
+
+To add one:
+
+1. Put the PNG in `src/assets/art/kobold/` and add its entry to `kobold_jobs.json`.
+2. In `manifest.ts`, add a sprite for it with `strip('<id>')`, and point the matching line in `ART` at it. Lines marked "stand-in" in `ART` are the old art waiting for their new strip. Room jobs (pluck moss, chop and so on) still use each room's old sprite and its `work` row; give them their own `ART` line as their strips arrive.
 3. Run `npm run dev` and look. A missing or misnamed file shows as a magenta box.
+
+Speech bubbles live in `src/assets/art/noises/` with `noise_bubbles.json`; each bubble's `anchor_px` (the tail tip) is placed on the kobold's head point.
+
+### Older art (stand-ins)
+
+The older sheets are grids: **each animation is one row, frames go left to right**. The old kobold sheets are 12×12 frames with rows `walk`, `carry` and `work`, and are drawn 4× (`scale: 4`) until their new versions arrive. The dragons, egg, hoard and goat pile are drawn 2×. To change one, edit its entry in `manifest.ts` (`frameW`, `frameH`, `scale`, `feet`, `head`, and each animation's `row`, `frames`, `fps` or `durations`); when a new version comes at the full resolution, drop `scale`.
 
 Notes:
 
-- The scene is 256×144 pixels; art is drawn at 1:1 and scaled up, so draw at that scale.
-- Kobolds face **right** in the sheet; they're flipped when walking back.
-- The hoard sheet is one row of 6 frames, smallest pile to biggest. The pile shapes in `pileShape` in `src/render/scene.ts` decide where the dragon sits and where kobolds stop; adjust them if your pile is a different shape.
-- Keep `fps` low. Anything above 8 is clamped by the 8-steps-a-second scene clock anyway.
-- `npm run art:placeholder` regenerates the placeholder art and **overwrites** these files, so don't run it after adding real art.
+- `head` is where hats sit and bubbles point, in frame pixels, facing right. `feet` is the lowest row of the feet; the room's floor goes on the row below.
+- The hoard sheet is one row of 6 frames, smallest pile to biggest. The pile shapes in `pileShape` in `src/render/scene.ts` decide where the dragon sits and where the Chief stands; adjust them if your pile is a different shape.
+- Room backgrounds are painted in `src/render/backdrop.ts` as placeholders, and cached per room.
+- Keep frames from being shorter than 125 ms where it matters: the scene steps 8 times a second at most, so shorter frames get merged.
+- `npm run art:placeholder` regenerates the old placeholder art and **overwrites** those files, so don't run it after adding real art.
 
 ## Deploying
 

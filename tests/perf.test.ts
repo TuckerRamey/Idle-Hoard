@@ -26,11 +26,12 @@ describe('performance', () => {
 
   it('the scene is the same for the same moment, and draws the egg then the dragon', () => {
     const s = game();
-    const ops = buildScene(s, T0);
-    expect(sceneKey(buildScene(s, T0))).toBe(sceneKey(ops));
-    expect(ops.some((o) => o.sprite === 'egg')).toBe(true);
+    const a = buildScene(s, T0);
+    const b = buildScene(s, T0);
+    expect(sceneKey(b.bands, b.ops)).toBe(sceneKey(a.bands, a.ops));
+    expect(a.ops.some((o) => o.sprite === 'egg')).toBe(true);
     s.dragon.hatched = true;
     s.dragon.size = 250;
-    expect(buildScene(s, T0).some((o) => o.sprite === 'adult-dragon')).toBe(true);
+    expect(buildScene(s, T0).ops.some((o) => o.sprite === 'adult-dragon')).toBe(true);
   });
 });

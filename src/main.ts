@@ -71,7 +71,7 @@ const chronicle = new ChronicleView(getState);
 const oddities = new OdditiesView(getState);
 const tabs = new TabsView(getState);
 document.querySelector('#settings-open')!.addEventListener('click', () => tabs.toggleSettings());
-const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState);
+const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState, document.querySelector<HTMLElement>('#scene-view'));
 
 function updatePanels() {
   const now = gameNow(state);
@@ -472,7 +472,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   el.hidden = false;
   let last = renderer.draws;
   setInterval(() => {
-    el.textContent = `canvas draws last 5s: ${renderer.draws - last} · hidden: ${document.hidden}`;
+    el.textContent = `canvas draws last 5s: ${renderer.draws - last} · noises so far: ${renderer.chatter.spoken} · hidden: ${document.hidden}`;
     last = renderer.draws;
   }, 5000);
   // handy in the console: hoard.state, hoard.save()

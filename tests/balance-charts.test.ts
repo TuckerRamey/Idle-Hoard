@@ -13,6 +13,7 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { TARGETS } from '../src/game/data';
 import { RESEARCH } from '../src/game/research';
+import { CHATTER, rippleRadius } from '../src/render/chatter';
 
 const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
 const L = TUNING.legacy;
@@ -41,6 +42,30 @@ function dragonPowerAt(size: number) {
 function arrivalSeconds(appeal: number, pop: number, hat: number) {
   const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal)) * crowd / hat);
+}
+
+/** ln(n!) */
+function lnFact(n: number): number {
+  let s = 0;
+  for (let i = 2; i <= n; i++) s += Math.log(i);
+  return s;
+}
+
+/**
+ * Kobold noises: the chance a ripple reaches at least n kobolds (the first one counted). Each kobold that makes the
+ * noise passes it to up to `picks` others, each echoing with chance p: a branching process whose total size has an
+ * exact formula, P(size = n) = (1/n) · C(picks·n, n−1) · p^(n−1) · (1−p)^(picks·n − n + 1). It assumes there are always
+ * enough quiet kobolds in reach, so it's the most a ripple can do; a small or spread-out warren cuts it short sooner.
+ */
+export function rippleAtLeast(p: number, picks: number, max: number): number[][] {
+  const exact = (n: number) => Math.exp(lnFact(picks * n) - lnFact(n - 1) - lnFact(picks * n - n + 1) - Math.log(n) + (n - 1) * Math.log(p) + (picks * n - n + 1) * Math.log(1 - p));
+  const pts: number[][] = [];
+  let below = 0;
+  for (let n = 1; n <= max; n++) {
+    pts.push([n, 1 - below]);
+    below += exact(n);
+  }
+  return pts;
 }
 
 export function balanceData() {
@@ -202,8 +227,22 @@ export function balanceData() {
     };
   });
 
+  // kobold noises: how far ripples go, from the formula in rippleAtLeast
+  const ch = CHATTER;
+  const chatter = {
+    chance: ch.echoChance, picks: ch.picks, cooldown: ch.cooldownMs / 1000, startMin: ch.startMinMs / 1000, startMax: ch.startMaxMs / 1000,
+    radiusBase: ch.radiusBase, radiusPer: ch.radiusPerEcho, radiusMax: ch.radiusMax,
+    mean: round(1 / (1 - ch.picks * ch.echoChance), 1),
+    sets: [ch.echoChance - 0.05, ch.echoChance, ch.echoChance + 0.05].map((p) => ({
+      label: `${Math.round(p * 100)}% echo chance${p === ch.echoChance ? ' (now)' : ''}`,
+      pts: rippleAtLeast(p, ch.picks, 100).map(([n, v]) => [n, round(v * 100, 4)]),
+    })),
+    radius: range(0, 30, 1).map((e) => [e + 1, rippleRadius(e)]),
+  };
+
   return {
     made: new Date().toISOString().slice(0, 10),
+    chatter,
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
