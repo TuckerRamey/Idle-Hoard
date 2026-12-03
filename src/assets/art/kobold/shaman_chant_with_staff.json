@@ -1,0 +1,38 @@
+{
+  "file": "shaman_chant_with_staff.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    240,
+    240,
+    240,
+    240
+  ],
+  "head_points": [
+    [
+      39,
+      25
+    ],
+    [
+      41,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      41,
+      25
+    ]
+  ],
+  "layers": [
+    "shaman_chant_staff_base.png",
+    "shaman_chant_staff_staff.png",
+    "shaman_chant_staff_front.png"
+  ],
+  "note": "Shaman with staff: draw base, then staff, then front (head + near arm) for each frame. shaman_chant_with_staff.png is the three already combined, if you don't need the layers."
+}

@@ -1,0 +1,32 @@
+{
+  "file": "kobold_sit_wait.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    320,
+    320,
+    320,
+    320
+  ],
+  "head_points": [
+    [
+      40,
+      33
+    ],
+    [
+      40,
+      33
+    ],
+    [
+      40,
+      34
+    ],
+    [
+      40,
+      33
+    ]
+  ]
+}

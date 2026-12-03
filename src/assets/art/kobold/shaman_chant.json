@@ -1,0 +1,33 @@
+{
+  "file": "shaman_chant.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    240,
+    240,
+    240,
+    240
+  ],
+  "head_points": [
+    [
+      39,
+      25
+    ],
+    [
+      41,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      41,
+      25
+    ]
+  ],
+  "note": "Alternate with shaman_scream: e.g. 2-4 chant loops, then one scream."
+}

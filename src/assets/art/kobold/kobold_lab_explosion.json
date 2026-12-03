@@ -1,0 +1,69 @@
+{
+  "file": "kobold_lab_explosion.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 8,
+  "facing": "right",
+  "loop": false,
+  "durations_ms": [
+    220,
+    90,
+    110,
+    140,
+    200,
+    220,
+    120,
+    500
+  ],
+  "head_points": [
+    [
+      42,
+      25
+    ],
+    [
+      42,
+      25
+    ],
+    [
+      37,
+      25
+    ],
+    [
+      37,
+      25
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ]
+  ],
+  "hand_points": [
+    [
+      50,
+      38
+    ],
+    [
+      50,
+      38
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "note": "One-shot. Starts mid-pour (matches kobold_lab_pour frame 2). Flask is gone after the blast. Soot is baked into frames 2-7. Explosion and smoke stay inside the 64x64 frame."
+}

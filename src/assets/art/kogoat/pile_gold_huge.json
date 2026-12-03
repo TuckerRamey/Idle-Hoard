@@ -1,0 +1,8 @@
+{
+  "file": "pile_gold_huge.png",
+  "frame_width": 80,
+  "frame_height": 80,
+  "bottom_row": 75,
+  "material": "gold",
+  "size": "huge"
+}

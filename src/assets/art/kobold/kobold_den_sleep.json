@@ -1,0 +1,27 @@
+{
+  "file": "kobold_den_sleep.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 3,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    700,
+    700,
+    700
+  ],
+  "head_points": [
+    [
+      47,
+      46
+    ],
+    [
+      47,
+      46
+    ],
+    [
+      47,
+      46
+    ]
+  ]
+}

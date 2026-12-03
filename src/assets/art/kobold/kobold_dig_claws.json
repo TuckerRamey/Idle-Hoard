@@ -1,0 +1,33 @@
+{
+  "file": "kobold_dig_claws.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    110,
+    110,
+    110,
+    110
+  ],
+  "head_points": [
+    [
+      41,
+      26
+    ],
+    [
+      41,
+      26
+    ],
+    [
+      41,
+      26
+    ],
+    [
+      41,
+      26
+    ]
+  ],
+  "wall_left_edge_x": 54
+}

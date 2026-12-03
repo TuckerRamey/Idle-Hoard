@@ -1,0 +1,15 @@
+{
+  "file": "grub_wiggle.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "durations_ms": [
+    160,
+    160,
+    160,
+    160
+  ],
+  "loop": true,
+  "facing": "right",
+  "bottom_row": 59
+}

@@ -1,0 +1,101 @@
+{
+  "file": "kobold_prop_ceiling.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 10,
+  "facing": "right",
+  "loop": false,
+  "durations_ms": [
+    220,
+    110,
+    110,
+    110,
+    200,
+    140,
+    120,
+    140,
+    160,
+    500
+  ],
+  "head_points": [
+    [
+      40,
+      27
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      26
+    ],
+    [
+      40,
+      25
+    ],
+    [
+      40,
+      25
+    ],
+    [
+      40,
+      25
+    ],
+    [
+      40,
+      25
+    ],
+    [
+      38,
+      24
+    ]
+  ],
+  "hand_points": [
+    [
+      46,
+      42
+    ],
+    [
+      47,
+      42
+    ],
+    [
+      49,
+      41
+    ],
+    [
+      50,
+      41
+    ],
+    [
+      51,
+      41
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "note": "One-shot. Post is baked into the strip, drawn behind the kobold. When it ends, leave timber_post.png (64x64, same position in the frame) standing in place. hand_points = near hand on the post while pushing it up.",
+  "post_file": "timber_post.png",
+  "post_bbox": [
+    50,
+    0,
+    57,
+    60
+  ],
+  "thump_frames": [
+    6,
+    8
+  ]
+}

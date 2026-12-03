@@ -1,82 +1,61 @@
-// Placeholder room backgrounds: rock, the room's hollow, its floor, the door
-// off the shaft, and the dig face (with a rubble pile once the room is as wide
-// as it's drawn). Each band is painted once into its own small canvas and only
-// repainted when its layout key changes, so a normal frame just stamps it.
-// Swap this for tiles and props when the room art arrives.
+// Room backgrounds from the tiles: solid rock outside, the dark rock wall
+// behind each room's hollow, the floor, the tunnel door on the left, the dig
+// face on the right, and timber posts along the dug floor. Each band is
+// painted once into its own small canvas and only repainted when its layout
+// changes, so a normal frame just stamps it.
 
 import { roomDef } from '../game/data';
-import { type Band, FLOOR_T, SHAFT_W } from './layout';
-import { SCENE_W } from './manifest';
+import { type Band, FLOOR_T } from './layout';
+import { SCENE_W, TILE } from './manifest';
 
-const C = {
-  rock: '#1d1622',
-  rockDot: '#2a2131',
-  hollow: '#2c2234',
-  hollowLair: '#33263a',
-  floor: '#4a3a3f',
-  floorTop: '#6b5650',
-  shaft: '#120d17',
-  face: '#3d3044',
-  faceCrack: '#55445c',
-  rubble: '#5c4c57',
-  label: '#8f7f99',
-};
+export type TileName = 'rockSolid' | 'rockWall' | 'floor' | 'digFace' | 'door' | 'post';
+export type Tiles = Record<TileName, CanvasImageSource>;
 
-/** Same speckles every time for the same spot. */
-function hash(x: number, y: number): number {
-  let h = (x * 374761393 + y * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+/** Timber posts shore up the dug floor this far apart, kept clear of the door and the dig face. */
+const POST_EVERY = 96;
+const CEIL = 6;
+
+/** Fill a rectangle with a tile, lined up to the scene so neighbouring bands join seamlessly. */
+function tileRect(ctx: CanvasRenderingContext2D, img: CanvasImageSource, x: number, y: number, w: number, h: number, sceneTop: number) {
+  if (w <= 0 || h <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  const y0 = y - ((((y + sceneTop) % TILE) + TILE) % TILE);
+  for (let ty = y0; ty < y + h; ty += TILE) for (let tx = x - (x % TILE); tx < x + w; tx += TILE) ctx.drawImage(img, tx, ty);
+  ctx.restore();
 }
 
-export function paintBand(ctx: CanvasRenderingContext2D, b: Band) {
+export function paintBand(ctx: CanvasRenderingContext2D, b: Band, tiles: Tiles) {
   const h = b.height;
-  ctx.fillStyle = C.rock;
-  ctx.fillRect(0, 0, SCENE_W, h);
-  ctx.fillStyle = C.rockDot;
-  for (let y = 0; y < h; y += 4) for (let x = 0; x < SCENE_W; x += 4) if (hash(x, y + b.top) < 0.12) ctx.fillRect(x, y, 2, 2);
-  // the shaft down the left
-  ctx.fillStyle = C.shaft;
-  ctx.fillRect(4, 0, SHAFT_W - 8, h);
+  ctx.imageSmoothingEnabled = false;
+  tileRect(ctx, tiles.rockSolid, 0, 0, SCENE_W, h, b.top);
   if (!b.open) return;
 
   const floorY = b.floorY - b.top;
-  const ceil = b.room === 'lair' ? 8 : 6;
-  // the hollow, with a rough ceiling
-  ctx.fillStyle = b.room === 'lair' ? C.hollowLair : C.hollow;
-  ctx.fillRect(b.doorX - 4, ceil, b.wallX - b.doorX + 4, floorY - ceil);
-  ctx.fillStyle = C.rock;
-  for (let x = b.doorX; x < b.wallX; x += 4) {
-    const d = Math.floor(hash(x, b.top) * 4);
-    ctx.fillRect(x, ceil, 4, d);
-  }
-  // floor
-  ctx.fillStyle = C.floor;
-  ctx.fillRect(0, floorY, b.wallX, FLOOR_T);
-  ctx.fillStyle = C.floorTop;
-  ctx.fillRect(0, floorY, b.wallX, 2);
-  // dig face: a jagged rock edge with cracks
-  ctx.fillStyle = C.face;
-  for (let y = ceil; y < floorY; y += 4) {
-    const jag = Math.floor(hash(y, b.wallX) * 6);
-    ctx.fillRect(b.wallX - jag, y, jag + 6, 4);
-  }
-  ctx.fillStyle = C.faceCrack;
-  for (let y = ceil + 6; y < floorY - 4; y += 11) ctx.fillRect(b.wallX + 2 + Math.floor(hash(b.wallX, y) * 4), y, 1, 5);
-  // rubble behind the diggers once the room is as wide as it's drawn
-  if (b.rubble > 0) {
-    const rh = Math.round(4 + b.rubble * 16);
-    const rw = rh * 3;
-    ctx.fillStyle = C.rubble;
-    for (let i = 0; i < rh; i += 2) {
-      const w = Math.round(rw * (1 - i / rh));
-      ctx.fillRect(b.wallX - 120 - w / 2, floorY - i - 2, w, 2);
-    }
-  }
-  // name, until there are props to tell rooms apart
+  // the hollow: the dark back wall, with a shadow along the ceiling
+  tileRect(ctx, tiles.rockWall, 0, CEIL, b.wallX + 12, floorY - CEIL, b.top);
+  ctx.fillStyle = 'rgba(20, 8, 10, 0.55)';
+  ctx.fillRect(0, CEIL, b.wallX, 2);
+  // the door off the tunnel
+  ctx.drawImage(tiles.door, 0, floorY - TILE);
+  // timber posts along the dug floor
+  for (let x = b.doorX + POST_EVERY; x < b.wallX - 170; x += POST_EVERY) ctx.drawImage(tiles.post, x, floorY - 60);
+  // the dig face, from the ceiling down to the floor
+  for (let y = floorY - TILE; y > CEIL - TILE; y -= TILE) ctx.drawImage(tiles.digFace, b.wallX - 2, y);
+  tileRect(ctx, tiles.rockSolid, b.wallX + TILE - 2, 0, SCENE_W, h, b.top);
+  // the floor: the tile's top edge is the line kobolds stand on
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, floorY - 2, b.wallX + 4, FLOOR_T + 2);
+  ctx.clip();
+  for (let x = 0; x < b.wallX + 4; x += TILE) ctx.drawImage(tiles.floor, x, floorY - 2);
+  ctx.restore();
+  // the room's name, small, by the door
   const name = roomDef(b.room)?.name ?? b.room;
-  ctx.fillStyle = C.label;
+  ctx.fillStyle = 'rgba(233, 225, 212, 0.55)';
   ctx.font = '8px monospace';
   ctx.textBaseline = 'top';
-  ctx.fillText(name, b.doorX + 4, ceil + 4);
+  ctx.fillText(name, 68, CEIL + 4);
 }

@@ -9,7 +9,8 @@ export default defineConfig(({ mode }) => ({
   plugins: mode === 'single' ? [viteSingleFile()] : [],
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
-    assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096,
+    // art stays as separate files, so each picture is only fetched when the scene first needs it
+    assetsInlineLimit: mode === 'single' ? 100_000_000 : 0,
   },
   test: {
     include: ['tests/**/*.test.ts'],

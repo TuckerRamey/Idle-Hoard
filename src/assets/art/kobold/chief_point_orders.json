@@ -1,0 +1,33 @@
+{
+  "file": "chief_point_orders.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 4,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    200,
+    160,
+    140,
+    180
+  ],
+  "head_points": [
+    [
+      42,
+      25
+    ],
+    [
+      43,
+      25
+    ],
+    [
+      44,
+      25
+    ],
+    [
+      42,
+      25
+    ]
+  ],
+  "note": "Chief: draw chief_tophat.png from the head point on every frame."
+}

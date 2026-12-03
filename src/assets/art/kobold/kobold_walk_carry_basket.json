@@ -1,0 +1,91 @@
+{
+  "file": "kobold_walk_carry_basket.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 8,
+  "facing": "right",
+  "loop": true,
+  "durations_ms": [
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110
+  ],
+  "head_points": [
+    [
+      41,
+      25
+    ],
+    [
+      41,
+      24
+    ],
+    [
+      41,
+      24
+    ],
+    [
+      41,
+      24
+    ],
+    [
+      41,
+      25
+    ],
+    [
+      41,
+      24
+    ],
+    [
+      41,
+      24
+    ],
+    [
+      41,
+      24
+    ]
+  ],
+  "hand_points": [
+    [
+      48,
+      43
+    ],
+    [
+      48,
+      42
+    ],
+    [
+      48,
+      41
+    ],
+    [
+      48,
+      42
+    ],
+    [
+      48,
+      43
+    ],
+    [
+      48,
+      42
+    ],
+    [
+      48,
+      41
+    ],
+    [
+      48,
+      42
+    ]
+  ],
+  "move_px_per_frame": 2.0,
+  "load_layer": "between",
+  "load_file": "load_rubble_basket.png",
+  "arm_layer_file": "kobold_walk_carry_basket_arm.png",
+  "note": "Draw order: kobold_walk_carry_basket.png, then load_rubble_basket.png centred on the hand point, then kobold_walk_carry_basket_arm.png (same frame) on top. Heavier, slower walk than the sack carry."
+}
