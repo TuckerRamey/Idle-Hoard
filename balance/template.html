@@ -132,6 +132,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>How far a kobold noise ripples</h2>
+  <div class="legend" id="lg-chatter"></div>
+  <div class="chart"><canvas id="c-chatter" aria-label="Chance a kobold noise ripple reaches at least this many kobolds, for the echo chance now and five points either side"></canvas></div>
+  <p class="note" id="n-chatter"></p>
+</section>
+
+<section>
   <h2>What carries over, by run</h2>
   <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
@@ -160,6 +167,7 @@ legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging Ã
 legend('lg-research',D.research.map(s=>s.label));
 legend('lg-snails',D.snails.count.map(s=>s.label));
 legend('lg-elders',D.elders.sets.map(s=>s.label));
+legend('lg-chatter',D.chatter.sets.map(s=>s.label));
 legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.snails.woodPerWorker)+' wood an hour)']);
 
 // what the numbers say, worked out from the data so it stays true after a retune
@@ -190,6 +198,10 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
   document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
+  const C=D.chatter,cs=C.sets[1];
+  const per=(n)=>{const v=at(cs,n)/100;const mins=(C.startMin+C.startMax)/2/60/Math.max(v,1e-9);return mins<90?Math.round(mins)+' minutes':(mins/60).toFixed(mins<600?1:0)+' hours'};
+  add(false,'A noise usually ripples to a handful of kobolds, and very rarely to the whole warren.','An average ripple reaches '+C.mean+' kobolds. '+at(cs,10).toFixed(0)+'% reach 10 or more, '+at(cs,40).toFixed(1)+'% reach 40 (about once every '+per(40)+') and '+at(cs,80).toFixed(2)+'% reach 80 (about once every '+per(80)+').');
+  document.getElementById('n-chatter').textContent='Cosmetic only. A noise starts every '+C.startMin+' to '+C.startMax+' seconds. Each kobold that makes it passes it to up to '+C.picks+' quiet kobolds in reach, and each echoes with the chance shown, so on average a speaker sets off '+(C.picks*C.chance).toFixed(1)+' more. Exact branching-process odds, counting the first kobold, assuming enough kobolds in reach; a smaller warren cuts ripples short sooner. Reach is '+C.radiusBase+' px plus '+C.radiusPer+' px for each kobold that has echoed (up to '+C.radiusMax+' px), which sets how far a ripple travels, not how often it grows. Everyone waits '+C.cooldown+' s after making a noise, and nobody repeats within a ripple. Log scale.';
   document.getElementById('n-war').textContent='War chief adds '+Math.round(D.warRank*100)+'% raid power a rank, from '+D.warCost+' points, each rank costing Ã—'+D.rankRise+' the last.';
   const sn=D.snails,c0=sn.cost[0],cN=sn.cost[sn.cost.length-1];
   const day=sn.count[0].cap*sn.pacesPerHour*24;
@@ -214,7 +226,7 @@ function make(id,sets,opt){
   const ds=sets.map((s,i)=>({label:s.label,data:s.pts.map(p=>({x:p[0],y:p[1]})).filter(p=>!opt.log||p.y>0),borderColor:css('--s'+(i+1)),backgroundColor:css('--s'+(i+1)),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0}));
   const xs=sets[0].pts.map(p=>p[0]);
   (opt.refs||[]).forEach(r=>ds.push({label:r.label,data:r.data,borderColor:css('--ref'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:0,ref:true}));
-  const y={ticks:{color:m,callback:v=>opt.log?([1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10].includes(v)?fmt(v):''):fmt(v)},grid:{color:g},border:{display:false},title:{display:!!opt.ytitle,text:opt.ytitle,color:m}};
+  const y={ticks:{color:m,callback:opt.ytick||(v=>opt.log?([1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10].includes(v)?fmt(v):''):fmt(v))},grid:{color:g},border:{display:false},title:{display:!!opt.ytitle,text:opt.ytitle,color:m}};
   if(opt.log)y.type='logarithmic';Object.assign(y,opt.y||{});
   charts.push(new Chart(document.getElementById(id),{type:'line',data:{datasets:ds},options:{
     maintainAspectRatio:false,animation:false,
@@ -236,6 +248,7 @@ function build(){
   make('c-snails',D.snails.count,{xtitle:'Hours into the run',ytitle:'Snails',xtip:x=>x+' h',tip:v=>v+' snails',y:{min:0}});
   make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
   make('c-elders',D.elders.sets,{xtitle:'Kobolds working the room',ytitle:'Hours',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' h',y:{min:0,max:70}});
+  make('c-chatter',D.chatter.sets,{log:true,xtitle:'Kobolds the ripple reaches',ytitle:'% of ripples',xtip:x=>'at least '+x+' kobolds',tip:v=>(v>=1?v.toFixed(1):v.toPrecision(2))+'%',ytick:v=>[0.001,0.01,0.1,1,10,100].includes(v)?v+'%':'',y:{min:0.001,max:100}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}
