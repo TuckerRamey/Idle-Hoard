@@ -293,9 +293,14 @@ export function digCost(state: GameState, size: number, room = ''): { wood: numb
 }
 
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
+/** A room's first easyDigPaces are cleared faster (not the den). */
+export function easyDig(state: GameState, room: string): number {
+  return room !== 'den' && roomSize(state, room) < TUNING.easyDigPaces ? TUNING.easyDigMult : 1;
+}
+
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
+  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
 }
 
 /** Why a room's diggers are stuck, or null. */

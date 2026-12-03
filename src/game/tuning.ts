@@ -18,10 +18,12 @@ export const TUNING = {
   pacesPerWorker: 10,
   /** Cubic paces per bed in the den. */
   pacesPerBed: 5,
-  /** Size every work room starts at: room for 3 workers. */
+  /** Size every work room starts at: room for 3 workers... */
   roomStart: 30,
-  /** The den starts big enough for a first squabble. */
-  denStart: 50,
+  /** ...except the moss fields, which start with room for 6, so food doesn't cap a new warren at a handful. */
+  fieldsStart: 60,
+  /** The den starts with 20 beds. */
+  denStart: 100,
   /** The lair starts bigger: the dragon and its hoard live there. */
   lairStart: 100,
 
@@ -40,6 +42,10 @@ export const TUNING = {
    * a 4th worker costs what the 3rd used to, and so on: 3 is the new 2.
    */
   workRoomDigOffset: 10,
+  /** A room's first this many paces are easier to clear (not the den)... */
+  easyDigPaces: 100,
+  /** ...diggers clear them this many times as fast. Wood and stone per pace are unchanged. */
+  easyDigMult: 2,
 
   // ---------- work ----------
   /** What one worker makes per hour at full pace. */

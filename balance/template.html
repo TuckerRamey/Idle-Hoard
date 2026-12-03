@@ -77,6 +77,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Digger-hours to dig a work room bigger</h2>
+  <div class="legend" id="lg-start"></div>
+  <div class="chart"><canvas id="c-start" aria-label="Digger-hours to dig a work room from its starting size to each size, with and without the easy first paces"></canvas></div>
+  <p class="note" id="n-start"></p>
+</section>
+
+<section>
   <h2>Wood to dig a work room</h2>
   <div class="legend" id="lg-workdig"></div>
   <div class="chart"><canvas id="c-workdig" aria-label="Wood to dig a work room for each worker, alone and in all from the starting room"></canvas></div>
@@ -161,6 +168,7 @@ function legend(id,labels,refs){
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomStart+' paces)']);
+legend('lg-start',D.start.sets.map(s=>s.label));
 legend('lg-workdig',D.workDig.sets.map(s=>s.label));
 legend('lg-warren',D.warren.map(s=>s.label));
 legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
@@ -213,6 +221,10 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const el=D.elders,eN=el.sets[0];
   add(false,'Busy rooms fill their elder seat fast.','An empty seat gets a named kobold after '+el.storyHours+' worker-hours there: about '+at(eN,45).toFixed(1)+' h with 45 kobolds, '+at(eN,10).toFixed(0)+' h with 10 and '+at(eN,2).toFixed(0)+' h with 2. They are elder '+el.elderHours+' h later. Crowd kobolds ask for the crafting bench and wardens\' seats about every '+el.candidateHours+' h, so the first shows up in about '+el.candidateHours+' h and a full choice of '+el.candidatesMax+' in about '+el.candidateHours*el.candidatesMax+' h.');
   document.getElementById('n-elders').textContent='Every room with a seat follows the same rule: one work story per '+el.storyHours+' worker-hours (the den counts everyone in it), and while the seat is empty the story names the kobold it happened to. Finds, mishaps, raids and happenings never name anyone. Hunger slows it down: only well-fed worker-hours count in full. After a demotion the room starts over from here.';
+  const st=D.start,stE=st.sets[0],stN=st.sets[1];
+  const fieldsFeed=Math.floor(st.fieldsStart/st.perWorker)*st.greens/st.eat;
+  add(true,'A new warren has room for about '+Math.min(Math.round(fieldsFeed-st.spareK),Math.floor(st.denStart/st.perBed))+' before anyone digs.','The moss fields start at '+st.fieldsStart+' paces ('+Math.floor(st.fieldsStart/st.perWorker)+' field kobolds, feeding '+Math.round(fieldsFeed)+', full-speed arrivals up to '+Math.round(fieldsFeed-st.spareK)+') and the den at '+st.denStart+' paces ('+Math.floor(st.denStart/st.perBed)+' beds). A room\'s first '+st.easyPaces+' paces dig '+st.easyMult+'× as fast (not the den), so taking a work room from '+st.roomStart+' to 100 paces takes '+at(stE,100).toFixed(1)+' digger-hours instead of '+at(stN,100).toFixed(1)+'. Past that it is the same as before.');
+  document.getElementById('n-start').textContent='One digger clears '+st.digPerHour+' paces an hour before research, elders or the hat. Each worker needs '+st.perWorker+' paces. Wood and stone per pace are the same either way; only the time changes.';
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
 })();
 
@@ -241,6 +253,7 @@ function build(){
   make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
+  make('c-start',D.start.sets,{xtitle:'Room size (paces)',ytitle:'Digger-hours',xtip:x=>x+' paces',tip:v=>v.toFixed(1)+' h',y:{min:0}});
   make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
   make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});

@@ -3,6 +3,31 @@ import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, s
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
+describe('a faster start', () => {
+  it('the fields and den start bigger', () => {
+    const s = game();
+    expect(s.rooms.fields.size).toBe(TUNING.fieldsStart);
+    expect(s.rooms.den.size).toBe(TUNING.denStart);
+    expect(s.rooms.quarry.size).toBe(TUNING.roomStart);
+  });
+
+  it("a room's first paces dig faster, but not the den's, and cost the same per pace", async () => {
+    const { digRate, easyDig } = await import('../src/game/economy');
+    const s = game();
+    s.idle = 0;
+    // the same 5 spare diggers either way
+    s.crews.quarry = TUNING.roomStart / TUNING.pacesPerWorker + 5;
+    expect(easyDig(s, 'quarry')).toBe(TUNING.easyDigMult);
+    const fast = digRate(s, 'quarry');
+    s.rooms.quarry.size = TUNING.easyDigPaces;
+    s.crews.quarry = TUNING.easyDigPaces / TUNING.pacesPerWorker + 5;
+    expect(easyDig(s, 'quarry')).toBe(1);
+    expect(digRate(s, 'quarry')).toBeCloseTo(fast / TUNING.easyDigMult);
+    s.rooms.den.size = 10;
+    expect(easyDig(s, 'den')).toBe(1);
+  });
+});
+
 describe('rooms', () => {
   it('kobolds work a room up to its size, and the rest dig it bigger', () => {
     const s = game();

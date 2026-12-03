@@ -19,6 +19,7 @@ import {
   working,
   hoardPaces,
   lairFree,
+  easyDig,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
@@ -178,7 +179,7 @@ export class RoomsView {
       const c = digCost(s, size, r.id);
       dig = blocked
         ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
-        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces / h · each pace <span class="num">${WOOD_ICON} ${formatNumber(c.wood)}</span> <span class="num">${STONE_ICON} ${formatNumber(c.stone)}</span>`;
+        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces / h · each pace <span class="num">${WOOD_ICON} ${formatNumber(c.wood)}</span> <span class="num">${STONE_ICON} ${formatNumber(c.stone)}</span>${easyDig(s, r.id) > 1 ? ` · easy ground, ${TUNING.easyDigMult}× as fast until ${TUNING.easyDigPaces} paces` : ''}`;
     }
     const digEl = li.querySelector<HTMLElement>('.dig')!;
     if (digEl.dataset.html !== dig) {
