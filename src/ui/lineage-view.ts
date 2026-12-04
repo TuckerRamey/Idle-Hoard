@@ -30,7 +30,7 @@ import {
 } from '../game/heirlooms';
 import { failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
-import { BURIALS, FORMS, kogoatActive } from '../game/kogoat';
+import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
@@ -80,6 +80,8 @@ export class LineageView {
   private ancestorBox = $('#ancestor-box');
   private ancestorPick = $<HTMLSelectElement>('#ancestor-pick');
   private ancestorText = $('#ancestor-text');
+  private agesRow = $('#ages-row');
+  private agesPick = $<HTMLSelectElement>('#ages-pick');
   private bloodPass = $('#blood-pass');
   private giftKeep = $<HTMLSelectElement>('#gift-keep');
   private giftDropRow = $('#gift-drop-row');
@@ -122,6 +124,10 @@ export class LineageView {
     this.pick.addEventListener('change', () => this.update());
     this.ancestorPick.addEventListener('change', () => {
       this.getState().legacy.ancestor = Number(this.ancestorPick.value) || 0;
+      this.onChange();
+    });
+    this.agesPick.addEventListener('change', () => {
+      this.getState().legacy.agesEra = Number(this.agesPick.value) || 0;
       this.onChange();
     });
     this.giftKeep.addEventListener('change', () => {
@@ -260,8 +266,11 @@ export class LineageView {
     for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
     opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
     fillSelect(this.ancestorPick, opts, String(leg.ancestor));
+    const ages = agesEras(s, furthestEra(s));
+    setHidden(this.agesRow, !ages.length);
+    if (ages.length) fillSelect(this.agesPick, [['0', 'No'], ...ages.map((e): [string, string] => [String(e), `Era ${e}, generation 1 (once this era)`])], String(leg.agesEra));
     const next = nextLineage(s);
-    setText(this.ancestorText, `The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${giftName(g)} ${r}`).join(', ') : 'no gifts'}.`);
+    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${giftName(g)} ${r}`).join(', ') : 'no gifts'}.`);
   }
 
   /** At the send-off: which gift rank the line keeps, and which it lets go of if it's full. */

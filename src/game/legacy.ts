@@ -224,7 +224,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
-    kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
+    kogoat: { ...old.kogoat, agesUsed: lineage.ages ? [...old.kogoat.agesUsed, lineage.era] : [...old.kogoat.agesUsed], pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
     snails: { ...old.snails },
     seen: [...old.seen],

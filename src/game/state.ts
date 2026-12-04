@@ -176,8 +176,10 @@ export interface LineEntry {
 export interface KogoatLegacy {
   /** The run it wandered in (0: not yet). It starts behaving oddly from the run after. */
   foundRun: number;
-  /** Burials so far: 0 to 5 (copper, silver, gold, platinum, gems). */
+  /** Burials so far: 0 to 6 (copper, silver, gold, platinum, gems, the hourglass's sand). */
   evolution: number;
+  /** Eras the Kogoat of Ages has led a fresh line into (once each). */
+  agesUsed: number[];
   /** The last run a secret was reached in: only one per run. */
   secretRun: number;
   /** Its own pile: pieces of each metal, and gems by kind. Not hoard worth. */
@@ -204,7 +206,7 @@ export function newKogoatRun(): KogoatRun {
 }
 
 export function newKogoatLegacy(): KogoatLegacy {
-  return { foundRun: 0, evolution: 0, secretRun: 0, pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} } };
+  return { foundRun: 0, evolution: 0, agesUsed: [], secretRun: 0, pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} } };
 }
 
 /** The snails, kept from run to run. */
@@ -305,10 +307,12 @@ export interface Legacy {
   hourglass: boolean;
   /** At the send-off: the past run the next warren descends from (0: this one; -1: from the beginning). */
   ancestor: number;
+  /** At the send-off: the era the Kogoat of Ages leads a fresh line into (0: it doesn't). */
+  agesEra: number;
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0 };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0 };
 }
 
 export interface GameState {

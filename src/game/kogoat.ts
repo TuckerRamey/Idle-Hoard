@@ -22,7 +22,7 @@ const METALS = ['copper', 'silver', 'gold', 'platinum'] as const;
 type Metal = (typeof METALS)[number];
 
 /** What it buries itself in, burial by burial. */
-export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems'] as const;
+export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems', 'sand'] as const;
 
 /** What it comes out as after each burial. */
 export const FORMS: { name: string; looks: string; now: string }[] = [
@@ -31,6 +31,7 @@ export const FORMS: { name: string; looks: string; now: string }[] = [
   { name: 'The gold-horned Kogoat', looks: 'Its horns have turned to gold.', now: 'The dragon pays it rent.' },
   { name: 'The platinum Kogoat', looks: 'It rings faintly when it walks.', now: 'The deep stair is afraid of it.' },
   { name: 'The Hoard-Goat', looks: 'Gems are set in its horns. It is, arguably, a small dragon.', now: 'It sleeps on the big hoard now, and the dragon sleeps beside it.' },
+  { name: 'The Kogoat of Ages', looks: 'Sand runs out of its fleece in both directions.', now: 'It has met your great-grandmother. It did not like her. Once an era it can lead a new warren, with no gifts, into any era a line has reached.' },
 ];
 
 /** The rooms it wanders into, and what it does there. */
@@ -178,6 +179,8 @@ export function nextSecret(state: GameState): { burial: (typeof BURIALS)[number]
   if (e >= BURIALS.length) return null;
   const burial = BURIALS[e];
   if (burial === 'gems') return { burial, need: K.buryGems, have: pileGems(state) };
+  // the hourglass's sand: it needs the hourglass on the hoard
+  if (burial === 'sand') return { burial, need: 1, have: state.legacy.hourglass ? 1 : 0 };
   return { burial, need: K.buryPieces, have: state.legacy.kogoat.pile[burial] };
 }
 
@@ -297,7 +300,11 @@ export function kogoatStep(state: GameState, at: number, rand: () => number): st
     leg.secretRun = state.legacy.run;
     k.buriedUntil = at + K.buryHours * HOUR * 1000;
     k.room = 'lair';
-    out.push(`The Kogoat climbed onto its pile of ${sec.burial} and dug in until only its horns showed. Then not even those. Nobody is sure what to do.`);
+    out.push(
+      sec.burial === 'sand'
+        ? 'The Kogoat tipped the cracked hourglass over itself and lay in the sand. The sand ran up, then down, then sideways. Then the Kogoat was gone, and the sand kept running.'
+        : `The Kogoat climbed onto its pile of ${sec.burial} and dug in until only its horns showed. Then not even those. Nobody is sure what to do.`,
+    );
     return out;
   }
   if (!k.takeAt) k.takeAt = later(at, K.takeHours, rand);
@@ -340,6 +347,22 @@ function emerge(state: GameState): string[] {
   if (leg.evolution >= 2) state.kogoat.stare = 1;
   const next = leg.evolution < METALS.length + 1 ? (leg.evolution < METALS.length ? ` Its pile collects ${METALS[leg.evolution]} now.` : ' Its pile collects gems now.') : '';
   return [`The Kogoat came out of its pile changed: ${f.name.charAt(0).toLowerCase() + f.name.slice(1)}. ${f.looks} ${f.now}${next}`];
+}
+
+// ---------- the Kogoat of Ages ----------
+
+/** It has come out of the hourglass's sand. */
+export function kogoatOfAges(state: GameState): boolean {
+  return state.legacy.kogoat.evolution >= BURIALS.length && !!state.legacy.kogoat.foundRun;
+}
+
+/** Eras it can still lead a fresh line into: any a line has reached, once each. */
+export function agesEras(state: GameState, furthest: number): number[] {
+  if (!kogoatOfAges(state)) return [];
+  const used = state.legacy.kogoat.agesUsed;
+  const out: number[] = [];
+  for (let e = 1; e <= furthest; e++) if (!used.includes(e)) out.push(e);
+  return out;
 }
 
 // ---------- a new warren ----------
