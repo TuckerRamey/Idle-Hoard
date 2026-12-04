@@ -108,6 +108,15 @@ export const TUNING = {
   seasonGrow: { copper: 1, silver: 1.25, gold: 1.5, platinum: 2 },
   /** Seasoning eats this share of the dragon's hoard need a day, in the chosen metal (by worth). */
   seasonCostPerDay: 0.02,
+  /** Gem garnish (Jewelled feasts): gems it eats a day for each pace of its size (1 a day per 100 paces). */
+  garnishPerPaceDay: 0.01,
+  /** Eating this many of one kind of gem sets a jewel of that kind in its hide... */
+  jewelEaten: 10,
+  /** ...and each jewel adds this much shine for the run. */
+  jewelShine: 0.02,
+  /** With this many jewels in its hide the dragon is jewelled: gems are found this many times as often. */
+  jewelledAt: 5,
+  jewelledGems: 1.5,
   /** It can fill at most this share of the lair. */
   lairShare: 0.8,
 

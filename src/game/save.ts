@@ -11,7 +11,7 @@
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
-import { DISCOVERY_KINDS, RESOURCES, ROOMS, type ResourceId } from './data';
+import { DISCOVERY_KINDS, GEMS, RESOURCES, ROOMS, type ResourceId } from './data';
 import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
@@ -210,6 +210,7 @@ function normalizeLegacy(v: unknown): Legacy {
     kogoat: normalizeKogoatLegacy(l.kogoat),
     keepsakes: normalizeKeepsakes(l.keepsakes),
     snails: normalizeSnailLegacy(l.snails),
+    seen: [...new Set(strs(l.seen))],
   };
 }
 
@@ -300,6 +301,9 @@ export function normalize(raw: unknown, now: number): GameState {
     wins: normalizeCounts(d.wins),
     lastRaid: null,
     seasoning: (SEASONINGS as string[]).includes(d.seasoning) ? d.seasoning : 'none',
+    garnish: d.garnish === true,
+    eaten: Object.fromEntries(Object.entries(normalizeCounts(d.eaten)).filter(([k]) => GEMS.some((g) => g.id === k))),
+    garnishDue: Math.max(0, Math.min(1, num(d.garnishDue, 0))),
     seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
   const lr = obj(d.lastRaid);

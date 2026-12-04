@@ -3,8 +3,8 @@
 
 import { gameNow } from '../game/clock';
 import { TARGETS, type TargetDef } from '../game/data';
-import { adultGrow, growRate, hoardNeed, isAdult, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
-import { METALS, resourceDef } from '../game/data';
+import { adultGrow, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { GEMS, METALS, resourceDef } from '../game/data';
 import { unlocked } from '../game/research';
 import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
@@ -25,12 +25,19 @@ export class DragonView {
   private last = $('#last-raid');
   private seasonRow = $('#season-row');
   private season = $<HTMLSelectElement>('#seasoning');
+  private garnishRow = $('#garnish-row');
+  private garnish = $<HTMLInputElement>('#garnish');
+  private garnishCost = $('#garnish-cost');
   private n = 0;
 
   constructor(
     private getState: () => GameState,
     private onChange: () => void,
   ) {
+    this.garnish.addEventListener('change', () => {
+      this.getState().dragon.garnish = this.garnish.checked;
+      this.onChange();
+    });
     this.season.addEventListener('change', () => {
       this.getState().dragon.seasoning = this.season.value as Seasoning;
       this.onChange();
@@ -54,12 +61,20 @@ export class DragonView {
         const how = used === 'none' ? `plain meat, so it grows at ${Math.round(TUNING.adultSlow * 100)}% speed` : `meat seasoned with ${used}, so it grows ×${adultGrow(s)}${used !== d.seasoning ? ` (out of ${d.seasoning}, so the kobolds use ${used})` : ''}`;
         facts.push(`Adult: it's eating ${how}.${unlocked(s, 'seasoning') ? '' : ' Spiced meat (research) lets the kobolds season it with metal.'}`);
       }
+      const set = jewels(s);
+      if (garnishOn(s) || set.length) {
+        const eaten = GEMS.filter((g) => (d.eaten[g.id] ?? 0) > 0).map((g) => `${g.name.toLowerCase()} ${Math.min(d.eaten[g.id], TUNING.jewelEaten)}/${TUNING.jewelEaten}`);
+        facts.push(
+          `Hide: ${set.length} jewel${set.length === 1 ? '' : 's'} (+${Math.round(set.length * TUNING.jewelShine * 100)}% shine)${isJewelled(s) ? ', so it is jewelled: gems turn up half again as often' : `, jewelled at ${TUNING.jewelledAt}`}. Ten of a kind set a jewel.${eaten.length ? ` Eaten: ${eaten.join(', ')}.` : ''}`,
+        );
+      }
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
     }
     this.seasoning(s);
+    this.garnishing(s);
     syncList(this.facts, facts, (_f) => String(facts.indexOf(_f)), () => document.createElement('li'), (el, f) => setText(el, f));
     const open = raidsOpen(s);
     setHidden(this.send, !open);
@@ -71,6 +86,15 @@ export class DragonView {
     else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
     this.lastRaid(now);
     syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+  }
+
+  /** The garnish switch, once Jewelled feasts is done. */
+  private garnishing(s: GameState) {
+    const open = unlocked(s, 'garnish');
+    setHidden(this.garnishRow, !open);
+    if (!open) return;
+    this.garnish.checked = s.dragon.garnish;
+    setText(this.garnishCost, `(${formatNumber(garnishPerDay(s))} gems a day, cheapest kinds not yet in its hide first)`);
   }
 
   /** The seasoning picker, once Spiced meat is done. */

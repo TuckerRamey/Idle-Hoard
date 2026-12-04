@@ -123,6 +123,12 @@ export interface DragonState {
   seasoning: Seasoning;
   /** Hours it has eaten each seasoning since Adult, this run ('none' for plain meat). */
   seasoned: Partial<Record<Seasoning, number>>;
+  /** Gem garnish on its meat (Jewelled feasts). */
+  garnish: boolean;
+  /** Gems it has eaten this run, by kind. */
+  eaten: Record<string, number>;
+  /** Part of the next gem it's owed. */
+  garnishDue: number;
 }
 
 export type Seasoning = 'none' | MetalId;
@@ -263,10 +269,12 @@ export interface Legacy {
   beaten: string[];
   /** Milestones first reached this run. */
   reached: string[];
+  /** Things that have happened in any run that open later projects (e.g. 'gem-vein': a gem vein was worked). */
+  seen: string[];
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [] };
 }
 
 export interface GameState {
@@ -325,7 +333,7 @@ export interface GameState {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {} };
+  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0 };
 }
 
 export function emptyRes(): Record<ResourceId, number> {

@@ -3,7 +3,7 @@
 
 import { colonyIncome, colonyStep } from './colonies';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
-import { dragonStep, meatNeed } from './dragon';
+import { dragonStep, jewelShine, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
@@ -246,7 +246,7 @@ export function rawHoardValue(state: GameState): number {
 
 /** How much more the hoard counts for: heirlooms and lineage research. */
 export function shine(state: GameState): number {
-  return eggShine(state) * mult(state, 'shine');
+  return eggShine(state) * mult(state, 'shine') * jewelShine(state);
 }
 
 // ---------- food ----------
