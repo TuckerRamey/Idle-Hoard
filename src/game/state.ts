@@ -162,6 +162,8 @@ export interface LineEntry {
   form?: string;
   /** Gift ranks it earned. */
   gifts?: string[];
+  /** The bloodline it was born with. */
+  blood?: Record<string, number>;
 }
 
 /** The Kogoat's own business, kept from run to run. */
@@ -283,10 +285,15 @@ export interface Legacy {
   bestiary: string[];
   /** Gift ranks earned this run (gift ids), for the send-off. */
   earned: string[];
+  /** This warren's bloodline: gift ranks carried down from its ancestors. */
+  bloodline: Record<string, number>;
+  /** At the send-off: the gift the line keeps a rank of (null: none), and the one it lets go if it's full. */
+  keep: string | null;
+  drop: string | null;
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null };
 }
 
 export interface GameState {

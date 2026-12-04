@@ -7,6 +7,7 @@ import { resourceDef, type MetalId } from './data';
 import { mult, unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { giftBonus } from './forms';
 
 /** The refining steps the shamans know, lowest first. */
 export function tiers(state: GameState): [MetalId, MetalId][] {
@@ -25,7 +26,7 @@ let floorWarnedRun = -1;
 
 /** How many of a metal make one of the next. */
 export function ratio(state: GameState): number {
-  const raw = TUNING.refineRatio * mult(state, 'ratio');
+  const raw = TUNING.refineRatio * mult(state, 'ratio') * (1 - giftBonus(state, 'platinum-throated'));
   if (raw < RATIO_FLOOR && floorWarnedRun !== state.legacy.run) {
     floorWarnedRun = state.legacy.run;
     // for playtesting: past the floor, further cuts do nothing, so the cuts need retuning

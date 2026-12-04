@@ -290,6 +290,15 @@ export function balanceData() {
     { form: 'Platinum dragon', does: 'a 5th habit for the Chief and a 5th trick for every elder', worth: `the Chief's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking charge` },
   ];
 
+  // gifts the line carries, by rank, and how long a line takes to fill
+  const GF = TUNING.gifts;
+  const giftIds = ['magpie-eyed', 'silver-tongued', 'gold-hungry', 'platinum-throated', 'sharp-eyed'] as const;
+  const gifts = {
+    slots: GF.slots, inherit: GF.inherit,
+    rows: giftIds.map((id) => ({ gift: id, ranks: GF[id].map((x) => `${Math.round(x * 100)}%`), eye: round(GF[id][GF[id].length - 1] / eye, 1) })),
+    fullRuns: Math.ceil((GF.slots * 3) / GF.inherit),
+  };
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -309,7 +318,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts,
   };
 }
 
