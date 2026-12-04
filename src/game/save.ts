@@ -9,7 +9,7 @@
 // `normalize` fills in defaults.
 
 import type { Chief } from './chief';
-import { perkDef } from './perks';
+import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, RESOURCES, ROOMS, type ResourceId } from './data';
 import { keepsakeDef } from './keepsakes';
@@ -102,9 +102,12 @@ export function migrate(state: unknown, fromVersion: number, toVersion = SAVE_VE
   return s;
 }
 
-function normalizeChief(c: any): Chief | null {
+function normalizeChief(c: any, now: number): Chief | null {
   if (!c || typeof c !== 'object' || typeof c.name !== 'string' || !c.name.trim()) return null;
-  return { name: c.name.trim().slice(0, 24) };
+  const known = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x): x is string => typeof x === 'string' && !!chiefPerkDef(x)) : []);
+  const perks = [...new Set(known(c.perks))];
+  // a Chief from before perks starts the perk clock now
+  return { name: c.name.trim().slice(0, 24), since: num(c.since, now), perks, offer: known(c.offer).filter((p) => !perks.includes(p)) };
 }
 
 /** Amounts that can be fractional (resources), dropping anything not a positive number. */
@@ -372,7 +375,7 @@ export function normalize(raw: unknown, now: number): GameState {
     gear: Math.floor(num(s.gear, 0)),
     dragon,
     research,
-    chief: normalizeChief(s.chief),
+    chief: normalizeChief(s.chief, num(s.lastTick, now)),
     chronicle: (Array.isArray(s.chronicle) ? s.chronicle : [])
       .filter((e: any) => e && typeof e.text === 'string')
       .map((e: any) => ({ t: num(e.t, 0), text: String(e.text) }))

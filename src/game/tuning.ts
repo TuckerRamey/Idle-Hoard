@@ -156,6 +156,23 @@ export const TUNING = {
   elderPerkDays: 2,
   /** ...up to this many. */
   elderPerks: 4,
+  /** The Chief earns perks on the elders' clock (elderPerkDays, elderPerks), picking one of this many each time. */
+  chiefPerkChoices: 3,
+  /** What each Chief's perk does. They're warren-wide, so they're kept small. */
+  chiefPerk: {
+    /** All work this much better. */
+    rallying: 0.05,
+    /** Raid loot this much more. */
+    haggler: 0.1,
+    /** Kobolds arrive this much faster. */
+    bigTalker: 0.1,
+    /** The Chief's own copper this many times over. */
+    scavenger: 3,
+    /** Appeal this much higher. */
+    hoardProud: 5,
+    /** Digging this much faster. */
+    hardTaskmaster: 0.1,
+  },
   /** While the crafting bench or a warden's seat is empty, a crowd kobold asks for it about once per this many hours... */
   candidateHours: 4,
   /** ...and up to this many wait at once. */

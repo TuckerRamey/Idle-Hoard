@@ -1,9 +1,15 @@
-// The Chief: the ambitious kobold who found the egg. Just a name and a pair
-// of claws: they scavenge copper by hand, but carry no stats or quirks, so
-// the run's pacing comes from the warren alone.
+// The Chief: the ambitious kobold who found the egg. They scavenge copper by
+// hand, and like an elder they pick up a habit on taking charge and another
+// every few days (perks.ts). The Chief's habits are small and warren-wide.
 
 export interface Chief {
   name: string;
+  /** Epoch ms they took charge: their perk clock runs from here. */
+  since?: number;
+  /** Chief's perks taken (ids). */
+  perks?: string[];
+  /** Chief's perks on offer right now, waiting for the player to pick one. */
+  offer?: string[];
 }
 
 export const KOBOLD_NAMES = [

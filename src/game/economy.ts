@@ -7,7 +7,7 @@ import { dragonStep, meatNeed } from './dragon';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
-import { perkCount } from './perks';
+import { chiefBonus, chiefHas, chiefPerkStrength, offerChiefPerk, perkCount } from './perks';
 import { keepsakeAll, keepsakeMult } from './keepsakes';
 import { kogoatAll, kogoatRoomBonus, kogoatStep, pileAppeal, pilePaces } from './kogoat';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
@@ -96,7 +96,7 @@ export function assign(state: GameState, room: string, k: number): number {
 
 /** Everything a little better from the odd lucky oddity (the keepsakes and the Kogoat). */
 export function generalMult(state: GameState): number {
-  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state);
+  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state) * chiefBonus(state, 'rallying', TUNING.chiefPerk.rallying);
 }
 
 const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'refine'> = {
@@ -144,7 +144,8 @@ export function roomOutput(state: GameState, room: string, now = state.lastTick)
 /** Copper per hour the Chief brings in personally. */
 export function chiefRate(state: GameState): number {
   if (!state.chief) return 0;
-  return TUNING.chiefCopperPerHour * generalMult(state);
+  const scavenger = chiefHas(state, 'scavenger') ? 1 + (TUNING.chiefPerk.scavenger - 1) * chiefPerkStrength(state) : 1;
+  return TUNING.chiefCopperPerHour * generalMult(state) * scavenger;
 }
 
 /** Copper per hour the explorers bring back as shiny things. */
@@ -300,7 +301,7 @@ export function easyDig(state: GameState, room: string): number {
 
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler'));
+  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster);
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -342,8 +343,14 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
   a += pileAppeal(state);
+  a += chiefAppeal(state);
   // the den's elder makes the warren a nicer place to come to
   return a * elderBonus(state, 'den', state.lastTick);
+}
+
+/** Appeal from the Chief's Hoard-proud perk. */
+export function chiefAppeal(state: GameState): number {
+  return chiefHas(state, 'hoard-proud') ? TUNING.chiefPerk.hoardProud * chiefPerkStrength(state) : 0;
 }
 
 /** Hours of greens in store that count toward feeding a newcomer. */
@@ -383,7 +390,7 @@ export function arrivalSeconds(state: GameState): number {
 
 /** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
 export function arrivalBoost(state: GameState): number {
-  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den'));
+  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker);
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */
@@ -396,7 +403,9 @@ export interface ArrivalSteps {
   oddityKinds: number;
   /** The Kogoat's pile. */
   pile: number;
-  /** The town bell and the Kogoat in the den: arrivals this many times faster. */
+  /** The Chief's Hoard-proud perk. */
+  chief: number;
+  /** The town bell, the Kogoat in the den and the Chief's Big talker perk: arrivals this many times faster. */
   boost: number;
   /** The den's elder: appeal is multiplied by this (1 with no elder). */
   denElder: number;
@@ -432,6 +441,7 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     oddities,
     oddityKinds,
     pile: pileAppeal(state),
+    chief: chiefAppeal(state),
     boost: arrivalBoost(state),
     denElder: elderBonus(state, 'den', state.lastTick),
     appeal: a,
@@ -476,8 +486,8 @@ export function autoRoom(state: GameState): string {
 
 /** Let `seconds` of arrivals happen, while there are beds. Nobody comes before there's a Chief. */
 /** A new warren: the Chief and the few kobolds who came with them, idle. */
-export function foundWarren(state: GameState, chief: { name: string }) {
-  state.chief = chief;
+export function foundWarren(state: GameState, chief: { name: string }, t = state.lastTick) {
+  state.chief = { name: chief.name, since: t, perks: [], offer: [] };
   if (state.totalEarned === 0 && population(state) === 0) state.idle += TUNING.startKobolds + TUNING.boosts.band.each * rank(state, 'band');
 }
 
@@ -660,6 +670,8 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += d.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
+  const habit = offerChiefPerk(state, at, rand);
+  if (habit) r.events.push(habit);
   r.events.push(...kogoatStep(state, at, rand));
   const hum = singingStone(state, f, at);
   if (hum) r.events.push(hum);

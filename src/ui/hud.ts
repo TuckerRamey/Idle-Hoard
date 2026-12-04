@@ -115,7 +115,7 @@ export function arrivalMath(s: GameState): string[] {
   const n = (x: number) => formatNumber(x);
   const x = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString('en-US')}`;
   const out = [
-    `Appeal ${n(a.appeal)} = ${n(a.base)} to start + ${n(a.hoard)} for the hoard (${TUNING.appealPerWorthDecade} per tenfold of its ${n(a.worth)} worth) + ${n(a.dragon)} for the dragon (${TUNING.appealPerDragonPace} a pace) + ${n(a.oddities)} for ${a.oddityKinds} kind${a.oddityKinds === 1 ? '' : 's'} of oddity (${TUNING.appealPerOddity} each)${a.pile > 0 ? ` + ${n(a.pile)} for the Kogoat's pile` : ''}${a.denElder > 1 ? `, all ${x(a.denElder)} for the den's elder` : ''}.${a.boost > 1 ? ` Kobolds come ${x(a.boost)} as fast for the town bell and the Kogoat.` : ''}`,
+    `Appeal ${n(a.appeal)} = ${n(a.base)} to start + ${n(a.hoard)} for the hoard (${TUNING.appealPerWorthDecade} per tenfold of its ${n(a.worth)} worth) + ${n(a.dragon)} for the dragon (${TUNING.appealPerDragonPace} a pace) + ${n(a.oddities)} for ${a.oddityKinds} kind${a.oddityKinds === 1 ? '' : 's'} of oddity (${TUNING.appealPerOddity} each)${a.pile > 0 ? ` + ${n(a.pile)} for the Kogoat's pile` : ''}${a.chief > 0 ? ` + ${n(a.chief)} for the Chief's pride` : ''}${a.denElder > 1 ? `, all ${x(a.denElder)} for the den's elder` : ''}.${a.boost > 1 ? ` Kobolds come ${x(a.boost)} as fast for the town bell, the Kogoat and the Chief's big talk.` : ''}`,
     `Wait = ${TUNING.secondsPerAppeal.toLocaleString('en-US')} seconds ÷ appeal = ${formatHours(a.wait)}.`,
     `Crowding ${x(a.crowd)} = 1 + (${n(a.pop)} kobolds ÷ ${TUNING.crowdScale}) to the power ${TUNING.crowdPower}.`,
   ];
