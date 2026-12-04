@@ -1,8 +1,8 @@
 // The one-line "what to aim for next" under the dragon.
 
-import { hoardNeed, researchPacesLeft } from './dragon';
+import { hoardNeed, isAdult, researchPacesLeft } from './dragon';
 import { food, hoardPaces, hoardValue, population, beds } from './economy';
-import { researchOpen } from './research';
+import { researchOpen, unlocked } from './research';
 import { newRunsOpen, runGateText } from './legacy';
 import { raidsOpen } from './raids';
 import type { GameState } from './state';
@@ -26,6 +26,8 @@ export function nextGoal(state: GameState, _now: number): string | null {
   const r = researchPacesLeft(state);
   if (r !== null && r > 0) return `Next: keep the dragon fed and growing. At ${TUNING.researchSize} paces it will teach the kobolds about science (${Math.floor(d.size)} now).`;
   if (researchOpen(state) && !state.research.current) return 'Next: pick something to research in the Research tab.';
+  if (isAdult(state) && !unlocked(state, 'seasoning') && researchOpen(state))
+    return 'Next: the dragon grows slowly now it\'s an adult. Research Spiced meat to season its meat with metal and keep it growing.';
   if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
   if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;
   if (!newRunsOpen(state)) {

@@ -59,7 +59,7 @@ code{font-size:13px}
   <h2>Hoard the dragon needs at each size</h2>
   <div class="legend" id="lg-hoard"></div>
   <div class="chart"><canvas id="c-hoard" aria-label="Hoard worth before shine needed at each dragon size, by run"></canvas></div>
-  <p class="note">Before shine, log scale. Each 10 paces needs the hoard to grow by the same factor, so size follows the log of worth. Shine from the egg lowers the line but keeps its slope.</p>
+  <p class="note">Before shine, log scale. Each 10 paces needs the hoard to grow by the same factor, so size follows the log of worth. Past Adult the factor is much smaller, so the line bends. Shine from the egg lowers the line but keeps its slope.</p>
 </section>
 
 <section>
@@ -146,6 +146,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Growing past Adult, by seasoning</h2>
+  <div class="tbl"><table id="t-adult"><thead><tr><th class="l">Seasoning</th><th>Growth</th><th>Days to Elder</th><th>Then to Ancient</th><th>A day at Adult</th><th>A day at Elder</th><th>A day at Ancient</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-adult"></p>
+</section>
+
+<section>
   <h2>What the Chief's perks are worth</h2>
   <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
   <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
@@ -153,8 +159,8 @@ code{font-size:13px}
 
 <section>
   <h2>What carries over, by run</h2>
-  <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
-  <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
+  <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Paces from shine</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Paces from shine is the extra size the egg's shine buys at any hoard, before Adult and past it. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -190,7 +196,8 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const add=(hot,b,t)=>{const li=document.createElement('li');if(hot)li.className='hot';const B=document.createElement('b');B.textContent=b+' ';li.appendChild(B);li.appendChild(document.createTextNode(t));F.appendChild(li)};
   const h1=D.hoard[0],h5=D.hoard[D.hoard.length-1];
   const per10=at(h1,310)/at(h1,300);
-  add(true,'Dragon size grows with the log of the hoard.','Every 10 paces needs ×'+per10.toFixed(2)+' the hoard. A 300-pace dragon needs '+fmt(at(h1,300))+' before shine in run 1, 400 paces needs '+fmt(at(h1,400))+', and 500 needs '+fmt(at(h1,500))+'. By run 5 the egg\'s shine only moves the ceiling up '+D.carry[D.carry.length-1].ceiling+' paces.');
+  const per10a=at(h1,110)/at(h1,100);
+  add(true,'Dragon size grows with the log of the hoard.','Every 10 paces needs ×'+per10a.toFixed(2)+' the hoard up to Adult, and ×'+per10.toFixed(2)+' after. Adult (200) needs '+fmt(at(h1,200))+' before shine in run 1, Elder (600) needs '+fmt(at(h1,600))+', and Ancient (1,000) needs '+fmt(at(h1,1000))+'. By run 5 the egg\'s shine moves the ceiling up '+D.carry[D.carry.length-1].ceiling+' paces before Adult, or '+D.carry[D.carry.length-1].ceilingAdult+' past it.');
   const fd=D.food,fs=fd.sets,fStart=at(fs[0],fd.roomStart),fFull=at(fs[1],fd.roomStart),fPens=at(fs[2],fd.roomStart);
   add(true,'The starting fields keep kobolds coming at full speed up to about '+Math.round(fFull)+'.','With the moss fields at their starting '+fd.roomStart+' paces ('+Math.floor(fd.roomStart/fd.pacesPerWorker)+' field kobolds), arrivals are at full speed up to '+fFull.toFixed(1)+' kobolds and stop at '+fStart.toFixed(1)+'. Staff the pens as fully and they stop at '+fPens.toFixed(1)+'. Each field kobold dug room for adds '+(fd.greens/fd.eat).toFixed(0)+' to where they stop.');
   const wd=D.workDig,wa=wd.sets[0];
@@ -234,13 +241,18 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
 })();
 
+const ab=document.querySelector('#t-adult tbody');
+if(D.adult){D.adult.rows.forEach(r=>{const tr=document.createElement('tr');
+  [r.name,'×'+r.grow,r.toElder,r.toAncient,r.atAdult||'none',r.atElder||'none',r.atAncient||'none'].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});ab.appendChild(tr)});
+  document.getElementById('n-adult').textContent='At base growth ('+D.adult.size+' to '+D.adult.elder+' to '+D.adult.ancient+' paces), before Egg songs, the scale, Dragon-friend and the Kogoat, and assuming the hoard and meat keep up. The hoard it needs before shine: '+fmt(D.adult.need[0])+' at Adult, '+fmt(D.adult.need[1])+' at Elder, '+fmt(D.adult.need[2])+' at Ancient. Seasoning eats 2% of that a day in the chosen metal.';}
+
 const cb=document.querySelector('#t-chief tbody');
 (D.chief||[]).forEach(c=>{const tr=document.createElement('tr');
   [c.perk,c.does,c.early,c.late].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
 
 const tb=document.querySelector('#t-carry tbody');
 D.carry.forEach(c=>{const tr=document.createElement('tr');
-  [c.run,c.gate,c.tier,'×'+c.shine,'+'+c.ceiling,'×'+c.raid,'×'+c.grow,c.hoursTo300+' h','×'+c.research,'×'+c.beds].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+  [c.run,c.gate,c.tier,'×'+c.shine,'+'+c.ceiling+' / +'+c.ceilingAdult,'×'+c.raid,'×'+c.grow,c.hoursTo300+' h','×'+c.research,'×'+c.beds].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
 
 const charts=[];
 function make(id,sets,opt){

@@ -326,7 +326,7 @@ export const DRAGON_LOOKS: { from: number; name: string; sprite: string }[] = [
   { from: 60, name: 'Young dragon', sprite: 'young-dragon' },
   { from: 200, name: 'Adult dragon', sprite: 'adult-dragon' },
   { from: 600, name: 'Elder dragon', sprite: 'elder-dragon' },
-  { from: 1_500, name: 'Ancient dragon', sprite: 'ancient-dragon' },
+  { from: 1_000, name: 'Ancient dragon', sprite: 'ancient-dragon' },
 ];
 
 /** Hoard pile frame by worth. */

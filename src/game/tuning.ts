@@ -99,6 +99,15 @@ export const TUNING = {
   hoardNeedBase: 500,
   hoardNeedGrowth: 1.4,
   hoardNeedStep: 10,
+  /** Adult: from this size the hoard it needs rises more gently (× adultNeedGrowth every hoardNeedStep)... */
+  adultSize: 200,
+  adultNeedGrowth: 1.08,
+  /** ...and it grows this much slower, unless its meat is seasoned with metal (Spiced meat). */
+  adultSlow: 0.25,
+  /** Growth past Adult on each seasoning (in place of adultSlow). */
+  seasonGrow: { copper: 1, silver: 1.25, gold: 1.5, platinum: 2 },
+  /** Seasoning eats this share of the dragon's hoard need a day, in the chosen metal (by worth). */
+  seasonCostPerDay: 0.02,
   /** It can fill at most this share of the lair. */
   lairShare: 0.8,
 
