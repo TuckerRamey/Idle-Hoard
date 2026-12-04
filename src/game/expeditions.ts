@@ -12,6 +12,7 @@ import { gemFits, generalMult } from './economy';
 import { isJewelled } from './dragon';
 import { addHistory, elderBonus, fullName, holderOf } from './named';
 import { ODDITIES } from './oddities';
+import { loreFromExplorers } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
@@ -192,7 +193,8 @@ function expeditionOddity(state: GameState, t: number, rand: () => number): stri
   const rec = state.oddities[o.id];
   if (rec) rec.count += n;
   else state.oddities[o.id] = { count: n, firstAt: t };
-  return `The explorers brought back ${o.stacks ? `${n} more for the shelf: ${o.name.toLowerCase()}` : o.name.charAt(0).toLowerCase() + o.name.slice(1)}.`;
+  const lore = loreFromExplorers(state, o.id, t);
+  return [`The explorers brought back ${o.stacks ? `${n} more for the shelf: ${o.name.toLowerCase()}` : o.name.charAt(0).toLowerCase() + o.name.slice(1)}.`, ...lore].join(' ');
 }
 
 function gemFind(state: GameState, t: number, rand: () => number): string {

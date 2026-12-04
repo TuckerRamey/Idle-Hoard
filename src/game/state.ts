@@ -241,6 +241,14 @@ export function newSnailLegacy(): SnailLegacy {
   return { jarRun: 0, reserve: TUNING.snails.reserveStart };
 }
 
+/** A lore page as found. */
+export interface LoreFind {
+  run: number;
+  era: number;
+  dragons: number;
+  at: number;
+}
+
 /** Keepsakes: special oddities that come along to the next warren. */
 export interface Keepsakes {
   /** Picked this run to come along to the next warren. */
@@ -293,6 +301,8 @@ export interface Legacy {
   seen: string[];
   /** Dragon forms (metal ids, 'jewelled') that have ever appeared. */
   bestiary: string[];
+  /** Lore pages found, kept for good: the run, era and dragons raised when each was found. */
+  lore: Record<string, LoreFind>;
   /** Gift ranks earned this run (gift ids), for the send-off. */
   earned: string[];
   /** This warren's bloodline: gift ranks carried down from its ancestors. */
@@ -314,7 +324,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0 };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0 };
 }
 
 export interface RoomState {

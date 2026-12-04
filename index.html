@@ -126,8 +126,10 @@
             <ul id="fears" class="list compact"></ul>
           </details>
           <details id="oddities-section" class="oddities folded" open hidden>
-            <summary>Oddities shelf · <span id="oddities-count">0</span></summary>
+            <summary>Oddities · <span id="oddities-count">0</span></summary>
+            <div id="oddities-switch" class="step oddities-switch" role="group" aria-label="Oddities" hidden><button type="button" class="small" data-view="shelf"><span>Shelf · <span id="shelf-count">0</span></span></button><button type="button" class="small" data-view="lore"><span>Lore · <span id="lore-count">0</span></span></button></div>
             <ul id="oddities" class="list"></ul>
+            <div id="lore" class="lore" hidden></div>
           </details>
         </div>
 
@@ -215,6 +217,7 @@
             <div class="step-row"><span class="desc">Speed</span>
               <div id="debug-speed" class="step" role="group" aria-label="Game speed"><button type="button" class="small" data-speed="1">1×</button><button type="button" class="small" data-speed="10">10×</button><button type="button" class="small" data-speed="100">100×</button></div>
             </div>
+            <div class="step-row"><span class="desc">Lore</span><button type="button" id="debug-lore" class="small">Find the next page</button></div>
             <button type="button" id="debug-reset" class="danger">Reset progress</button>
             <p id="debug-status" class="desc" aria-live="polite"></p>
           </details>

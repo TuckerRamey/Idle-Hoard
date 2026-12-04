@@ -2,6 +2,7 @@ import { gameNow } from './game/clock';
 import './style.css';
 import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
+import { findNextLore } from './game/lore';
 import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { runInSlices } from './game/slices';
@@ -460,6 +461,13 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
     save();
     debugStatus.textContent = `Skipped ${formatDuration(secs)}.`;
   });
+document.querySelector('#debug-lore')!.addEventListener('click', () => {
+  const lines = findNextLore(state, now());
+  for (const l of lines) tell(l);
+  debugStatus.textContent = lines.length ? 'Found the next lore page.' : 'Every lore page is found.';
+  refresh();
+  save();
+});
 const debugReset = document.querySelector('#debug-reset') as HTMLButtonElement;
 debugReset.addEventListener('click', () => {
   if (!confirmTap(debugReset, 'Tap again to reset everything')) return;
