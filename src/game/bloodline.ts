@@ -5,6 +5,7 @@
 // each warren descends from the last; after, from any past warren, or none.
 
 import { inheritBloodline } from './forms';
+import { agesEras } from './kogoat';
 import type { GameState, LineEntry } from './state';
 import { TUNING } from './tuning';
 
@@ -37,11 +38,15 @@ export interface NextLineage {
   /** The run it descends from (0: none). */
   parent: number;
   bloodline: Record<string, number>;
+  /** Led there by the Kogoat of Ages. */
+  ages?: boolean;
 }
 
 /** Where the next warren sits: this warren's child, a past warren's child, or the start of a fresh line. */
 export function nextLineage(state: GameState): NextLineage {
   const leg = state.legacy;
+  // the Kogoat of Ages leads a fresh line, with no gifts, into an era a line has reached
+  if (leg.agesEra && agesEras(state, furthestEra(state)).includes(leg.agesEra)) return { era: leg.agesEra, gen: 1, parent: 0, bloodline: {}, ages: true };
   const pick = leg.hourglass ? leg.ancestor : 0;
   if (pick === -1) return { era: 1, gen: 1, parent: 0, bloodline: {} };
   const past = pick > 0 ? leg.line.find((e) => e.run === pick) : undefined;

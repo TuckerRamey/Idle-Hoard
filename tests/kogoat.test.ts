@@ -168,3 +168,40 @@ describe('the Kogoat', () => {
     expect(kogoatActive(back)).toBe(false);
   });
 });
+
+describe('the Kogoat of Ages', () => {
+  it('buries itself in the hourglass sand once it is the Hoard-Goat and the hourglass is on the hoard', async () => {
+    const { kogoatOfAges } = await import('../src/game/kogoat');
+    const s = oddGoat();
+    s.legacy.kogoat.evolution = 5;
+    expect(goatHours(s, 30).some((l) => l.includes('hourglass'))).toBe(false);
+    s.legacy.hourglass = true;
+    const lines = goatHours(s, 2);
+    expect(lines.some((l) => l.includes('hourglass'))).toBe(true);
+    const later = goatHours(s, K.buryHours + 2, T0 + 3 * H);
+    expect(later.some((l) => l.includes('Kogoat of Ages'))).toBe(true);
+    expect(s.legacy.kogoat.evolution).toBe(6);
+    expect(kogoatOfAges(s)).toBe(true);
+  });
+
+  it('leads a fresh line with no gifts into any era reached, once per era', async () => {
+    const { agesEras } = await import('../src/game/kogoat');
+    const { nextLineage } = await import('../src/game/bloodline');
+    const s = oddGoat();
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.era = 3;
+    s.legacy.gen = 2;
+    s.legacy.bloodline = { 'gold-hungry': 2 };
+    expect(agesEras(s, 3)).toEqual([1, 2, 3]);
+    s.legacy.agesEra = 3;
+    expect(nextLineage(s)).toEqual({ era: 3, gen: 1, parent: 0, bloodline: {}, ages: true });
+    const next = newRun(s, T0 + 10 * H);
+    expect([next.legacy.era, next.legacy.gen]).toEqual([3, 1]);
+    expect(next.legacy.bloodline).toEqual({});
+    expect(next.legacy.kogoat.agesUsed).toEqual([3]);
+    expect(agesEras(next, 3)).toEqual([1, 2]);
+    // used up for era 3: picking it again falls back to the usual descent
+    next.legacy.agesEra = 3;
+    expect(nextLineage(next).ages).toBeUndefined();
+  });
+});

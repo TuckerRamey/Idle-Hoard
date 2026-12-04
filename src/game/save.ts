@@ -215,6 +215,7 @@ function normalizeLegacy(v: unknown): Legacy {
     ...here,
     hourglass: l.hourglass === true,
     ancestor: Math.max(-1, Math.floor(num(l.ancestor, 0))),
+    agesEra: Math.max(0, Math.floor(num(l.agesEra, 0))),
     run: Math.max(1, Math.floor(num(l.run, 1))),
     record: num(l.record, 0),
     milestones: [...new Set(strs(l.milestones, known))],
@@ -266,7 +267,8 @@ function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {
   const p = obj(k.pile);
   return {
     foundRun: Math.max(0, Math.floor(num(k.foundRun, 0))),
-    evolution: Math.max(0, Math.min(5, Math.floor(num(k.evolution, 0)))),
+    evolution: Math.max(0, Math.min(6, Math.floor(num(k.evolution, 0)))),
+    agesUsed: [...new Set((Array.isArray(k.agesUsed) ? k.agesUsed : []).filter((x: unknown): x is number => typeof x === 'number' && x >= 1).map((x: number) => Math.floor(x)))],
     secretRun: Math.max(0, Math.floor(num(k.secretRun, 0))),
     pile: { copper: Math.max(0, num(p.copper, 0)), silver: Math.max(0, num(p.silver, 0)), gold: Math.max(0, num(p.gold, 0)), platinum: Math.max(0, num(p.platinum, 0)), gems: normalizeCounts(p.gems) },
   };
