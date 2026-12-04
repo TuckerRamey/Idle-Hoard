@@ -16,6 +16,7 @@ import { loreFromExplorers } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
+import { scryingBoost } from './rooms';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -34,7 +35,8 @@ const PLACES = [
 
 /** Exploring points for the next discovery. */
 export function pointsForNext(state: GameState): number {
-  return TUNING.discoveryPoints * TUNING.discoveryRise ** state.explore.found;
+  // the scrying pool: discoveries turn up more often
+  return (TUNING.discoveryPoints * TUNING.discoveryRise ** state.explore.found) / (1 + scryingBoost(state));
 }
 
 /** How much bigger the next discovery is than a first one: finds grow as they get rarer, plus research and the Prospector. */

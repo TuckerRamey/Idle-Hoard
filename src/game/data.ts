@@ -61,10 +61,19 @@ export interface RoomDef {
   /** What a worker here is called. */
   worker: string;
   description: string;
-  /** What the room's work makes. */
-  makes?: ResourceId | 'research' | 'explore' | 'refine';
-  /** Research that opens it. */
+  /**
+   * What the room's work makes. 'effect' rooms make nothing: their workers
+   * give a bonus, a little per worker up to a cap (plan 2b).
+   */
+  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'gems' | 'trade' | 'train';
+  /** Research that opens it (the lab and the shaman circle, which take no slot). */
   requires?: string;
+  /** Takes a work-room slot. */
+  slot?: boolean;
+  /** Not one of the starting rooms: what lets it be built or swapped in. */
+  needs?: { research?: string[]; win?: string };
+  /** One line on what it does, for the build list. */
+  does?: string;
   /** Whether it has an elder's seat. */
   seat: boolean;
   sprite: string;
@@ -96,6 +105,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'fields',
+    slot: true,
     name: 'Moss fields',
     worker: 'field kobold',
     description: 'Edible moss on every surface. Greens feed the kobolds and the animals in the pens.',
@@ -107,6 +117,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'pens',
+    slot: true,
     name: 'Animal pens',
     worker: 'herder',
     description: 'Kobold herders keep cave beasts here, mostly giant grubs, and fatten them up for the dragon. The beasts eat greens too.',
@@ -118,6 +129,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'grove',
+    slot: true,
     name: 'Mushroom field',
     worker: 'woodcutter',
     description: 'Mushroom trees, grown and felled for timber. Digging needs it to hold the ceiling up.',
@@ -129,6 +141,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'quarry',
+    slot: true,
     name: 'Deep hole',
     worker: 'quarrier',
     description: 'Where stone is quarried. Digging needs it.',
@@ -140,6 +153,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: 'expedition',
+    slot: true,
     name: 'Expedition room',
     worker: 'explorer',
     description: 'Kobolds grab what they need here and go exploring. They bring back shiny things for the hoard, oddities, and now and then a discovery.',
@@ -172,6 +186,133 @@ export const ROOMS: RoomDef[] = [
     sprite: 'kobold-shaman',
     motion: { kind: 'station', x: 186, y: 112, spacing: 8 },
     firstText: 'The first shaman painted their face with soot and chanted at a copper coin until it went a bit silvery.',
+  },
+  // ---------- rooms that open later (plan 2b): each takes a slot ----------
+  {
+    id: 'kitchen',
+    name: 'Kitchen',
+    worker: 'cook',
+    description: 'A proper kitchen with a proper fire. Cooks stretch the greens further, so everyone eats a little less.',
+    does: 'Kobolds eat 1% less per cook, up to 25% less.',
+    makes: 'effect',
+    slot: true,
+    needs: { research: ['proper-kitchen'] },
+    seat: false,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first cook put a lid on a pot. The kobolds had never seen a lid. They gathered round to watch it.',
+  },
+  {
+    id: 'nursery',
+    name: 'Nursery',
+    worker: 'nurse',
+    description: 'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
+    does: 'Arrivals 2% faster per nurse, up to 40%.',
+    makes: 'effect',
+    slot: true,
+    needs: { research: ['bunk-beds', 'storytelling'] },
+    seat: false,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first nurse sang the hatchlings a song about the dragon. They all want to be dragons now.',
+  },
+  {
+    id: 'archive',
+    name: 'Archive',
+    worker: 'scribe',
+    description: 'Shelves of scratched slates: everything the lab ever learned, and some of what it only thought it learned.',
+    does: 'Research 1% faster per scribe, up to 30%.',
+    makes: 'effect',
+    slot: true,
+    needs: { research: ['lab-notebooks'] },
+    seat: false,
+    sprite: 'kobold-researcher',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first scribe filed the lab\'s notes in order. Nobody can find anything now, but it looks very tidy.',
+  },
+  {
+    id: 'gem-cutters',
+    name: "Gem cutters' bench",
+    worker: 'gem cutter',
+    description: 'Cutters grind cheap gems out of stone and copper: quartz and amber, for the hoard and the dragon\'s garnish.',
+    does: 'Each cutter makes 0.2 quartz or amber an hour, from 20 stone and 50 copper each.',
+    makes: 'gems',
+    slot: true,
+    needs: { research: ['seam-reading'] },
+    seat: false,
+    sprite: 'kobold-miner',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first gem cutter ground a lump of stone for a whole day. It is now a smaller lump of stone, but shinier.',
+  },
+  {
+    id: 'training-pit',
+    name: 'Training pit',
+    worker: 'trainer',
+    description: 'A sandy pit where kobolds practise biting, scratching and running away in formation.',
+    does: 'Every trainer who spends a day here fights at +1 power on raids, with or without gear.',
+    makes: 'train',
+    slot: true,
+    needs: { research: ['war-drums'] },
+    seat: false,
+    sprite: 'kobold-digger',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first trainer bit a practice dummy. The dummy did not bite back. Confidence is high.',
+  },
+  {
+    id: 'trading-post',
+    name: 'Trading post',
+    worker: 'trader',
+    description: 'Since the market town learned to fear the dragon, it trades with the warren rather than lose everything. Traders swap what the warren has too much of.',
+    does: 'Each trader swaps a surplus good for another, 3 for 1, 30 an hour.',
+    makes: 'trade',
+    slot: true,
+    needs: { win: 'market-town' },
+    seat: false,
+    sprite: 'kobold-scout',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first trader came back from the market town with exactly what they went for, and a hat. Nobody asked about the hat.',
+  },
+  {
+    id: 'dwarf-forge',
+    name: 'Dwarf forge',
+    worker: 'smith',
+    description: 'The dwarf hold\'s forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.',
+    does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%.',
+    makes: 'effect',
+    slot: true,
+    needs: { win: 'dwarf-hold' },
+    seat: false,
+    sprite: 'kobold-miner',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first smith lit the dwarf forge. It roared. The smith roared back. They are getting on well.',
+  },
+  {
+    id: 'scrying-pool',
+    name: 'Scrying pool',
+    worker: 'seer',
+    description: 'A still pool from the wizard\'s tower. Seers stare into it and tell the explorers where to look.',
+    does: 'Discoveries turn up 5% more often per seer, up to 50%.',
+    makes: 'effect',
+    slot: true,
+    needs: { win: 'wizard-tower' },
+    seat: false,
+    sprite: 'kobold-shaman',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first seer stared into the pool for an hour and announced that there was a kobold in it. There was. It was them.',
+  },
+  {
+    id: 'war-camp',
+    name: 'War camp',
+    worker: 'quartermaster',
+    description: 'Maps of the walled city, packed sacks by the door, and quartermasters who know where everything is.',
+    does: 'Raids come home 2.5% sooner per quartermaster, up to 25%.',
+    makes: 'effect',
+    slot: true,
+    needs: { win: 'walled-city' },
+    seat: false,
+    sprite: 'kobold-scout',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first quartermaster counted the sacks, then counted them again. Now there is a list. The list has a list.',
   },
 ];
 

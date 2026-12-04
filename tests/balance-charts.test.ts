@@ -303,6 +303,33 @@ export function balanceData() {
   const GEN = L.generationsPerEra;
   const eras = range(1, 12, 1).map((run) => (run === 1 ? { run, era: 0, gen: 0 } : { run, era: 1 + Math.floor((run - 2) / GEN), gen: 1 + ((run - 2) % GEN) }));
 
+  // room slots and the rooms that open later: each one's bonus at full size, against the same kobolds in an old room
+  const NR = TUNING.newRooms;
+  const PW = TUNING.perWorkerPerHour;
+  const full = (b: { per: number; cap: number }) => Math.round(b.cap / b.per);
+  const pct = (x: number) => `${round(x * 100, 1)}%`;
+  const newRooms = [
+    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} less eaten`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks`,
+      vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)` },
+    { room: 'Nursery', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses`,
+      vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only` },
+    { room: 'Archive', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes`,
+      vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers` },
+    { room: "Gem cutters' bench", opens: 'Seam reading', each: `${NR.gemCut.perHour} gems an hour`, full: `${round(NR.gemCut.perHour * 10 * 24)} a day with 10 cutters`,
+      vs: `takes ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.stone).toLocaleString('en-US')} stone and ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.copper).toLocaleString('en-US')} copper a day; the garnish eats ${round(ELDER * TUNING.garnishPerPaceDay, 1)} a day at Elder` },
+    { room: 'Training pit', opens: 'War drums', each: `+${NR.trainedPower} raid power for each kobold trained (a day each)`, full: `plain ${TUNING.koboldPower} to ${TUNING.koboldPower + NR.trainedPower}, geared ${TUNING.gearedPower} to ${TUNING.gearedPower + NR.trainedPower}`,
+      vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} power before the hoard` },
+    { room: 'Trading post', opens: 'a win at the market town', each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`, full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
+      vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus` },
+    { room: 'Dwarf forge', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths`,
+      vs: 'the bench has one crafter, so this is the only way to speed it past the elder\'s tricks' },
+    { room: 'Scrying pool', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers`,
+      vs: `as many finds as ${round(NR.scrying.cap * 100 / 10, 0)} more explorers per 10 already out (but no extra shinies)` },
+    { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters`,
+      vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours` },
+  ];
+  const slots = { start: TUNING.slots.start, max: TUNING.slots.max, refit: TUNING.slots.refit, hours: TUNING.slots.refitHours, newRooms };
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -322,7 +349,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots,
   };
 }
 

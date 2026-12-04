@@ -8,7 +8,8 @@
 
 import { GEMS, HOARD_SIZE_THRESHOLDS } from '../game/data';
 import { look } from '../game/dragon';
-import { digBlocked, hoardValue, spare, working } from '../game/economy';
+import { digBlocked, hoardValue, inRoom, spare, working } from '../game/economy';
+import { refitting } from '../game/rooms';
 import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
 import { namedIn } from '../game/named';
 import { ratio, tiers } from '../game/shaman';
@@ -598,6 +599,23 @@ class SceneBuilder {
     this.diggers(band, namedIn(state, 'lair'));
   }
 
+  /** The rooms that open later (plan 2b): their workers at their posts. Stand-in poses until they get art of their own. */
+  station(band: Band) {
+    const strip = STATION_POSE[band.room] ?? 'kobold_stand';
+    const n = Math.min(working(this.state, band.room), MAX_VISIBLE_PER_WORKER);
+    const xs = this.slots(band, n, 40, 64, 52);
+    xs.forEach((x, i) => {
+      this.kobold(`${band.room}:w${i}`, stand(strip, x, band.floorY, this.frame(strip, this.t + i * 270), i % 2 === 1));
+    });
+  }
+
+  /** A room being fitted out: everyone put there sits by the door and waits. */
+  waiting(band: Band) {
+    const n = Math.min(inRoom(this.state, band.room), MAX_VISIBLE_PER_WORKER);
+    const xs = this.slots(band, n, 36, 64, 40);
+    xs.forEach((x, i) => this.kobold(`${band.room}:w${i}`, stand('kobold_sit_wait', x, band.floorY, this.frame('kobold_sit_wait', this.t + i * 310), i % 2 === 1)));
+  }
+
   /** The Kogoat wandering a room other than the lair. */
   goatIn(band: Band) {
     const state = this.state;
@@ -606,6 +624,19 @@ class SceneBuilder {
   }
 }
 
+/** Which pose each later room's workers use for now. */
+const STATION_POSE: Record<string, KoboldStrip> = {
+  kitchen: 'kobold_den_eat',
+  nursery: 'kobold_stand',
+  archive: 'kobold_sit_wait',
+  'gem-cutters': 'kobold_deephole_pick',
+  'training-pit': 'kobold_dig_claws',
+  'trading-post': 'kobold_expedition_pack',
+  'dwarf-forge': 'kobold_deephole_pick',
+  'scrying-pool': 'kobold_sit_wait',
+  'war-camp': 'kobold_stand',
+};
+
 export function buildScene(state: GameState, nowMs: number): Scene {
   const step = stepMs(state.settings.motion);
   const t = Math.floor(nowMs / step) * step;
@@ -613,6 +644,11 @@ export function buildScene(state: GameState, nowMs: number): Scene {
   const bands = layout(state);
   for (const band of bands) {
     if (!band.open) continue;
+    if (refitting(state, band.room)) {
+      // being fitted out: its kobolds sit and wait
+      b.waiting(band);
+      continue;
+    }
     switch (band.room) {
       case 'lair':
         b.lair(band);
@@ -637,6 +673,8 @@ export function buildScene(state: GameState, nowMs: number): Scene {
       case 'expedition':
         b.haul(band, band.room);
         break;
+      default:
+        b.station(band);
     }
     b.goatIn(band);
     b.diggers(band);

@@ -31,6 +31,13 @@ import { stepPicker, stepSize } from './step';
 import { KOGOAT_ICON, SNAIL_ICON, STONE_ICON, WOOD_ICON } from './icons';
 import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn } from '../game/snails';
+import { addChronicle } from '../game/state';
+import {
+  archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, freeSlots, gemCutRate, kitchenCut, nurseryBoost, refitCost, roomChoices,
+  scryingBoost, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
+} from '../game/rooms';
+import { roomDef } from '../game/data';
+import { TUNING as T } from '../game/tuning';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const UNIT: Record<string, string> = { research: 'research', explore: 'exploring', refine: 'worth refined' };
@@ -44,6 +51,13 @@ export class RoomsView {
   private snailLine = $('#snail-line');
   private snailHeld = $('#snail-held');
   private snailReserve = $<HTMLSelectElement>('#snail-reserve');
+  private slotBox = $('#slot-box');
+  private slotLine = $('#slot-line');
+  private slotFrom = $<HTMLSelectElement>('#slot-from');
+  private slotTo = $<HTMLSelectElement>('#slot-to');
+  private slotGo = $<HTMLButtonElement>('#slot-go');
+  private slotNote = $('#slot-note');
+  private slotKey = '';
 
   constructor(
     private getState: () => GameState,
@@ -63,11 +77,25 @@ export class RoomsView {
       setSnailReserve(this.getState(), Number(this.snailReserve.value) / 100);
       this.onChange();
     });
+    this.slotFrom.addEventListener('change', () => this.onChange());
+    this.slotTo.addEventListener('change', () => this.onChange());
+    this.slotGo.addEventListener('click', () => {
+      const s = this.getState();
+      const from = this.slotFrom.value;
+      const to = this.slotTo.value;
+      const t = s.lastTick;
+      const line = from === 'free' ? buildRoom(s, to, t) : swapRoom(s, from, to, t);
+      if (line) {
+        addChronicle(s, t, line);
+        this.onChange();
+      }
+    });
   }
 
   update() {
     const s = this.getState();
-    const open = ROOMS.filter((r) => roomOpen(s, r.id));
+    // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle
+    const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => listOrder(a) - listOrder(b));
     const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
     setText(
       this.pop,
@@ -81,6 +109,7 @@ export class RoomsView {
     }
     if (this.newcomer.value !== s.newcomer) this.newcomer.value = s.newcomer;
     this.snails(s, open);
+    this.slots(s);
     syncList(this.list, open, (r) => r.id, (r) => this.row(r), (el, r) => this.fill(el, r));
   }
 
@@ -104,11 +133,61 @@ export class RoomsView {
     );
   }
 
+  /** The slot box: build into a free slot, or swap a room for another kind. Hidden until there's a choice to make. */
+  private slots(s: GameState) {
+    const choices = roomChoices(s);
+    const held = slotRooms(s);
+    const free = freeSlots(s);
+    this.slotBox.hidden = choices.length === 0;
+    if (this.slotBox.hidden) return;
+    const from: [string, string][] = [...(free > 0 ? [['free', 'A free slot'] as [string, string]] : []), ...held.map((r): [string, string] => [r.id, `The ${r.name.toLowerCase()}`])];
+    const to: [string, string][] = choices.map((r) => [r.id, r.name]);
+    const key = `${from.map((x) => x[0]).join()}|${to.map((x) => x[0]).join()}`;
+    if (key !== this.slotKey) {
+      this.slotKey = key;
+      const keepFrom = this.slotFrom.value;
+      const keepTo = this.slotTo.value;
+      this.slotFrom.replaceChildren(...from.map(([v, t]) => Object.assign(document.createElement('option'), { value: v, textContent: t })));
+      this.slotTo.replaceChildren(...to.map(([v, t]) => Object.assign(document.createElement('option'), { value: v, textContent: t })));
+      if (from.some((x) => x[0] === keepFrom)) this.slotFrom.value = keepFrom;
+      if (to.some((x) => x[0] === keepTo)) this.slotTo.value = keepTo;
+    }
+    const extra = slotSources(s);
+    setText(
+      this.slotLine,
+      `Work rooms: ${held.length} of ${slotCount(s)} slots${extra.length ? ` (${extra.join(' and ')} added ${extra.length === 1 ? 'one' : 'two'})` : ''}. Each kind of room can be held once.`,
+    );
+    const isFree = this.slotFrom.value === 'free';
+    this.slotGo.textContent = isFree ? 'Build' : 'Swap';
+    const blocked = changeBlocked(s, this.slotTo.value, isFree ? undefined : this.slotFrom.value);
+    setDisabled(this.slotGo, !!blocked);
+    const c = refitCost();
+    const def = roomDef(this.slotTo.value);
+    setText(
+      this.slotNote,
+      `${def?.does ?? ''} ${isFree ? 'A new room' : 'A swapped room keeps its size and its kobolds, but any elder there goes back to the crowd. It'} costs ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone and starts work after ${T.slots.refitHours} hours.${blocked ? ` ${blocked}` : ''}`.trim(),
+    );
+  }
+
   private row(r: RoomDef): HTMLElement {
     const li = html(
       `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="snails note"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
     );
     li.querySelector('b')!.textContent = r.name;
+    if (r.id === 'trading-post') {
+      const row = html(`<div class="step-row trade"><select class="trade-from" aria-label="Sell"></select> <span class="desc">for</span> <select class="trade-to" aria-label="Buy"></select></div>`);
+      const opts = () => TRADE_GOODS.map((g) => Object.assign(document.createElement('option'), { value: g, textContent: g === 'wood' ? 'mushroom wood' : g }));
+      const from = row.querySelector<HTMLSelectElement>('.trade-from')!;
+      const to = row.querySelector<HTMLSelectElement>('.trade-to')!;
+      from.replaceChildren(...opts());
+      to.replaceChildren(...opts());
+      const change = () => {
+        if (setTrade(this.getState(), from.value as ResourceId, to.value as ResourceId)) this.onChange();
+      };
+      from.addEventListener('change', change);
+      to.addEventListener('change', change);
+      li.querySelector('.stats')!.after(row);
+    }
     li.querySelector('.row-main')!.setAttribute('title', r.description);
     li.querySelector('.minus')!.addEventListener('click', () => {
       if (assign(this.getState(), r.id, -stepSize())) this.onChange();
@@ -166,7 +245,37 @@ export class RoomsView {
         note = steps.length
           ? `${fmt(k)} of a metal make 1 of the next (+${Math.round((10 / k - 1) * 100)}% worth). Time is split across the steps; higher metals go slower.`
           : 'Research the kobold shaman to teach them to turn copper into silver.';
+      } else if (r.makes === 'effect') {
+        const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+        const bonus: Record<string, [number, string]> = {
+          kitchen: [kitchenCut(s), 'less eaten'],
+          nursery: [nurseryBoost(s), 'faster arrivals'],
+          archive: [archiveBoost(s), 'faster research'],
+          'dwarf-forge': [forgeSpeed(s), 'faster crafting'],
+          'scrying-pool': [scryingBoost(s), 'more discoveries'],
+          'war-camp': [warCampCut(s), 'sooner home from raids'],
+        };
+        const b = bonus[r.id];
+        if (b) stats.push([pct(b[0]), b[1]]);
+        if (r.id === 'dwarf-forge') stats.push([pct(forgeIronCut(s)), 'less iron for gear']);
+      } else if (r.makes === 'gems') {
+        stats.push([(Math.round(gemCutRate(s) * fed * 100) / 100).toLocaleString('en-US'), 'gems / h']);
+        note = `Each gem takes ${T.newRooms.gemCut.stone} stone and ${T.newRooms.gemCut.copper} copper.`;
+      } else if (r.makes === 'trade') {
+        const { from, to } = tradeOf(s);
+        stats.push([formatNumber(tradeRate(s) * fed), `${to} / h`]);
+        note = `Each one costs ${T.newRooms.trade.ratio} ${from}.`;
+        const row = li.querySelector('.trade');
+        const f = row?.querySelector<HTMLSelectElement>('.trade-from');
+        const t = row?.querySelector<HTMLSelectElement>('.trade-to');
+        if (f && f.value !== from) f.value = from;
+        if (t && t.value !== to) t.value = to;
+      } else if (r.makes === 'train') {
+        stats.push([formatNumber(Math.floor(s.trained)), 'trained']);
+        note = `Every trainer who spends a day here fights at +${T.newRooms.trainedPower} power on raids, with or without gear.`;
       } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
+      const refit = s.rooms[r.id]?.refit;
+      if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait.`;
       const next = toNext(s, r.id, size);
       stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);
     }
@@ -190,6 +299,10 @@ export class RoomsView {
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
     setDisabled(li.querySelector('.plus')!, s.idle < 1);
   }
+}
+
+function listOrder(r: RoomDef): number {
+  return r.id === 'lair' ? 0 : r.id === 'den' ? 1 : r.slot ? 2 : 3;
 }
 
 /** Value-and-label pairs in fixed cells, reusing the spans so nothing jumps. */
