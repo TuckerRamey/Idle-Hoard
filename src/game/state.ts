@@ -164,6 +164,12 @@ export interface LineEntry {
   gifts?: string[];
   /** The bloodline it was born with. */
   blood?: Record<string, number>;
+  /** The bloodline it passes down: what a warren descended from it starts with. */
+  pass?: Record<string, number>;
+  /** Its era and generation, and the run it descended from (0: none). */
+  era?: number;
+  gen?: number;
+  parent?: number;
 }
 
 /** The Kogoat's own business, kept from run to run. */
@@ -290,10 +296,19 @@ export interface Legacy {
   /** At the send-off: the gift the line keeps a rank of (null: none), and the one it lets go if it's full. */
   keep: string | null;
   drop: string | null;
+  /** This warren's era and generation (0 and 0 for the first warren, before the eras). */
+  era: number;
+  gen: number;
+  /** The run this warren descends from (0: none, a fresh line). */
+  parent: number;
+  /** The cracked hourglass is on the hoard (from the ancient keep): new warrens can descend from any past one. Kept for good. */
+  hourglass: boolean;
+  /** At the send-off: the past run the next warren descends from (0: this one; -1: from the beginning). */
+  ancestor: number;
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0 };
 }
 
 export interface GameState {
