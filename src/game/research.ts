@@ -10,7 +10,7 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
-export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies';
+export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning';
 
 export type Effect =
   /** That kind of work goes this much faster (×). */
@@ -70,6 +70,13 @@ export interface ResearchDef {
   fromRun?: number;
   /** Can be done again and again, each round costing more. */
   repeats?: boolean;
+  /**
+   * Added after the starting tree: it isn't part of "finish the whole tree", and it doesn't
+   * raise or pay the rise for projects done (it costs like a lineage project).
+   */
+  later?: boolean;
+  /** Only in the tree once any dragon in any run has reached Adult. */
+  afterAdult?: boolean;
 }
 
 const m = (target: MultTarget, mult: number): Effect => ({ kind: 'mult', target, mult });
@@ -493,6 +500,20 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'elder', mult: 1.4 }],
     doneText: 'The elders formed a council. They meet weekly, argue loudly, and somehow things go better.',
   },
+  // ---------- added after the starting tree ----------
+  {
+    id: 'spiced-meat',
+    name: 'Spiced meat',
+    branch: 'hoard',
+    later: true,
+    afterAdult: true,
+    description: 'Past Adult the dragon grows at a quarter speed. Metal mixed into its meat keeps it growing, faster for each metal up the ladder. Pick the seasoning on the Dragon tab.',
+    requires: ['fat-grubs'],
+    points: 40,
+    cost: { meat: 1_000, copper: 20_000 },
+    effects: [{ kind: 'unlock', what: 'seasoning' }],
+    doneText: 'The kobolds started mixing metal into the dragon\'s meat. It crunches. The dragon has decided it likes the crunch.',
+  },
   // ---------- from later runs (each sits in the category it's about) ----------
   {
     id: 'polishing-rags',
@@ -634,6 +655,7 @@ export function timesDone(state: GameState, id: string): number {
 
 /** Is the project in this run's tree at all? Lineage projects appear from a given run. */
 export function inTree(state: GameState, def: ResearchDef): boolean {
+  if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
   return !def.fromRun || state.legacy.run >= def.fromRun;
 }
 
@@ -653,19 +675,19 @@ export function costRise(state: GameState): number {
   return (1 + TUNING.researchCostRise) ** treeDone(state);
 }
 
-/** Projects done that count toward the rise: not the free root, and not lineage projects. */
+/** Projects done that count toward the rise: not the free root, lineage projects or later additions. */
 function treeDone(state: GameState): number {
   let n = 0;
   for (const id of state.research.done) {
     const def = researchDef(id);
-    if (id !== 'scientific-method' && !def?.fromRun && !def?.repeats) n++;
+    if (id !== 'scientific-method' && !def?.fromRun && !def?.repeats && !def?.later) n++;
   }
   return n;
 }
 
 /** A project's points and resource cost right now. */
 export function projectCost(state: GameState, def: ResearchDef): { points: number; cost: Partial<Record<ResourceId, number>> } {
-  const lineage = !!def.fromRun;
+  const lineage = !!def.fromRun || !!def.later;
   const all = state.research.done.length - timesDone(state, 'scientific-method');
   const again = def.repeats ? TUNING.legacy.loreRise ** timesDone(state, def.id) : 1;
   const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state) * again;

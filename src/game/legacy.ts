@@ -71,7 +71,7 @@ export function noteRaidWin(state: GameState, target: string, t: number): string
   return out;
 }
 
-const ORIGINAL_TREE = RESEARCH.filter((p) => !p.fromRun);
+const ORIGINAL_TREE = RESEARCH.filter((p) => !p.fromRun && !p.later);
 
 const SIZE_GOAL: Record<string, number> = { 'small-band': 200, peaceful: 250, 'copper-hearted': 200, unhurt: 200, unscientific: 150 };
 

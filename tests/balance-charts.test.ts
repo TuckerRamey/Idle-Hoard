@@ -76,7 +76,7 @@ export function balanceData() {
   // 1. raw hoard (before shine) the dragon needs at each size, by run
   const hoard = runs.map((run) => {
     const shine = L.egg.shine[tierIn(run)] * shineResearch;
-    return { label: `Run ${run}`, shine: round(shine, 2), pts: range(10, 500, 5).map((s) => [s, round(hoardNeed(s) / shine)]) };
+    return { label: `Run ${run}`, shine: round(shine, 2), pts: range(10, 1000, 10).map((s) => [s, round(hoardNeed(s) / shine)]) };
   });
 
   // 2. geared kobolds needed for an even fight at each gate place, in the run it's the gate
@@ -239,10 +239,24 @@ export function balanceData() {
       run, tier: t,
       shine, raid: L.egg.raid[t], grow: L.scale.grow[t], meat: L.scale.meat[t], research: L.notebook.research[t], beds: L.hat.beds[t],
       ceiling: round((TUNING.hoardNeedStep * Math.log(shine)) / Math.log(TUNING.hoardNeedGrowth), 1),
+      ceilingAdult: round((TUNING.hoardNeedStep * Math.log(shine)) / Math.log(TUNING.adultNeedGrowth), 0),
       hoursTo300: round((300 - TUNING.hatchSize) / (TUNING.growPerHour * L.scale.grow[t])),
       gate: L.runGates[run - 1] ? TARGETS.find((x) => x.id === L.runGates[run - 1])!.name : 'none (runs stay open)',
     };
   });
+
+  // growing past Adult: days to Elder and Ancient on each seasoning, and what it costs a day
+  const metalValue: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1000 };
+  const ELDER = 600;
+  const ANCIENT = 1000;
+  const seasons = [['Plain meat', TUNING.adultSlow, 'none'] as const, ...(Object.entries(TUNING.seasonGrow) as [string, number][]).map(([m, g]) => [m[0].toUpperCase() + m.slice(1), g, m] as const)];
+  const daysFor = (paces: number, g: number) => round(paces / (TUNING.growPerHour * g) / 24, 1);
+  const costDay = (size: number, m: string) => (m === 'none' ? '' : `${Math.round((hoardNeed(size) * TUNING.seasonCostPerDay) / metalValue[m]).toLocaleString('en-US')} ${m}`);
+  const adult = {
+    size: TUNING.adultSize, elder: ELDER, ancient: ANCIENT,
+    need: [TUNING.adultSize, ELDER, ANCIENT].map((x) => round(hoardNeed(x))),
+    rows: seasons.map(([name, g, m]) => ({ name, grow: g, toElder: daysFor(ELDER - TUNING.adultSize, g), toAncient: daysFor(ANCIENT - ELDER, g), atAdult: costDay(TUNING.adultSize, m), atElder: costDay(ELDER, m), atAncient: costDay(ANCIENT, m) })),
+  };
 
   // the Chief's perks, each next to something already in the game
   const C = TUNING.chiefPerk;
@@ -278,7 +292,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult,
   };
 }
 

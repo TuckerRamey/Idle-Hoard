@@ -1,7 +1,7 @@
 // Everything that is saved. Keep it plain JSON.
 
 import type { Chief } from './chief';
-import { ROOMS, type ResourceId } from './data';
+import { ROOMS, type MetalId, type ResourceId } from './data';
 import { TUNING } from './tuning';
 
 export type MotionSetting = 'normal' | 'low';
@@ -119,7 +119,13 @@ export interface DragonState {
   wins: Record<string, number>;
   /** How the last raid went, for the Dragon tab. */
   lastRaid: LastRaid | null;
+  /** The metal the kobolds mix into its meat past Adult (Spiced meat), or none. */
+  seasoning: Seasoning;
+  /** Hours it has eaten each seasoning since Adult, this run ('none' for plain meat). */
+  seasoned: Partial<Record<Seasoning, number>>;
 }
+
+export type Seasoning = 'none' | MetalId;
 
 export interface LastRaid {
   target: string;
@@ -319,7 +325,7 @@ export interface GameState {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null };
+  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {} };
 }
 
 export function emptyRes(): Record<ResourceId, number> {

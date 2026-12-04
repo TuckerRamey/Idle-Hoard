@@ -16,7 +16,7 @@ import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -127,6 +127,7 @@ function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
 }
 
 const WHY = ['hungry', 'hoard', 'lair', 'away', 'resting'] as const;
+const SEASONINGS: Seasoning[] = ['none', 'copper', 'silver', 'gold', 'platinum'];
 
 function normalizeColonies(v: unknown): GameState['colonies'] {
   const c = obj(v);
@@ -298,6 +299,8 @@ export function normalize(raw: unknown, now: number): GameState {
     raided: normalizeCounts(d.raided),
     wins: normalizeCounts(d.wins),
     lastRaid: null,
+    seasoning: (SEASONINGS as string[]).includes(d.seasoning) ? d.seasoning : 'none',
+    seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
   const lr = obj(d.lastRaid);
   if (typeof lr.target === 'string')

@@ -3,7 +3,10 @@
 
 import { gameNow } from '../game/clock';
 import { TARGETS, type TargetDef } from '../game/data';
-import { growRate, hoardNeed, look, meatNeed } from '../game/dragon';
+import { adultGrow, growRate, hoardNeed, isAdult, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { METALS, resourceDef } from '../game/data';
+import { unlocked } from '../game/research';
+import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
@@ -20,12 +23,18 @@ export class DragonView {
   private count = $('#raid-n');
   private list = $('#targets');
   private last = $('#last-raid');
+  private seasonRow = $('#season-row');
+  private season = $<HTMLSelectElement>('#seasoning');
   private n = 0;
 
   constructor(
     private getState: () => GameState,
     private onChange: () => void,
   ) {
+    this.season.addEventListener('change', () => {
+      this.getState().dragon.seasoning = this.season.value as Seasoning;
+      this.onChange();
+    });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-raid]'))
       b.addEventListener('click', () => {
         this.n = Math.max(0, Math.min(this.getState().idle, this.n + Number(b.dataset.raid)));
@@ -40,11 +49,17 @@ export class DragonView {
     if (!d.hatched) facts.push(`Still an egg. It hatches once the hoard is worth ${formatNumber(TUNING.hatchWorth)} (${formatNumber(hoardValue(s))} now).`);
     else {
       facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
+      if (isAdult(s)) {
+        const used = seasoningNow(s);
+        const how = used === 'none' ? `plain meat, so it grows at ${Math.round(TUNING.adultSlow * 100)}% speed` : `meat seasoned with ${used}, so it grows ×${adultGrow(s)}${used !== d.seasoning ? ` (out of ${d.seasoning}, so the kobolds use ${used})` : ''}`;
+        facts.push(`Adult: it's eating ${how}.${unlocked(s, 'seasoning') ? '' : ' Spiced meat (research) lets the kobolds season it with metal.'}`);
+      }
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
     }
+    this.seasoning(s);
     syncList(this.facts, facts, (_f) => String(facts.indexOf(_f)), () => document.createElement('li'), (el, f) => setText(el, f));
     const open = raidsOpen(s);
     setHidden(this.send, !open);
@@ -56,6 +71,28 @@ export class DragonView {
     else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
     this.lastRaid(now);
     syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+  }
+
+  /** The seasoning picker, once Spiced meat is done. */
+  private seasoning(s: GameState) {
+    const open = unlocked(s, 'seasoning');
+    setHidden(this.seasonRow, !open);
+    if (!open) return;
+    const opts: [Seasoning, string][] = [['none', `Plain meat (×${TUNING.adultSlow} growth past Adult)`]];
+    for (const m of METALS) opts.push([m, `${resourceDef(m).name} (×${TUNING.seasonGrow[m]}, ${formatNumber(seasonCost(s, m) * 24)} a day)`]);
+    const key = opts.map((o) => o[1]).join('|');
+    if (this.season.dataset.key !== key && document.activeElement !== this.season) {
+      this.season.dataset.key = key;
+      this.season.replaceChildren(
+        ...opts.map(([v, label]) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = label;
+          return o;
+        }),
+      );
+    }
+    if (this.season.value !== s.dragon.seasoning && document.activeElement !== this.season) this.season.value = s.dragon.seasoning;
   }
 
   private lastRaid(now: number) {

@@ -45,7 +45,11 @@ describe('the dragon', () => {
 
   it('the hoard it needs grows exponentially, and the meat in step with its size', () => {
     expect(hoardNeed(110) / hoardNeed(100)).toBeCloseTo(TUNING.hoardNeedGrowth, 5);
-    expect(hoardNeed(210) / hoardNeed(200)).toBeCloseTo(TUNING.hoardNeedGrowth, 5);
+    expect(hoardNeed(190) / hoardNeed(180)).toBeCloseTo(TUNING.hoardNeedGrowth, 5);
+    // past Adult it rises more gently
+    expect(hoardNeed(210) / hoardNeed(200)).toBeCloseTo(TUNING.adultNeedGrowth, 5);
+    expect(hoardNeed(610) / hoardNeed(600)).toBeCloseTo(TUNING.adultNeedGrowth, 5);
+    expect(sizeForHoard(hoardNeed(600))).toBeCloseTo(600, 5);
     const s = hatched(game(), 100);
     expect(meatNeed(s, 200) / meatNeed(s, 100)).toBeCloseTo(2 ** TUNING.meatExponent, 5);
     expect(sizeForHoard(hoardNeed(150))).toBeCloseTo(150, 5);
