@@ -14,10 +14,11 @@ import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, type ResourceId } from './data';
 import { isGift, maxGiftRank, type GiftId } from './forms';
 import { keepsakeDef } from './keepsakes';
+import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -237,11 +238,23 @@ function normalizeLegacy(v: unknown): Legacy {
     snails: normalizeSnailLegacy(l.snails),
     seen: [...new Set(strs(l.seen))],
     bestiary: [...new Set(strs(l.bestiary))],
+    lore: normalizeLore(l.lore),
     earned: [...new Set(strs(l.earned).filter(isGift))],
     bloodline: gifts(l.bloodline),
     keep: typeof l.keep === 'string' && isGift(l.keep) ? l.keep : null,
     drop: typeof l.drop === 'string' && isGift(l.drop) ? l.drop : null,
   };
+}
+
+/** Lore pages found: only pages that exist. */
+function normalizeLore(v: unknown): Record<string, LoreFind> {
+  const out: Record<string, LoreFind> = {};
+  for (const [id, r] of Object.entries(obj(v))) {
+    if (!lorePage(id)) continue;
+    const x = obj(r);
+    out[id] = { run: Math.max(1, Math.floor(num(x.run, 1))), era: Math.max(0, Math.floor(num(x.era, 0))), dragons: Math.max(1, Math.floor(num(x.dragons, 1))), at: num(x.at, 0) };
+  }
+  return out;
 }
 
 /** Older saves had no stored tiers: they keep what the milestones from earlier runs gave. */
