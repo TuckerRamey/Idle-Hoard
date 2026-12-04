@@ -12,6 +12,7 @@ import { TUNING } from '../game/tuning';
 import { timeAgo } from './chronicle';
 import { $, confirmTap, html, setHidden, setText, syncList } from './dom';
 import { choosePerk, perkDef, perksEarned } from '../game/perks';
+import { perkCap } from '../game/forms';
 import { formatHours } from '../game/format-time';
 
 export class KoboldsView {
@@ -112,8 +113,9 @@ export class KoboldsView {
     const perks = li.querySelector('.perks') as HTMLElement;
     const counts = new Map<string, number>();
     for (const p of k.perks) counts.set(p, (counts.get(p) ?? 0) + 1);
-    const earned = perksEarned(k, now);
-    const next = k.elderSince !== null && earned < TUNING.elderPerks ? ` Next trick in ${formatHours((k.elderSince + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
+    const cap = perkCap(s);
+    const earned = perksEarned(k, now, cap);
+    const next = k.elderSince !== null && earned < cap ? ` Next trick in ${formatHours((k.elderSince + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
     setText(
       perks,
       k.elderSince === null

@@ -117,6 +117,16 @@ export const TUNING = {
   /** With this many jewels in its hide the dragon is jewelled: gems are found this many times as often. */
   jewelledAt: 5,
   jewelledGems: 1.5,
+  /** Elder (first evolution): the metal forms and what each does for the run. */
+  elderSize: 600,
+  forms: {
+    /** Copper dragon: the Chief's perks this much stronger. */
+    copperChief: 0.5,
+    /** Silver dragon: refining this many times as fast. */
+    silverRefine: 1.25,
+    /** Gold dragon: appeal this much higher. */
+    goldAppeal: 10,
+  },
   /** It can fill at most this share of the lair. */
   lairShare: 0.8,
 

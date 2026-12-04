@@ -6,6 +6,7 @@ import { TARGETS, type TargetDef } from '../game/data';
 import { adultGrow, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { unlocked } from '../game/research';
+import { DRAGON_FORMS, formName } from '../game/forms';
 import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
@@ -55,7 +56,9 @@ export class DragonView {
     const facts: string[] = [];
     if (!d.hatched) facts.push(`Still an egg. It hatches once the hoard is worth ${formatNumber(TUNING.hatchWorth)} (${formatNumber(hoardValue(s))} now).`);
     else {
-      facts.push(`${look(d.size).name}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
+      const form = formName(s, isJewelled(s));
+      facts.push(`${look(d.size).name}${form ? ` (${form})` : ''}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`);
+      if (d.form) facts.push(`${DRAGON_FORMS[d.form].name}: ${DRAGON_FORMS[d.form].text}`);
       if (isAdult(s)) {
         const used = seasoningNow(s);
         const how = used === 'none' ? `plain meat, so it grows at ${Math.round(TUNING.adultSlow * 100)}% speed` : `meat seasoned with ${used}, so it grows ×${adultGrow(s)}${used !== d.seasoning ? ` (out of ${d.seasoning}, so the kobolds use ${used})` : ''}`;

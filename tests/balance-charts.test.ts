@@ -281,6 +281,15 @@ export function balanceData() {
     { perk: 'Hard taskmaster', does: `digging +${C.hardTaskmaster * 100}%`, early: `+${C.hardTaskmaster * 100}% digging`, late: 'the same' },
   ];
 
+  // metal forms at Elder: what each does for the rest of the run, against something already known
+  const FM = TUNING.forms;
+  const forms = [
+    { form: 'Copper dragon', does: `the Chief's habits ×${1 + FM.copperChief}`, worth: `Rallying ${round(C.rallying * (1 + FM.copperChief) * 100, 1)}%, Big talker ${round(C.bigTalker * (1 + FM.copperChief) * 100, 1)}%, Hoard-proud +${C.hoardProud * (1 + FM.copperChief)}` },
+    { form: 'Silver dragon', does: `refining ×${FM.silverRefine}`, worth: `about ${round((FM.silverRefine - 1) / eye, 2)} ranks of Chief's eye, for the shamans only` },
+    { form: 'Gold dragon', does: `appeal +${FM.goldAppeal}`, worth: `arrivals +${Math.round((FM.goldAppeal / late) * 100)}% at appeal ${round(late, 0)}` },
+    { form: 'Platinum dragon', does: 'a 5th habit for the Chief and a 5th trick for every elder', worth: `the Chief's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking charge` },
+  ];
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -300,7 +309,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms,
   };
 }
 

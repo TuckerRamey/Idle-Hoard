@@ -5,6 +5,7 @@
 
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
+import { hasForm, perkCap } from './forms';
 
 export interface PerkDef {
   id: string;
@@ -49,10 +50,10 @@ export function perkCount(state: GameState, seat: string, perk: string): number 
 }
 
 /** Perks an elder has earned by now (one on taking the seat, then one every few days). */
-export function perksEarned(k: NamedKobold, now: number): number {
+export function perksEarned(k: NamedKobold, now: number, cap = TUNING.elderPerks): number {
   if (k.elderSince === null) return 0;
   const days = Math.max(0, now - k.elderSince) / 86_400_000;
-  return Math.min(TUNING.elderPerks, 1 + Math.floor(days / TUNING.elderPerkDays));
+  return Math.min(cap, 1 + Math.floor(days / TUNING.elderPerkDays));
 }
 
 /** Every perk that suits a seat. */
@@ -66,8 +67,8 @@ export function perkChoices(k: NamedKobold): PerkDef[] {
 }
 
 /** Put two perks in front of the player if the elder has earned one. Returns whether a new offer was made. */
-export function offerPerk(k: NamedKobold, now: number, rand: () => number): boolean {
-  if (k.offer.length || k.perks.length >= perksEarned(k, now)) return false;
+export function offerPerk(k: NamedKobold, now: number, rand: () => number, cap = TUNING.elderPerks): boolean {
+  if (k.offer.length || k.perks.length >= perksEarned(k, now, cap)) return false;
   const pool = perkChoices(k);
   if (!pool.length) return false;
   const a = pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0];
@@ -109,10 +110,9 @@ export function chiefHas(state: GameState, id: string): boolean {
   return !!state.chief?.perks?.includes(id);
 }
 
-/** How strong the Chief's perks are (1 = as listed). A hook for the Copper dragon later. */
+/** How strong the Chief's perks are (1 = as listed; stronger with a Copper dragon). */
 export function chiefPerkStrength(state: GameState): number {
-  void state;
-  return 1;
+  return hasForm(state, 'copper') ? 1 + TUNING.forms.copperChief : 1;
 }
 
 /** 1 + the perk's bonus if the Chief has it, else 1. */
@@ -125,7 +125,7 @@ export function chiefPerksEarned(state: GameState, now: number): number {
   const c = state.chief;
   if (!c || c.since === undefined) return 0;
   const days = Math.max(0, now - c.since) / 86_400_000;
-  return Math.min(TUNING.elderPerks, 1 + Math.floor(days / TUNING.elderPerkDays));
+  return Math.min(perkCap(state), 1 + Math.floor(days / TUNING.elderPerkDays));
 }
 
 /** Put a few perks in front of the player if the Chief has earned one. Returns the chronicle line, or null. */

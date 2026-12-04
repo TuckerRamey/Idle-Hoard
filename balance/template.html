@@ -158,6 +158,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>What each metal form does</h2>
+  <div class="tbl"><table id="t-forms"><thead><tr><th class="l">Form at Elder</th><th class="l">For the rest of the run</th><th class="l">Worth</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">The dragon takes the form of the seasoning it ate most hours of since Adult, plain meat counting as copper. Elder comes late, so each form only works for the end of a run; its gift (for the line) matters more.</p>
+</section>
+
+<section>
   <h2>What the Chief's perks are worth</h2>
   <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
   <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
@@ -256,6 +262,10 @@ const gb=document.querySelector('#t-garnish tbody');
 if(D.garnish){D.garnish.rows.forEach(r=>{const tr=document.createElement('tr');
   [r.name,r.toElder,r.toAncient].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});gb.appendChild(tr)});
   document.getElementById('n-garnish').textContent='Gems eaten at base growth, with the garnish on from Adult. It eats '+D.garnish.perDay.join(', ')+' a day at Adult, Elder and Ancient. Jewelled needs at least '+D.garnish.jewelledGems+' (ten each of five kinds), so a fast-growing dragon needs the garnish on early, or the gems kept back to feed it. Faster seasoning means fewer days, so fewer gems.';}
+
+const fb=document.querySelector('#t-forms tbody');
+(D.forms||[]).forEach(c=>{const tr=document.createElement('tr');
+  [c.form,c.does,c.worth].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
 
 const cb=document.querySelector('#t-chief tbody');
 (D.chief||[]).forEach(c=>{const tr=document.createElement('tr');

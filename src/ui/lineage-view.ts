@@ -2,6 +2,8 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
+import { DRAGON_FORMS, JEWELLED, giftName } from '../game/forms';
+import type { MetalId } from '../game/data';
 import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
 import {
@@ -119,7 +121,12 @@ export class LineageView {
   update() {
     const s = this.getState();
     const leg = s.legacy;
-    setText(this.line, `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.`);
+    const beasts = leg.bestiary.map((id) => (id === 'jewelled' ? JEWELLED.name : DRAGON_FORMS[id as MetalId]?.name ?? id));
+    const earned = leg.earned.map(giftName);
+    setText(
+      this.line,
+      `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
+    );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
     const rows: { id: string; name: string; text: string }[] = held.map((h) => ({ id: h.id, name: heirloomName(s, h.id), text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}` }));
@@ -215,7 +222,7 @@ export class LineageView {
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
     syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
-      setText(el, `Run ${e.run}: Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
+      setText(el, `Run ${e.run}: Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.gifts?.length ? ` Gifts: ${e.gifts.map(giftName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
     );
   }
 
