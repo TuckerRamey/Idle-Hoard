@@ -17,9 +17,26 @@ export function tiers(state: GameState): [MetalId, MetalId][] {
   return out;
 }
 
+/** The fewest of a metal that can ever make one of the next. */
+export const RATIO_FLOOR = 1.5;
+
+/** The run the floor warning last fired in, so it fires once a run. */
+let floorWarnedRun = -1;
+
 /** How many of a metal make one of the next. */
 export function ratio(state: GameState): number {
-  return Math.max(1.5, TUNING.refineRatio * mult(state, 'ratio'));
+  const raw = TUNING.refineRatio * mult(state, 'ratio');
+  if (raw < RATIO_FLOOR && floorWarnedRun !== state.legacy.run) {
+    floorWarnedRun = state.legacy.run;
+    // for playtesting: past the floor, further cuts do nothing, so the cuts need retuning
+    console.warn(`Refine ratio cuts reach ${raw.toFixed(2)} to 1, past the floor of ${RATIO_FLOOR}. Further cuts do nothing until it's retuned.`);
+  }
+  return Math.max(RATIO_FLOOR, raw);
+}
+
+/** Lets a test see the floor warning again. */
+export function resetFloorWarning() {
+  floorWarnedRun = -1;
 }
 
 /** How fast a step goes, as a share of copper into silver (pieces in per hour). */

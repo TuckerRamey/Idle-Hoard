@@ -6,7 +6,7 @@ export const H = 3_600_000;
 /** A new game with a Chief, ready to run. */
 export function game(): GameState {
   const s = newGame(T0);
-  s.chief = { name: 'Snik' };
+  s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
   s.seed = 42;
   s.newcomer = 'idle';
   return s;

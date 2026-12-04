@@ -146,6 +146,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>What the Chief's perks are worth</h2>
+  <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
+</section>
+
+<section>
   <h2>What carries over, by run</h2>
   <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Size ceiling</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Size ceiling is the extra paces the egg's shine buys at any hoard. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
@@ -227,6 +233,10 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   document.getElementById('n-start').textContent='One digger clears '+st.digPerHour+' paces an hour before research, elders or the hat. Each worker needs '+st.perWorker+' paces. Wood and stone per pace are the same either way; only the time changes.';
   document.getElementById('made').textContent='Worked out on '+D.made+'.';
 })();
+
+const cb=document.querySelector('#t-chief tbody');
+(D.chief||[]).forEach(c=>{const tr=document.createElement('tr');
+  [c.perk,c.does,c.early,c.late].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
 
 const tb=document.querySelector('#t-carry tbody');
 D.carry.forEach(c=>{const tr=document.createElement('tr');

@@ -63,7 +63,7 @@ const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
 const lineageView = new LineageView(getState, changed, (challenge) => startNewRun(challenge));
-const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief));
+const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief), changed);
 const awayEl = document.querySelector('#away') as HTMLElement;
 const awayTitle = document.querySelector('#away-title') as HTMLElement;
 const awayList = document.querySelector('#away-list') as HTMLElement;
@@ -102,7 +102,7 @@ function save() {
 function foundChief(chief: Chief) {
   const fresh = state.totalEarned === 0;
   const before = population(state);
-  foundWarren(state, chief);
+  foundWarren(state, chief, now());
   const friends = population(state) - before;
   if (fresh && state.legacy.run > 1) {
     state.lastTick = now();

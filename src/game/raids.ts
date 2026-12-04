@@ -12,6 +12,7 @@ import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './legacy';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
+import { chiefBonus } from './perks';
 import { mult } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -82,7 +83,7 @@ export function lootMult(state: GameState, target: TargetDef): number {
 
 /** Its loot now. */
 export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot'] {
-  const m = lootMult(state, target);
+  const m = lootMult(state, target) * chiefBonus(state, 'haggler', TUNING.chiefPerk.haggler);
   return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)])) as TargetDef['loot'];
 }
 

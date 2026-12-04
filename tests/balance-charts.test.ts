@@ -244,6 +244,21 @@ export function balanceData() {
     };
   });
 
+  // the Chief's perks, each next to something already in the game
+  const C = TUNING.chiefPerk;
+  const eye = TUNING.boosts.eye.each;
+  const appealAt = (worth: number, size: number) => TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + worth) + TUNING.appealPerDragonPace * size;
+  const early = appealAt(1e4, 30);
+  const late = appealAt(1e9, 300);
+  const chief = [
+    { perk: 'Rallying', does: `all work +${C.rallying * 100}%`, early: `${round(C.rallying / eye, 2)} ranks of Chief's eye`, late: 'the same' },
+    { perk: 'Haggler', does: `raid loot +${C.haggler * 100}%`, early: 'no raids yet', late: `+${C.haggler * 100}% of every raid` },
+    { perk: 'Big talker', does: `arrivals +${C.bigTalker * 100}%`, early: `+${C.bigTalker * 100}% kobolds`, late: 'the same' },
+    { perk: 'Scavenger', does: `the Chief's copper ×${C.scavenger}`, early: `+${(TUNING.chiefCopperPerHour * (C.scavenger - 1) * 24).toLocaleString('en-US')} copper a day`, late: 'the same, so small' },
+    { perk: 'Hoard-proud', does: `appeal +${C.hoardProud}`, early: `arrivals +${Math.round((C.hoardProud / early) * 100)}% (appeal ${round(early, 0)})`, late: `arrivals +${Math.round((C.hoardProud / late) * 100)}% (appeal ${round(late, 0)})` },
+    { perk: 'Hard taskmaster', does: `digging +${C.hardTaskmaster * 100}%`, early: `+${C.hardTaskmaster * 100}% digging`, late: 'the same' },
+  ];
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -263,7 +278,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief,
   };
 }
 
