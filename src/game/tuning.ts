@@ -434,6 +434,14 @@ export const TUNING = {
     kogoatLineChance: 0.5,
   },
 
+  // ---------- lore: the world's story, kept for good ----------
+  lore: {
+    /** The explorers' page that comes with this many map scraps in a run. */
+    mapScraps: 5,
+    /** The explorers' page that comes with this many odd skulls in a run. */
+    oddSkulls: 5,
+  },
+
   // ---------- the hoard's room in the lair ----------
   hoardSpace: {
     /** Pieces of any metal per cubic pace of lair (each metal is worth 10× the one before, so it packs 10× the worth). */

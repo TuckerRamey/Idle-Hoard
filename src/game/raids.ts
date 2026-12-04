@@ -10,6 +10,7 @@ import { gemFits, hoardValue, population, store } from './economy';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './legacy';
+import { loreFromRaid } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
@@ -165,6 +166,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
     out.lines.push(`The dragon came back from the ${target.name.toLowerCase()} with ${loot}.${losses}`);
     out.lines.push(...noteRaidWin(state, target.id, t));
+    out.lines.push(...loreFromRaid(state, target.id, t));
   } else {
     const hurt = raid.odds > 0.8;
     state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };

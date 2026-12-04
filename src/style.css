@@ -105,6 +105,9 @@ button.small { min-width: 36px; justify-content: center; }
 #pop-count { color: var(--text); text-transform: none; letter-spacing: 0; }
 .oddities { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
 .oddities summary { cursor: pointer; color: var(--muted); }
+.oddities-switch { margin: 8px 0 4px; }
+.lore h3 { margin: 12px 0 2px; font-size: 13px; font-weight: 600; }
+.lore h3 .desc { font-weight: 400; }
 .res-line { display: flex; gap: 8px; align-items: baseline; }
 .res-line .amount { flex: 1; text-align: right; font-variant-numeric: tabular-nums; }
 .res-rate { min-width: 72px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
