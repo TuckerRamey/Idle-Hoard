@@ -164,6 +164,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Gifts the line carries, by rank</h2>
+  <div class="tbl"><table id="t-gifts"><thead><tr><th class="l">Gift</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th><th>Rank 3 in Chief's eye ranks</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-gifts"></p>
+</section>
+
+<section>
   <h2>What the Chief's perks are worth</h2>
   <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
   <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
@@ -266,6 +272,11 @@ if(D.garnish){D.garnish.rows.forEach(r=>{const tr=document.createElement('tr');
 const fb=document.querySelector('#t-forms tbody');
 (D.forms||[]).forEach(c=>{const tr=document.createElement('tr');
   [c.form,c.does,c.worth].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+
+const gfb=document.querySelector('#t-gifts tbody');
+if(D.gifts){D.gifts.rows.forEach(c=>{const tr=document.createElement('tr');
+  [c.gift.replace(/(^|-)([a-z])/g,(m,a,b)=>(a?'-':'')+(a?b:b.toUpperCase())),...c.ranks,c.eye].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});gfb.appendChild(tr)});
+  document.getElementById('n-gifts').textContent='Each works only on its own job (shinies, arrivals, refining speed, metal per piece, exploring), so the Chief\'s eye comparison is generous. A line holds '+D.gifts.slots+' gifts and keeps '+D.gifts.inherit+' rank a run, so a full line of gifts at rank 3 takes at least '+D.gifts.fullRuns+' runs that reach Elder. Platinum-throated multiplies the refine ratio: with every ratio cut it is the one to watch against the 1.5 floor.';}
 
 const cb=document.querySelector('#t-chief tbody');
 (D.chief||[]).forEach(c=>{const tr=document.createElement('tr');

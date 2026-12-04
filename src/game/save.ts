@@ -12,7 +12,7 @@ import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, type ResourceId } from './data';
-import { GIFTS } from './forms';
+import { isGift, maxGiftRank, type GiftId } from './forms';
 import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
@@ -197,7 +197,7 @@ function normalizeLegacy(v: unknown): Legacy {
     points: num(l.points, 0),
     line: (Array.isArray(l.line) ? l.line : [])
       .filter((e: any) => e && typeof e === 'object')
-      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}) }))
+      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: normalizeCounts(e.blood) } : {}) }))
       .slice(-50),
     challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
     // older saves: one gate per run already started
@@ -213,7 +213,10 @@ function normalizeLegacy(v: unknown): Legacy {
     snails: normalizeSnailLegacy(l.snails),
     seen: [...new Set(strs(l.seen))],
     bestiary: [...new Set(strs(l.bestiary))],
-    earned: [...new Set(strs(l.earned).filter((g) => GIFTS.some((x) => x.id === g)))],
+    earned: [...new Set(strs(l.earned).filter(isGift))],
+    bloodline: Object.fromEntries(Object.entries(normalizeCounts(l.bloodline)).filter(([g]) => isGift(g)).map(([g, r]) => [g, Math.min(maxGiftRank(g as GiftId), r)])),
+    keep: typeof l.keep === 'string' && isGift(l.keep) ? l.keep : null,
+    drop: typeof l.drop === 'string' && isGift(l.drop) ? l.drop : null,
   };
 }
 

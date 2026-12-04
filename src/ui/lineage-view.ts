@@ -2,7 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
-import { DRAGON_FORMS, JEWELLED, giftName } from '../game/forms';
+import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, needsDrop, type GiftId } from '../game/forms';
 import type { MetalId } from '../game/data';
 import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
@@ -75,6 +75,11 @@ export class LineageView {
   private keepLine = $('#keepsake-line');
   private keepPick = $('#keepsake-pick');
   private lineBox = $('#line-box');
+  private bloodBox = $('#blood-box');
+  private bloodPass = $('#blood-pass');
+  private giftKeep = $<HTMLSelectElement>('#gift-keep');
+  private giftDropRow = $('#gift-drop-row');
+  private giftDrop = $<HTMLSelectElement>('#gift-drop');
   private lineList = $('#line');
   private n = 0;
   private pickKey = '';
@@ -111,6 +116,14 @@ export class LineageView {
       this.onChange();
     });
     this.pick.addEventListener('change', () => this.update());
+    this.giftKeep.addEventListener('change', () => {
+      this.getState().legacy.keep = this.giftKeep.value || null;
+      this.onChange();
+    });
+    this.giftDrop.addEventListener('change', () => {
+      this.getState().legacy.drop = this.giftDrop.value || null;
+      this.onChange();
+    });
     const go = $<HTMLButtonElement>('#new-run');
     go.addEventListener('click', () => {
       if (!confirmTap(go, 'Tap again to start the new warren')) return;
@@ -123,9 +136,10 @@ export class LineageView {
     const leg = s.legacy;
     const beasts = leg.bestiary.map((id) => (id === 'jewelled' ? JEWELLED.name : DRAGON_FORMS[id as MetalId]?.name ?? id));
     const earned = leg.earned.map(giftName);
+    const blood = Object.entries(leg.bloodline).filter(([g]) => isGift(g)).map(([g, r]) => giftLine(g as GiftId, r));
     setText(
       this.line,
-      `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
@@ -193,6 +207,7 @@ export class LineageView {
         this.pick.replaceChildren(new Option('None', ''), ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)));
         this.pick.value = was;
       }
+      this.sendOffGifts(s);
       // keepsakes: special oddities to bring along, one per slot
       const slots = keepsakeSlots(s);
       const can = packable(s);
@@ -226,6 +241,19 @@ export class LineageView {
     );
   }
 
+  /** At the send-off: which gift rank the line keeps, and which it lets go of if it's full. */
+  private sendOffGifts(s: GameState) {
+    const leg = s.legacy;
+    const can = keepable(s);
+    setHidden(this.bloodBox, !can.length);
+    if (!can.length) return;
+    const drop = needsDrop(s, leg.keep);
+    setText(this.bloodPass, `The line keeps one gift rank a run (or none). This run earned ${can.map(giftName).join(', ')}. A line holds ${TUNING.gifts.slots} gifts.${drop ? ' The line is full, so pick one to let go, or the new gift is lost.' : ''}`);
+    fillSelect(this.giftKeep, [['', 'None'], ...can.map((g): [string, string] => [g, `${giftLine(g, giftRank(s, g) + 1)}`])], leg.keep ?? '');
+    setHidden(this.giftDropRow, !drop);
+    if (drop) fillSelect(this.giftDrop, [['', 'Pick one'], ...Object.keys(leg.bloodline).filter(isGift).map((g): [string, string] => [g, `${giftName(g)} ${leg.bloodline[g]}`])], leg.drop ?? '');
+  }
+
   private keepRow(id: string): HTMLElement {
     const li = html('<li><div class="row-main"><b></b><div class="desc"></div></div><button type="button" class="small go">Pack</button></li>');
     li.querySelector('.go')!.addEventListener('click', () => {
@@ -241,4 +269,14 @@ export class LineageView {
     });
     return li;
   }
+}
+
+/** Set a select's options (only when they change) and its value. */
+function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: string) {
+  const key = opts.map((o) => o.join('=')).join('|');
+  if (el.dataset.key !== key) {
+    el.dataset.key = key;
+    el.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+  }
+  if (el.value !== value) el.value = value;
 }

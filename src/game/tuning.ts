@@ -117,6 +117,16 @@ export const TUNING = {
   /** With this many jewels in its hide the dragon is jewelled: gems are found this many times as often. */
   jewelledAt: 5,
   jewelledGems: 1.5,
+  /** Gifts the line carries: each one's bonus at rank 1, 2 and 3, the most a line holds, and how many ranks pass down a run. */
+  gifts: {
+    slots: 3,
+    inherit: 1,
+    'magpie-eyed': [0.15, 0.3, 0.5],
+    'silver-tongued': [0.1, 0.2, 0.3],
+    'gold-hungry': [0.15, 0.3, 0.5],
+    'platinum-throated': [0.05, 0.1, 0.15],
+    'sharp-eyed': [0.15, 0.3, 0.5],
+  },
   /** Elder (first evolution): the metal forms and what each does for the run. */
   elderSize: 600,
   forms: {

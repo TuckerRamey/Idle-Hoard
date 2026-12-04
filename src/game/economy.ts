@@ -4,7 +4,7 @@
 import { colonyIncome, colonyStep } from './colonies';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, jewelShine, meatNeed } from './dragon';
-import { hasForm } from './forms';
+import { giftBonus, hasForm } from './forms';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
@@ -119,6 +119,8 @@ export function roomMult(state: GameState, room: string, now = state.lastTick): 
   if (room === 'fields') m *= keepsakeMult(state, 'greens');
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
+  if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
+  if (room === 'expedition') m *= 1 + giftBonus(state, 'sharp-eyed');
   return m * (1 + kogoatRoomBonus(state, room));
 }
 
@@ -158,7 +160,8 @@ export function shinyRate(state: GameState, now = state.lastTick): number {
     generalMult(state) *
     elderBonus(state, 'expedition', now) *
     mult(state, 'mult', 'shinies') *
-    (1 + TUNING.perk.magpie * perkCount(state, 'expedition', 'magpie'))
+    (1 + TUNING.perk.magpie * perkCount(state, 'expedition', 'magpie')) *
+    (1 + giftBonus(state, 'magpie-eyed'))
   );
 }
 
@@ -398,7 +401,7 @@ export function arrivalSeconds(state: GameState): number {
 
 /** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
 export function arrivalBoost(state: GameState): number {
-  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker);
+  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued'));
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */

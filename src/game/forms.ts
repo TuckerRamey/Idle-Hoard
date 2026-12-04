@@ -28,17 +28,74 @@ export const DRAGON_FORMS: Record<MetalId, FormDef> = {
 
 export const JEWELLED: FormDef = { id: 'jewelled', name: 'Jewelled', text: `Gems turn up ×${TUNING.jewelledGems}.`, gift: 'sharp-eyed' };
 
-/** Gifts: what a form leaves in the line. Their effects come with the bloodline. */
-export const GIFTS: { id: string; name: string }[] = [
-  { id: 'magpie-eyed', name: 'Magpie-eyed' },
-  { id: 'silver-tongued', name: 'Silver-tongued' },
-  { id: 'gold-hungry', name: 'Gold-hungry' },
-  { id: 'platinum-throated', name: 'Platinum-throated' },
-  { id: 'sharp-eyed', name: 'Sharp-eyed' },
+export type GiftId = 'magpie-eyed' | 'silver-tongued' | 'gold-hungry' | 'platinum-throated' | 'sharp-eyed';
+
+/** Gifts: what a form leaves in the line. Every warren descended from one that had a gift starts with it. */
+export const GIFTS: { id: GiftId; name: string; text: (x: number) => string }[] = [
+  { id: 'magpie-eyed', name: 'Magpie-eyed', text: (x) => `explorers bring back ${pct(x)} more shinies` },
+  { id: 'silver-tongued', name: 'Silver-tongued', text: (x) => `kobolds arrive ${pct(x)} faster` },
+  { id: 'gold-hungry', name: 'Gold-hungry', text: (x) => `shamans refine ${pct(x)} faster` },
+  { id: 'platinum-throated', name: 'Platinum-throated', text: (x) => `shamans need ${pct(x)} less metal for each piece` },
+  { id: 'sharp-eyed', name: 'Sharp-eyed', text: (x) => `explorers find things ${pct(x)} faster` },
 ];
+
+function pct(x: number) {
+  return `${Math.round(x * 100)}%`;
+}
 
 export function giftName(id: string): string {
   return GIFTS.find((g) => g.id === id)?.name ?? id;
+}
+
+export function isGift(id: string): id is GiftId {
+  return GIFTS.some((g) => g.id === id);
+}
+
+/** The highest rank a gift can reach. */
+export function maxGiftRank(id: GiftId): number {
+  return TUNING.gifts[id].length;
+}
+
+/** This warren's rank in a gift (0 if the line doesn't carry it). */
+export function giftRank(state: GameState, id: GiftId): number {
+  return Math.min(maxGiftRank(id), state.legacy.bloodline[id] ?? 0);
+}
+
+/** A gift's bonus at this warren's rank (0 without it). */
+export function giftBonus(state: GameState, id: GiftId): number {
+  const r = giftRank(state, id);
+  return r ? TUNING.gifts[id][r - 1] : 0;
+}
+
+/** "Magpie-eyed 2: explorers bring back 30% more shinies". */
+export function giftLine(id: GiftId, rank: number): string {
+  const g = GIFTS.find((x) => x.id === id)!;
+  return `${g.name} ${rank}: ${g.text(TUNING.gifts[id][Math.min(rank, maxGiftRank(id)) - 1])}`;
+}
+
+/** Gifts earned this run that the line could keep: not already at their top rank. */
+export function keepable(state: GameState): GiftId[] {
+  return state.legacy.earned.filter(isGift).filter((g) => giftRank(state, g) < maxGiftRank(g));
+}
+
+/** Does keeping `keep` need another gift let go (the line is full)? */
+export function needsDrop(state: GameState, keep: string | null): boolean {
+  if (!keep || !isGift(keep) || state.legacy.bloodline[keep]) return false;
+  return Object.keys(state.legacy.bloodline).length >= TUNING.gifts.slots;
+}
+
+/** The next warren's bloodline: this one's, plus the gift rank picked at the send-off (letting one go if the line is full). */
+export function inheritBloodline(state: GameState): Record<string, number> {
+  const leg = state.legacy;
+  const next = { ...leg.bloodline };
+  const keep = leg.keep && keepable(state).includes(leg.keep as GiftId) ? (leg.keep as GiftId) : null;
+  if (!keep) return next;
+  if (needsDrop(state, keep)) {
+    if (!leg.drop || !next[leg.drop]) return next;
+    delete next[leg.drop];
+  }
+  next[keep] = Math.min(maxGiftRank(keep), (next[keep] ?? 0) + TUNING.gifts.inherit);
+  return next;
 }
 
 /** The form the dragon would take now: the metal it has eaten most hours of since Adult (plain meat counts as copper). */
