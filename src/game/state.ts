@@ -135,6 +135,8 @@ export interface DragonState {
   form: MetalId | null;
   /** It has become jewelled this run (jewels are never lost, so it stays). */
   jewelled: boolean;
+  /** Its true form at Ancient (plan section 3), or null. */
+  trueForm: string | null;
 }
 
 export type Seasoning = 'none' | MetalId;
@@ -154,6 +156,8 @@ export interface LastRaid {
 export interface LineEntry {
   run: number;
   chief: string;
+  /** Where the egg settled (absent: the old cave). */
+  site?: string;
   /** Biggest the dragon got. */
   size: number;
   days: number;
@@ -321,10 +325,16 @@ export interface Legacy {
   ancestor: number;
   /** At the send-off: the era the Kogoat of Ages leads a fresh line into (0: it doesn't). */
   agesEra: number;
+  /** Where this warren's egg settled, and where the next one will (picked at the send-off). */
+  site: string;
+  nextSite: string;
+  /** At the send-off: the adaptation the line keeps a rank of, and the one it lets go if it's full. */
+  keepAdapt: string | null;
+  dropAdapt: string | null;
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0 };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null };
 }
 
 export interface RoomState {
@@ -396,7 +406,7 @@ export interface GameState {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0, form: null, jewelled: false };
+  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0, form: null, jewelled: false, trueForm: null };
 }
 
 export function emptyRes(): Record<ResourceId, number> {
@@ -405,7 +415,7 @@ export function emptyRes(): Record<ResourceId, number> {
 
 export function newGame(now: number): GameState {
   const rooms: Record<string, RoomState> = {};
-  for (const r of ROOMS) if (!r.needs) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
+  for (const r of ROOMS) if (!r.needs && !r.site) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
   return {
     res: { ...emptyRes(), ...TUNING.startStock },
     gems: {},

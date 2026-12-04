@@ -8,6 +8,7 @@ import { notebookMishap } from './heirlooms';
 import { addPoints, mult } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { hasTrueForm, siteIs } from './sites';
 
 interface Mishap {
   title: string;
@@ -35,11 +36,14 @@ export const MISHAPS: Mishap[] = [
 export function mishapStep(state: GameState, hours: number, t: number, rand: () => number): { lines: string[]; died: number } {
   const out = { lines: [] as string[], died: 0 };
   if (!(hours > 0)) return out;
-  state.losses.mishapAcc += (hours / (TUNING.mishapHours / (mult(state, 'mishap') * notebookMishap(state)))) * Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
+  // the dwarf ruin's haunting doubles them
+  const haunt = siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinMishaps : 1;
+  state.losses.mishapAcc += (hours / (TUNING.mishapHours / (mult(state, 'mishap') * notebookMishap(state) * haunt))) * Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
   while (state.losses.mishapAcc >= 1) {
     state.losses.mishapAcc -= 1;
     const m = MISHAPS[Math.floor(rand() * MISHAPS.length) % MISHAPS.length];
-    if ((state.crews.lab ?? 0) > 0 && rand() < TUNING.mishapDeathShare) {
+    // a Rune king's warren loses nobody to them
+    if ((state.crews.lab ?? 0) > 0 && !hasTrueForm(state, 'rune-king') && rand() < TUNING.mishapDeathShare) {
       state.crews.lab -= 1;
       out.died++;
       out.lines.push(recordDeath(state, m.cause, 'Laboratory', t) ?? `${m.text.replaceAll('{kobold}', 'A researcher')} They did not survive it.`);

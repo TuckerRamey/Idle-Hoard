@@ -16,7 +16,8 @@ import { loreFromExplorers } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
-import { scryingBoost } from './rooms';
+import { roomFor, scryingBoost } from './rooms';
+import { adaptBonus, siteIs } from './sites';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -41,12 +42,12 @@ export function pointsForNext(state: GameState): number {
 
 /** How much bigger the next discovery is than a first one: finds grow as they get rarer, plus research and the Prospector. */
 export function findSize(state: GameState): number {
-  return TUNING.discoveryGrowth ** state.explore.found * mult(state, 'findSize') * (1 + TUNING.perk.prospector * perkCount(state, 'expedition', 'prospector'));
+  return TUNING.discoveryGrowth ** state.explore.found * mult(state, 'findSize') * (1 + TUNING.perk.prospector * perkCount(state, roomFor(state, 'expedition'), 'prospector'));
 }
 
 /** A discovery's danger right now, with research. Deaths per kobold-hour. */
 export function danger(state: GameState, d: Discovery): number {
-  return d.danger * mult(state, 'danger') * keepsakeMult(state, 'danger');
+  return d.danger * mult(state, 'danger') * keepsakeMult(state, 'danger') * siteDanger(state, d.kind);
 }
 
 /** "Low", "Risky"... for a danger, with how many kobold-hours per death. */
@@ -67,10 +68,12 @@ function roll(lo: number, hi: number, rand: () => number) {
 export function discover(state: GameState, t: number, rand: () => number): { line: string; kind: string } | null {
   const kinds = kindsOpen(state);
   if (!kinds.length) return null;
-  let w = rand() * kinds.reduce((a, k) => a + k.weight, 0);
+  // the dwarf ruin: iron seams far more common
+  const weight = (k: (typeof kinds)[number]) => k.weight * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
+  let w = rand() * kinds.reduce((a, k) => a + weight(k), 0);
   let kind = kinds[kinds.length - 1];
   for (const k of kinds) {
-    w -= k.weight;
+    w -= weight(k);
     if (w <= 0) {
       kind = k;
       break;
@@ -141,7 +144,7 @@ export function randomGem(rand: () => number) {
 
 /** Who made a find: the expedition room's named kobold, if it has one. Finds never name anyone. */
 function finderOf(state: GameState): { k: NamedKobold } | null {
-  const k = holderOf(state, 'expedition');
+  const k = holderOf(state, roomFor(state, 'expedition'));
   return k ? { k } : null;
 }
 
@@ -177,11 +180,11 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
     const site = rollSite(state, t, rand);
     if (site) out.lines.push(site);
   }
-  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, 'expedition', 'lucky'))) {
+  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky'))) {
     const line = expeditionOddity(state, t, rand);
     if (line) out.lines.push(line);
   }
-  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, 'expedition', 'lucky')) * jewelledGems(state)) out.lines.push(gemFind(state, t, rand));
+  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky')) * jewelledGems(state)) out.lines.push(gemFind(state, t, rand));
   return out;
 }
 
@@ -224,9 +227,26 @@ export function mineRate(state: GameState, d: Discovery): number {
     (discoveryKind(d.kind)?.rate ?? 0) *
     mult(state, 'mult', 'mining') *
     generalMult(state) *
-    elderBonus(state, 'expedition', state.lastTick) *
-    (1 + TUNING.perk.foreman * perkCount(state, 'expedition', 'foreman'))
+    elderBonus(state, roomFor(state, 'expedition'), state.lastTick) *
+    (1 + TUNING.perk.foreman * perkCount(state, roomFor(state, 'expedition'), 'foreman')) *
+    (isSeam(d.kind) ? 1 + adaptBonus(state, 'fire-hardened') : 1)
   );
+}
+
+/** Seams: the metal and iron seams and gem veins, which the vent and Fire-hardened touch. */
+export function isSeam(kind: string): boolean {
+  return kind.endsWith('-seam') || kind === 'gem-vein';
+}
+
+/** Danger from where the warren lives and what its line has learned (the site and Fire-hardened). */
+function siteDanger(state: GameState, kind: string): number {
+  let m = 1;
+  if (siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogExploreDanger;
+  if (isSeam(kind)) {
+    if (siteIs(state, 'fire-vent')) m *= TUNING.sites.ventSeamDanger;
+    m *= 1 - adaptBonus(state, 'fire-hardened', TUNING.adaptations.fireDanger);
+  }
+  return m;
 }
 
 /** Work the discoveries for `hours` (already slowed by food). Kobolds can die; spent places close. */

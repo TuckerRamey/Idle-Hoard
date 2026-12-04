@@ -10,6 +10,7 @@ import { elderBonus, elderOf, fullName } from './named';
 import { mult, unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { adaptBonus, hasTrueForm, siteIs } from './sites';
 
 export type Focus = 'food' | 'build' | 'metals';
 
@@ -111,7 +112,7 @@ export function siteChance(state: GameState): number {
   if (!unlocked(state, 'colonies')) return 0;
   const n = state.colonies.sites.length;
   const slow = TUNING.colony.siteRarity ** n;
-  return Math.min(1, ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) * mult(state, 'colonySites'));
+  return Math.min(1, ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) * mult(state, 'colonySites') * (siteIs(state, 'drowned-bog') ? TUNING.sites.bogColonySites : 1));
 }
 
 /** Roll for a colony site after a discovery. Returns the chronicle line, or null. */
@@ -188,12 +189,17 @@ function perkCountAt(state: GameState, seat: string, perk: string): number {
 }
 
 /** What a colony sends home per hour right now. */
+/** Colonies send home more for a Jade dragon and for Webbed feet. */
+export function lineColonies(state: GameState): number {
+  return (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) * (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies));
+}
+
 export function colonyOutput(state: GameState, siteId: number, now = state.lastTick): Partial<Record<ResourceId, number>> {
   const s = state.colonies.sites.find((x) => x.id === siteId);
   if (!s?.colony) return {};
   const kind = siteKind(s.kind);
   const per = TUNING.colony.perKobold;
-  const m = s.colony.pop * kind.focus[s.colony.focus] * elderBonus(state, siteSeat(s.id), now);
+  const m = s.colony.pop * kind.focus[s.colony.focus] * elderBonus(state, siteSeat(s.id), now) * lineColonies(state);
   switch (s.colony.focus) {
     case 'food':
       return { greens: per.greens * m };

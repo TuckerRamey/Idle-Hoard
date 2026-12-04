@@ -19,6 +19,7 @@ import {
   working,
   hoardPaces,
   lairFree,
+  roomMult,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
@@ -36,7 +37,7 @@ import {
   archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, freeSlots, gemCutRate, kitchenCut, nurseryBoost, refitCost, roomChoices,
   scryingBoost, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
 } from '../game/rooms';
-import { roomDef } from '../game/data';
+import { kindOf, roomDef } from '../game/data';
 import { TUNING as T } from '../game/tuning';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
@@ -95,7 +96,8 @@ export class RoomsView {
   update() {
     const s = this.getState();
     // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle
-    const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => listOrder(a) - listOrder(b));
+    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'];
+    const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
     setText(
       this.pop,
@@ -206,8 +208,8 @@ export class RoomsView {
     setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}`);
     const stats: [string, string][] = [];
     let note = '';
-    const res = MAKES[r.id];
-    const fed = r.id === 'fields' ? 1 : food(s).factor;
+    const res = MAKES[kindOf(r.id)];
+    const fed = kindOf(r.id) === 'fields' ? 1 : food(s).factor;
     const goat = li.querySelector('.goat') as HTMLElement;
     const bonus = kogoatRoomBonus(s, r.id);
     const goatHere = bonus > 0 || (r.id === 'lair' && kogoatActive(s) && kogoatBuried(s));
@@ -235,7 +237,8 @@ export class RoomsView {
     } else {
       if (res) {
         stats.push([formatNumber(roomOutput(s, r.id) * fed), `${res} / h`], [`${formatNumber(s.res[res])}/${formatNumber(capacity(s, res))}`, 'stored']);
-        if (r.id === 'pens' && working(s, 'pens')) note = `The grubs eat ${formatNumber(working(s, 'pens') * TUNING.pensGreensPerHerder)} greens an hour.`;
+        if (kindOf(r.id) === 'pens' && working(s, r.id)) note = r.noGreens ? 'The frogs catch their own flies: they eat no greens.' : `The grubs eat ${formatNumber(working(s, r.id) * TUNING.pensGreensPerHerder)} greens an hour.`;
+        if (r.also && working(s, r.id)) note = `${note} Also ${formatNumber(working(s, r.id) * r.also.rate * roomMult(s, r.id) * fed)} ${r.also.res === 'wood' ? 'mushroom wood' : r.also.res} an hour.`.trim();
       } else if (r.id === 'shrine') {
         const steps = tiers(s);
         const work = roomOutput(s, r.id) * fed;
@@ -299,10 +302,6 @@ export class RoomsView {
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
     setDisabled(li.querySelector('.plus')!, s.idle < 1);
   }
-}
-
-function listOrder(r: RoomDef): number {
-  return r.id === 'lair' ? 0 : r.id === 'den' ? 1 : r.slot ? 2 : 3;
 }
 
 /** Value-and-label pairs in fixed cells, reusing the spans so nothing jumps. */

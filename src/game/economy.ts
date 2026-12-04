@@ -2,7 +2,7 @@
 // digging, kobolds arriving, and time passing. Pure functions over GameState.
 
 import { colonyIncome, colonyStep } from './colonies';
-import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
+import { GEMS, kindOf, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, jewelShine, meatNeed } from './dragon';
 import { giftBonus, hasForm } from './forms';
 import { discoveryStep, exploreStep } from './expeditions';
@@ -18,7 +18,8 @@ import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
-import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomsStep, slotRooms } from './rooms';
+import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
+import { adaptBonus, hasTrueForm, siteIs, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -116,22 +117,27 @@ const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'resear
 };
 
 /** How much better than plain a room works: research, its elder and oddities. Not counting food. */
-export function roomMult(state: GameState, room: string, now = state.lastTick): number {
-  let m = generalMult(state) * elderBonus(state, room, now);
+export function roomMult(state: GameState, id: string, now = state.lastTick): number {
+  let m = generalMult(state) * elderBonus(state, id, now);
+  // a site room works like the starting room it stands in for
+  const room = kindOf(id);
   const target = ROOM_TARGET[room];
   if (target) m *= mult(state, 'mult', target);
-  if (room === 'lab') m *= notebookResearch(state) * (1 + archiveBoost(state));
-  if (room === 'fields') m *= keepsakeMult(state, 'greens');
+  if (room === 'lab') m *= notebookResearch(state) * (1 + archiveBoost(state)) * (1 + adaptBonus(state, 'rune-marked'));
+  if (room === 'fields') m *= keepsakeMult(state, 'greens') * (hasTrueForm(state, 'moss') ? TUNING.trueForms.mossGreens : 1);
+  if (room === 'grove' && siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogWood;
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
   if (room === 'expedition') m *= 1 + giftBonus(state, 'sharp-eyed');
-  return m * (1 + kogoatRoomBonus(state, room));
+  return m * (1 + kogoatRoomBonus(state, id));
 }
 
 /** What one worker in a room makes per hour, before food. */
-export function perWorker(state: GameState, room: string, now = state.lastTick): number {
-  const per = TUNING.perWorkerPerHour;
+export function perWorker(state: GameState, id: string, now = state.lastTick): number {
+  const room = kindOf(id);
+  const rate = roomDef(id)?.rate;
+  const per = rate === undefined ? TUNING.perWorkerPerHour : { ...TUNING.perWorkerPerHour, greens: rate, meat: rate, wood: rate, stone: rate, explore: rate };
   const base: Record<string, number> = {
     fields: per.greens + flat(state, 'greens'),
     pens: per.meat + flat(state, 'meat'),
@@ -141,7 +147,7 @@ export function perWorker(state: GameState, room: string, now = state.lastTick):
     expedition: per.explore,
     shrine: TUNING.shamanWorthPerHour,
   };
-  return (base[room] ?? 0) * roomMult(state, room, now);
+  return (base[room] ?? 0) * roomMult(state, id, now);
 }
 
 /** A room's whole output per hour at full pace (food aside). */
@@ -160,12 +166,12 @@ export function chiefRate(state: GameState): number {
 /** Copper per hour the explorers bring back as shiny things. */
 export function shinyRate(state: GameState, now = state.lastTick): number {
   return (
-    working(state, 'expedition') *
+    working(state, roomFor(state, 'expedition')) *
     TUNING.perWorkerPerHour.shinies *
     generalMult(state) *
-    elderBonus(state, 'expedition', now) *
+    elderBonus(state, roomFor(state, 'expedition'), now) *
     mult(state, 'mult', 'shinies') *
-    (1 + TUNING.perk.magpie * perkCount(state, 'expedition', 'magpie')) *
+    (1 + TUNING.perk.magpie * perkCount(state, roomFor(state, 'expedition'), 'magpie')) *
     (1 + giftBonus(state, 'magpie-eyed'))
   );
 }
@@ -181,8 +187,10 @@ const STORE: Partial<Record<ResourceId, { room: string; rate: number }>> = {
   iron: { room: 'quarry', rate: 12 },
 };
 
-export function storeRoom(res: ResourceId): string {
-  return STORE[res]?.room ?? 'lair';
+/** The room that holds a good: the warren's room of that kind (a site room stands in for its starting room). */
+export function storeRoom(state: GameState, res: ResourceId): string {
+  const r = STORE[res]?.room;
+  return r ? roomFor(state, r) : 'lair';
 }
 
 /**
@@ -192,8 +200,9 @@ export function storeRoom(res: ResourceId): string {
 export function capacity(state: GameState, res: ResourceId): number {
   const s = STORE[res];
   if (!s) return Infinity;
-  const m = mult(state, 'storage') * (1 + TUNING.perk.packer * perkCount(state, s.room, 'packer'));
-  const fit = Math.max(1, fits(state, s.room));
+  const room = roomFor(state, s.room);
+  const m = mult(state, 'storage') * (1 + TUNING.perk.packer * perkCount(state, room, 'packer'));
+  const fit = Math.max(1, fits(state, room));
   return Math.floor(TUNING.storageHours * fit * s.rate * m);
 }
 
@@ -213,7 +222,9 @@ export function hoardPaces(state: GameState): number {
 /** Room in the lair the dragon and the hoard share. */
 export function lairUsable(state: GameState): number {
   // the Kogoat's pile sits in a corner of it
-  return Math.max(0, roomSize(state, 'lair') * lairShare(state) - pilePaces(state));
+  // the Hoard dragon makes the lair hold more
+  const hoard = hasTrueForm(state, 'hoard') ? TUNING.trueForms.hoardLair : 1;
+  return Math.max(0, roomSize(state, 'lair') * lairShare(state) * hoard - pilePaces(state));
 }
 
 /** Paces of the lair still free: neither dragon nor hoard. */
@@ -256,7 +267,7 @@ export function rawHoardValue(state: GameState): number {
 
 /** How much more the hoard counts for: heirlooms and lineage research. */
 export function shine(state: GameState): number {
-  return eggShine(state) * mult(state, 'shine') * jewelShine(state);
+  return eggShine(state) * mult(state, 'shine') * jewelShine(state) * (hasTrueForm(state, 'sun') ? TUNING.trueForms.sunShine : 1);
 }
 
 // ---------- food ----------
@@ -271,12 +282,16 @@ export interface FoodPicture {
 }
 
 export function greensEaten(state: GameState): number {
-  const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, 'fields', 'light-eaters'));
-  return (population(state) - inRoom(state, 'fields') * light) * eatPerKobold(state);
+  const fields = roomFor(state, 'fields');
+  const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, fields, 'light-eaters'));
+  return (population(state) - inRoom(state, fields) * light) * eatPerKobold(state);
 }
 
 export function pensGreens(state: GameState): number {
-  return working(state, 'pens') * TUNING.pensGreensPerHerder * (1 - TUNING.perk.carefulFeeder * perkCount(state, 'pens', 'careful-feeder'));
+  const pens = roomFor(state, 'pens');
+  // the frog ponds' frogs catch their own flies
+  if (roomDef(pens)?.noGreens) return 0;
+  return working(state, pens) * TUNING.pensGreensPerHerder * (1 - TUNING.perk.carefulFeeder * perkCount(state, pens, 'careful-feeder'));
 }
 
 /**
@@ -286,7 +301,7 @@ export function pensGreens(state: GameState): number {
  */
 export function food(state: GameState, dt = 0): FoodPicture {
   // the fields and any colonies on food focus
-  const made = roomOutput(state, 'fields') + (colonyIncome(state).greens ?? 0);
+  const made = roomOutput(state, roomFor(state, 'fields')) + (colonyIncome(state).greens ?? 0);
   const wanted = greensEaten(state) + pensGreens(state);
   if (wanted <= 0) return { made, wanted, factor: 1 };
   const hours = dt / HOUR;
@@ -311,7 +326,7 @@ export function easyDig(state: GameState, room: string): number {
 
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster);
+  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) * (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1);
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -374,7 +389,7 @@ const STOCK_HOURS = 12;
 
 /** Greens one kobold eats an hour, after research. */
 export function eatPerKobold(state: GameState): number {
-  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state));
+  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet'));
 }
 
 /** Spare greens an hour that bring kobolds at full speed: arrivalFoodKobolds kobolds' worth of eating. */
@@ -386,7 +401,7 @@ export function arrivalFoodSpare(state: GameState): number {
 export function arrivalFood(state: GameState): number {
   const wanted = greensEaten(state) + pensGreens(state);
   if (wanted <= 0) return 1;
-  const supply = roomOutput(state, 'fields') + state.res.greens / STOCK_HOURS;
+  const supply = roomOutput(state, roomFor(state, 'fields')) + state.res.greens / STOCK_HOURS;
   const need = arrivalFoodSpare(state);
   if (need <= 0) return supply > wanted ? 1 : 0;
   return Math.max(0, Math.min(1, (supply - wanted) / need));
@@ -477,24 +492,26 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
 
 /** Where the next newcomer goes when newcomers are set to "where needed". */
 export function autoRoom(state: GameState): string {
+  // the warren's room of each starting kind (a site room stands in for its starting room)
+  const [FIELDS, PENS, GROVE, QUARRY, EXPEDITION] = (['fields', 'pens', 'grove', 'quarry', 'expedition'] as const).map((k) => roomFor(state, k));
   const fd = food(state);
   if (fd.made < fd.wanted + eatPerKobold(state) + arrivalFoodSpare(state) / 2) {
     // short on food: the fields, or once they're full, dig them bigger (fetching what digging needs first)
-    if (roomOpen(state, 'fields')) {
-      if (working(state, 'fields') < fits(state, 'fields')) return 'fields';
-      const blocked = digBlocked(state, 'fields');
-      if (blocked === 'stone' && inRoom(state, 'quarry') < fits(state, 'quarry')) return 'quarry';
-      if (blocked === 'wood' && inRoom(state, 'grove') < fits(state, 'grove')) return 'grove';
-      if (spare(state, 'fields') < 3) return 'fields';
+    if (roomOpen(state, FIELDS)) {
+      if (working(state, FIELDS) < fits(state, FIELDS)) return FIELDS;
+      const blocked = digBlocked(state, FIELDS);
+      if (blocked === 'stone' && inRoom(state, QUARRY) < fits(state, QUARRY)) return QUARRY;
+      if (blocked === 'wood' && inRoom(state, GROVE) < fits(state, GROVE)) return GROVE;
+      if (spare(state, FIELDS) < 3) return FIELDS;
     }
   }
-  if (state.dragon.hatched && roomOutput(state, 'pens') < meatNeed(state) * 1.1 && working(state, 'pens') < fits(state, 'pens')) return 'pens';
+  if (state.dragon.hatched && roomOutput(state, PENS) < meatNeed(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
   // every basic room gets someone before any gets a second, then the rooms that open later
   const later = slotRooms(state).filter((r) => r.needs).map((r) => r.id);
-  for (const id of ['grove', 'quarry', 'expedition', 'pens', 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0) return id;
+  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0) return id;
   let best = '';
   let room = 0;
-  for (const id of ['expedition', 'quarry', 'grove', 'lab', 'shrine', 'pens', 'fields', ...later]) {
+  for (const id of [EXPEDITION, QUARRY, GROVE, 'lab', 'shrine', PENS, FIELDS, ...later]) {
     if (!roomOpen(state, id)) continue;
     const free = fits(state, id) - inRoom(state, id);
     if (free > room) {
@@ -636,14 +653,16 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const f = fd.factor;
   if (f < r.hungry) r.hungry = f;
   // fields first: their greens feed everyone this step
-  keep(state, r, 'greens', roomOutput(state, 'fields', at) * h);
+  keep(state, r, 'greens', roomOutput(state, roomFor(state, 'fields'), at) * h);
   // colonies send home what they make (greens too, so they feed this step)
   r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
   const eaten = (greensEaten(state) + pensGreens(state)) * f * h;
   state.res.greens = Math.max(0, state.res.greens - eaten);
-  keep(state, r, 'meat', roomOutput(state, 'pens', at) * f * h);
-  keep(state, r, 'wood', roomOutput(state, 'grove', at) * f * h);
-  keep(state, r, 'stone', roomOutput(state, 'quarry', at) * f * h);
+  keep(state, r, 'meat', roomOutput(state, roomFor(state, 'pens'), at) * f * h);
+  keep(state, r, 'wood', roomOutput(state, roomFor(state, 'grove'), at) * f * h);
+  keep(state, r, 'stone', roomOutput(state, roomFor(state, 'quarry'), at) * f * h);
+  // a second good from some site rooms (the reed beds' wood, the dwarf mine's iron)
+  for (const def of slotRooms(state)) if (def.also) keep(state, r, def.also.res, working(state, def.id) * def.also.rate * roomMult(state, def.id, at) * f * h);
   keep(state, r, 'copper', chiefRate(state) * h);
   bring(state, keep(state, r, 'copper', shinyRate(state, at) * f * h), 'copper');
   // research
@@ -659,11 +678,14 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
   r.events.push(...craftStep(state, f * h, at));
   r.events.push(...roomsStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n)));
-  const ex = exploreStep(state, roomOutput(state, 'expedition', at) * f * h, at, rand);
+  r.events.push(...sitesStep(state, h, rand));
+  const ex = exploreStep(state, roomOutput(state, roomFor(state, 'expedition'), at) * f * h, at, rand);
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
   // work stories
-  for (const room of STORY_ROOMS) {
+  for (const kind of STORY_ROOMS) {
+    // a site room tells the stories of the starting room it stands in for
+    const room = roomFor(state, kind);
     if (!roomOpen(state, room)) continue;
     const hands = room === 'den' ? inRoom(state, room) : working(state, room);
     if (hands > 0) r.events.push(...storyStep(state, room, hands * f * h, at, rand, () => storyBurst(state, r, room, at)));

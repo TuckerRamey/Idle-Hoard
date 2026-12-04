@@ -1,6 +1,7 @@
 // The Dragon tab: what it needs, and raids. Before a raid goes, every place
 // shows the odds and the likely losses for the kobolds you'd send.
 
+import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { TARGETS, type TargetDef } from '../game/data';
 import { adultGrow, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
@@ -71,7 +72,7 @@ export class DragonView {
           `Hide: ${set.length} jewel${set.length === 1 ? '' : 's'} (+${Math.round(set.length * TUNING.jewelShine * 100)}% shine)${isJewelled(s) ? ', so it is jewelled: gems turn up half again as often' : `, jewelled at ${TUNING.jewelledAt}`}. Ten of a kind set a jewel.${eaten.length ? ` Eaten: ${eaten.join(', ')}.` : ''}`,
         );
       }
-      facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, 'pens') * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
+      facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, roomFor(s, 'pens')) * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);

@@ -11,7 +11,9 @@
 import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
-import { TARGETS } from '../src/game/data';
+import { roomDef, TARGETS } from '../src/game/data';
+import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
+import { giftName } from '../src/game/forms';
 import { RESEARCH } from '../src/game/research';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
@@ -292,7 +294,7 @@ export function balanceData() {
 
   // gifts the line carries, by rank, and how long a line takes to fill
   const GF = TUNING.gifts;
-  const giftIds = ['magpie-eyed', 'silver-tongued', 'gold-hungry', 'platinum-throated', 'sharp-eyed'] as const;
+  const giftIds = ['magpie-eyed', 'silver-tongued', 'gold-hungry', 'platinum-throated', 'sharp-eyed', 'tough-hides'] as const;
   const gifts = {
     slots: GF.slots, inherit: GF.inherit,
     rows: giftIds.map((id) => ({ gift: id, ranks: GF[id].map((x) => `${Math.round(x * 100)}%`), eye: round(GF[id][GF[id].length - 1] / eye, 1) })),
@@ -330,6 +332,31 @@ export function balanceData() {
   ];
   const slots = { start: TUNING.slots.start, max: TUNING.slots.max, refit: TUNING.slots.refit, hours: TUNING.slots.refitHours, newRooms };
 
+  // sites: what a worker makes in each starting room, before research, and the rules beside it
+  const ST = TUNING.sites;
+  const rateOf = (id: string, base: number, m = 1) => round((roomDef(id)?.rate ?? base) * m, 2);
+  const siteRows = SITES.map((x) => {
+    const [f, p, g, q, e] = x.rooms;
+    const pd = roomDef(p)!;
+    return {
+      site: x.name, era: x.era || 'any',
+      greens: rateOf(f, PW.greens), meat: rateOf(p, PW.meat), grubs: pd.noGreens ? 0 : TUNING.pensGreensPerHerder,
+      wood: round(rateOf(g, PW.wood, x.id === 'drowned-bog' ? ST.bogWood : 1) + (roomDef(f)?.also?.res === 'wood' ? roomDef(f)!.also!.rate : 0), 1),
+      stone: rateOf(q, PW.stone), iron: roomDef(q)?.also?.res === 'iron' ? roomDef(q)!.also!.rate : 0, explore: rateOf(e, PW.explore),
+      // kobolds one field worker feeds, after the grubs: (greens − grubs per herder × herders needed for one dragon's meat) is left out, so this is the plain ratio
+      feeds: round(rateOf(f, PW.greens) / TUNING.greensPerKobold, 1),
+      goal: x.goal || 'none', adaptation: x.adaptation ? ADAPTATIONS.find((a) => a.id === x.adaptation)!.name : '',
+    };
+  });
+  const AD = TUNING.adaptations;
+  const adaptRows = [
+    { name: 'Fire-hardened', what: 'seams mined faster / seam danger cut', ranks: AD['fire-hardened'].map((x, i) => `${pct(x)} / ${pct(AD.fireDanger[i])}`) },
+    { name: 'Webbed feet', what: 'kobolds eat less / colonies send more', ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`) },
+    { name: 'Rune-marked', what: 'research faster', ranks: AD['rune-marked'].map(pct) },
+  ];
+  const trueRows = TRUE_FORMS.map((f) => ({ name: f.name, site: SITES.find((x) => x.id === f.site)!.name, from: f.from === 'jewelled' ? 'any jewelled form' : `${f.from[0].toUpperCase()}${f.from.slice(1)} dragon`, run: f.text, gives: `+1 ${giftName(f.gift)}, +1 ${ADAPTATIONS.find((a) => a.id === f.adaptation)!.name}` }));
+  const sites = { rows: siteRows, adapt: adaptRows, trueForms: trueRows, slots: AD.slots, inherit: AD.inherit, fromEra: TUNING.trueFormsFromEra, ancient: TUNING.ancientSize, ventDig: ST.ventDig, ventSeam: ST.ventSeamDanger, bogDanger: ST.bogExploreDanger, bogSites: ST.bogColonySites, ruinIron: ST.ruinIron, ruinMishaps: ST.ruinMishaps, spookHours: ST.spookHours };
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -349,7 +376,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites,
   };
 }
 

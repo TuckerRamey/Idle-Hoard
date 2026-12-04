@@ -16,6 +16,8 @@ import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
 import { mult } from './research';
 import { warCampCut } from './rooms';
+import { giftBonus } from './forms';
+import { hasTrueForm } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -36,7 +38,7 @@ export function trainedSent(state: GameState, sent: number): number {
 export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear), trained = trainedSent(state, sent)): number {
   const g = Math.min(sent, geared);
   // trained kobolds fight at +1, with or without gear (plan 2b)
-  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower + Math.min(sent, trained) * TUNING.newRooms.trainedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
+  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower + Math.min(sent, trained) * TUNING.newRooms.trainedPower) * (1 + giftBonus(state, 'tough-hides', TUNING.gifts.toughPower)) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
 }
 
 export interface RaidOdds {
@@ -57,7 +59,7 @@ export function raidOdds(state: GameState, target: TargetDef, sent: number): Rai
   const power = raidPower(state, sent, geared, trainedSent(state, sent));
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const chance = Math.max(0, Math.min(1, 0.5 + TUNING.raids.oddsSlope * (1 / odds - 1)));
-  const lossShare = Math.min(0.95, TUNING.raidLossBase * Math.min(1.5, odds) ** 2 * mult(state, 'raidLoss'));
+  const lossShare = Math.min(0.95, TUNING.raidLossBase * Math.min(1.5, odds) ** 2 * mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
   const expected = (sent - geared) * lossShare + geared * lossShare * TUNING.gearLoss;
   // most of the time losses land in this range
   const spread = Math.sqrt(Math.max(expected, 0.25));
@@ -155,7 +157,8 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
         continue;
       }
       lost++;
-      if (geared) lostGeared++;
+      // a Forge dragon's gear often survives the one wearing it
+      if (geared && (!hasTrueForm(state, 'forge') || rand() < TUNING.trueForms.forgeGearLost)) lostGeared++;
       const line = recordDeath(state, cause, target.name, t);
       if (line) out.lines.push(line);
     }

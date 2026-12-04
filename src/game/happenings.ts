@@ -4,6 +4,7 @@
 import { KOBOLD_NAMES } from './chief';
 import { ODDITIES } from './oddities';
 import { chiefRate, inRoom, population, shinyRate, store } from './economy';
+import { roomFor } from './rooms';
 import { addHistory, namedIn } from './named';
 import { addChronicle, type GameState, type NamedKobold } from './state';
 
@@ -80,7 +81,7 @@ export function eligible(state: GameState): HappeningDef[] {
     (h) =>
       (h.minStage === undefined || stage >= h.minStage) &&
       (h.maxStage === undefined || stage <= h.maxStage) &&
-      (!h.needsJob || inRoom(state, h.needsJob) > 0) &&
+      (!h.needsJob || inRoom(state, roomFor(state, h.needsJob)) > 0) &&
       // a one-off oddity can only be found once
       !(h.oddity && state.oddities[h.oddity] && !ODDITIES.find((o) => o.id === h.oddity)?.stacks) &&
       (h.text.includes('{kobold}') ? population(state) > 0 : true) &&
@@ -108,7 +109,7 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
   let named: NamedKobold | null = null;
   // happenings never name anyone (rooms' work stories do); a named kobold may get the story
   if (h.text.includes('{kobold}')) {
-    const pool = h.needsJob ? namedIn(state, h.needsJob) : state.named;
+    const pool = h.needsJob ? namedIn(state, roomFor(state, h.needsJob)) : state.named;
     if (pool.length && rand() < 0.4) named = pool[Math.floor(rand() * pool.length) % pool.length];
     if (named) kobold = named.name;
   }
