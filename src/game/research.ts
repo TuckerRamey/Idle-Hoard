@@ -40,16 +40,18 @@ export type Effect =
   | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type Branch = 'fields' | 'digging' | 'expeditions' | 'shamanry' | 'war' | 'lore' | 'lineage';
+/** The categories the Research tab is split into, in the order they usually open. */
+export type Branch = 'food' | 'building' | 'exploring' | 'mining' | 'learning' | 'shamanry' | 'war' | 'hoard';
 
 export const BRANCHES: { id: Branch; name: string }[] = [
-  { id: 'fields', name: 'Fields and pens' },
-  { id: 'digging', name: 'Digging' },
-  { id: 'expeditions', name: 'Expeditions' },
+  { id: 'food', name: 'Food' },
+  { id: 'building', name: 'Digging and building' },
+  { id: 'exploring', name: 'Exploring' },
+  { id: 'mining', name: 'Mining' },
+  { id: 'learning', name: 'Learning and elders' },
   { id: 'shamanry', name: 'Shamanry' },
-  { id: 'war', name: 'War' },
-  { id: 'lore', name: 'Lore' },
-  { id: 'lineage', name: 'Lineage' },
+  { id: 'war', name: 'Crafting and war' },
+  { id: 'hoard', name: 'Hoard and dragon' },
 ];
 
 export interface ResearchDef {
@@ -84,11 +86,12 @@ export const RESEARCH: ResearchDef[] = [
     effects: [],
     doneText: 'The dragon explained the scientific method. The kobolds took notes, ate some of the notes, and opened a laboratory.',
   },
-  // ---------- fields and pens ----------
+  // ---------- the first tree (the Tab groups by `branch`, not by this order) ----------
+  // fields and pens
   {
     id: 'moss-terraces',
     name: 'Moss terraces',
-    branch: 'fields',
+    branch: 'food',
     description: 'Stone shelves up the walls, so the moss has more to grow on. Greens +25%.',
     requires: ['scientific-method'],
     points: 4,
@@ -99,7 +102,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'better-cooking',
     name: 'Better cooking',
-    branch: 'fields',
+    branch: 'food',
     description: 'Moss stew instead of raw moss. Kobolds eat 10% fewer greens.',
     requires: ['moss-terraces'],
     points: 6,
@@ -110,7 +113,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'grub-breeding',
     name: 'Grub breeding',
-    branch: 'fields',
+    branch: 'food',
     description: 'Bigger grubs from bigger parents. Meat +30%.',
     requires: ['moss-terraces'],
     points: 8,
@@ -121,7 +124,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'fat-grubs',
     name: 'Fat grubs',
-    branch: 'fields',
+    branch: 'food',
     description: 'Grubs so rich the dragon is full sooner. The dragon eats 15% less meat.',
     requires: ['grub-breeding', 'better-cooking'],
     points: 14,
@@ -132,7 +135,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'glowmoss',
     name: 'Glowmoss',
-    branch: 'fields',
+    branch: 'food',
     description: 'A moss from the deep caves that grows in its own light. Greens +40%, and each field kobold grows 5 more an hour.',
     requires: ['fat-grubs', 'deep-expeditions'],
     points: 30,
@@ -144,7 +147,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'shoring',
     name: 'Shoring',
-    branch: 'digging',
+    branch: 'building',
     description: 'Props in the right places. Digging costs 20% less wood and stone.',
     requires: ['scientific-method'],
     points: 4,
@@ -155,7 +158,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'bunk-beds',
     name: 'Bunk beds',
-    branch: 'digging',
+    branch: 'building',
     description: 'Kobolds stacked two high. Beds +25%.',
     requires: ['shoring'],
     points: 6,
@@ -166,7 +169,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'stone-stairs',
     name: 'Stone stairs',
-    branch: 'digging',
+    branch: 'building',
     description: 'Carrying rubble out is easier with stairs. Digging 50% faster.',
     requires: ['shoring'],
     points: 8,
@@ -177,7 +180,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'big-picks',
     name: 'Big picks',
-    branch: 'digging',
+    branch: 'building',
     description: 'Each quarrier cuts 5 more stone an hour, and each woodcutter fells 5 more wood.',
     requires: ['stone-stairs'],
     points: 10,
@@ -191,7 +194,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'deep-storage',
     name: 'Deep storage',
-    branch: 'digging',
+    branch: 'building',
     description: 'Cellars under every room. Rooms hold 50% more.',
     requires: ['bunk-beds'],
     points: 12,
@@ -202,7 +205,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'iron-bracing',
     name: 'Iron bracing',
-    branch: 'digging',
+    branch: 'building',
     description: 'Iron where the props were. Digging costs 25% less again.',
     requires: ['stone-stairs', 'iron-sense'],
     points: 16,
@@ -214,7 +217,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'tunnel-maps',
     name: 'Tunnel maps',
-    branch: 'expeditions',
+    branch: 'exploring',
     description: 'Scratched on bark, mostly accurate. Explorers find things 50% faster.',
     requires: ['scientific-method'],
     points: 4,
@@ -225,7 +228,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'lucky-charms',
     name: 'Lucky charms',
-    branch: 'expeditions',
+    branch: 'exploring',
     description: 'Explorers bring back 50% more shiny things.',
     requires: ['tunnel-maps'],
     points: 6,
@@ -236,7 +239,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'iron-sense',
     name: 'Iron sense',
-    branch: 'expeditions',
+    branch: 'mining',
     description: 'How to tell rock with iron in it. Iron seams can turn up on expeditions.',
     requires: ['tunnel-maps'],
     points: 8,
@@ -247,7 +250,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'crafting-elder',
     name: 'The crafting elder',
-    branch: 'expeditions',
+    branch: 'war',
     description: 'Builds a crafting bench with a new elder seat of its own, separate from the expedition room\'s elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.',
     requires: ['iron-sense'],
     points: 12,
@@ -258,7 +261,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'wayfinding',
     name: 'Wayfinding',
-    branch: 'expeditions',
+    branch: 'exploring',
     description: 'Explorers learn to tell a good place to live from a bad one. Now and then a discovery turns up a site for a whole new colony.',
     requires: ['tunnel-maps'],
     points: 20,
@@ -269,7 +272,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'sure-footing',
     name: 'Sure footing',
-    branch: 'expeditions',
+    branch: 'exploring',
     description: 'Ropes and better boots. Every discovery is 30% less dangerous.',
     requires: ['crafting-elder'],
     points: 14,
@@ -280,7 +283,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'deep-expeditions',
     name: 'Deep expeditions',
-    branch: 'expeditions',
+    branch: 'exploring',
     description: 'Going further down. Discoveries hold twice as much but are 50% more dangerous, and platinum seams can turn up.',
     requires: ['sure-footing'],
     points: 22,
@@ -291,7 +294,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'seam-reading',
     name: 'Seam reading',
-    branch: 'expeditions',
+    branch: 'mining',
     description: 'Working a discovery 40% faster.',
     requires: ['iron-sense'],
     points: 10,
@@ -302,7 +305,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'mine-carts',
     name: 'Mine carts',
-    branch: 'expeditions',
+    branch: 'mining',
     description: 'Iron carts on wooden rails. Working a discovery 30% faster.',
     requires: ['seam-reading', 'iron-bracing'],
     points: 18,
@@ -313,7 +316,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'deep-shafts',
     name: 'Deep shafts',
-    branch: 'expeditions',
+    branch: 'mining',
     description: 'Shafts straight down into the seams. Working a discovery 30% faster, and new discoveries hold 25% more.',
     requires: ['mine-carts', 'deep-expeditions'],
     points: 30,
@@ -324,7 +327,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'charting',
     name: 'Charting',
-    branch: 'expeditions',
+    branch: 'exploring',
     repeats: true,
     description: 'Another sheet for the great map of the deeps. Explorers find things 15% faster each time.',
     requires: ['wayfinding'],
@@ -449,7 +452,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'storytelling',
     name: 'Storytelling',
-    branch: 'lore',
+    branch: 'learning',
     description: "Elders tell stories by the fire. Every elder's bonus is 25% bigger.",
     requires: ['scientific-method'],
     points: 6,
@@ -460,7 +463,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'fireproof-aprons',
     name: 'Fireproof aprons',
-    branch: 'lore',
+    branch: 'learning',
     description: 'Lab mishaps happen half as often.',
     requires: ['storytelling'],
     points: 8,
@@ -471,7 +474,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'lab-notebooks',
     name: 'Lab notebooks',
-    branch: 'lore',
+    branch: 'learning',
     description: 'Writing things down. Research 40% faster.',
     requires: ['fireproof-aprons'],
     points: 14,
@@ -482,7 +485,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'elder-council',
     name: 'The elder council',
-    branch: 'lore',
+    branch: 'learning',
     description: "The elders meet once a week and argue. Every elder's bonus is 40% bigger again.",
     requires: ['lab-notebooks', 'crafting-elder'],
     points: 30,
@@ -490,11 +493,11 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'elder', mult: 1.4 }],
     doneText: 'The elders formed a council. They meet weekly, argue loudly, and somehow things go better.',
   },
-  // ---------- lineage (from later runs) ----------
+  // ---------- from later runs (each sits in the category it's about) ----------
   {
     id: 'polishing-rags',
     name: 'Polishing rags',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 2,
     description: 'Rubbing the hoard makes it shinier. Shine ×1.15.',
     requires: ['kobold-shaman'],
@@ -506,7 +509,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'gem-cutting',
     name: 'Gem cutting',
-    branch: 'lineage',
+    branch: 'mining',
     fromRun: 2,
     description: 'More sides, more sparkle. Gems are worth 50% more.',
     requires: ['seam-reading'],
@@ -518,7 +521,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'high-vault',
     name: 'High vault',
-    branch: 'lineage',
+    branch: 'building',
     fromRun: 2,
     description: 'A taller ceiling over the hoard. The dragon can fill 90% of the lair, and digging the lair costs 25% less.',
     requires: ['stone-stairs'],
@@ -530,7 +533,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'hoard-mosaics',
     name: 'Hoard mosaics',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 3,
     description: 'Coins set in patterns on the floor. Shine ×1.2.',
     requires: ['polishing-rags', 'chanting'],
@@ -542,7 +545,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'dragon-broth',
     name: 'Dragon broth',
-    branch: 'lineage',
+    branch: 'food',
     fromRun: 3,
     description: 'Grub broth, very thick. The dragon eats 20% less meat.',
     requires: ['fat-grubs'],
@@ -554,7 +557,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'old-roads',
     name: 'Old roads',
-    branch: 'lineage',
+    branch: 'exploring',
     fromRun: 3,
     description: 'The paths the last warren took. Colony sites turn up twice as often.',
     requires: ['wayfinding'],
@@ -566,7 +569,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'gilded-walls',
     name: 'Gilded walls',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 4,
     description: 'Gold leaf on the lair walls. Shine ×1.25.',
     requires: ['hoard-mosaics', 'silver-to-gold'],
@@ -578,7 +581,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'egg-songs',
     name: 'Egg songs',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 4,
     description: 'The songs the old warren sang to its egg. The dragon grows 50% faster.',
     requires: ['storytelling'],
@@ -590,7 +593,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'platinum-leaf',
     name: 'Platinum leaf',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 5,
     description: 'Gold leaf, but better. Shine ×1.3.',
     requires: ['gilded-walls', 'gold-to-platinum'],
@@ -602,7 +605,7 @@ export const RESEARCH: ResearchDef[] = [
   {
     id: 'hoard-lore',
     name: 'Hoard lore',
-    branch: 'lineage',
+    branch: 'hoard',
     fromRun: 5,
     repeats: true,
     description: 'Another chapter on how best to pile a hoard. Shine ×1.05 each time.',
@@ -655,14 +658,14 @@ function treeDone(state: GameState): number {
   let n = 0;
   for (const id of state.research.done) {
     const def = researchDef(id);
-    if (id !== 'scientific-method' && def?.branch !== 'lineage' && !def?.repeats) n++;
+    if (id !== 'scientific-method' && !def?.fromRun && !def?.repeats) n++;
   }
   return n;
 }
 
 /** A project's points and resource cost right now. */
 export function projectCost(state: GameState, def: ResearchDef): { points: number; cost: Partial<Record<ResourceId, number>> } {
-  const lineage = def.branch === 'lineage';
+  const lineage = !!def.fromRun;
   const all = state.research.done.length - timesDone(state, 'scientific-method');
   const again = def.repeats ? TUNING.legacy.loreRise ** timesDone(state, def.id) : 1;
   const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state) * again;

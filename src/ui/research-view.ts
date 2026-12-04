@@ -1,18 +1,30 @@
-// The Research tab: what's being worked on, what can be picked now, the next
-// locked projects and what they need, and what's done.
+// The Research tab: what's being worked on, then one folding section per
+// category. Each holds what can be picked now, the next locked projects and
+// what they need, and that category's done projects. A category shows once it
+// has something in it, and the ones folded stay folded.
 
 import { gameNow } from '../game/clock';
 import { resourceDef, type ResourceId } from '../game/data';
 import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { available, BRANCHES, cancelResearch, inTree, isDone, timesDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
+import { available, BRANCHES, type Branch, cancelResearch, inTree, isDone, timesDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
-const branchName = (b: string) => BRANCHES.find((x) => x.id === b)?.name ?? '';
+const FOLD_KEY = 'idle-hoard-research-folded';
+
+interface Section {
+  box: HTMLDetailsElement;
+  head: HTMLElement;
+  count: HTMLElement;
+  list: HTMLElement;
+  doneBox: HTMLDetailsElement;
+  doneSummary: HTMLElement;
+  doneList: HTMLElement;
+}
 
 export class ResearchView {
   private line = $('#research-line');
@@ -20,10 +32,8 @@ export class ResearchView {
   private curName = $('#research-name');
   private curEta = $('#research-eta');
   private curBar = $('#research-current .bar > div');
-  private list = $('#research');
-  private doneBox = $('#research-done-box');
-  private doneSummary = $('#research-done-summary');
-  private doneList = $('#research-done');
+  private sections = new Map<Branch, Section>();
+  private folded = new Set<string>();
 
   constructor(
     private getState: () => GameState,
@@ -32,6 +42,40 @@ export class ResearchView {
     $('#research-cancel').addEventListener('click', () => {
       if (cancelResearch(this.getState())) this.onChange();
     });
+    try {
+      for (const b of JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]') as string[]) this.folded.add(b);
+    } catch {
+      /* no storage */
+    }
+    const root = $('#research-sections');
+    for (const b of BRANCHES) {
+      const box = html<HTMLDetailsElement>(
+        `<details class="research-cat"><summary><b></b> <span class="desc count"></span></summary><ul class="list"></ul><details class="folded done" hidden><summary></summary><ul class="list compact"></ul></details></details>`,
+      );
+      box.open = !this.folded.has(b.id);
+      box.hidden = true;
+      box.querySelector('b')!.textContent = b.name;
+      box.addEventListener('toggle', () => {
+        if (box.open) this.folded.delete(b.id);
+        else this.folded.add(b.id);
+        try {
+          localStorage.setItem(FOLD_KEY, JSON.stringify([...this.folded]));
+        } catch {
+          /* no storage */
+        }
+      });
+      root.appendChild(box);
+      const doneBox = box.querySelector('.done') as HTMLDetailsElement;
+      this.sections.set(b.id, {
+        box,
+        head: box.querySelector(':scope > summary')!,
+        count: box.querySelector('.count')!,
+        list: box.querySelector(':scope > ul')!,
+        doneBox,
+        doneSummary: doneBox.querySelector('summary')!,
+        doneList: doneBox.querySelector('ul')!,
+      });
+    }
   }
 
   update(_now: number) {
@@ -54,20 +98,29 @@ export class ResearchView {
       setText(this.curEta, rate > 0 ? `about ${formatHours((Math.max(0, left) / rate) * 3600)} to go` : 'nobody in the lab');
       setBar(this.curBar, c.have / c.need);
     }
-    const open = researchOpen(s) ? RESEARCH.filter((p) => available(s, p) && p.id !== c?.id) : [];
-    // the next locked projects: anything with at least one of its needs done
-    const next = researchOpen(s) ? RESEARCH.filter((p) => inTree(s, p) && !isDone(s, p.id) && !available(s, p) && p.requires.some((r) => isDone(s, r))) : [];
-    syncList(this.list, [...open, ...next], (p) => p.id, (p) => this.row(p), (el, p) => this.fill(el, p, rate));
-    const done = RESEARCH.filter((p) => isDone(s, p.id) && p.id !== 'scientific-method');
-    setHidden(this.doneBox, !done.length);
-    setText(this.doneSummary, `Done · ${done.length} of ${RESEARCH.filter((p) => inTree(s, p)).length - 1}`);
-    syncList(this.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}${p.repeats && timesDone(s, p.id) > 1 ? ` ×${timesDone(s, p.id)}` : ''}: ${p.description}`));
+    const isOpen = researchOpen(s);
+    for (const b of BRANCHES) {
+      const sec = this.sections.get(b.id)!;
+      const all = isOpen ? RESEARCH.filter((p) => p.branch === b.id && inTree(s, p)) : [];
+      const open = all.filter((p) => available(s, p) && p.id !== c?.id);
+      // the next locked projects: anything with at least one of its needs done
+      const next = all.filter((p) => !isDone(s, p.id) && !available(s, p) && p.requires.some((r) => isDone(s, r)));
+      const done = all.filter((p) => isDone(s, p.id));
+      const ready = open.filter((p) => !shortOf(s, p).length).length;
+      setHidden(sec.box, !open.length && !next.length && !done.length);
+      sec.head.classList.toggle('ready', ready > 0 && !c);
+      setText(sec.count, `· ${ready ? `${ready} ready · ` : ''}${done.length} of ${all.length} done`);
+      syncList(sec.list, [...open, ...next], (p) => p.id, (p) => this.row(p), (el, p) => this.fill(el, p, rate));
+      setHidden(sec.doneBox, !done.length);
+      setText(sec.doneSummary, `Done · ${done.length}`);
+      syncList(sec.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}${p.repeats && timesDone(s, p.id) > 1 ? ` ×${timesDone(s, p.id)}` : ''}: ${p.description}`));
+    }
   }
 
   private row(p: ResearchDef): HTMLElement {
-    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc branch"></span></div><div class="desc what"></div><div class="sub cost"></div></div><button type="button" class="small go">Start</button></li>`);
+    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc run"></span></div><div class="desc what"></div><div class="sub cost"></div></div><button type="button" class="small go">Start</button></li>`);
     li.querySelector('b')!.textContent = p.name;
-    li.querySelector('.branch')!.textContent = branchName(p.branch);
+    li.querySelector('.run')!.textContent = p.fromRun ? `from run ${p.fromRun}` : '';
     li.querySelector('.what')!.textContent = p.description;
     li.querySelector('.go')!.addEventListener('click', () => {
       const s = this.getState();

@@ -238,3 +238,11 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .snail { display: inline-flex; align-items: center; gap: 2px; }
 .snail:empty { display: none; }
 .snail .num { font-size: 11px; color: var(--muted); }
+
+/* research categories: one folding section each */
+.research-cat { margin-top: 12px; }
+.research-cat > summary { cursor: pointer; padding: 4px 0; }
+.research-cat > summary.ready::after { content: ' •'; color: var(--accent); }
+.research-cat > .list { margin-top: 2px; }
+.research-cat > .folded { margin-top: 4px; padding-top: 6px; }
+.list li .run { font-size: 11.5px; }

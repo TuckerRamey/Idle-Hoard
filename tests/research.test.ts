@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { tick, assign, perWorker } from '../src/game/economy';
-import { addPoints, available, cancelResearch, mult, openResearch, projectCost, RESEARCH, researchDef, startResearch } from '../src/game/research';
+import { addPoints, available, BRANCHES, cancelResearch, mult, openResearch, projectCost, RESEARCH, researchDef, startResearch } from '../src/game/research';
 import { refineStep, ratio } from '../src/game/shaman';
 import { hoardValue } from '../src/game/economy';
 import { game } from './helpers';
@@ -12,6 +12,12 @@ describe('the tech tree', () => {
     const done = new Set<string>();
     for (let pass = 0; pass < RESEARCH.length; pass++) for (const p of RESEARCH) if (p.requires.every((r) => done.has(r))) done.add(p.id);
     expect(done.size).toBe(RESEARCH.length);
+  });
+
+  it('every project but the root sits in one of the Research tab categories', () => {
+    const ids = new Set(BRANCHES.map((b) => b.id as string));
+    for (const p of RESEARCH) if (p.id !== 'scientific-method') expect(ids.has(p.branch), `${p.id} is in ${p.branch}`).toBe(true);
+    for (const b of BRANCHES) expect(RESEARCH.some((p) => p.branch === b.id), `${b.id} has projects`).toBe(true);
   });
 
   it('only projects whose needs are done can be picked', () => {
