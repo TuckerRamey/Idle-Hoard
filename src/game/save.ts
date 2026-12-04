@@ -11,13 +11,14 @@
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
-import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, type ResourceId } from './data';
+import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
+import { TRADE_GOODS } from './rooms';
 import { isGift, maxGiftRank, type GiftId } from './forms';
 import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type RoomState } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -311,14 +312,37 @@ function normalizeKogoatRun(v: unknown): GameState['kogoat'] {
   };
 }
 
+/**
+ * Rooms. The lair, den, lab and shaman circle are always there. Work rooms
+ * are kept only if the save has them: a room swapped out stays gone. A save
+ * with no rooms at all gets the starting set.
+ */
+function normalizeRooms(v: unknown, start: Record<string, RoomState>): Record<string, RoomState> {
+  const saved = obj(v);
+  const has = Object.keys(saved).some((k) => roomDef(k)?.slot);
+  const rooms: Record<string, RoomState> = {};
+  for (const def of ROOMS) {
+    const r = saved[def.id];
+    if (def.slot && has ? !r : !r && !start[def.id]) continue;
+    const base = start[def.id] ?? { size: TUNING.roomStart };
+    const o = obj(r);
+    const room: RoomState = { size: num(o.size, base.size) };
+    if (num(o.refit, 0) > 0) room.refit = num(o.refit, 0);
+    if (num(o.made, 0) > 0) room.made = num(o.made, 0);
+    const tr = obj(o.trade);
+    if (TRADE_GOODS.includes(tr.from) && TRADE_GOODS.includes(tr.to) && tr.from !== tr.to) room.trade = { from: tr.from, to: tr.to };
+    rooms[def.id] = room;
+  }
+  return rooms;
+}
+
 export function normalize(raw: unknown, now: number): GameState {
   const s = obj(raw);
   const base = newGame(now);
   const res = emptyRes();
   const r = obj(s.res);
   for (const def of RESOURCES) res[def.id as ResourceId] = num(r[def.id], s.res ? 0 : base.res[def.id]);
-  const rooms = { ...base.rooms };
-  for (const [k, v] of Object.entries(obj(s.rooms))) if (rooms[k]) rooms[k] = { size: num(obj(v).size, rooms[k].size) };
+  const rooms = normalizeRooms(s.rooms, base.rooms);
   const d = obj(s.dragon);
   const dragon: DragonState = {
     hatched: d.hatched === true,
@@ -357,6 +381,7 @@ export function normalize(raw: unknown, now: number): GameState {
       until: num(raid.until, now),
       sent: Math.floor(num(raid.sent, 0)),
       geared: Math.floor(num(raid.geared, 0)),
+      trained: Math.floor(num(raid.trained, 0)),
       chance: Math.min(1, num(raid.chance, 0.5)),
       lossShare: Math.min(1, num(raid.lossShare, 0)),
       odds: num(raid.odds, 1),
@@ -413,6 +438,7 @@ export function normalize(raw: unknown, now: number): GameState {
     craft: { mode: craft.mode === 'gear' ? 'gear' : 'kits', progress: Math.min(1, num(craft.progress, 0)) },
     kits: Math.floor(num(s.kits, 0)),
     gear: Math.floor(num(s.gear, 0)),
+    trained: Math.max(0, num(s.trained, 0)),
     dragon,
     research,
     chief: normalizeChief(s.chief, num(s.lastTick, now)),

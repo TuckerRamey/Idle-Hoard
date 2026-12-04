@@ -3,18 +3,20 @@
 import { describe, expect, it } from 'vitest';
 import { assign } from '../src/game/economy';
 import { Chatter, CHATTER, rippleRadius, bubbleOps } from '../src/render/chatter';
-import { BAND_ROOMS, bandHeight, floorWidth, layout, MAX_FLOOR, MIN_FLOOR, SCENE_H } from '../src/render/layout';
+import { bandHeight, bandRooms, floorWidth, layout, MAX_FLOOR, MIN_FLOOR, sceneHeight } from '../src/render/layout';
 import { CHIEF_HAT, DIG_WALL_X, NAMED_HATS, NOISES, SCENE_W, SPRITES } from '../src/render/manifest';
 import { animLength, bubblePoint, buildScene, frameAt, hatOp, hoardLook, walkAt, walkMs, type Speaker } from '../src/render/scene';
 import { game, hatched, T0 } from './helpers';
 
 describe('cutaway', () => {
   it('stacks every room under the lair, with a taller band for the mushroom tree', () => {
-    const bands = layout(game());
+    const s = game();
+    const bands = layout(s);
     expect(bands[0].room).toBe('lair');
-    expect(bands.map((b) => b.room).slice(1)).toEqual(BAND_ROOMS);
+    expect(bands.map((b) => b.room).slice(1)).toEqual(bandRooms(s));
+    expect(bandRooms(s)).toEqual(['den', 'fields', 'pens', 'grove', 'quarry', 'expedition', 'lab', 'shrine']);
     const last = bands[bands.length - 1];
-    expect(last.top + last.height).toBe(SCENE_H);
+    expect(last.top + last.height).toBe(sceneHeight(bands));
     for (let i = 1; i < bands.length; i++) expect(bands[i].top).toBe(bands[i - 1].top + bands[i - 1].height);
     const grove = bands.find((b) => b.room === 'grove')!;
     const tree = SPRITES.mushroom_tree_standing;

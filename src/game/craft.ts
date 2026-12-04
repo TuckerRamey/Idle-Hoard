@@ -6,6 +6,7 @@
 import { elderOf, CRAFTER } from './named';
 import { perkCount } from './perks';
 import { unlocked } from './research';
+import { forgeIronCut, forgeSpeed } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -15,7 +16,7 @@ export function crafter(state: GameState) {
 
 export function craftCost(mode: 'kits' | 'gear', state?: GameState) {
   const c = mode === 'kits' ? TUNING.kitCost : TUNING.gearCost;
-  const save = state ? 1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver') : 1;
+  const save = state ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) * (mode === 'gear' ? 1 - forgeIronCut(state) : 1) : 1;
   return { iron: Math.ceil(c.iron * save), wood: c.wood };
 }
 
@@ -42,7 +43,7 @@ export function craftStep(state: GameState, hours: number, _t: number): string[]
   const c = craftCost(state.craft.mode, state);
   // work only goes in while there's enough for the next piece, so nothing is half paid for
   if (state.res.iron < c.iron || state.res.wood < c.wood) return [];
-  state.craft.progress += hours * TUNING.craftPerHour * (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands'));
+  state.craft.progress += hours * TUNING.craftPerHour * (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) * (1 + forgeSpeed(state));
   while (state.craft.progress >= 1 && state.res.iron >= c.iron && state.res.wood >= c.wood) {
     state.craft.progress -= 1;
     state.res.iron -= c.iron;

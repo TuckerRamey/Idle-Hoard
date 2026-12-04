@@ -93,6 +93,8 @@ export interface RaidState {
   /** Kobolds who went, and how many of them had gear. */
   sent: number;
   geared: number;
+  /** How many who went were trained in the pit. */
+  trained?: number;
   /** Fixed when it set out, so what happens matches what was shown. */
   chance: number;
   lossShare: number;
@@ -315,6 +317,16 @@ export function newLegacy(): Legacy {
   return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0 };
 }
 
+export interface RoomState {
+  size: number;
+  /** Epoch ms a new or swapped room starts working. */
+  refit?: number;
+  /** The trading post's swap: what it sells and what it buys. */
+  trade?: { from: ResourceId; to: ResourceId };
+  /** Work toward the next piece (the gem cutters). */
+  made?: number;
+}
+
 export interface GameState {
   res: Record<ResourceId, number>;
   gems: Record<string, number>;
@@ -326,7 +338,8 @@ export interface GameState {
   crews: Record<string, number>;
   /** Where newcomers go: 'auto', 'idle' or a room id. */
   newcomer: string;
-  rooms: Record<string, { size: number }>;
+  /** The warren's rooms. Work rooms are here only while they hold a slot. */
+  rooms: Record<string, RoomState>;
   discoveries: Discovery[];
   nextDiscoveryId: number;
   /** Exploring points toward the next discovery, and how many have been found ever. */
@@ -338,6 +351,8 @@ export interface GameState {
   craft: { mode: 'kits' | 'gear'; progress: number };
   kits: number;
   gear: number;
+  /** Kobolds the training pit has trained: they fight at +1 power on raids. */
+  trained: number;
   dragon: DragonState;
   research: { done: string[]; current: { id: string; need: number; have: number } | null; banked: number };
   chief: Chief | null;
@@ -379,8 +394,8 @@ export function emptyRes(): Record<ResourceId, number> {
 }
 
 export function newGame(now: number): GameState {
-  const rooms: Record<string, { size: number }> = {};
-  for (const r of ROOMS) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
+  const rooms: Record<string, RoomState> = {};
+  for (const r of ROOMS) if (!r.needs) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
   return {
     res: { ...emptyRes(), ...TUNING.startStock },
     gems: {},
@@ -397,6 +412,7 @@ export function newGame(now: number): GameState {
     craft: { mode: 'kits', progress: 0 },
     kits: 0,
     gear: 0,
+    trained: 0,
     dragon: newDragon(),
     research: { done: [], current: null, banked: 0 },
     chief: null,

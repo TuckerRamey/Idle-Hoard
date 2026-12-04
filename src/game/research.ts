@@ -10,7 +10,7 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
-export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish';
+export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish' | 'wide-halls' | 'kitchen';
 
 export type Effect =
   /** That kind of work goes this much faster (×). */
@@ -528,6 +528,30 @@ export const RESEARCH: ResearchDef[] = [
     cost: { meat: 2_000, silver: 5_000 },
     effects: [{ kind: 'unlock', what: 'garnish' }],
     doneText: 'Somebody put a sapphire in the dragon\'s dinner. Two days later it turned up in its scales, and the dragon would not stop admiring it.',
+  },
+  {
+    id: 'wide-halls',
+    name: 'Wide halls',
+    branch: 'building',
+    later: true,
+    description: 'Halls wide enough for two kobolds to pass without a fight. Room for one more work room (plan: up to 8).',
+    requires: ['stone-stairs'],
+    points: 40,
+    cost: { wood: 2_000, stone: 2_000 },
+    effects: [{ kind: 'unlock', what: 'wide-halls' }],
+    doneText: 'The diggers widened the main hall. Two kobolds passed each other in it without a fight. There was a small celebration, and then a fight.',
+  },
+  {
+    id: 'proper-kitchen',
+    name: 'Proper kitchen',
+    branch: 'food',
+    later: true,
+    description: 'A real kitchen, with a fire that stays where it is put. Opens the kitchen, a room where cooks make the greens go further.',
+    requires: ['better-cooking'],
+    points: 30,
+    cost: { greens: 2_000, stone: 1_000 },
+    effects: [{ kind: 'unlock', what: 'kitchen' }],
+    doneText: 'The kobolds built a proper kitchen. The fire stayed where it was put, mostly.',
   },
   // ---------- from later runs (each sits in the category it's about) ----------
   {

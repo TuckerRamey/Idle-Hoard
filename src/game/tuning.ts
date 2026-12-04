@@ -26,6 +26,39 @@ export const TUNING = {
   denStart: 100,
   /** The lair starts bigger: the dragon and its hoard live there. */
   lairStart: 100,
+  /**
+   * Work-room slots (plan 2b). The lair, den, lab and shaman circle don't take
+   * one. Each kind of room can be held once. A new room, or swapping one for
+   * another kind, costs a refit and doesn't work for `refitHours`.
+   */
+  slots: {
+    start: 5,
+    max: 8,
+    refit: { wood: 300, stone: 300 },
+    refitHours: 12,
+  },
+  /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
+  newRooms: {
+    /** Kobolds eat this much less per cook, up to the cap. */
+    kitchen: { per: 0.01, cap: 0.25 },
+    /** Arrivals faster by this much per nurse, up to the cap. */
+    nursery: { per: 0.02, cap: 0.4 },
+    /** Research faster by this much per scribe, up to the cap. */
+    archive: { per: 0.01, cap: 0.3 },
+    /** Cheap gems (quartz or amber) a gem cutter makes an hour, and what each one takes. */
+    gemCut: { perHour: 0.2, stone: 20, copper: 50 },
+    /** Hours a kobold spends in the training pit to be trained, and the raid power it adds. */
+    trainHours: 24,
+    trainedPower: 1,
+    /** Goods a trader buys an hour, and how many of the surplus good each one costs. */
+    trade: { perHour: 30, ratio: 3 },
+    /** The crafting bench faster by this much per smith, up to the cap (×2 at 10 smiths); gear takes this much less iron per smith, up to the cap. */
+    forge: { per: 0.1, cap: 1, iron: 0.02, ironCap: 0.2 },
+    /** Discoveries turn up this much more often per seer, up to the cap (+50% at 10). */
+    scrying: { per: 0.05, cap: 0.5 },
+    /** Raids come home this much sooner per quartermaster, up to the cap (25% at 10). */
+    warCamp: { per: 0.025, cap: 0.25 },
+  },
 
   // ---------- digging ----------
   /** Paces each spare kobold digs per hour, before costs. */

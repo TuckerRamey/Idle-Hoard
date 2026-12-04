@@ -9,7 +9,7 @@
 import type { GameState } from '../game/state';
 import { paintBand, type TileName, type Tiles } from './backdrop';
 import { bubbleOps, Chatter } from './chatter';
-import { type Band, SCENE_H } from './layout';
+import { type Band, layout, sceneHeight } from './layout';
 import { SCENE_W, SPRITES, TILES } from './manifest';
 import { buildScene, opsKey, sceneKey, stepMs, type DrawOp } from './scene';
 
@@ -24,6 +24,8 @@ export class Renderer {
   private running = false;
   private pending = false;
   readonly chatter = new Chatter();
+  /** The scene's height: it changes when the warren gains, loses or swaps a room. */
+  private h: number;
   /** Count of real canvas draws, shown in the debug readout. */
   draws = 0;
 
@@ -34,7 +36,7 @@ export class Renderer {
     private view: HTMLElement | null = null,
   ) {
     canvas.width = SCENE_W;
-    canvas.height = SCENE_H;
+    canvas.height = this.h = sceneHeight(layout(getState()));
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas 2D not available');
     this.ctx = ctx;
@@ -79,7 +81,7 @@ export class Renderer {
     const room = box?.clientWidth ?? SCENE_W;
     const k = room >= SCENE_W ? Math.floor(room / SCENE_W) : room / SCENE_W;
     this.canvas.style.width = `${Math.floor(SCENE_W * k)}px`;
-    this.canvas.style.height = `${Math.floor(SCENE_H * k)}px`;
+    this.canvas.style.height = `${Math.floor(this.h * k)}px`;
   }
 
   start() {
@@ -122,8 +124,8 @@ export class Renderer {
   /** The rows of the scene that are on screen, in scene pixels. */
   private visible(): [number, number] {
     const r = this.canvas.getBoundingClientRect();
-    if (r.height <= 0) return [0, SCENE_H];
-    const k = r.height / SCENE_H;
+    if (r.height <= 0) return [0, this.h];
+    const k = r.height / this.h;
     let top = 0;
     let bottom = window.innerHeight;
     if (this.view) {
@@ -132,13 +134,20 @@ export class Renderer {
       bottom = Math.min(bottom, v.bottom);
     }
     const y0 = Math.max(0, Math.floor((top - r.top) / k));
-    const y1 = Math.min(SCENE_H, Math.ceil((bottom - r.top) / k));
+    const y1 = Math.min(this.h, Math.ceil((bottom - r.top) / k));
     return y1 > y0 ? [y0, y1] : [0, 0];
   }
 
   render(now: number) {
     const state = this.getState();
     const scene = buildScene(state, now);
+    const h = sceneHeight(scene.bands);
+    if (h !== this.h) {
+      // a room came or went: resize (which clears the canvas) and draw everything again
+      this.h = this.canvas.height = h;
+      this.fit();
+      this.lastKey = '';
+    }
     // the noises carry on for every room, but only the rooms on screen get drawn
     const bubbles = this.chatter.update(now, scene.speakers);
     const [y0, y1] = this.visible();

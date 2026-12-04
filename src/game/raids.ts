@@ -14,6 +14,7 @@ import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
 import { mult } from './research';
+import { warCampCut } from './rooms';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -26,9 +27,15 @@ export function dragonPower(state: GameState): number {
   return state.dragon.size * TUNING.powerPerPace * (1 + TUNING.powerPerWorthDecade * Math.log10(1 + hoardValue(state)));
 }
 
-export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear)): number {
+/** How many of `sent` would be trained kobolds from the pit. */
+export function trainedSent(state: GameState, sent: number): number {
+  return Math.min(sent, Math.floor(state.trained));
+}
+
+export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear), trained = trainedSent(state, sent)): number {
   const g = Math.min(sent, geared);
-  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
+  // trained kobolds fight at +1, with or without gear (plan 2b)
+  return (dragonPower(state) + (sent - g) * TUNING.koboldPower + g * TUNING.gearedPower + Math.min(sent, trained) * TUNING.newRooms.trainedPower) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
 }
 
 export interface RaidOdds {
@@ -46,7 +53,7 @@ export interface RaidOdds {
 
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
   const geared = Math.min(sent, state.gear);
-  const power = raidPower(state, sent, geared);
+  const power = raidPower(state, sent, geared, trainedSent(state, sent));
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const chance = Math.max(0, Math.min(1, 0.5 + TUNING.raids.oddsSlope * (1 / odds - 1)));
   const lossShare = Math.min(0.95, TUNING.raidLossBase * Math.min(1.5, odds) ** 2 * mult(state, 'raidLoss'));
@@ -90,7 +97,8 @@ export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot
 /** Hours there and back: a bigger dragon flies faster. */
 export function tripHours(state: GameState, target: TargetDef): number {
   const f = Math.max(R.minTrip, Math.min(1, (R.fromSize / Math.max(1, state.dragon.size)) ** R.speedPower));
-  return target.hours * f;
+  // the war camp: raids come home sooner
+  return target.hours * f * (1 - warCampCut(state));
 }
 
 /** Hours before a place can be raided again: longer the more it has to rebuild. */
@@ -115,9 +123,11 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
   if (!target || raidBlocked(state, target, t)) return false;
   const n = Math.max(0, Math.min(Math.floor(sent), state.idle));
   const o = raidOdds(state, target, n);
+  const trained = trainedSent(state, n);
   state.idle -= n;
   state.gear -= o.geared;
-  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, chance: o.chance, lossShare: o.lossShare, odds: o.odds };
+  state.trained -= trained;
+  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, trained, chance: o.chance, lossShare: o.lossShare, odds: o.odds };
   state.dragon.why = 'away';
   return true;
 }
@@ -153,6 +163,8 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const home = raid.sent - lost;
   state.idle += home;
   state.gear += raid.geared - lostGeared;
+  // the trained come home in the same share as everyone else
+  if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
   const losses = lost ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.` : raid.sent ? ` All ${raid.sent} kobolds came home.` : '';
   if (won) {

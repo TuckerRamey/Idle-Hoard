@@ -1,9 +1,9 @@
 // Where everything sits in the cutaway: the lair on top, then each room as a
 // band beneath it, joined by a shaft down the left side. Pure: no DOM.
 
-import { ROOMS } from '../game/data';
 import { roomSize } from '../game/economy';
 import { roomOpen } from '../game/named';
+import { slotRooms } from '../game/rooms';
 import type { GameState } from '../game/state';
 import { SCENE_W } from './manifest';
 
@@ -25,9 +25,19 @@ export const MIN_LAIR_FLOOR = 420;
 const FLOOR_PER_DOUBLING = 48;
 const START_PACES = 30;
 
-/** The rooms stacked under the lair, top to bottom. */
-export const BAND_ROOMS = ROOMS.filter((r) => r.id !== 'lair').map((r) => r.id);
-export const SCENE_H = LAIR_H + BAND_ROOMS.reduce((h, r) => h + bandHeight(r), 0);
+/**
+ * The rooms stacked under the lair, top to bottom: the den, the warren's work
+ * rooms (plan 2b: only the ones it holds), then the lab and the shaman circle.
+ */
+export function bandRooms(state: GameState): string[] {
+  return ['den', ...slotRooms(state).map((r) => r.id), 'lab', 'shrine'];
+}
+
+/** How tall the scene is for these bands. It changes only when a room is added or swapped. */
+export function sceneHeight(bands: Band[]): number {
+  const last = bands[bands.length - 1];
+  return last ? last.top + last.height : LAIR_H;
+}
 
 export interface Band {
   room: string;
@@ -65,7 +75,7 @@ export function layout(state: GameState): Band[] {
   };
   add('lair', 0, LAIR_H, MIN_LAIR_FLOOR);
   let top = LAIR_H;
-  for (const room of BAND_ROOMS) {
+  for (const room of bandRooms(state)) {
     add(room, top, bandHeight(room), MIN_FLOOR);
     top += bandHeight(room);
   }
