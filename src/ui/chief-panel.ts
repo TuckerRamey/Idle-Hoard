@@ -3,6 +3,7 @@
 import { randomName, type Chief } from '../game/chief';
 import { chiefRate } from '../game/economy';
 import { chiefPerkDef, chiefPerksEarned, chooseChiefPerk } from '../game/perks';
+import { perkCap } from '../game/forms';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, setHidden, setText } from './dom';
@@ -55,7 +56,7 @@ export class ChiefPanel {
     const offer = c.offer ?? [];
     const now = s.lastTick;
     const earned = chiefPerksEarned(s, now);
-    const next = !offer.length && c.since !== undefined && earned < TUNING.elderPerks ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
+    const next = !offer.length && c.since !== undefined && earned < perkCap(s) ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
     const list = taken.map((p) => {
       const d = chiefPerkDef(p);
       return d ? `${d.name} (${d.text[0].toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;

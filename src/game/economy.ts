@@ -4,6 +4,7 @@
 import { colonyIncome, colonyStep } from './colonies';
 import { GEMS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { dragonStep, jewelShine, meatNeed } from './dragon';
+import { hasForm } from './forms';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
 import { CRAFTER, elderBonus, elderOf, namedIn, namedStep, roomOpen } from './named';
@@ -117,6 +118,7 @@ export function roomMult(state: GameState, room: string, now = state.lastTick): 
   if (room === 'lab') m *= notebookResearch(state);
   if (room === 'fields') m *= keepsakeMult(state, 'greens');
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
+  if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   return m * (1 + kogoatRoomBonus(state, room));
 }
 
@@ -344,8 +346,14 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
   a += pileAppeal(state);
   a += chiefAppeal(state);
+  a += formAppeal(state);
   // the den's elder makes the warren a nicer place to come to
   return a * elderBonus(state, 'den', state.lastTick);
+}
+
+/** Appeal from a Gold dragon. */
+export function formAppeal(state: GameState): number {
+  return hasForm(state, 'gold') ? TUNING.forms.goldAppeal : 0;
 }
 
 /** Appeal from the Chief's Hoard-proud perk. */
@@ -405,6 +413,8 @@ export interface ArrivalSteps {
   pile: number;
   /** The Chief's Hoard-proud perk. */
   chief: number;
+  /** A Gold dragon. */
+  form: number;
   /** The town bell, the Kogoat in the den and the Chief's Big talker perk: arrivals this many times faster. */
   boost: number;
   /** The den's elder: appeal is multiplied by this (1 with no elder). */
@@ -442,6 +452,7 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     oddityKinds,
     pile: pileAppeal(state),
     chief: chiefAppeal(state),
+    form: formAppeal(state),
     boost: arrivalBoost(state),
     denElder: elderBonus(state, 'den', state.lastTick),
     appeal: a,

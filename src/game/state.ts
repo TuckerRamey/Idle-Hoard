@@ -129,6 +129,10 @@ export interface DragonState {
   eaten: Record<string, number>;
   /** Part of the next gem it's owed. */
   garnishDue: number;
+  /** The metal form it took at Elder, or null before. */
+  form: MetalId | null;
+  /** It has become jewelled this run (jewels are never lost, so it stays). */
+  jewelled: boolean;
 }
 
 export type Seasoning = 'none' | MetalId;
@@ -154,6 +158,10 @@ export interface LineEntry {
   /** Milestones first reached in that run. */
   milestones: string[];
   points: number;
+  /** The form its dragon took ("Jewelled gold dragon"), if any. */
+  form?: string;
+  /** Gift ranks it earned. */
+  gifts?: string[];
 }
 
 /** The Kogoat's own business, kept from run to run. */
@@ -271,10 +279,14 @@ export interface Legacy {
   reached: string[];
   /** Things that have happened in any run that open later projects (e.g. 'gem-vein': a gem vein was worked). */
   seen: string[];
+  /** Dragon forms (metal ids, 'jewelled') that have ever appeared. */
+  bestiary: string[];
+  /** Gift ranks earned this run (gift ids), for the send-off. */
+  earned: string[];
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], earned: [] };
 }
 
 export interface GameState {
@@ -333,7 +345,7 @@ export interface GameState {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0 };
+  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0, form: null, jewelled: false };
 }
 
 export function emptyRes(): Record<ResourceId, number> {

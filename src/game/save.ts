@@ -11,7 +11,8 @@
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
-import { DISCOVERY_KINDS, GEMS, RESOURCES, ROOMS, type ResourceId } from './data';
+import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, type ResourceId } from './data';
+import { GIFTS } from './forms';
 import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
@@ -196,7 +197,7 @@ function normalizeLegacy(v: unknown): Legacy {
     points: num(l.points, 0),
     line: (Array.isArray(l.line) ? l.line : [])
       .filter((e: any) => e && typeof e === 'object')
-      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0) }))
+      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}) }))
       .slice(-50),
     challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
     // older saves: one gate per run already started
@@ -211,6 +212,8 @@ function normalizeLegacy(v: unknown): Legacy {
     keepsakes: normalizeKeepsakes(l.keepsakes),
     snails: normalizeSnailLegacy(l.snails),
     seen: [...new Set(strs(l.seen))],
+    bestiary: [...new Set(strs(l.bestiary))],
+    earned: [...new Set(strs(l.earned).filter((g) => GIFTS.some((x) => x.id === g)))],
   };
 }
 
@@ -304,6 +307,8 @@ export function normalize(raw: unknown, now: number): GameState {
     garnish: d.garnish === true,
     eaten: Object.fromEntries(Object.entries(normalizeCounts(d.eaten)).filter(([k]) => GEMS.some((g) => g.id === k))),
     garnishDue: Math.max(0, Math.min(1, num(d.garnishDue, 0))),
+    form: (METALS as unknown[]).includes(d.form) ? d.form : null,
+    jewelled: d.jewelled === true,
     seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
   const lr = obj(d.lastRaid);

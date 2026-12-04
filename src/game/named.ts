@@ -15,6 +15,7 @@ import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount, perksForSeat } from './perks';
 import { isSiteSeat, siteSeat, wardenTitle } from './colonies';
+import { perkCap } from './forms';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -200,6 +201,7 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     lines.push(`${fullName(k)} has worked the ${def.name.toLowerCase()} so long the others look to them now. They are its elder.`);
   }
   lines.push(...candidateStep(state, dt, rand));
-  for (const k of state.named) if (offerPerk(k, t, rand)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
+  const cap = perkCap(state);
+  for (const k of state.named) if (offerPerk(k, t, rand, cap)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }

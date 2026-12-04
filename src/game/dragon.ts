@@ -11,6 +11,7 @@ import { raidReturn } from './raids';
 import { kogoatRoomBonus } from './kogoat';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
 import { mult, openResearch, researchOpen, unlocked } from './research';
+import { DRAGON_FORMS, JEWELLED, formFromSeasoning, recordForm } from './forms';
 import type { GameState, Seasoning } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -114,7 +115,11 @@ function garnishStep(state: GameState, hours: number): string[] {
     if (d.eaten[id] === TUNING.jewelEaten) {
       const name = GEMS.find((g) => g.id === id)!.name.toLowerCase();
       lines.push(`A ${name} has set in the dragon's scales. It keeps turning so the light catches it.`);
-      if (!wasJewelled && isJewelled(state)) lines.push('The dragon\'s hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.');
+      if (!wasJewelled && isJewelled(state)) {
+        d.jewelled = true;
+        const first = recordForm(state, JEWELLED);
+        lines.push(`The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary.' : ''}`);
+      }
     }
   }
   return lines;
@@ -218,6 +223,14 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
     if (after !== before) {
       out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}.`);
       if (before.from < TUNING.adultSize && after.from >= TUNING.adultSize) out.lines.push('The dragon has stopped growing out and started growing opinions. It grows much slower now.');
+    }
+    // Elder: the first evolution, into the form of what it ate most
+    if (!d.form && d.size >= TUNING.elderSize - 1e-9) {
+      const m = formFromSeasoning(state);
+      d.form = m;
+      const def = DRAGON_FORMS[m];
+      const first = recordForm(state, def);
+      out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary.' : ''}`);
     }
     if (d.why === 'resting') d.why = null;
   }
