@@ -11,7 +11,7 @@ import { nextGoal } from '../game/goals';
 import { targetDef } from '../game/data';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { $, setBar, setHidden, setText, syncList } from './dom';
+import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
 export class Hud {
@@ -31,12 +31,18 @@ export class Hud {
   private foodLine = $('#food-line');
   private foodWarn = $('#food-warn');
   private goal = $('#goal');
+  /** The boxes above the rooms list only grow, so moving kobolds never shifts the buttons below. */
+  private holds = [new HoldHeight($('.totals')), new HoldHeight($('.growth'))];
 
   constructor(private getState: () => GameState) {
+    window.addEventListener('resize', () => {
+      for (const h of this.holds) h.reset();
+    });
     this.why.addEventListener('click', () => {
       this.showMath = !this.showMath;
       this.why.setAttribute('aria-expanded', String(this.showMath));
       setText(this.why, this.showMath ? 'Hide' : 'How?');
+      if (!this.showMath) for (const h of this.holds) h.reset();
       this.update(gameNow(this.getState()));
     });
   }
@@ -86,6 +92,7 @@ export class Hud {
     const g = s.settings.goal ? nextGoal(s, now) : null;
     setHidden(this.goal, !g);
     if (g) setText(this.goal, g);
+    for (const h of this.holds) h.hold();
   }
 }
 
@@ -127,7 +134,7 @@ export function arrivalMath(s: GameState): string[] {
 
 export function arrivalLine(s: GameState): string {
   const a = nextArrival(s);
-  if ('why' in a) return a.why === 'beds' ? 'No kobolds can arrive: every bed is taken. Dig the den bigger.' : 'No kobolds can arrive: there aren\'t enough greens to feed more. Put kobolds in the moss fields.';
+  if ('why' in a) return a.why === 'beds' ? 'No kobolds can arrive: every bed is taken.' : 'No kobolds can arrive: short on greens.';
   return `Next kobold in ${formatHours(a.seconds)} (one every ${formatHours(arrivalSeconds(s))}).`;
 }
 

@@ -240,7 +240,7 @@ export const TILES = {
 export const TILE = 64;
 
 // ---------- speech bubbles ----------
-export const NOISES = ['weh', 'yip', 'kzzt', 'note'] as const;
+export const NOISES = ['weh', 'yip', 'kzzt', 'note', 'mlem'] as const;
 export type Noise = (typeof NOISES)[number];
 function bubbleSprites(): Record<string, SpriteDef> {
   const out: Record<string, SpriteDef> = {};

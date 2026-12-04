@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { assign } from '../src/game/economy';
 import { Chatter, CHATTER, rippleRadius, bubbleOps } from '../src/render/chatter';
 import { BAND_ROOMS, bandHeight, floorWidth, layout, MAX_FLOOR, MIN_FLOOR, SCENE_H } from '../src/render/layout';
-import { CHIEF_HAT, DIG_WALL_X, NAMED_HATS, SCENE_W, SPRITES } from '../src/render/manifest';
+import { CHIEF_HAT, DIG_WALL_X, NAMED_HATS, NOISES, SCENE_W, SPRITES } from '../src/render/manifest';
 import { animLength, bubblePoint, buildScene, frameAt, hatOp, hoardLook, walkAt, walkMs, type Speaker } from '../src/render/scene';
 import { game, hatched, T0 } from './helpers';
 
@@ -259,5 +259,10 @@ describe('kobold noises', () => {
     expect(ops[0].frame).toBe(2); // holding
     const still = bubbleOps([{ speaker: { id: 'a', x: 100, y: 50, right: false }, noise: 'weh', age: 0 }], true, SCENE_W);
     expect(still[0].sprite).toBe('bubble-weh-r-still');
+  });
+
+  it('every noise, mlem included, has a bubble with its tail either side, popping and still', () => {
+    expect(NOISES).toContain('mlem');
+    for (const n of NOISES) for (const side of ['l', 'r']) for (const v of ['', '-still']) expect(SPRITES[`bubble-${n}-${side}${v}`], `${n} ${side}${v}`).toBeDefined();
   });
 });
