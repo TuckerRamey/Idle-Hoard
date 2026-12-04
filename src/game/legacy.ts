@@ -220,6 +220,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     kogoat: { ...old.kogoat, pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
     snails: { ...old.snails },
+    seen: [...old.seen],
   };
   const next = newGame(now);
   next.legacy = leg;

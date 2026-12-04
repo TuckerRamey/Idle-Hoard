@@ -10,7 +10,7 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
-export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning';
+export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish';
 
 export type Effect =
   /** That kind of work goes this much faster (×). */
@@ -77,6 +77,8 @@ export interface ResearchDef {
   later?: boolean;
   /** Only in the tree once any dragon in any run has reached Adult. */
   afterAdult?: boolean;
+  /** Only in the tree once this has happened in any run (see Legacy.seen). */
+  afterSeen?: string;
 }
 
 const m = (target: MultTarget, mult: number): Effect => ({ kind: 'mult', target, mult });
@@ -514,6 +516,19 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'unlock', what: 'seasoning' }],
     doneText: 'The kobolds started mixing metal into the dragon\'s meat. It crunches. The dragon has decided it likes the crunch.',
   },
+  {
+    id: 'jewelled-feasts',
+    name: 'Jewelled feasts',
+    branch: 'hoard',
+    later: true,
+    afterSeen: 'gem-vein',
+    description: 'A garnish of gems on the dragon\'s meat, 1 a day for every 100 paces of dragon. Ten of a kind set a jewel in its hide (+2% shine each), and five jewels make it jewelled: gems turn up half again as often. Turn it on in the Dragon tab.',
+    requires: ['spiced-meat', 'seam-reading'],
+    points: 60,
+    cost: { meat: 2_000, silver: 5_000 },
+    effects: [{ kind: 'unlock', what: 'garnish' }],
+    doneText: 'Somebody put a sapphire in the dragon\'s dinner. Two days later it turned up in its scales, and the dragon would not stop admiring it.',
+  },
   // ---------- from later runs (each sits in the category it's about) ----------
   {
     id: 'polishing-rags',
@@ -656,6 +671,7 @@ export function timesDone(state: GameState, id: string): number {
 /** Is the project in this run's tree at all? Lineage projects appear from a given run. */
 export function inTree(state: GameState, def: ResearchDef): boolean {
   if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
+  if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
   return !def.fromRun || state.legacy.run >= def.fromRun;
 }
 

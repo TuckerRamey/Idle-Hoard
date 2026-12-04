@@ -5,7 +5,7 @@
 // but it grows at a quarter speed unless the kobolds season its meat with
 // metal (Spiced meat), which costs a little of the hoard each day.
 
-import { DRAGON_LOOKS, METALS, resourceDef, type MetalId } from './data';
+import { DRAGON_LOOKS, GEMS, METALS, resourceDef, type MetalId } from './data';
 import { hoardPaces, hoardValue, lairUsable } from './economy';
 import { raidReturn } from './raids';
 import { kogoatRoomBonus } from './kogoat';
@@ -60,6 +60,64 @@ export function seasoningNow(state: GameState): Seasoning {
     if (state.res[m] >= seasonCost(state, m)) return m;
   }
   return 'none';
+}
+
+// ---------- the gem garnish and the jewelled hide ----------
+
+/** Gem kinds set in its hide this run: each one it has eaten jewelEaten of. */
+export function jewels(state: GameState): string[] {
+  return GEMS.filter((g) => (state.dragon.eaten[g.id] ?? 0) >= TUNING.jewelEaten).map((g) => g.id);
+}
+
+/** Shine from the jewels in its hide (1 with none). */
+export function jewelShine(state: GameState): number {
+  return 1 + TUNING.jewelShine * jewels(state).length;
+}
+
+/** Jewelled: enough jewels in its hide, on top of whatever form it takes. */
+export function isJewelled(state: GameState): boolean {
+  return jewels(state).length >= TUNING.jewelledAt;
+}
+
+/** Gems the garnish eats a day at its size. */
+export function garnishPerDay(state: GameState): number {
+  return state.dragon.size * TUNING.garnishPerPaceDay;
+}
+
+/** Is the garnish going on its meat? */
+export function garnishOn(state: GameState): boolean {
+  return state.dragon.garnish && unlocked(state, 'garnish');
+}
+
+/** The gem the garnish takes next: the cheapest kind not yet in its hide, else the cheapest it has. */
+export function nextGarnish(state: GameState): string | null {
+  const have = GEMS.filter((g) => (state.gems[g.id] ?? 0) >= 1);
+  const set = jewels(state);
+  return (have.find((g) => !set.includes(g.id)) ?? have[0])?.id ?? null;
+}
+
+/** Feed it `hours` of garnish. Returns chronicle lines for jewels that set. */
+function garnishStep(state: GameState, hours: number): string[] {
+  const lines: string[] = [];
+  const d = state.dragon;
+  d.garnishDue += (garnishPerDay(state) * hours) / 24;
+  for (let guard = 0; guard < 1000 && d.garnishDue >= 1; guard++) {
+    const id = nextGarnish(state);
+    if (!id) {
+      d.garnishDue = Math.min(d.garnishDue, 1);
+      break;
+    }
+    d.garnishDue -= 1;
+    const wasJewelled = isJewelled(state);
+    state.gems[id] -= 1;
+    d.eaten[id] = (d.eaten[id] ?? 0) + 1;
+    if (d.eaten[id] === TUNING.jewelEaten) {
+      const name = GEMS.find((g) => g.id === id)!.name.toLowerCase();
+      lines.push(`A ${name} has set in the dragon's scales. It keeps turning so the light catches it.`);
+      if (!wasJewelled && isJewelled(state)) lines.push('The dragon\'s hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.');
+    }
+  }
+  return lines;
 }
 
 /** Hoard worth it needs to keep growing at a size: ×hoardNeedGrowth every step, then more gently past Adult. */
@@ -153,6 +211,7 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       }
       d.seasoned[m] = (d.seasoned[m] ?? 0) + h;
     }
+    if (garnishOn(state)) out.lines.push(...garnishStep(state, h));
     const before = look(d.size);
     d.size = Math.min(lairRoom(state), d.size + growRate(state) * h);
     const after = look(d.size);

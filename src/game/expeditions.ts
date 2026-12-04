@@ -9,6 +9,7 @@ import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
 import { gemFits, generalMult } from './economy';
+import { isJewelled } from './dragon';
 import { addHistory, elderBonus, fullName, holderOf } from './named';
 import { ODDITIES } from './oddities';
 import { kogoatStare } from './kogoat';
@@ -177,7 +178,7 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
     const line = expeditionOddity(state, t, rand);
     if (line) out.lines.push(line);
   }
-  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, 'expedition', 'lucky'))) out.lines.push(gemFind(state, t, rand));
+  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, 'expedition', 'lucky')) * jewelledGems(state)) out.lines.push(gemFind(state, t, rand));
   return out;
 }
 
@@ -207,9 +208,15 @@ function gemFind(state: GameState, t: number, rand: () => number): string {
   return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()} for the hoard.${first ? ' The first one ever: it goes on the shelf.' : ''}`;
 }
 
+/** Gems turn up this much more often while the dragon is jewelled. */
+export function jewelledGems(state: GameState): number {
+  return isJewelled(state) ? TUNING.jewelledGems : 1;
+}
+
 /** What one kobold takes from a discovery per hour. */
 export function mineRate(state: GameState, d: Discovery): number {
   return (
+    (discoveryKind(d.kind)?.gems ? jewelledGems(state) : 1) *
     (discoveryKind(d.kind)?.rate ?? 0) *
     mult(state, 'mult', 'mining') *
     generalMult(state) *
@@ -229,6 +236,7 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
     if (kind.gems) {
       // whole gems as they come loose, onto the hoard while there's room
       const loose = Math.floor(d.total - d.left + take + 1e-9) - Math.floor(d.total - d.left + 1e-9);
+      if (loose > 0 && !state.legacy.seen.includes('gem-vein')) state.legacy.seen.push('gem-vein');
       for (let i = 0; i < loose && gemFits(state); i++) {
         const g = randomGem(rand);
         state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;

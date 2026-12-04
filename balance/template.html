@@ -152,6 +152,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Gems the garnish eats on the way up</h2>
+  <div class="tbl"><table id="t-garnish"><thead><tr><th class="l">Seasoning</th><th>Adult to Elder</th><th>Elder to Ancient</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-garnish"></p>
+</section>
+
+<section>
   <h2>What the Chief's perks are worth</h2>
   <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
   <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
@@ -245,6 +251,11 @@ const ab=document.querySelector('#t-adult tbody');
 if(D.adult){D.adult.rows.forEach(r=>{const tr=document.createElement('tr');
   [r.name,'×'+r.grow,r.toElder,r.toAncient,r.atAdult||'none',r.atElder||'none',r.atAncient||'none'].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});ab.appendChild(tr)});
   document.getElementById('n-adult').textContent='At base growth ('+D.adult.size+' to '+D.adult.elder+' to '+D.adult.ancient+' paces), before Egg songs, the scale, Dragon-friend and the Kogoat, and assuming the hoard and meat keep up. The hoard it needs before shine: '+fmt(D.adult.need[0])+' at Adult, '+fmt(D.adult.need[1])+' at Elder, '+fmt(D.adult.need[2])+' at Ancient. Seasoning eats 2% of that a day in the chosen metal.';}
+
+const gb=document.querySelector('#t-garnish tbody');
+if(D.garnish){D.garnish.rows.forEach(r=>{const tr=document.createElement('tr');
+  [r.name,r.toElder,r.toAncient].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});gb.appendChild(tr)});
+  document.getElementById('n-garnish').textContent='Gems eaten at base growth, with the garnish on from Adult. It eats '+D.garnish.perDay.join(', ')+' a day at Adult, Elder and Ancient. Jewelled needs at least '+D.garnish.jewelledGems+' (ten each of five kinds), so a fast-growing dragon needs the garnish on early, or the gems kept back to feed it. Faster seasoning means fewer days, so fewer gems.';}
 
 const cb=document.querySelector('#t-chief tbody');
 (D.chief||[]).forEach(c=>{const tr=document.createElement('tr');

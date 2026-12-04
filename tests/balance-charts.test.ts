@@ -257,6 +257,14 @@ export function balanceData() {
     need: [TUNING.adultSize, ELDER, ANCIENT].map((x) => round(hoardNeed(x))),
     rows: seasons.map(([name, g, m]) => ({ name, grow: g, toElder: daysFor(ELDER - TUNING.adultSize, g), toAncient: daysFor(ANCIENT - ELDER, g), atAdult: costDay(TUNING.adultSize, m), atElder: costDay(ELDER, m), atAncient: costDay(ANCIENT, m) })),
   };
+  // the gem garnish: gems eaten growing from one size to another = ∫ size × garnishPerPaceDay d(days),
+  // with days per pace = 1 ÷ (growPerHour × growth × 24)
+  const gemsBetween = (a: number, b: number, g: number) => Math.round((TUNING.garnishPerPaceDay * (b * b - a * a)) / 2 / (TUNING.growPerHour * g * 24));
+  const garnish = {
+    perDay: [TUNING.adultSize, ELDER, ANCIENT].map((x) => round(x * TUNING.garnishPerPaceDay, 1)),
+    jewelledGems: TUNING.jewelledAt * TUNING.jewelEaten,
+    rows: seasons.map(([name, g]) => ({ name, toElder: gemsBetween(TUNING.adultSize, ELDER, g), toAncient: gemsBetween(ELDER, ANCIENT, g) })),
+  };
 
   // the Chief's perks, each next to something already in the game
   const C = TUNING.chiefPerk;
@@ -292,7 +300,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish,
   };
 }
 

@@ -275,7 +275,7 @@ export const DISCOVERY_KINDS: DiscoveryKind[] = [
     fears: ['the deep things', 'hot rock', 'something that whispers'],
   },
   {
-    // only the Kogoat finds these
+    // explorers find these once they can read a seam, about a third as often as iron; the Kogoat finds them too
     id: 'gem-vein',
     name: 'Gem vein',
     gives: 'copper',
@@ -283,8 +283,8 @@ export const DISCOVERY_KINDS: DiscoveryKind[] = [
     rate: 2,
     amount: [100, 400],
     danger: [0.006, 0.02],
-    weight: 0,
-    requires: 'the-kogoat',
+    weight: 0.67,
+    requires: 'seam-reading',
     fears: ['the deep things', 'hot rock', 'something that whispers'],
   },
 ];
