@@ -313,6 +313,7 @@ export const TARGETS: TargetDef[] = [
   { id: 'dwarf-hold', name: 'Dwarf hold', power: 1_200, loot: { gold: 4_000, iron: 2_000, gems: 20_000 }, hours: 6, fears: ['dwarf crossbows', 'dwarf axes', 'dwarf grudges'] },
   { id: 'wizard-tower', name: "Wizard's tower", power: 3_000, loot: { gold: 10_000, platinum: 200, gems: 100_000 }, hours: 6, fears: ['fireballs', 'being turned into a newt'] },
   { id: 'walled-city', name: 'Walled city', power: 8_000, loot: { gold: 60_000, platinum: 3_000 }, hours: 8, fears: ['siege engines', 'boiling oil', 'heroes'] },
+  { id: 'ancient-keep', name: 'The ancient keep', power: 12_000, loot: { gold: 80_000, platinum: 8_000, gems: 400_000 }, hours: 10, fears: ['the keep\'s old guardians', 'stairs that go the wrong way', 'yesterday'] },
   { id: 'kings-castle', name: "The king's castle", power: 20_000, loot: { platinum: 40_000, gems: 2_000_000 }, hours: 12, fears: ['knights', 'the king himself', 'dragonslayers'] },
 ];
 

@@ -80,7 +80,7 @@ export function balanceData() {
   });
 
   // 2. geared kobolds needed for an even fight at each gate place, in the run it's the gate
-  const gates = [...L.runGates, 'kings-castle'].map((id, i) => {
+  const gates = [...L.runGates, 'ancient-keep', 'kings-castle'].map((id, i) => {
     const t = TARGETS.find((x) => x.id === id)!;
     const run = i + 1;
     const mult = raidResearch * L.egg.raid[tierIn(run)];
@@ -299,6 +299,10 @@ export function balanceData() {
     fullRuns: Math.ceil((GF.slots * 3) / GF.inherit),
   };
 
+  // eras and generations down one line, run by run (each warren from the last)
+  const GEN = L.generationsPerEra;
+  const eras = range(1, 12, 1).map((run) => (run === 1 ? { run, era: 0, gen: 0 } : { run, era: 1 + Math.floor((run - 2) / GEN), gen: 1 + ((run - 2) % GEN) }));
+
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
@@ -318,7 +322,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras,
   };
 }
 

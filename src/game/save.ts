@@ -17,7 +17,7 @@ import { keepsakeDef } from './keepsakes';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry } from './state';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -101,6 +101,11 @@ export function migrate(state: unknown, fromVersion: number, toVersion = SAVE_VE
     s = m(s);
   }
   return s;
+}
+
+/** A bloodline: gift ranks, unknown gifts dropped, ranks capped. */
+function gifts(v: unknown): Record<string, number> {
+  return Object.fromEntries(Object.entries(normalizeCounts(v)).filter(([g]) => isGift(g)).map(([g, r]) => [g, Math.min(maxGiftRank(g as GiftId), r)]));
 }
 
 function normalizeChief(c: any, now: number): Chief | null {
@@ -188,17 +193,35 @@ function normalizeLegacy(v: unknown): Legacy {
   const bought: Record<string, number> = {};
   for (const [k, n] of Object.entries(obj(l.bought))) if (k in TUNING.boosts) bought[k] = Math.floor(num(n, 0));
   const c = obj(l.challenge);
+  const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
+    .filter((e: any) => e && typeof e === 'object')
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}) }))
+    .slice(-50);
+  // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
+  let g = 0;
+  let prev = 0;
+  for (const e of line) {
+    if (e.era === undefined) {
+      g = Math.min(TUNING.legacy.generationsPerEra, g + 1);
+      e.era = 1;
+      e.gen = g;
+      e.parent = prev;
+    } else g = e.gen ?? g;
+    prev = e.run;
+  }
+  const last = line[line.length - 1];
+  const here = typeof l.era === 'number' ? { era: Math.max(0, Math.floor(l.era)), gen: Math.max(0, Math.floor(num(l.gen, 0))), parent: Math.max(0, Math.floor(num(l.parent, 0))) } : last ? { era: 1, gen: Math.min(TUNING.legacy.generationsPerEra, (last.gen ?? 0) + 1), parent: last.run } : { era: 0, gen: 0, parent: 0 };
   return {
+    ...here,
+    hourglass: l.hourglass === true,
+    ancestor: Math.max(-1, Math.floor(num(l.ancestor, 0))),
     run: Math.max(1, Math.floor(num(l.run, 1))),
     record: num(l.record, 0),
     milestones: [...new Set(strs(l.milestones, known))],
     ranks,
     bought,
     points: num(l.points, 0),
-    line: (Array.isArray(l.line) ? l.line : [])
-      .filter((e: any) => e && typeof e === 'object')
-      .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: normalizeCounts(e.blood) } : {}) }))
-      .slice(-50),
+    line,
     challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
     // older saves: one gate per run already started
     gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
@@ -214,7 +237,7 @@ function normalizeLegacy(v: unknown): Legacy {
     seen: [...new Set(strs(l.seen))],
     bestiary: [...new Set(strs(l.bestiary))],
     earned: [...new Set(strs(l.earned).filter(isGift))],
-    bloodline: Object.fromEntries(Object.entries(normalizeCounts(l.bloodline)).filter(([g]) => isGift(g)).map(([g, r]) => [g, Math.min(maxGiftRank(g as GiftId), r)])),
+    bloodline: gifts(l.bloodline),
     keep: typeof l.keep === 'string' && isGift(l.keep) ? l.keep : null,
     drop: typeof l.drop === 'string' && isGift(l.drop) ? l.drop : null,
   };

@@ -312,6 +312,8 @@ export const TUNING = {
      */
     runGates: ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city'],
     runGateSize: 200,
+    /** Generations in an era: descending from the last one starts a new era. */
+    generationsPerEra: 3,
     /** Each heirloom's bonus at copper, silver, gold and platinum (index 0 = none). */
     egg: { shine: [1, 1.5, 2, 3, 5], raid: [1, 1.1, 1.2, 1.35, 1.5] },
     notebook: { research: [1, 1.15, 1.3, 1.5, 2], mishap: [1, 0.8, 0.6, 0.4, 0.2] },
@@ -337,7 +339,7 @@ export const TUNING = {
     /** ...and per project done. */
     pointsPerProject: 0.5,
     /** First win against each place, each run. */
-    raidPoints: { farmstead: 1, hamlet: 2, village: 3, 'market-town': 5, 'dwarf-hold': 8, 'wizard-tower': 12, 'walled-city': 18, 'kings-castle': 25 } as Record<string, number>,
+    raidPoints: { farmstead: 1, hamlet: 2, village: 3, 'market-town': 5, 'dwarf-hold': 8, 'wizard-tower': 12, 'walled-city': 18, 'ancient-keep': 21, 'kings-castle': 25 } as Record<string, number>,
     /** The Chief's tomb: worth poured per point (before shine). */
     tombWorthPerPoint: 100_000,
     /** The deep stair: points per kobold sent down. */

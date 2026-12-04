@@ -15,6 +15,7 @@ import { packForNextRun } from './keepsakes';
 import { kogoatComesAlong } from './kogoat';
 import { findJar, snailsComeAlong } from './snails';
 import { formName, inheritBloodline } from './forms';
+import { nextLineage } from './bloodline';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
@@ -65,6 +66,10 @@ export function noteRaidWin(state: GameState, target: string, t: number): string
   const out: string[] = [];
   if (milestoneDef(`raid:${target}`)) out.push(...reach(state, `raid:${target}`));
   if (target === 'market-town' && challengeOn(state, 'hurry')) out.push(...finishChallenge(state));
+  if (target === 'ancient-keep' && !leg.hourglass) {
+    leg.hourglass = true;
+    out.push('The dragon came back from the ancient keep with a cracked hourglass. The sand runs both ways. The Chief turned it over and remembered being younger. Then the Chief turned it over again and remembered being older, which was worse. From now on, a new warren can descend from any warren before it.');
+  }
   if (target === 'wizard-tower') {
     const jar = findJar(state, t);
     if (jar) out.push(jar);
@@ -207,6 +212,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const old = state.legacy;
   const card = legacyCard(state);
   const days = Math.max(0, (now - state.createdAt) / 86_400_000);
+  const lineage = nextLineage(state);
   const leg: Legacy = {
     ...newLegacy(),
     run: old.run + 1,
@@ -214,7 +220,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     milestones: [...old.milestones],
     ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}) }].slice(-50),
+    line: [...old.line, { run: old.run, chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent }].slice(-50),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
@@ -223,7 +229,11 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     snails: { ...old.snails },
     seen: [...old.seen],
     bestiary: [...old.bestiary],
-    bloodline: inheritBloodline(state),
+    bloodline: lineage.bloodline,
+    era: lineage.era,
+    gen: lineage.gen,
+    parent: lineage.parent,
+    hourglass: old.hourglass,
   };
   const next = newGame(now);
   next.legacy = leg;

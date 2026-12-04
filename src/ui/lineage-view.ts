@@ -2,6 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
+import { childOf, eraName, furthestEra, nextLineage, pastAncestors } from '../game/bloodline';
 import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, needsDrop, type GiftId } from '../game/forms';
 import type { MetalId } from '../game/data';
 import { gameNow } from '../game/clock';
@@ -76,6 +77,9 @@ export class LineageView {
   private keepPick = $('#keepsake-pick');
   private lineBox = $('#line-box');
   private bloodBox = $('#blood-box');
+  private ancestorBox = $('#ancestor-box');
+  private ancestorPick = $<HTMLSelectElement>('#ancestor-pick');
+  private ancestorText = $('#ancestor-text');
   private bloodPass = $('#blood-pass');
   private giftKeep = $<HTMLSelectElement>('#gift-keep');
   private giftDropRow = $('#gift-drop-row');
@@ -116,6 +120,10 @@ export class LineageView {
       this.onChange();
     });
     this.pick.addEventListener('change', () => this.update());
+    this.ancestorPick.addEventListener('change', () => {
+      this.getState().legacy.ancestor = Number(this.ancestorPick.value) || 0;
+      this.onChange();
+    });
     this.giftKeep.addEventListener('change', () => {
       this.getState().legacy.keep = this.giftKeep.value || null;
       this.onChange();
@@ -139,7 +147,7 @@ export class LineageView {
     const blood = Object.entries(leg.bloodline).filter(([g]) => isGift(g)).map(([g, r]) => giftLine(g as GiftId, r));
     setText(
       this.line,
-      `Run ${leg.run}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
@@ -208,6 +216,7 @@ export class LineageView {
         this.pick.value = was;
       }
       this.sendOffGifts(s);
+      this.sendOffAncestor(s);
       // keepsakes: special oddities to bring along, one per slot
       const slots = keepsakeSlots(s);
       const can = packable(s);
@@ -237,8 +246,22 @@ export class LineageView {
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
     syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
-      setText(el, `Run ${e.run}: Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.gifts?.length ? ` Gifts: ${e.gifts.map(giftName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
+      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run ${e.parent}` : ''}): Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.gifts?.length ? ` Gifts: ${e.gifts.map(giftName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
     );
+  }
+
+  /** With the hourglass: which warren the next one descends from. */
+  private sendOffAncestor(s: GameState) {
+    const leg = s.legacy;
+    setHidden(this.ancestorBox, !leg.hourglass);
+    if (!leg.hourglass) return;
+    const here = childOf(leg.era, leg.gen);
+    const opts: [string, string][] = [['0', `This warren (the next is ${eraName(here.era, here.gen).toLowerCase()})`]];
+    for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
+    fillSelect(this.ancestorPick, opts, String(leg.ancestor));
+    const next = nextLineage(s);
+    setText(this.ancestorText, `The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${giftName(g)} ${r}`).join(', ') : 'no gifts'}.`);
   }
 
   /** At the send-off: which gift rank the line keeps, and which it lets go of if it's full. */
@@ -279,4 +302,10 @@ function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: stri
     el.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
   }
   if (el.value !== value) el.value = value;
+}
+
+/** " (gifts: Magpie-eyed 2, Gold-hungry 1)", or "". */
+function bloodText(b: Record<string, number> | undefined): string {
+  const xs = Object.entries(b ?? {});
+  return xs.length ? ` (gifts: ${xs.map(([g, r]) => `${giftName(g)} ${r}`).join(', ')})` : '';
 }
