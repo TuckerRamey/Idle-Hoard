@@ -13,7 +13,7 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
-import { roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { DEEP_TARGETS, roomDef, ROOMS, TARGETS } from '../src/game/data';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
@@ -38,6 +38,12 @@ function researchMult(kind: string): number {
 const tierIn = (run: number) => Math.min(4, run - 1);
 const range = (a: number, b: number, step: number) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
 const round = (v: number, d = 0) => Math.round(v * 10 ** d) / 10 ** d;
+const METAL_VALUE: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1_000, gems: 1 };
+/** Worth on the hoard of a load of loot (stores, oil, eggs and arms aren't hoard). */
+const lootWorth = (L: Record<string, number>) => Object.entries(L).reduce((a, [k, n]) => a + (METAL_VALUE[k] ?? 0) * n, 0);
+const LOOT_NAME: Record<string, string> = { gems: 'worth of gems', wood: 'wood', oil: 'oil', eggs: 'eggs', arms: 'giant-forged arms' };
+const lootWords = (L: Record<string, number>, otherOnly = false) =>
+  Object.entries(L).filter(([k]) => !otherOnly || !(k in METAL_VALUE)).map(([k, n]) => `${n.toLocaleString('en-US')} ${LOOT_NAME[k] ?? k}`).join(', ') || '-';
 
 /** The dragon's own might at a size. */
 function dragonPowerAt(size: number) {
@@ -448,6 +454,37 @@ export function balanceData() {
       return { workers: w, burn: round(burn, 1), herders: herders(burn), clear: herders(burn / 1.5), sight: herders((burn * (1 - DP.darksightLight[2])) / 1.5), magma: herders(burn * DP.magmaOil), share: round(herders(burn) / w * 100, 1) };
     }),
     light: { dark: DP.dark, cap: DP.oilCap, glow: DP.glowLights, sight: DP.darksightLight, pumpers: DP.pumpers, flooded: DP.flooded, magma: DP.magmaOil, mossLit: DP.mossLit, heatForge: DP.heatForge, cityBrood: DP.cityBrood, bandSize: DP.band },
+    // PR 4: deep places, noise, deep raids and guards, where worth comes from
+    places: DEEP_TARGETS.map((t) => {
+      const at = t.deep!.band * DP.band + 1 + t.deep!.slot;
+      const k = (DP.dangerRise ** (at - 1));
+      const L = Object.fromEntries(Object.entries(t.loot).map(([x, n]) => [x, Math.round((n ?? 0) * k)])) as Record<string, number>;
+      return { name: t.name, depth: at, big: t.deep!.big, power: round(t.power * k), loot: lootWords(L), worth: round(lootWorth(L)), hours: t.hours };
+    }),
+    noise: [
+      [30, 1_000, 0], [100, 100_000, 10], [200, 1_000_000, 20], [400, 10_000_000, 40], [800, 1e9, 80],
+    ].map(([kobolds, hoard, dig]) => {
+      const N = DP.noise;
+      const n = N.base + (N.per100 * kobolds) / 100 + N.perDecade * Math.max(0, Math.log10(hoard / N.quietHoard)) + (N.per10Diggers * dig) / 10;
+      return { kobolds, hoard, dig, noise: round(n, 2), every: round(DP.raidEvery / n, 1), word: n < 0.75 ? 'hushed' : n < 1.25 ? 'murmuring' : n < 2 ? 'loud' : 'booming' };
+    }),
+    guards: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((d) => {
+      const strength = DP.raidBase * DP.danger * DP.dangerRise ** (d - 1);
+      const iron = TUNING.combat.kit.iron * TUNING.combat.trained * TUNING.combat.watch;
+      const runed = TUNING.combat.kit.runed * TUNING.combat.trained * TUNING.combat.watch;
+      const size = DP.goalSize + DP.goalPerDepth * (d - 1);
+      const dragon = (size + (size * size) / TUNING.combat.dragonSquare) * (1 + TUNING.combat.hoardFury * 5);
+      return { depth: d, strength: round(strength), iron: Math.ceil(strength / iron), runed: Math.ceil(strength / runed), dragon: round(dragon), size, homeIron: Math.max(0, Math.ceil((strength - dragon) / iron)) };
+    }),
+    worth: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) => {
+      const band = Math.floor((d - 1) / DP.band) % 4;
+      const slot = (d - 1) % DP.band;
+      const k = DP.dangerRise ** (d - 1);
+      const pick = (big: boolean) => DEEP_TARGETS.find((t) => t.deep!.band === band && t.deep!.slot === slot && t.deep!.big === big)!;
+      const scaled = (t: (typeof DEEP_TARGETS)[number]) => Object.fromEntries(Object.entries(t.loot).map(([x, n]) => [x, Math.round((n ?? 0) * k)])) as Record<string, number>;
+      return { depth: d, band: ['Fungal deep', 'Sunless sea', 'Buried city', 'Magma roots'][band], quick: round(lootWorth(scaled(pick(false)))), big: round(lootWorth(scaled(pick(true)))), other: lootWords(scaled(pick(true)), true), seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2) };
+    }),
+    deepRaid: { base: DP.raidBase, every: DP.raidEvery, warn: DP.warnHours, noise: DP.noise, watch: TUNING.combat.watch, runedCost: TUNING.runedCost, lore: DP.loreChance, watchStair: DP.watchStair },
     bands: [
       ['The fungal deep', 0],
       ['The sunless sea', 1],

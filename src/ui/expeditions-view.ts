@@ -4,14 +4,14 @@
 import { roomFor } from '../game/rooms';
 import { discoveryKind, GEMS, type ResourceId } from '../game/data';
 import { ODDITIES } from '../game/oddities';
-import { craftBlocked, craftCost, crafter, setCraft } from '../game/craft';
+import { craftBlocked, craftCost, crafter, craftOpen, setCraft } from '../game/craft';
 import { roomOutput, food, lairFree } from '../game/economy';
 import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
 import { formatHours } from '../game/format-time';
 import { fullName } from '../game/named';
 import { unlocked } from '../game/research';
-import type { Discovery, GameState } from '../game/state';
+import type { CraftMode, Discovery, GameState } from '../game/state';
 import { $, confirmTap, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
 import { depthDone, depthOf, goalSize, stairCost } from '../game/depths';
 import { carryPlan, moveDown, stairLosses } from '../game/descend';
@@ -55,7 +55,7 @@ export class ExpeditionsView {
     });
     for (const b of this.modes)
       b.addEventListener('click', () => {
-        if (setCraft(this.getState(), b.dataset.mode as 'kits' | 'gear')) this.onChange();
+        if (setCraft(this.getState(), b.dataset.mode as CraftMode)) this.onChange();
       });
   }
 
@@ -75,18 +75,19 @@ export class ExpeditionsView {
     if (unlocked(s, 'crafter')) {
       const cost = craftCost(s.craft.mode, s);
       const b = craftBlocked(s);
-      const what = s.craft.mode === 'kits' ? 'expedition kits' : 'raid gear';
+      const what = s.craft.mode === 'kits' ? 'expedition kits' : s.craft.mode === 'runed' ? 'runed kit' : 'raid gear';
+      const price = `${cost.iron} iron${cost.platinum ? `, ${cost.platinum} platinum` : ''} and ${cost.wood} wood each`;
       setText(
         this.craftLine,
         !c
           ? 'The crafting bench has no elder yet. A named kobold who has worked a room for a while will take the seat.'
           : b
-            ? `${fullName(c)} is waiting for ${b === 'iron' ? 'iron' : 'mushroom wood'} to make ${what} (${cost.iron} iron and ${cost.wood} wood each).`
-            : `${fullName(c)} is making ${what}, about one an hour (${cost.iron} iron and ${cost.wood} wood each). ${formatNumber(s.kits)} kits, ${formatNumber(s.gear)} sets of gear.`,
+            ? `${fullName(c)} is waiting for ${b === 'wood' ? 'mushroom wood' : b} to make ${what} (${price}).`
+            : `${fullName(c)} is making ${what}, about one an hour (${price}). ${formatNumber(s.kits)} kits, ${formatNumber(s.gear)} sets of gear${s.runed ? `, ${formatNumber(s.runed)} of runed kit` : ''}.`,
       );
       for (const btn of this.modes) {
         btn.setAttribute('aria-pressed', String(btn.dataset.mode === s.craft.mode));
-        setHidden(btn, btn.dataset.mode === 'gear' && !unlocked(s, 'gear'));
+        setHidden(btn, !craftOpen(s, btn.dataset.mode as CraftMode));
       }
     }
     this.wayDown(s);

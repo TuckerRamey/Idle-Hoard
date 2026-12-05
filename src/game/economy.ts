@@ -24,6 +24,7 @@ import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
 import { depthEat, depthOf, depthsStep } from './depths';
 import { lightFactor, litShare, oilStep } from './light';
+import { deepRaidStep } from './deep-raids';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -727,6 +728,9 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...roomsStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
   r.events.push(...depthsStep(state));
+  const deep = deepRaidStep(state, at, rand);
+  r.events.push(...deep.lines);
+  r.died += deep.died;
   oilStep(state, h);
   const ex = exploreStep(state, roomOutput(state, roomFor(state, 'expedition'), at) * f * h, at, rand);
   r.events.push(...ex.lines);

@@ -8,7 +8,7 @@ import { growRate, hoardNeed, look, meatNeed, researchPacesLeft } from '../game/
 import { arrivalSteps, arrivalSeconds, chiefRate, food, greensEaten, hoardPaces, hoardValue, lairFree, lairUsable, nextArrival, pensGreens, shine, shinyRate } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
-import { targetDef } from '../game/data';
+import { placeName, targetDef } from '../game/data';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';
@@ -140,7 +140,7 @@ export function arrivalLine(s: GameState): string {
 
 export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
-  if (d.raid) return `Away raiding the ${targetDef(d.raid.target)?.name.toLowerCase() ?? 'neighbors'}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
+  if (d.raid) return `Away raiding the ${(() => { const x = targetDef(d.raid.target); return x ? placeName(x) : 'neighbors'; })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNeed(s))} meat an hour`;
   const r = researchPacesLeft(s);
   const lesson = r !== null && r > 0 ? ` Teaches science at ${TUNING.researchSize} paces.` : '';

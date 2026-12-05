@@ -3,7 +3,8 @@
 
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
-import { TARGETS, type TargetDef } from '../game/data';
+import { TARGETS, targetDef, type TargetDef } from '../game/data';
+import { deepPlaces, depthOf } from '../game/depths';
 import { adultGrow, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { unlocked } from '../game/research';
@@ -87,9 +88,9 @@ export class DragonView {
     if (!open) setText(this.line, d.hatched ? `Once the dragon reaches ${TUNING.raidSize} paces it can raid the settlements above (${formatNumber(d.size)} now).` : 'The egg has to hatch first.');
     else if (d.raid) setText(this.line, `Away raiding, back in ${formatHours((d.raid.until - now) / 1000)} with ${d.raid.sent} kobold${d.raid.sent === 1 ? '' : 's'}.`);
     else if (now < d.restUntil) setText(this.line, `Resting for another ${formatHours((d.restUntil - now) / 1000)}.`);
-    else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets). Some may not come back.`);
+    else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? ' Down here the dragon raids deep places: its own depth\'s and those above it in this band.' : ''}`);
     this.lastRaid(now);
-    syncList(this.list, open ? TARGETS : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+    syncList(this.list, open ? (depthOf(s) ? deepPlaces(s) : TARGETS) : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
   }
 
   /** The garnish switch, once Jewelled feasts is done. */
@@ -127,7 +128,7 @@ export class DragonView {
     const r = this.getState().dragon.lastRaid;
     setHidden(this.last, !r);
     if (!r) return;
-    const place = TARGETS.find((x) => x.id === r.target)?.name ?? 'somewhere';
+    const place = targetDef(r.target)?.name ?? 'somewhere';
     const ago = Math.max(0, now - r.at) / 1000;
     const lines = [`<b>Last raid: ${r.won ? 'won' : 'lost'}</b> <span class="desc">${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}</span>`];
     lines.push(r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.');
@@ -158,7 +159,7 @@ export class DragonView {
     const blocked = raidBlocked(s, t, now);
     const w = winsAt(s, t.id);
     const loot = Object.entries(targetLoot(s, t))
-      .map(([k, n]) => `${formatNumber(n ?? 0)} ${k === 'gems' ? 'worth of gems' : k}`)
+      .map(([k, n]) => `${formatNumber(n ?? 0)} ${LOOT_WORDS[k] ?? k}`)
       .join(', ');
     setText(li.querySelector('.loot')!, `${loot}. ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`);
     const def = targetPower(s, t);
@@ -167,15 +168,24 @@ export class DragonView {
     const likely = o.worst === o.best ? ` Likely a ${o.worst}.` : ` Likely anywhere from a ${o.worst} to a ${o.best}.`;
     const W = TUNING.combat.weight;
     const L = targetLoot(s, t);
-    const weight = ((L.copper ?? 0) + (L.silver ?? 0) + (L.gold ?? 0) + (L.platinum ?? 0)) * W.coin + (L.iron ?? 0) * W.iron;
+    const DP = TUNING.depths;
+    const weight = ((L.copper ?? 0) + (L.silver ?? 0) + (L.gold ?? 0) + (L.platinum ?? 0)) * W.coin + (L.iron ?? 0) * W.iron + ((L.greens ?? 0) + (L.wood ?? 0) + (L.oil ?? 0)) * DP.storeWeight + (L.eggs ?? 0) * DP.eggWeight + (L.arms ?? 0) * DP.armsWeight;
     const lift = carryWeight(s, this.n, o.geared);
-    const carry = weight > lift ? ` It can carry ${formatNumber(lift)} of the ${formatNumber(weight)} weight of coin; the best is taken first.` : '';
+    const carry = weight > lift ? ` It can carry ${formatNumber(lift)} of the ${formatNumber(weight)} weight of loot; the best is taken first.` : '';
     const dragonPart = raidPower(s, 0);
     const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon ${formatNumber(dragonPart)}, kobolds ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
     setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${likely}${losses}${hurt}${carry}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }
+
+const LOOT_WORDS: Record<string, string> = {
+  gems: 'worth of gems',
+  wood: 'mushroom wood',
+  oil: 'lantern oil',
+  eggs: 'kobold eggs (they hatch on the way home)',
+  arms: 'sets of giant-forged arms (they fight as runed kit)',
+};
 
 /** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */
 function winText(chance: number): string {

@@ -5,7 +5,7 @@
 // don't come back, more the closer the fight. A raid too close to the
 // dragon's power can fail and hurt it, and it has to rest.
 
-import { GEMS, TARGETS, targetDef, type TargetDef } from './data';
+import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { gemFits, population, store } from './economy';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
@@ -20,7 +20,7 @@ import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
-import { relicMight } from './depths';
+import { deepScale, reachBlocked, relicMight } from './depths';
 
 export function raidsOpen(state: GameState): boolean {
   const d = state.dragon;
@@ -59,14 +59,31 @@ export function trainedSent(state: GameState, sent: number): number {
   return Math.min(sent, Math.floor(state.trained));
 }
 
-/** The band's might: kit goes to the trained first, so the best fighters get the best kit. */
-export function bandMight(state: GameState, sent: number, geared: number, trained: number): number {
+/**
+ * The band's might: kit goes to the trained first, so the best fighters get
+ * the best kit. `runed` of the `geared` wear runed kit, the rest iron.
+ */
+export function bandMight(state: GameState, sent: number, geared: number, trained: number, runed = 0): number {
   const g = Math.max(0, Math.min(sent, geared));
-  const t = Math.max(0, Math.min(sent, trained));
-  const gt = Math.min(g, t);
-  const plainTrained = Math.min(sent - g, t - gt);
-  const plain = sent - g - plainTrained;
-  return (gt * C.kit.iron * C.trained + (g - gt) * C.kit.iron + plainTrained * C.trained + plain * C.kit.none) * hardiness(state);
+  const r = Math.max(0, Math.min(g, runed));
+  let t = Math.max(0, Math.min(sent, trained));
+  let might = 0;
+  for (const [n, kit] of [[r, C.kit.runed], [g - r, C.kit.iron], [sent - g, C.kit.none]] as const) {
+    const tn = Math.min(n, t);
+    t -= tn;
+    might += tn * kit * C.trained + (n - tn) * kit;
+  }
+  return might * hardiness(state);
+}
+
+/** Of `geared` kit sets, how many are runed: the best goes first. */
+export function runedSent(state: GameState, geared: number): number {
+  return Math.min(geared, Math.floor(state.runed));
+}
+
+/** All kit, runed and iron. */
+export function allKit(state: GameState): number {
+  return Math.floor(state.gear) + Math.floor(state.runed);
 }
 
 /** Raid boosts: research, gifts, the egg, the war chief, keepsakes. */
@@ -74,8 +91,8 @@ export function raidBoost(state: GameState): number {
   return (1 + giftBonus(state, 'tough-hides', TUNING.gifts.toughPower)) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
 }
 
-export function raidPower(state: GameState, sent: number, geared = Math.min(sent, state.gear), trained = trainedSent(state, sent)): number {
-  return (dragonPower(state) + bandMight(state, sent, geared, trained)) * raidBoost(state);
+export function raidPower(state: GameState, sent: number, geared = Math.min(sent, allKit(state)), trained = trainedSent(state, sent), runed = runedSent(state, geared)): number {
+  return (dragonPower(state) + bandMight(state, sent, geared, trained, runed)) * raidBoost(state);
 }
 
 export interface RaidOdds {
@@ -125,7 +142,7 @@ export function marginLoss(lossK: number, margin: number, won: boolean): number 
 }
 
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
-  const geared = Math.min(sent, state.gear);
+  const geared = Math.min(sent, allKit(state));
   const power = raidPower(state, sent, geared, trainedSent(state, sent));
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const ratio = 1 / Math.max(1e-9, odds);
@@ -158,7 +175,7 @@ export function winsAt(state: GameState, id: string): number {
 
 /** A place's defenses now: they build up after every win there. */
 export function targetPower(state: GameState, target: TargetDef): number {
-  return target.power * R.defenseGrowth ** winsAt(state, target.id);
+  return target.power * deepScale(state, target) * R.defenseGrowth ** winsAt(state, target.id);
 }
 
 /** How much more a place has to lose now than the first time. */
@@ -168,7 +185,7 @@ export function lootMult(state: GameState, target: TargetDef): number {
 
 /** Its loot now. */
 export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot'] {
-  const m = lootMult(state, target) * chiefBonus(state, 'haggler', TUNING.chiefPerk.haggler);
+  const m = lootMult(state, target) * chiefBonus(state, 'haggler', TUNING.chiefPerk.haggler) * deepScale(state, target);
   return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)])) as TargetDef['loot'];
 }
 
@@ -192,7 +209,8 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
-  if (state.legacy.site === 'depths') return 'No surface place can be reached from the Depths.';
+  const reach = reachBlocked(state, target);
+  if (reach) return reach;
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';
@@ -206,10 +224,12 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
   const n = Math.max(0, Math.min(Math.floor(sent), state.idle));
   const o = raidOdds(state, target, n);
   const trained = trainedSent(state, n);
+  const runed = runedSent(state, o.geared);
   state.idle -= n;
-  state.gear -= o.geared;
+  state.runed -= runed;
+  state.gear -= o.geared - runed;
   state.trained -= trained;
-  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, trained, chance: o.chance, lossShare: o.lossShare, lossK: o.lossK, odds: o.odds };
+  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, runed, trained, chance: o.chance, lossShare: o.lossShare, lossK: o.lossK, odds: o.odds };
   state.dragon.why = 'away';
   return true;
 }
@@ -230,6 +250,8 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const share = marginLoss(lossK, margin, won);
   let lost = 0;
   let lostGeared = 0;
+  let lostRuned = 0;
+  const runedWent = Math.min(raid.geared, raid.runed ?? 0);
   for (let i = 0; i < raid.sent; i++) {
     const geared = i < raid.geared;
     if (rand() < share * (geared ? TUNING.gearLoss : 1)) {
@@ -241,7 +263,10 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
       }
       lost++;
       // a Forge dragon's gear often survives the one wearing it
-      if (geared && (!hasTrueForm(state, 'forge') || rand() < TUNING.trueForms.forgeGearLost)) lostGeared++;
+      if (geared && (!hasTrueForm(state, 'forge') || rand() < TUNING.trueForms.forgeGearLost)) {
+        lostGeared++;
+        if (i < runedWent) lostRuned++;
+      }
       const line = recordDeath(state, cause, target.name, t);
       if (line) out.lines.push(line);
     }
@@ -249,7 +274,8 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   out.died = lost;
   const home = raid.sent - lost;
   state.idle += home;
-  state.gear += raid.geared - lostGeared;
+  state.runed += runedWent - lostRuned;
+  state.gear += raid.geared - runedWent - (lostGeared - lostRuned);
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
@@ -262,20 +288,20 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
     state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
-    out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${target.name.toLowerCase()} with ${loot}.${losses}`);
+    out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}`);
     out.lines.push(...noteRaidWin(state, target.id, t));
-    out.lines.push(...loreFromRaid(state, target.id, t));
+    out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
     const hurt = margin < C.hurtBelow;
     state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };
     state.dragon.restUntil = t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
-      `The raid on the ${target.name.toLowerCase()} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
+      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
     );
   }
   // they rebuild: longer the more often they've been hit
   state.dragon.cooldowns[target.id] = t + rebuildHours(state, target) * HOUR * 1000;
-  if (won && winsAt(state, target.id) > 1) out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', target.name.toLowerCase()));
+  if (won && winsAt(state, target.id) > 1) out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', placeName(target)));
   return out;
 }
 
@@ -303,10 +329,34 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
   let left = carry;
   let heavy = false;
   const loot = targetLoot(state, target);
-  const order = ['platinum', 'gems', 'gold', 'silver', 'copper', 'iron'] as const;
+  const order = ['platinum', 'gems', 'arms', 'gold', 'silver', 'copper', 'eggs', 'iron', 'oil', 'wood', 'greens'] as const;
+  const D = TUNING.depths;
   for (const k of order) {
     const n = Math.floor((loot[k] ?? 0) * share);
     if (!n) continue;
+    // the Depths' loot: giant-forged arms fight as runed kit, eggs hatch at once, oil goes in the lamps
+    if (k === 'arms' || k === 'eggs' || k === 'oil' || k === 'wood' || k === 'greens') {
+      const w = k === 'arms' ? D.armsWeight : k === 'eggs' ? D.eggWeight : D.storeWeight;
+      const lift = Math.min(n, Math.floor(left / w));
+      if (lift < n) heavy = true;
+      if (lift <= 0) continue;
+      left -= lift * w;
+      if (k === 'arms') {
+        state.runed += lift;
+        parts.push(`${lift} set${lift === 1 ? '' : 's'} of giant-forged arms`);
+      } else if (k === 'eggs') {
+        state.idle += lift;
+        parts.push(`${lift} kobold egg${lift === 1 ? '' : 's'} (they hatched on the way home)`);
+      } else if (k === 'oil') {
+        const got = Math.min(lift, Math.max(0, D.oilCap - state.oil));
+        state.oil += got;
+        if (got > 0) parts.push(`${formatAmount(got)} lantern oil`);
+      } else {
+        const got = Math.floor(store(state, k, lift));
+        if (got > 0) parts.push(`${formatAmount(got)} ${k === 'wood' ? 'mushroom wood' : k}`);
+      }
+      continue;
+    }
     if (k === 'gems') {
       let worth = n;
       let count = 0;
@@ -347,6 +397,8 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
   }
   return (parts.join(', ') || 'nothing much') + (heavy ? ' (all it could carry; the rest was too heavy)' : '') + (full ? ' (the lair was too full for the rest, so it was left behind)' : '');
 }
+
+const formatAmount = (n: number) => Math.floor(n).toLocaleString('en-US');
 
 const WIN_LINE: Partial<Record<FightResult, string>> = {
   'narrow win': 'Bruised but winning, the dragon',

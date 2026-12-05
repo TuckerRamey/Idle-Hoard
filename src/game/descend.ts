@@ -7,15 +7,15 @@
 
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
 import { BANDS, bandOf, depthDanger, depthDone, depthOf, digDepthRooms } from './depths';
-import { population } from './economy';
+import { fits, population, working } from './economy';
 import { recordDeath } from './fears';
 import { settle } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 const D = TUNING.depths;
-/** Rooms that aren't work rooms come along as they are: the lair (the dragon needs it), the den, the lab and the shaman circle. */
-const FIXED = new Set(['lair', 'den', 'lab', 'shrine']);
+/** Rooms that aren't work rooms come along as they are: the lair (the dragon needs it), the den, the lab, the shaman circle, and the Watch (it marches down with the warren). */
+const FIXED = new Set(['lair', 'den', 'lab', 'shrine', 'watch']);
 const W = TUNING.combat.weight;
 
 /** What the warren can carry down: the dragon's load and the kobolds'. */
@@ -69,7 +69,12 @@ export function carryPlan(state: GameState): CarryPlan {
 
 /** Kobolds the stair would take. */
 export function stairLosses(state: GameState): number {
-  return Math.round(population(state) * D.stairLoss * (depthDanger(state, depthOf(state) + 1) / D.danger));
+  return Math.round(population(state) * D.stairLoss * (depthDanger(state, depthOf(state) + 1) / D.danger) * (watchFull(state) ? 1 - D.watchStair : 1));
+}
+
+/** Is the Watch at full strength: every spot in the room filled? */
+export function watchFull(state: GameState): boolean {
+  return !!state.rooms.watch && fits(state, 'watch') > 0 && working(state, 'watch') >= fits(state, 'watch');
 }
 
 /**
@@ -95,7 +100,9 @@ export function moveDown(state: GameState, t: number): string[] {
   const crews = { ...state.crews };
   const from = depthOf(state);
   leg.depth = from + 1;
+  const watch = state.rooms.watch;
   settle(state, 'depths');
+  if (watch) state.rooms.watch = watch;
   digDepthRooms(state);
   for (const [room, n] of Object.entries(crews))
     if (!state.rooms[room] && !FIXED.has(room) && n > 0) {

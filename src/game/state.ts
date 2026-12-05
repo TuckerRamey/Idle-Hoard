@@ -99,6 +99,8 @@ export interface FearRecord {
   where: string;
 }
 
+export type CraftMode = 'kits' | 'gear' | 'runed';
+
 export interface RaidState {
   target: string;
   /** Epoch ms it comes back. */
@@ -106,6 +108,8 @@ export interface RaidState {
   /** Kobolds who went, and how many of them had gear. */
   sent: number;
   geared: number;
+  /** How many of the geared wore runed kit. */
+  runed?: number;
   /** How many who went were trained in the pit. */
   trained?: number;
   /** Fixed when it set out, so what happens matches what was shown. */
@@ -424,11 +428,15 @@ export interface GameState {
   named: NamedKobold[];
   nextNamedId: number;
   /** What the crafting elder is making, and work toward the next piece. */
-  craft: { mode: 'kits' | 'gear'; progress: number };
+  craft: { mode: CraftMode; progress: number };
   kits: number;
   /** Lantern oil, in the Depths. */
   oil: number;
   gear: number;
+  /** Sets of runed kit (and giant-forged arms), worn before iron. */
+  runed: number;
+  /** The Depths: when something next comes up out of the dark, and whether the drums have been heard. */
+  deepRaid: { at: number; warned: boolean };
   /** Kobolds the training pit has trained: they fight at +1 power on raids. */
   trained: number;
   dragon: DragonState;
@@ -491,6 +499,8 @@ export function newGame(now: number): GameState {
     kits: 0,
     oil: 0,
     gear: 0,
+    runed: 0,
+    deepRaid: { at: 0, warned: false },
     trained: 0,
     dragon: newDragon(),
     research: { done: [], current: null, banked: 0 },

@@ -109,6 +109,7 @@ function where(id: string): string {
   if (id.startsWith('wizard')) return `, at the ${targetDef('wizard-tower')!.name.toLowerCase()}`;
   if (id.startsWith('keep')) return `, at ${targetDef('ancient-keep')!.name.toLowerCase()}`;
   if (id.startsWith('before')) return ', by the explorers';
+  if (id.startsWith('below')) return ', in the Depths';
   return '';
 }
 
