@@ -8,6 +8,7 @@ import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef
 import type { MetalId } from '../game/data';
 import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
+import { deepestTier, KEYS, keysHeld } from '../game/research';
 import {
   BOOSTS,
   CHALLENGES,
@@ -174,7 +175,7 @@ export class LineageView {
     const site = siteDef(leg.site);
     setText(
       this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);

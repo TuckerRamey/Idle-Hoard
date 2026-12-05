@@ -259,6 +259,8 @@ export const TUNING = {
   tierCostRise: 2.5,
   /** ...and its resources its base × this. What else is done doesn't matter. */
   tierResourceRise: 1.3,
+  /** The deepest tier open with no keys to deep kobold knowledge; each key opens one more. */
+  openTiers: 7,
   /** Lab mishaps: one per this many researcher-hours... */
   mishapHours: 40,
   /** ...and this share of them kill the researcher (named ones are only singed). */

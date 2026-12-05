@@ -937,6 +937,7 @@ export function inTree(state: GameState, def: ResearchDef): boolean {
   if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
   if (def.afterMilestone && !hasMilestone(state, def.afterMilestone)) return false;
   if (def.taughtBy && !state.legacy.taught.includes(def.taughtBy)) return false;
+  if (tierOf(def) > deepestTier(state)) return false;
   return !def.fromRun || state.legacy.run >= def.fromRun;
 }
 
@@ -949,6 +950,35 @@ export function available(state: GameState, def: ResearchDef): boolean {
 
 export function researchOpen(state: GameState): boolean {
   return isDone(state, 'scientific-method');
+}
+
+/**
+ * Keys to deep kobold knowledge, kept for good by every line. Each opens one tier deeper.
+ * 1: finish the starting tree in one run. 2: a dragon's first true form.
+ * 3 and 4 (the first grand work, the first cataclysm) wait for those to be built.
+ */
+export const KEYS: { id: number; name: string; has: (state: GameState) => boolean }[] = [
+  { id: 1, name: 'Finish the starting tree in one run', has: (s) => hasMilestone(s, 'research:tree') },
+  { id: 2, name: "A dragon's first true form", has: (s) => s.legacy.bestiary.some((b) => TRUE_FORM_IDS.has(b)) },
+  { id: 3, name: 'The first grand work finished', has: () => false },
+  { id: 4, name: 'The first cataclysm weathered', has: () => false },
+];
+// the true forms' ids, written out here so research doesn't import sites (which imports research)
+const TRUE_FORM_IDS = new Set(['sun', 'forge', 'jade', 'moss', 'rune-king', 'hoard', 'magma', 'ember-king', 'storm', 'cloud']);
+
+/** Keys held, in order: each one only counts once the ones before it are held. */
+export function keysHeld(state: GameState): number {
+  let n = 0;
+  for (const k of KEYS) {
+    if (!k.has(state)) break;
+    n++;
+  }
+  return n;
+}
+
+/** The deepest tier of research open to this line. */
+export function deepestTier(state: GameState): number {
+  return TUNING.openTiers + keysHeld(state);
 }
 
 /** The starting tree: what "finish every project" counts. */
