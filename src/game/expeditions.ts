@@ -18,6 +18,7 @@ import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import { roomFor, scryingBoost } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
+import { depthDanger, seamSize, seamSpeed, stairStep } from './depths';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -80,7 +81,7 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     }
   }
   const deep = unlocked(state, 'deep');
-  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state));
+  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state) * (isSeam(kind.id) ? seamSize(state) : 1));
   let dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   let kit = false;
   if (state.kits >= 1) {
@@ -120,7 +121,7 @@ export function plantDiscovery(state: GameState, kindId: string, t: number, rand
   const kind = discoveryKind(kindId);
   if (!kind) return null;
   const deep = unlocked(state, 'deep');
-  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state));
+  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state) * (isSeam(kind.id) ? seamSize(state) : 1));
   const dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   const same = state.discoveries.find((d) => d.kind === kind.id);
   if (same) {
@@ -171,6 +172,9 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
   const out = { lines: [] as string[], found: [] as string[] };
   if (!(points > 0)) return out;
   state.explore.points += points;
+  // in the Depths the same points look for the next stair down
+  const stair = stairStep(state, points);
+  if (stair) out.lines.push(stair);
   while (state.explore.points >= pointsForNext(state)) {
     state.explore.points -= pointsForNext(state);
     const d = discover(state, t, rand);
@@ -231,7 +235,7 @@ export function mineRate(state: GameState, d: Discovery): number {
     generalMult(state) *
     elderBonus(state, roomFor(state, 'expedition'), state.lastTick) *
     (1 + TUNING.perk.foreman * perkCount(state, roomFor(state, 'expedition'), 'foreman')) *
-    (isSeam(d.kind) ? (1 + adaptBonus(state, 'fire-hardened')) * (siteIs(state, 'volcano') ? TUNING.sites.volcanoSeams : 1) * (hasTrueForm(state, 'magma') ? TUNING.trueForms.magmaSeams : 1) : 1)
+    (isSeam(d.kind) ? seamSpeed(state) * (1 + adaptBonus(state, 'fire-hardened')) * (siteIs(state, 'volcano') ? TUNING.sites.volcanoSeams : 1) * (hasTrueForm(state, 'magma') ? TUNING.trueForms.magmaSeams : 1) : 1)
   );
 }
 
@@ -242,7 +246,7 @@ export function isSeam(kind: string): boolean {
 
 /** Danger from where the warren lives and what its line has learned (the site and Fire-hardened). */
 function siteDanger(state: GameState, kind: string): number {
-  let m = hasTrueForm(state, 'ember-king') ? TUNING.trueForms.emberDanger : 1;
+  let m = (hasTrueForm(state, 'ember-king') ? TUNING.trueForms.emberDanger : 1) * depthDanger(state);
   if (siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogExploreDanger;
   if (isSeam(kind)) {
     if (siteIs(state, 'fire-vent')) m *= TUNING.sites.ventSeamDanger;

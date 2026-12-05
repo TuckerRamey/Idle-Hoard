@@ -71,6 +71,14 @@
 
         <div class="tab-panel" data-tab="expeditions">
           <p id="explore-line" class="desc"></p>
+          <section id="down-box" hidden>
+            <h2 id="down-title">The way down</h2>
+            <p id="down-line" class="desc"></p>
+            <div class="bar"><div id="down-bar"></div></div>
+            <div class="step-row"><span class="desc">Kobolds' loads for stores</span><div id="down-stores" class="step" role="group" aria-label="Share of the kobolds' loads for stores"><button type="button" class="small" data-carry="0">None</button><button type="button" class="small" data-carry="0.25">A quarter</button><button type="button" class="small" data-carry="0.5">Half</button></div></div>
+            <p id="down-carry" class="desc"></p>
+            <button type="button" id="down-go" class="small">Go down</button>
+          </section>
           <div id="craft-box" class="craft" hidden>
             <div id="craft-line" class="desc"></div>
             <div class="step-row"><span class="desc">Make</span> <div id="craft-mode" class="step" role="group" aria-label="What the crafter makes"><button type="button" class="small" data-mode="kits">Kits</button><button type="button" class="small" data-mode="gear">Raid gear</button></div></div>
@@ -240,6 +248,7 @@
               <div id="debug-speed" class="step" role="group" aria-label="Game speed"><button type="button" class="small" data-speed="1">1×</button><button type="button" class="small" data-speed="10">10×</button><button type="button" class="small" data-speed="100">100×</button></div>
             </div>
             <div class="step-row"><span class="desc">Lore</span><button type="button" id="debug-lore" class="small">Find the next page</button></div>
+            <div class="step-row"><span class="desc">The Depths</span><select id="debug-depth"><option value="1">Depth 1</option><option value="3">Depth 3</option><option value="6">Depth 6</option><option value="10">Depth 10</option></select><button type="button" id="debug-depths" class="small">Start a warren there</button></div>
             <button type="button" id="debug-reset" class="danger">Reset progress</button>
             <p id="debug-status" class="desc" aria-live="polite"></p>
           </details>

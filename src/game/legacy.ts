@@ -23,6 +23,7 @@ import { nextLineage } from './bloodline';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
 import { newGame, newLegacy, rng, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
+import { bandTop, depthPoints, enterDepths } from './depths';
 
 const L = TUNING.legacy;
 
@@ -175,11 +176,14 @@ export function spareGreens(state: GameState): number {
 }
 
 /** How many more kobolds this warren can commit now: idle ones, as many as spare greens cover. */
-export function commitCap(state: GameState): number {
+export function commitCap(state: GameState, id?: string): number {
   if (!newRunsOpen(state) || !worksOffered(state).length) return 0;
   const cost = commitCost(state);
   const fed = cost > 0 ? Math.floor(Math.max(0, spareGreens(state)) / cost + 1e-9) : Infinity;
-  return Math.max(0, Math.min(state.idle, fed));
+  // works that take provisions down with each kobold (the Deep gate's stone)
+  const stone = workDef(id ?? '')?.provisions?.stone ?? 0;
+  const carried = stone > 0 ? Math.floor(state.res.stone / stone + 1e-9) : Infinity;
+  return Math.max(0, Math.min(state.idle, fed, carried));
 }
 
 /**
@@ -190,10 +194,11 @@ export function commitCap(state: GameState): number {
 export function commitToWork(state: GameState, id: string, n: number): string[] {
   const def = workDef(id);
   if (!def || !worksOffered(state).includes(def)) return [];
-  const k = Math.min(Math.floor(n), commitCap(state));
+  const k = Math.min(Math.floor(n), commitCap(state, def.id));
   if (!(k > 0)) return [];
   const leg = state.legacy;
   state.idle -= k;
+  state.res.stone -= k * (def.provisions?.stone ?? 0);
   leg.committed += k;
   const w = (leg.works[def.id] ??= { era: leg.era, shares: [], doneRun: 0 });
   const chief = state.chief?.name ?? 'The Chief';
@@ -237,6 +242,9 @@ export function legacyCard(state: GameState): LegacyCard {
   rows.push({ what: `Places beaten, ${raided.length}`, points: raided.reduce((a, x) => a + (L.raidPoints[x.id] ?? 0), 0) });
   if (leg.tomb > 0) rows.push({ what: "The Chief's tomb", points: leg.tomb / L.tombWorthPerPoint });
   if (leg.stair > 0) rows.push({ what: `The deep stair, ${leg.stair} kobolds`, points: leg.stair * L.stairPoints });
+  // the Depths: everything counts for more the deeper the warren got
+  const deep = depthPoints(state);
+  if (deep > 1) for (const r of rows) r.points *= deep;
   for (const r of rows) r.points = Math.floor(r.points * 10) / 10;
   return { rows, total: Math.floor(rows.reduce((a, r) => a + r.points, 0) * 10) / 10 };
 }
@@ -284,7 +292,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     milestones: [...old.milestones],
     ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}) }].slice(-L.lineMax),
+    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}), ...(old.site === 'depths' ? { depth: Math.max(1, old.depth) } : {}) }].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
@@ -302,12 +310,17 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     parent2: lineage.parent2 ?? 0,
     hourglass: old.hourglass,
     nextSite: old.nextSite,
+    relics: [...old.relics],
     works: Object.fromEntries(Object.entries(old.works).map(([k, w]) => [k, { ...w, shares: w.shares.map((x) => ({ ...x })) }])),
   };
   const next = newGame(now);
   next.legacy = leg;
   // where the egg settles: the site picked at the send-off, if the new warren's era has it open
-  settle(next, siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave');
+  // the Depths only if the line qualified at its parent's place (nextLineage marks it deep)
+  const site = old.nextSite === 'depths' ? (lineage.deep ? 'depths' : 'old-cave') : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave';
+  settle(next, site);
+  // the deep line: a Depths warren descended from one starts at the top of the band its parent reached
+  if (next.legacy.site === 'depths') enterDepths(next, bandTop(parentDepth(state, lineage.parent)));
   next.fears = state.fears;
   next.losses.died = 0;
   next.settings = state.settings;
@@ -325,6 +338,12 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   return next;
 }
 
+/** How deep a parent warren got in the Depths (1 if it never went down). */
+function parentDepth(state: GameState, run: number): number {
+  if (run === state.legacy.run) return state.legacy.site === 'depths' ? Math.max(1, state.legacy.depth) : 1;
+  return state.legacy.line.find((e) => e.run === run)?.depth ?? 1;
+}
+
 /** The long tunnel leads somewhere: a discovery of any kind the new warren can find. */
 function tunnelFind(state: GameState, now: number) {
   const kinds = kindsOpen(state);
@@ -332,6 +351,17 @@ function tunnelFind(state: GameState, now: number) {
   const rand = rng(state);
   const kind = kinds[Math.floor(rand() * kinds.length) % kinds.length];
   plantDiscovery(state, kind.id, now, rand);
+}
+
+/**
+ * Debug: end the run and start the next warren in the Depths at a depth,
+ * whether or not the Deep gate is open or the line qualifies. For playtesting.
+ */
+export function newRunInDepths(state: GameState, now: number, depth: number): GameState {
+  const next = newRun(state, now);
+  settle(next, 'depths');
+  enterDepths(next, depth);
+  return next;
 }
 
 export { MILESTONES };

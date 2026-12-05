@@ -1,6 +1,8 @@
 // Game content: resources, rooms, the kinds of discovery and the places the
 // dragon can raid. Numbers that tune pacing live in tuning.ts.
 
+import { TUNING } from './tuning';
+
 export type ResourceId = 'copper' | 'silver' | 'gold' | 'platinum' | 'wood' | 'stone' | 'iron' | 'greens' | 'meat';
 export type MetalId = 'copper' | 'silver' | 'gold' | 'platinum';
 
@@ -213,6 +215,20 @@ export const ROOMS: RoomDef[] = [
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
     firstText: 'The first cook put a lid on a pot. The kobolds had never seen a lid. They gathered round to watch it.',
+  },
+  {
+    id: 'brood',
+    name: 'Brood room',
+    worker: 'brood-keeper',
+    description: 'Warm stones and a great many eggs. Nobody wanders into the Depths, so every new kobold down here hatches in this room.',
+    does: `Each brood-keeper hatches a kobold every ${TUNING.depths.broodHours} hours, while there are beds and spare food.`,
+    makes: 'effect',
+    slot: true,
+    site: 'depths',
+    seat: false,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first brood-keeper sat on an egg to keep it warm. It hatched under them. They were both very surprised.',
   },
   {
     id: 'nursery',

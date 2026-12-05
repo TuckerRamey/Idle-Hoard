@@ -20,6 +20,7 @@ import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { relicMight } from './depths';
 
 export function raidsOpen(state: GameState): boolean {
   const d = state.dragon;
@@ -49,7 +50,8 @@ export function lineRanks(state: GameState): number {
 
 /** How much harder this line's kobolds hit: hardiness ^ ranks the line holds. */
 export function hardiness(state: GameState): number {
-  return C.hardiness ** lineRanks(state);
+  // deep relics: every line's kobolds fight a little harder for each
+  return C.hardiness ** lineRanks(state) * relicMight(state);
 }
 
 /** How many of `sent` would be trained kobolds from the pit. */
@@ -190,6 +192,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
+  if (state.legacy.site === 'depths') return 'No surface place can be reached from the Depths.';
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';

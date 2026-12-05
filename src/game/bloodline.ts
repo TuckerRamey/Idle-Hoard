@@ -10,6 +10,7 @@ import { clashes, isAdaptation } from './sites';
 import { agesEras } from './kogoat';
 import type { GameState, LineEntry } from './state';
 import { TUNING } from './tuning';
+import { depthsOpen } from './depths';
 
 /** The era and generation of a warren descended from one at (era, gen). The first warren (era 0) starts era 1. */
 export function childOf(era: number, gen: number): { era: number; gen: number } {
@@ -30,7 +31,9 @@ export function pastAncestors(state: GameState): LineEntry[] {
 }
 
 /** "Era 2, generation 3", or "before the eras". */
-export function eraName(era: number | undefined, gen: number | undefined): string {
+export function eraName(era: number | undefined, gen: number | undefined, site?: string): string {
+  // a Depths warren holds its parent's place, so it shows no generation of its own
+  if (era && site === 'depths') return `Era ${era}, the Depths`;
   return era ? `Era ${era}, generation ${gen ?? 1}` : 'before the eras';
 }
 
@@ -46,6 +49,8 @@ export interface NextLineage {
   parent2?: number;
   /** Joining: both lines' traits (higher rank where shared), before the slots are filled. */
   joined?: Record<string, number>;
+  /** It settles in the Depths, holding its parent's era and generation. */
+  deep?: boolean;
 }
 
 /** Can the next warren join two lines? Needs the hourglass and a line in the join era, and not the Kogoat of Ages or a fresh start. */
@@ -103,6 +108,27 @@ export function fillSlots(joined: Record<string, number>, pick: string[] | null)
   return out;
 }
 
+/**
+ * The next warren's era and generation below a parent. A Depths warren never
+ * moves them on: it takes its parent's place, so a warren descended from it
+ * counts on from that parent as if the Depths run weren't there.
+ */
+function place(state: GameState, p: Parent, bloodline: Record<string, number>): { era: number; gen: number; deep?: boolean } {
+  if (state.legacy.nextSite === 'depths' && depthsOpen(state, p.era, bloodline)) return { era: p.era, gen: p.gen, deep: true };
+  return childOf(p.era, p.gen);
+}
+
+/** The next warren as it would be if its egg settled at `site` (the Depths keep the parent's place; anywhere else is one generation on). */
+export function lineageFor(state: GameState, site: string): NextLineage {
+  const was = state.legacy.nextSite;
+  state.legacy.nextSite = site;
+  try {
+    return nextLineage(state);
+  } finally {
+    state.legacy.nextSite = was;
+  }
+}
+
 /** Where the next warren sits: this warren's child, a past warren's child, or the start of a fresh line. */
 export function nextLineage(state: GameState): NextLineage {
   const leg = state.legacy;
@@ -113,9 +139,10 @@ export function nextLineage(state: GameState): NextLineage {
   const past = pick > 0 ? leg.line.find((e) => e.run === pick) : undefined;
   const a = parentOf(state, past ? past.run : leg.run)!;
   const b = canJoin(state) && leg.join && leg.join !== a.run ? parentOf(state, leg.join) : undefined;
-  if (!b) return { ...childOf(a.era, a.gen), parent: a.run, bloodline: a.pass };
+  if (!b) return { ...place(state, a, a.pass), parent: a.run, bloodline: a.pass };
   // joining two lines: one generation below the deeper, carrying both
   const d = deeper(b, a) ? b : a;
   const joined = joinBloodlines(a.pass, b.pass);
-  return { ...childOf(d.era, d.gen), parent: a.run, parent2: b.run, bloodline: fillSlots(joined, leg.joinKeep), joined };
+  const bloodline = fillSlots(joined, leg.joinKeep);
+  return { ...place(state, d, bloodline), parent: a.run, parent2: b.run, bloodline, joined };
 }
