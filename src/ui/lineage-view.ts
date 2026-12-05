@@ -37,6 +37,7 @@ import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
+import { relicMight, runedKnown } from '../game/depths';
 import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
@@ -223,6 +224,8 @@ export class LineageView {
       if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
         rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new color when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
     if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
+    if (leg.relics.length)
+      rows.push({ id: 'relics', name: `Deep relics, ${leg.relics.length}`, text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}` });
     if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the market town to bring back the egg the townsfolk stole.' });
     syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
       setText(el.querySelector('b')!, r.name);
@@ -316,7 +319,7 @@ export class LineageView {
       // past warrens never change, so each entry is built once (keeping its stories open or shut)
       if (el.dataset.built) return;
       el.dataset.built = '1';
-      const text = `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
+      const text = `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
       if (!e.stories?.length) return setText(el, text);
       const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
       setText(d.querySelector('summary')!, text);

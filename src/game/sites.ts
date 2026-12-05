@@ -10,9 +10,9 @@ import { DRAGON_FORMS, giftName, type GiftId } from './forms';
 import { mult, STARTING_TREE } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
-import { DEPTHS, depthsOpen } from './depths';
+import { DEPTHS, depthDone, depthsOpen } from './depths';
 
-export type AdaptationId = 'fire-hardened' | 'webbed-feet' | 'rune-marked' | 'lava-blooded' | 'storm-born';
+export type AdaptationId = 'fire-hardened' | 'webbed-feet' | 'rune-marked' | 'lava-blooded' | 'storm-born' | 'darksight';
 
 export interface SiteDef {
   id: string;
@@ -99,7 +99,8 @@ export const SITES: SiteDef[] = [
     name: 'The Depths',
     era: 3,
     rules: `Below everything. Nobody wanders in: the warren starts with ${TUNING.depths.foundingBand} kobolds and grows from its brood room. Greens ×${TUNING.depths.greens}, every danger ×${TUNING.depths.danger} and ×${TUNING.depths.dangerRise} more each depth down, kobolds eat ×${TUNING.depths.eatRise} more each depth, and no surface place can be raided. It never moves the line's eras or generations on.`,
-    goal: '',
+    goal: `At each depth, grow the dragon (${TUNING.depths.goalSize} paces at depth 1, ${TUNING.depths.goalPerDepth} more a depth) and find the next stair down.`,
+    adaptation: 'darksight',
     rooms: ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'],
     res: { greens: TUNING.depths.greens },
   },
@@ -153,6 +154,7 @@ export const ADAPTATIONS: { id: AdaptationId; name: string; site: string; text: 
   { id: 'webbed-feet', name: 'Webbed feet', site: 'drowned-bog', text: (r) => `kobolds eat ${pct(A['webbed-feet'][r - 1])} less and colonies send ${pct(A.webbedColonies[r - 1])} more` },
   { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(A['rune-marked'][r - 1])} faster` },
   { id: 'lava-blooded', name: 'Lava-blooded', site: 'volcano', text: (r) => `digging and crafting ×${A['lava-blooded'][r - 1]} as fast` },
+  { id: 'darksight', name: 'Darksight', site: 'depths', text: (r) => `the Depths ${pct(A.darksight[r - 1])} less dangerous` },
   { id: 'storm-born', name: 'Storm-born', site: 'sky-peak', text: (r) => `raids come home ${pct(A['storm-born'][r - 1])} sooner` },
 ];
 
@@ -199,6 +201,8 @@ function goalMet(state: GameState): boolean {
       return state.dragon.size >= S.volcanoGoalSize - 1e-9;
     case 'sky-peak':
       return (state.dragon.wins['walled-city'] ?? 0) > 0;
+    case 'depths':
+      return depthDone(state);
     case 'dwarf-ruin':
       return STARTING_TREE.every((p) => state.research.done.includes(p.id));
   }

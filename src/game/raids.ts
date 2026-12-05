@@ -20,6 +20,7 @@ import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { relicMight } from './depths';
 
 export function raidsOpen(state: GameState): boolean {
   const d = state.dragon;
@@ -49,7 +50,8 @@ export function lineRanks(state: GameState): number {
 
 /** How much harder this line's kobolds hit: hardiness ^ ranks the line holds. */
 export function hardiness(state: GameState): number {
-  return C.hardiness ** lineRanks(state);
+  // deep relics: every line's kobolds fight a little harder for each
+  return C.hardiness ** lineRanks(state) * relicMight(state);
 }
 
 /** How many of `sent` would be trained kobolds from the pit. */

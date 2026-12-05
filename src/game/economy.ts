@@ -22,7 +22,7 @@ import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, 
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
-import { depthEat, depthOf } from './depths';
+import { depthEat, depthOf, depthsStep } from './depths';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -720,6 +720,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...craftStep(state, f * h, at));
   r.events.push(...roomsStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
+  r.events.push(...depthsStep(state));
   const ex = exploreStep(state, roomOutput(state, roomFor(state, 'expedition'), at) * f * h, at, rand);
   r.events.push(...ex.lines);
   r.found.push(...ex.found);

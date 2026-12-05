@@ -239,6 +239,13 @@ code{font-size:13px}
   <p class="note" id="n-commit"></p>
   <h2>The Depths, by depth</h2>
   <div class="tbl"><table id="t-depths"><thead><tr><th>Depth</th><th>Every danger</th><th>Eating</th><th>Legacy points</th><th>Greens a field worker</th><th>Kobolds a field worker feeds</th></tr></thead><tbody></tbody></table></div>
+  <h2>The way down: each depth's goal, and rich seams against danger</h2>
+  <div class="tbl"><table id="t-goal"><thead><tr><th>Depth</th><th>Dragon size</th><th>Stair, exploring points</th><th>Hours, 10 explorers</th><th>Seams hold</th><th>Seams worked</th><th>Size × speed</th><th>Danger</th></tr></thead><tbody></tbody></table></div>
+  <h2>What moving down carries (weight)</h2>
+  <div class="tbl"><table id="t-carrydown"><thead><tr><th>Dragon, paces</th><th>The dragon</th><th>50 kobolds</th><th>100 kobolds</th><th>200 kobolds</th></tr></thead><tbody></tbody></table></div>
+  <h2>Deep relics: every line's kobolds in a fight</h2>
+  <div class="tbl"><table id="t-relics"><thead><tr><th>Relics</th><th>Kobold might</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-down"></p>
   <h2>The brood room: kobolds hatching</h2>
   <div class="tbl"><table id="t-brood"><thead><tr><th>Brood-keepers</th><th>Hatched a day</th><th>Days from the founding band to 200</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-depths"></p>
@@ -400,6 +407,11 @@ if(D.works){const W=D.works,cb=document.querySelector('#t-commit tbody'),wb=docu
 if(D.depths){const P=D.depths,db=document.querySelector('#t-depths tbody'),bb=document.querySelector('#t-brood tbody');
   P.rows.forEach(c=>{const tr=document.createElement('tr');
     [c.depth,'×'+c.danger,'×'+c.eat,'×'+c.points,c.greensWorker,c.feeds].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});db.appendChild(tr)});
+  const row=(tb,vals)=>{const tr=document.createElement('tr');vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});document.querySelector(tb).appendChild(tr)};
+  P.goal.forEach(c=>row('#t-goal tbody',[c.depth,c.paces,c.stair,c.hours10,'×'+c.seamSize,'×'+c.seamSpeed,'×'+c.seams,'×'+c.danger]));
+  P.carry.forEach(c=>row('#t-carrydown tbody',[c.size,c.dragon.toLocaleString('en-US'),c.k50.toLocaleString('en-US'),c.k100.toLocaleString('en-US'),c.k200.toLocaleString('en-US')]));
+  P.relics.forEach(c=>row('#t-relics tbody',[c.n,'×'+c.might]));
+  document.getElementById('n-down').textContent='A depth is finished when the dragon is big enough and the explorers have found the stair down (exploring points at the base 1.1 an explorer an hour, before research). Seams hold more and are worked faster than on the surface; size × speed keeps pace with danger to about depth 8 and falls behind after, so deeper levels lean on Darksight and the line. Moving down, loads are ×'+P.walk+' (kobolds walk the stair several times): a coin weighs '+P.weights.coin+', a gem '+P.weights.gem+', an iron '+P.weights.iron+', a unit of stores 1. A 400-pace dragon and 100 kobolds lift 52,000: all of a hoard of 50,000 coins, or the best of a bigger one (gems and platinum first). The first warren ever to finish each depth brings back a relic: kobolds of every line, surface included, fight ×1.1 each. Depth '+P.runedDepth+"'s relic also teaches runed kit.";
   P.hatch.forEach(c=>{const tr=document.createElement('tr');
     [c.keepers,c.perDay,c.daysTo200].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});bb.appendChild(tr)});
   document.getElementById('n-depths').textContent='Base rates, before research, elders or the line. Every danger covers discoveries, seams and lab mishaps. Greens are ×'+P.greens+' down there and kobolds eat more each depth, so the fields need far more hands than on the surface. Nobody wanders in: a Depths warren starts with '+P.band+' kobolds and each brood-keeper hatches one every '+P.broodHours+' hours, while there are beds and spare food (the days column ignores both). The Depths never move eras or generations on.';}

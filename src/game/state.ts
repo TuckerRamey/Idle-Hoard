@@ -195,6 +195,8 @@ export interface LineEntry {
   parent2?: number;
   /** Kobolds it committed to a grand work. */
   work?: { id: string; n: number };
+  /** The deepest it got in the Depths. */
+  depth?: number;
   /** Its most storied named kobold. */
   storied?: StoriedKobold;
   /** With an Archive: each named kobold's last few stories. */
@@ -368,6 +370,13 @@ export interface Legacy {
   committed: number;
   /** How deep this warren is in the Depths (0: on the surface). */
   depth: number;
+  /** Exploring points toward the next stair down, and whether it's found, at this depth. */
+  stairPts: number;
+  stairFound: boolean;
+  /** Share of the kobolds' loads that carries stores instead of the hoard when moving down (0 to 0.5). */
+  carryStores: number;
+  /** Depths finished ever, by any warren: each is a relic. Kept for good. */
+  relics: number[];
 }
 
 /** A grand work under way or finished. */
@@ -381,7 +390,7 @@ export interface WorkProgress {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0 };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0, stairPts: 0, stairFound: false, carryStores: 0.25, relics: [] };
 }
 
 export interface RoomState {
