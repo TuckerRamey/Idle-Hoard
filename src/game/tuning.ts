@@ -408,6 +408,20 @@ export const TUNING = {
     kitCarry: 50,
     /** Weight of one coin (any metal), one gem and one iron. */
     weight: { coin: 1, gem: 0.2, iron: 2 },
+    /**
+     * Defence at home (plans/combat.md section 3): the dragon fights at
+     * × (1 + hoardFury per tenfold of hoard worth) when home and not resting,
+     * Watch guards at ×watch, idle kobolds at ×idle.
+     */
+    hoardFury: 0.1,
+    watch: 2,
+    idle: 1,
+    /** Beaten at home: up to these shares of stores and of the hoard, all of it at a margin of homeLossFull or worse, less on a close loss. */
+    homeStores: 0.2,
+    homeHoard: 0.05,
+    homeLossFull: 0.6,
+    /** The dragonslayer crusade: × the king's castle × the era's danger (dangerPerEra ^ (era − 1)) × returnGrowth ^ times it came before. */
+    crusade: { castle: 1.2, dangerPerEra: 1.15, returnGrowth: 1.5 },
   },
   /** Share of the kobolds who go that are lost at a margin of 1 (÷ margin² otherwise, up to 95%). */
   raidLossBase: 0.3,
