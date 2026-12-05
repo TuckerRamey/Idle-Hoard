@@ -176,6 +176,8 @@ export interface LineEntry {
   era?: number;
   gen?: number;
   parent?: number;
+  /** The second run it descends from, when two lines were joined. */
+  parent2?: number;
 }
 
 /** The Kogoat's own business, kept from run to run. */
@@ -321,12 +323,18 @@ export interface Legacy {
   gen: number;
   /** The run this warren descends from (0: none, a fresh line). */
   parent: number;
+  /** The second run it descends from, when two lines were joined (0: none). */
+  parent2: number;
   /** The cracked hourglass is on the hoard (from the ancient keep): new warrens can descend from any past one. Kept for good. */
   hourglass: boolean;
   /** At the send-off: the past run the next warren descends from (0: this one; -1: from the beginning). */
   ancestor: number;
   /** At the send-off: the era the Kogoat of Ages leads a fresh line into (0: it doesn't). */
   agesEra: number;
+  /** At the send-off: the run the next warren's line joins with (0: none; this run's number: this warren). */
+  join: number;
+  /** At the send-off, joining: the traits picked to fill the slots (null: the highest ranks). */
+  joinKeep: string[] | null;
   /** Where this warren's egg settled, and where the next one will (picked at the send-off). */
   site: string;
   nextSite: string;
@@ -336,7 +344,7 @@ export interface Legacy {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, hourglass: false, ancestor: 0, agesEra: 0, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null };
 }
 
 export interface RoomState {

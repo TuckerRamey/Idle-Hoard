@@ -428,6 +428,9 @@ export const TUNING = {
     runGateSize: 200,
     /** Generations in an era: descending from the last one starts a new era. */
     generationsPerEra: 3,
+    /** Joining lines (plan section 5): opens once any line reaches this era (with the hourglass), and a warren can have this many ancestors. */
+    joinFromEra: 2,
+    joinAncestors: 2,
     /** Each heirloom's bonus at copper, silver, gold and platinum (index 0 = none). */
     egg: { shine: [1, 1.5, 2, 3, 5], raid: [1, 1.1, 1.2, 1.35, 1.5] },
     notebook: { research: [1, 1.15, 1.3, 1.5, 2], mishap: [1, 0.8, 0.6, 0.4, 0.2] },

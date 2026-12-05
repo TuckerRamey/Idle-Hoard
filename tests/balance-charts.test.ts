@@ -340,6 +340,22 @@ export function balanceData() {
   const GEN = L.generationsPerEra;
   const eras = range(1, 12, 1).map((run) => (run === 1 ? { run, era: 0, gen: 0 } : { run, era: 1 + Math.floor((run - 2) / GEN), gen: 1 + ((run - 2) % GEN) }));
 
+  // ranks a line can hold at the start of each era: one branch down the line, against joining lines.
+  // Each run passes down `inherit` rank of each kind. Joining builds the start of an era from
+  // `joinAncestors` branches run side by side through the era before, once a line has reached
+  // `joinFromEra` (the first branch to get there opens it, so its era can already start joined).
+  const fullRanks = GF.slots * GF['magpie-eyed'].length;
+  let one = { ranks: 0, runs: 1 };
+  let join = { ranks: 0, runs: 1 };
+  const joinRows = range(2, 5, 1).map((era) => {
+    // once the line is full there's nothing left to join for, so it goes back to one branch
+    const branches = era >= L.joinFromEra && join.ranks < fullRanks ? L.joinAncestors : 1;
+    one = { ranks: Math.min(fullRanks, one.ranks + GEN * GF.inherit), runs: one.runs + GEN };
+    join = { ranks: Math.min(fullRanks, join.ranks + branches * GEN * GF.inherit), runs: join.runs + branches * GEN };
+    return { era, oneRanks: one.ranks, oneRuns: one.runs, joinRanks: join.ranks, joinRuns: join.runs };
+  });
+  const joining = { rows: joinRows, full: fullRanks, slots: GF.slots, inherit: GF.inherit, ancestors: L.joinAncestors, fromEra: L.joinFromEra, gen: GEN };
+
   // room slots and the rooms that open later: each one's bonus at full size, against the same kobolds in an old room
   const NR = TUNING.newRooms;
   const PW = TUNING.perWorkerPerHour;
@@ -415,7 +431,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 
