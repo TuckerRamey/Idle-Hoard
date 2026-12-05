@@ -6,11 +6,12 @@
 // a refit, and doesn't work until the refit is done. The rooms that open
 // later are here too: what each one's workers do.
 
-import { GEMS, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
+import { GEMS, kindOf, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
 import { capacity, gemFits, population, working } from './economy';
 import { fullName } from './named';
 import { unlocked } from './research';
 import { shuffleSnails } from './snails';
+import { siteDef } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -22,8 +23,11 @@ const NEW = TUNING.newRooms;
 
 /** The warren's work rooms, in the order they're listed. */
 export function slotRooms(state: GameState): RoomDef[] {
-  return ROOMS.filter((r) => r.slot && state.rooms[r.id]);
+  // a site room sits where the starting room it stands in for would
+  return ROOMS.filter((r) => r.slot && state.rooms[r.id]).sort((a, b) => ORDER.get(kindOf(a.id))! - ORDER.get(kindOf(b.id))!);
 }
+
+const ORDER = new Map(ROOMS.map((r, i) => [r.id, i]));
 
 /** Where each extra slot comes from, for the Rooms tab. */
 export function slotSources(state: GameState): string[] {
@@ -41,10 +45,24 @@ export function freeSlots(state: GameState): number {
   return Math.max(0, slotCount(state) - slotRooms(state).length);
 }
 
+/**
+ * The warren's room of a starting kind: the room itself, or the site room
+ * standing in for it (the ash garden for the moss fields). If it has
+ * neither, the kind's own id, which isn't open.
+ */
+export function roomFor(state: GameState, kind: string): string {
+  if (state.rooms[kind]) return kind;
+  for (const id in state.rooms) if (roomDef(id)?.kind === kind) return id;
+  return kind;
+}
+
 /** Can this kind of room be built or swapped in this run? */
 export function roomUnlocked(state: GameState, id: string): boolean {
   const def = roomDef(id);
   if (!def?.slot) return false;
+  // site rooms only on their site, and a site has no starting room its own rooms stand in for
+  if (def.site) return state.legacy.site === def.site;
+  if (siteDef(state.legacy.site).rooms.some((r) => roomDef(r)?.kind === id)) return false;
   const n = def.needs;
   if (!n) return true;
   if (n.research && !n.research.every((x) => state.research.done.includes(x))) return false;
@@ -87,7 +105,13 @@ export function changeBlocked(state: GameState, to: string, from?: string): stri
   const def = roomDef(to);
   if (!def?.slot) return 'No such room.';
   if (state.rooms[to]) return `The warren already has a ${def.name.toLowerCase()}.`;
-  if (!roomUnlocked(state, to)) return `Not open yet: ${roomNeeds(def)}.`;
+  if (!roomUnlocked(state, to)) {
+    if (def.site) return `Only at ${siteDef(def.site).name.toLowerCase()}.`;
+    if (!def.needs) return `${siteDef(state.legacy.site).name} has no ${def.name.toLowerCase()}.`;
+    return `Not open yet: ${roomNeeds(def)}.`;
+  }
+  const same = def.kind && roomFor(state, def.kind);
+  if (same && same !== from && state.rooms[same]) return `The ${roomDef(same)!.name.toLowerCase()} already does that job.`;
   if (from) {
     if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
     if (refitting(state, from)) return 'That room is still being refitted.';
@@ -132,6 +156,13 @@ export function swapRoom(state: GameState, from: string, to: string, t: number):
   shuffleSnails(state);
   const who = left.length ? ` ${left.join(' and ')} went back to the crowd: the ${old.name.toLowerCase()} needs no elder now.` : '';
   return `The ${old.name.toLowerCase()} is being refitted as a ${def.name.toLowerCase()}. It will be ready in ${SLOTS.refitHours} hours.${who}`;
+}
+
+/** Settle a new warren on a site: its five starting rooms, the greens room at the moss fields' starting size. */
+export function settle(state: GameState, site: string) {
+  state.legacy.site = site;
+  for (const def of ROOMS) if (def.slot) delete state.rooms[def.id];
+  for (const id of siteDef(site).rooms) state.rooms[id] = { size: kindOf(id) === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
 }
 
 // ---------- what the new rooms do ----------

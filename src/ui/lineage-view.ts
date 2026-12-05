@@ -3,7 +3,8 @@
 // stair), starting a new warren, and the Line of past runs.
 
 import { childOf, eraName, furthestEra, nextLineage, pastAncestors } from '../game/bloodline';
-import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, needsDrop, type GiftId } from '../game/forms';
+import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../game/forms';
+import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
 import type { MetalId } from '../game/data';
 import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
@@ -86,6 +87,13 @@ export class LineageView {
   private giftKeep = $<HTMLSelectElement>('#gift-keep');
   private giftDropRow = $('#gift-drop-row');
   private giftDrop = $<HTMLSelectElement>('#gift-drop');
+  private adaptRow = $('#adapt-row');
+  private adaptKeep = $<HTMLSelectElement>('#adapt-keep');
+  private adaptDropRow = $('#adapt-drop-row');
+  private adaptDrop = $<HTMLSelectElement>('#adapt-drop');
+  private siteBox = $('#site-box');
+  private sitePick = $<HTMLSelectElement>('#site-pick');
+  private siteText = $('#site-text');
   private lineList = $('#line');
   private n = 0;
   private pickKey = '';
@@ -138,6 +146,18 @@ export class LineageView {
       this.getState().legacy.drop = this.giftDrop.value || null;
       this.onChange();
     });
+    this.adaptKeep.addEventListener('change', () => {
+      this.getState().legacy.keepAdapt = this.adaptKeep.value || null;
+      this.onChange();
+    });
+    this.adaptDrop.addEventListener('change', () => {
+      this.getState().legacy.dropAdapt = this.adaptDrop.value || null;
+      this.onChange();
+    });
+    this.sitePick.addEventListener('change', () => {
+      this.getState().legacy.nextSite = this.sitePick.value || 'old-cave';
+      this.onChange();
+    });
     const go = $<HTMLButtonElement>('#new-run');
     go.addEventListener('click', () => {
       if (!confirmTap(go, 'Tap again to start the new warren')) return;
@@ -148,12 +168,13 @@ export class LineageView {
   update() {
     const s = this.getState();
     const leg = s.legacy;
-    const beasts = leg.bestiary.map((id) => (id === 'jewelled' ? JEWELLED.name : DRAGON_FORMS[id as MetalId]?.name ?? id));
-    const earned = leg.earned.map(giftName);
-    const blood = Object.entries(leg.bloodline).filter(([g]) => isGift(g)).map(([g, r]) => giftLine(g as GiftId, r));
+    const beasts = leg.bestiary.map((id) => (id === 'jewelled' ? JEWELLED.name : (DRAGON_FORMS[id as MetalId]?.name ?? trueFormDef(id)?.name ?? id)));
+    const earned = leg.earned.map(traitName);
+    const blood = Object.entries(leg.bloodline).map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : '')).filter(Boolean);
+    const site = siteDef(leg.site);
     setText(
       this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}. The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Gifts earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
@@ -223,6 +244,7 @@ export class LineageView {
       }
       this.sendOffGifts(s);
       this.sendOffAncestor(s);
+      this.sendOffSite(s);
       // keepsakes: special oddities to bring along, one per slot
       const slots = keepsakeSlots(s);
       const can = packable(s);
@@ -252,7 +274,7 @@ export class LineageView {
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
     syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
-      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run ${e.parent}` : ''}): Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.gifts?.length ? ` Gifts: ${e.gifts.map(giftName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
+      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run ${e.parent}` : ''}): Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
     );
   }
 
@@ -270,20 +292,44 @@ export class LineageView {
     setHidden(this.agesRow, !ages.length);
     if (ages.length) fillSelect(this.agesPick, [['0', 'No'], ...ages.map((e): [string, string] => [String(e), `Era ${e}, generation 1 (once this era)`])], String(leg.agesEra));
     const next = nextLineage(s);
-    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${giftName(g)} ${r}`).join(', ') : 'no gifts'}.`);
+    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${traitName(g)} ${r}`).join(', ') : 'no gifts'}.`);
   }
 
-  /** At the send-off: which gift rank the line keeps, and which it lets go of if it's full. */
+  /** At the send-off: which gift rank and which adaptation rank the line keeps, and which it lets go of if it's full. */
   private sendOffGifts(s: GameState) {
     const leg = s.legacy;
     const can = keepable(s);
-    setHidden(this.bloodBox, !can.length);
-    if (!can.length) return;
+    const canA = keepableAdapt(s);
+    setHidden(this.bloodBox, !can.length && !canA.length);
+    if (!can.length && !canA.length) return;
     const drop = needsDrop(s, leg.keep);
-    setText(this.bloodPass, `The line keeps one gift rank a run (or none). This run earned ${can.map(giftName).join(', ')}. A line holds ${TUNING.gifts.slots} gifts.${drop ? ' The line is full, so pick one to let go, or the new gift is lost.' : ''}`);
-    fillSelect(this.giftKeep, [['', 'None'], ...can.map((g): [string, string] => [g, `${giftLine(g, giftRank(s, g) + 1)}`])], leg.keep ?? '');
+    const dropA = needsDropAdapt(s, leg.keepAdapt);
+    const parts = [
+      can.length ? `one gift rank (this run earned ${can.map(giftName).join(', ')}; a line holds ${TUNING.gifts.slots} gifts)` : '',
+      canA.length ? `one adaptation rank (this run earned ${canA.map(adaptName).join(', ')}; a line holds ${TUNING.adaptations.slots})` : '',
+    ].filter(Boolean);
+    setText(this.bloodPass, `The line keeps ${parts.join(' and ')}, or none.${drop || dropA ? ' The line is full, so pick one to let go, or the new one is lost.' : ''}`);
+    setHidden(this.giftKeep.parentElement!, !can.length);
+    if (can.length) fillSelect(this.giftKeep, [['', 'None'], ...can.map((g): [string, string] => [g, `${giftLine(g, giftRank(s, g) + 1)}`])], leg.keep ?? '');
     setHidden(this.giftDropRow, !drop);
     if (drop) fillSelect(this.giftDrop, [['', 'Pick one'], ...Object.keys(leg.bloodline).filter(isGift).map((g): [string, string] => [g, `${giftName(g)} ${leg.bloodline[g]}`])], leg.drop ?? '');
+    setHidden(this.adaptRow, !canA.length);
+    if (canA.length) fillSelect(this.adaptKeep, [['', 'None'], ...canA.map((a): [string, string] => [a, adaptLine(a, adaptRank(s, a) + 1)])], leg.keepAdapt ?? '');
+    setHidden(this.adaptDropRow, !dropA);
+    if (dropA) fillSelect(this.adaptDrop, [['', 'Pick one'], ...Object.keys(leg.bloodline).filter(isAdaptation).map((a): [string, string] => [a, `${adaptName(a)} ${leg.bloodline[a]}`])], leg.dropAdapt ?? '');
+  }
+
+  /** At the send-off: where the next egg settles, among the sites the next warren's era has open. */
+  private sendOffSite(s: GameState) {
+    const era = nextLineage(s).era;
+    const open = SITES.filter((x) => siteOpen(s, x.id, era));
+    setHidden(this.siteBox, open.length < 2);
+    if (open.length < 2) return;
+    const pick = open.some((x) => x.id === s.legacy.nextSite) ? s.legacy.nextSite : 'old-cave';
+    fillSelect(this.sitePick, open.map((x): [string, string] => [x.id, x.name]), pick);
+    const d = siteDef(pick);
+    const forms = TRUE_FORMS.filter((f) => f.site === pick).map((f) => f.name);
+    setText(this.siteText, `${d.rules}${d.goal ? ` Goal: ${d.goal} It earns ${adaptName(d.adaptation!)}.` : ''}${forms.length ? ` From era ${TUNING.trueFormsFromEra}, an Ancient dragon here can become a ${forms.join(' or a ')}.` : ''}`);
   }
 
   private keepRow(id: string): HTMLElement {
@@ -316,5 +362,10 @@ function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: stri
 /** " (gifts: Magpie-eyed 2, Gold-hungry 1)", or "". */
 function bloodText(b: Record<string, number> | undefined): string {
   const xs = Object.entries(b ?? {});
-  return xs.length ? ` (gifts: ${xs.map(([g, r]) => `${giftName(g)} ${r}`).join(', ')})` : '';
+  return xs.length ? ` (carries ${xs.map(([g, r]) => `${traitName(g)} ${r}`).join(', ')})` : '';
+}
+
+/** A gift's or an adaptation's name. */
+function traitName(id: string): string {
+  return isAdaptation(id) ? adaptName(id) : giftName(id);
 }

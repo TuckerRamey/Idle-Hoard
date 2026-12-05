@@ -10,6 +10,7 @@ import { GEMS, HOARD_SIZE_THRESHOLDS } from '../game/data';
 import { look } from '../game/dragon';
 import { digBlocked, hoardValue, inRoom, spare, working } from '../game/economy';
 import { refitting } from '../game/rooms';
+import { kindOf } from '../game/data';
 import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
 import { namedIn } from '../game/named';
 import { ratio, tiers } from '../game/shaman';
@@ -649,7 +650,8 @@ export function buildScene(state: GameState, nowMs: number): Scene {
       b.waiting(band);
       continue;
     }
-    switch (band.room) {
+    // a site room is drawn like the starting room it stands in for, until it has art of its own
+    switch (kindOf(band.room)) {
       case 'lair':
         b.lair(band);
         continue;
@@ -671,7 +673,7 @@ export function buildScene(state: GameState, nowMs: number): Scene {
       case 'grove':
       case 'quarry':
       case 'expedition':
-        b.haul(band, band.room);
+        b.haul(band, kindOf(band.room) as 'grove' | 'quarry' | 'expedition');
         break;
       default:
         b.station(band);

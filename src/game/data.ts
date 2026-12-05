@@ -74,6 +74,16 @@ export interface RoomDef {
   needs?: { research?: string[]; win?: string };
   /** One line on what it does, for the build list. */
   does?: string;
+  /** A site room: the site it belongs to (it exists nowhere else). */
+  site?: string;
+  /** The starting room it stands in for (a site room): it does that job, and the two can't be held together. */
+  kind?: string;
+  /** What a worker makes an hour, in place of the usual for its kind. */
+  rate?: number;
+  /** A second good each worker makes an hour. */
+  also?: { res: ResourceId; rate: number };
+  /** Its beasts eat no greens (the frog ponds). */
+  noGreens?: boolean;
   /** Whether it has an elder's seat. */
   seat: boolean;
   sprite: string;
@@ -314,10 +324,131 @@ export const ROOMS: RoomDef[] = [
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
     firstText: 'The first quartermaster counted the sacks, then counted them again. Now there is a list. The list has a list.',
   },
+  // ---------- site rooms (plan 2b): each only on its own site, standing in for a starting room ----------
+  {
+    id: 'ash-garden',
+    name: 'Ash garden',
+    worker: 'field kobold',
+    description: 'Tough grey moss that grows in the ash by the vent. It feeds the warren, slowly.',
+    does: '18 greens a worker (the moss fields give 30).',
+    makes: 'greens',
+    kind: 'fields',
+    rate: 18,
+    slot: true,
+    site: 'fire-vent',
+    seat: true,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 6 },
+    firstText: 'The first field kobold planted moss in the ash. It came up grey and crunchy. They ate it anyway.',
+  },
+  {
+    id: 'lava-grubs',
+    name: 'Lava-grub pens',
+    worker: 'herder',
+    description: 'Grubs that bask on the warm rocks and grow fat on very little. The dragon loves them.',
+    does: '16 meat a herder (the animal pens give 11).',
+    makes: 'meat',
+    kind: 'pens',
+    rate: 16,
+    slot: true,
+    site: 'fire-vent',
+    seat: true,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 7 },
+    firstText: 'The first herder picked up a lava grub. They have since learned to wear gloves.',
+  },
+  {
+    id: 'reed-beds',
+    name: 'Reed beds',
+    worker: 'field kobold',
+    description: 'Reeds in the shallows: the shoots are greens, and the stalks are good for building.',
+    does: '24 greens and 6 wood a worker.',
+    makes: 'greens',
+    kind: 'fields',
+    rate: 24,
+    also: { res: 'wood', rate: 6 },
+    slot: true,
+    site: 'drowned-bog',
+    seat: true,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 6 },
+    firstText: 'The first field kobold waded into the reeds and came back with an armful, and a leech.',
+  },
+  {
+    id: 'frog-ponds',
+    name: 'Frog ponds',
+    worker: 'herder',
+    description: 'Big bog frogs that catch their own flies. They eat no greens at all.',
+    does: '11 meat a herder, and the frogs eat no greens.',
+    makes: 'meat',
+    kind: 'pens',
+    noGreens: true,
+    slot: true,
+    site: 'drowned-bog',
+    seat: true,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 7 },
+    firstText: 'The first herder caught a frog. The frog caught a fly. Everyone was very pleased.',
+  },
+  {
+    id: 'mud-pits',
+    name: 'Mud pits',
+    worker: 'quarrier',
+    description: 'There is no good stone in the bog, only mud that dries into something like stone if you are patient.',
+    does: '11 stone a worker (the deep hole gives 22).',
+    makes: 'stone',
+    kind: 'quarry',
+    rate: 11,
+    slot: true,
+    site: 'drowned-bog',
+    seat: true,
+    sprite: 'kobold-miner',
+    motion: { kind: 'haul', lane: 2, speed: 11 },
+    firstText: 'The first quarrier made a brick out of mud. It is drying. They are watching it dry.',
+  },
+  {
+    id: 'dwarf-mine',
+    name: 'Old dwarf mine',
+    worker: 'quarrier',
+    description: 'The dwarves dug this mine long ago and left in a hurry. There is still iron in the walls.',
+    does: '22 stone and 2 iron a worker.',
+    makes: 'stone',
+    kind: 'quarry',
+    also: { res: 'iron', rate: 2 },
+    slot: true,
+    site: 'dwarf-ruin',
+    seat: true,
+    sprite: 'kobold-miner',
+    motion: { kind: 'haul', lane: 2, speed: 11 },
+    firstText: 'The first quarrier found a dwarf pick in the old mine. It is far too big for them. They use it anyway.',
+  },
+  {
+    id: 'ruin-delving',
+    name: 'Ruin delving',
+    worker: 'explorer',
+    description: 'Explorers set out into the halls of the ruin, which go on further than anyone would like.',
+    does: 'Exploring ×1.3, but the ruin is haunted.',
+    makes: 'explore',
+    kind: 'expedition',
+    rate: 1.43,
+    slot: true,
+    site: 'dwarf-ruin',
+    seat: true,
+    sprite: 'kobold-scout',
+    motion: { kind: 'haul', lane: 0, speed: 16 },
+    firstText: 'The first explorer went into the ruin and came back very fast, holding a coin and saying nothing.',
+  },
 ];
 
+const ROOM_BY_ID = new Map(ROOMS.map((r) => [r.id, r]));
+
 export function roomDef(id: string): RoomDef | undefined {
-  return ROOMS.find((r) => r.id === id);
+  return ROOM_BY_ID.get(id);
+}
+
+/** The starting room a room stands in for: itself, or for a site room the one it replaces. */
+export function kindOf(id: string): string {
+  return roomDef(id)?.kind ?? id;
 }
 
 /** Kinds of discovery an expedition can turn up. */

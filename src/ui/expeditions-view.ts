@@ -1,6 +1,7 @@
 // The Expeditions tab: how exploring is going, the crafting bench, and the
 // discoveries kobolds can be sent to work.
 
+import { roomFor } from '../game/rooms';
 import { discoveryKind, GEMS, type ResourceId } from '../game/data';
 import { ODDITIES } from '../game/oddities';
 import { craftBlocked, craftCost, crafter, setCraft } from '../game/craft';
@@ -39,7 +40,7 @@ export class ExpeditionsView {
   update() {
     const s = this.getState();
     this.showBrought(s);
-    const rate = roomOutput(s, 'expedition') * food(s).factor;
+    const rate = roomOutput(s, roomFor(s, 'expedition')) * food(s).factor;
     const left = pointsForNext(s) - s.explore.points;
     setText(
       this.line,

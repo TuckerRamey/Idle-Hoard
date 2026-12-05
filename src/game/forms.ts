@@ -6,6 +6,7 @@
 
 import { METALS, type MetalId } from './data';
 import type { GameState } from './state';
+import { adaptRank, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
 import { TUNING } from './tuning';
 
 export interface FormDef {
@@ -28,7 +29,7 @@ export const DRAGON_FORMS: Record<MetalId, FormDef> = {
 
 export const JEWELLED: FormDef = { id: 'jewelled', name: 'Jewelled', text: `Gems turn up ×${TUNING.jewelledGems}.`, gift: 'sharp-eyed' };
 
-export type GiftId = 'magpie-eyed' | 'silver-tongued' | 'gold-hungry' | 'platinum-throated' | 'sharp-eyed';
+export type GiftId = 'magpie-eyed' | 'silver-tongued' | 'gold-hungry' | 'platinum-throated' | 'sharp-eyed' | 'tough-hides';
 
 /** Gifts: what a form leaves in the line. Every warren descended from one that had a gift starts with it. */
 export const GIFTS: { id: GiftId; name: string; text: (x: number) => string }[] = [
@@ -37,6 +38,7 @@ export const GIFTS: { id: GiftId; name: string; text: (x: number) => string }[] 
   { id: 'gold-hungry', name: 'Gold-hungry', text: (x) => `shamans refine ${pct(x)} faster` },
   { id: 'platinum-throated', name: 'Platinum-throated', text: (x) => `shamans need ${pct(x)} less metal for each piece` },
   { id: 'sharp-eyed', name: 'Sharp-eyed', text: (x) => `explorers find things ${pct(x)} faster` },
+  { id: 'tough-hides', name: 'Tough hides', text: (x) => `raids lose ${pct(x)} fewer kobolds and hit ${pct(x / 3)} harder` },
 ];
 
 function pct(x: number) {
@@ -62,9 +64,9 @@ export function giftRank(state: GameState, id: GiftId): number {
 }
 
 /** A gift's bonus at this warren's rank (0 without it). */
-export function giftBonus(state: GameState, id: GiftId): number {
+export function giftBonus(state: GameState, id: GiftId, table: readonly number[] = TUNING.gifts[id]): number {
   const r = giftRank(state, id);
-  return r ? TUNING.gifts[id][r - 1] : 0;
+  return r ? table[r - 1] : 0;
 }
 
 /** "Magpie-eyed 2: explorers bring back 30% more shinies". */
@@ -81,20 +83,38 @@ export function keepable(state: GameState): GiftId[] {
 /** Does keeping `keep` need another gift let go (the line is full)? */
 export function needsDrop(state: GameState, keep: string | null): boolean {
   if (!keep || !isGift(keep) || state.legacy.bloodline[keep]) return false;
-  return Object.keys(state.legacy.bloodline).length >= TUNING.gifts.slots;
+  return Object.keys(state.legacy.bloodline).filter(isGift).length >= TUNING.gifts.slots;
 }
 
-/** The next warren's bloodline: this one's, plus the gift rank picked at the send-off (letting one go if the line is full). */
+/** Adaptations earned this run that the line could keep: not already at their top rank. */
+export function keepableAdapt(state: GameState): AdaptationId[] {
+  return state.legacy.earned.filter(isAdaptation).filter((a) => adaptRank(state, a) < maxAdaptRank(a));
+}
+
+/** Does keeping adaptation `keep` need another let go? */
+export function needsDropAdapt(state: GameState, keep: string | null): boolean {
+  if (!keep || !isAdaptation(keep) || state.legacy.bloodline[keep]) return false;
+  return Object.keys(state.legacy.bloodline).filter(isAdaptation).length >= TUNING.adaptations.slots;
+}
+
+/**
+ * The next warren's bloodline: this one's, plus the gift rank and the
+ * adaptation rank picked at the send-off (each letting one go if the line is
+ * full of that kind).
+ */
 export function inheritBloodline(state: GameState): Record<string, number> {
   const leg = state.legacy;
   const next = { ...leg.bloodline };
   const keep = leg.keep && keepable(state).includes(leg.keep as GiftId) ? (leg.keep as GiftId) : null;
-  if (!keep) return next;
-  if (needsDrop(state, keep)) {
-    if (!leg.drop || !next[leg.drop]) return next;
-    delete next[leg.drop];
+  if (keep && (!needsDrop(state, keep) || (leg.drop && next[leg.drop] && isGift(leg.drop)))) {
+    if (needsDrop(state, keep)) delete next[leg.drop!];
+    next[keep] = Math.min(maxGiftRank(keep), (next[keep] ?? 0) + TUNING.gifts.inherit);
   }
-  next[keep] = Math.min(maxGiftRank(keep), (next[keep] ?? 0) + TUNING.gifts.inherit);
+  const ka = leg.keepAdapt && keepableAdapt(state).includes(leg.keepAdapt as AdaptationId) ? (leg.keepAdapt as AdaptationId) : null;
+  if (ka && (!needsDropAdapt(state, ka) || (leg.dropAdapt && next[leg.dropAdapt] && isAdaptation(leg.dropAdapt)))) {
+    if (needsDropAdapt(state, ka)) delete next[leg.dropAdapt!];
+    next[ka] = Math.min(maxAdaptRank(ka), (next[ka] ?? 0) + TUNING.adaptations.inherit);
+  }
   return next;
 }
 
@@ -119,6 +139,9 @@ export function hasForm(state: GameState, m: MetalId): boolean {
 
 /** "Jewelled gold dragon", "Copper dragon", or null before Elder (and not jewelled). */
 export function formName(state: GameState, jewelled: boolean): string | null {
+  // a true form is its own thing, jewelled or not
+  const tf = trueFormDef(state.dragon.trueForm);
+  if (tf) return tf.name;
   const f = state.dragon.form ? DRAGON_FORMS[state.dragon.form].name : null;
   if (!jewelled) return f;
   return f ? `Jewelled ${f.toLowerCase()}` : 'Jewelled';

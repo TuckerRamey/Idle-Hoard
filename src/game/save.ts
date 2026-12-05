@@ -13,7 +13,8 @@ import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS } from './colonies';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { TRADE_GOODS } from './rooms';
-import { isGift, maxGiftRank, type GiftId } from './forms';
+import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
+import { isGift, maxGiftRank } from './forms';
 import { keepsakeDef } from './keepsakes';
 import { lorePage } from './lore';
 import { RESEARCH } from './research';
@@ -107,7 +108,11 @@ export function migrate(state: unknown, fromVersion: number, toVersion = SAVE_VE
 
 /** A bloodline: gift ranks, unknown gifts dropped, ranks capped. */
 function gifts(v: unknown): Record<string, number> {
-  return Object.fromEntries(Object.entries(normalizeCounts(v)).filter(([g]) => isGift(g)).map(([g, r]) => [g, Math.min(maxGiftRank(g as GiftId), r)]));
+  return Object.fromEntries(
+    Object.entries(normalizeCounts(v))
+      .filter(([g]) => isGift(g) || isAdaptation(g))
+      .map(([g, r]) => [g, Math.min(isGift(g) ? maxGiftRank(g) : maxAdaptRank(g as AdaptationId), r)]),
+  );
 }
 
 function normalizeChief(c: any, now: number): Chief | null {
@@ -197,7 +202,7 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}) }))
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}) }))
     .slice(-50);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
@@ -240,10 +245,14 @@ function normalizeLegacy(v: unknown): Legacy {
     seen: [...new Set(strs(l.seen))],
     bestiary: [...new Set(strs(l.bestiary))],
     lore: normalizeLore(l.lore),
-    earned: [...new Set(strs(l.earned).filter(isGift))],
+    earned: [...new Set(strs(l.earned).filter((x) => isGift(x) || isAdaptation(x)))],
     bloodline: gifts(l.bloodline),
     keep: typeof l.keep === 'string' && isGift(l.keep) ? l.keep : null,
     drop: typeof l.drop === 'string' && isGift(l.drop) ? l.drop : null,
+    keepAdapt: typeof l.keepAdapt === 'string' && isAdaptation(l.keepAdapt) ? l.keepAdapt : null,
+    dropAdapt: typeof l.dropAdapt === 'string' && isAdaptation(l.dropAdapt) ? l.dropAdapt : null,
+    site: SITES.some((x) => x.id === l.site) ? l.site : 'old-cave',
+    nextSite: SITES.some((x) => x.id === l.nextSite) ? l.nextSite : 'old-cave',
   };
 }
 
@@ -374,6 +383,7 @@ export function normalize(raw: unknown, now: number): GameState {
     garnishDue: Math.max(0, Math.min(1, num(d.garnishDue, 0))),
     form: (METALS as unknown[]).includes(d.form) ? d.form : null,
     jewelled: d.jewelled === true,
+    trueForm: TRUE_FORMS.some((f) => f.id === d.trueForm) ? d.trueForm : null,
     seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
   const lr = obj(d.lastRaid);

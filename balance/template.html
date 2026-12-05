@@ -176,6 +176,17 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Sites: what a worker makes in each starting room</h2>
+  <div class="tbl"><table id="t-sites"><thead><tr><th class="l">Site</th><th>Era</th><th>Greens</th><th>Kobolds one field worker feeds</th><th>Meat</th><th>Greens a herder's beasts eat</th><th>Wood</th><th>Stone</th><th>Iron</th><th>Exploring</th><th class="l">Goal</th><th class="l">Earns</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-sites"></p>
+  <h2>Adaptations by rank</h2>
+  <div class="tbl"><table id="t-adapt"><thead><tr><th class="l">Adaptation</th><th class="l">Does</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th></tr></thead><tbody></tbody></table></div>
+  <h2>True forms at Ancient</h2>
+  <div class="tbl"><table id="t-true"><thead><tr><th class="l">True form</th><th class="l">Site</th><th class="l">Grows from</th><th class="l">For the rest of the run</th><th class="l">For the line</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-true"></p>
+</section>
+
+<section>
   <h2>Eras down one line</h2>
   <div class="tbl"><table id="t-eras"><thead><tr><th>Run</th><th>Era</th><th>Generation</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Each warren descending from the last, as before the hourglass. With the hourglass, going back to a generation 1 or 2 warren adds runs to an era without moving it on, so this is the fastest a line can reach each era. The ancient keep (the hourglass) is a raid of its own, between the walled city and the king's castle, and is on the gate chart above.</p>
@@ -294,6 +305,14 @@ const rb=document.querySelector('#t-rooms tbody');
 if(D.slots){D.slots.newRooms.forEach(c=>{const tr=document.createElement('tr');
   [c.room,c.opens,c.each,c.full,c.vs].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});rb.appendChild(tr)});
   document.getElementById('n-rooms').textContent='A warren starts with '+D.slots.start+' work-room slots (its starting rooms) and can reach '+D.slots.max+': Wide halls and the first dwarf hold win add one each, and the long tunnel grand work will add one more. Each kind of room is held once. Building into a free slot or swapping a room costs '+D.slots.refit.wood+' wood and '+D.slots.refit.stone+' stone and the room waits '+D.slots.hours+' hours. A swapped room keeps its size. The bonuses grow a little per worker up to a cap, so a room has to be dug big enough to hold the workers for the full bonus.';}
+
+if(D.sites){const row=(tb,vals,lcols)=>{const tr=document.createElement('tr');vals.forEach((v,i)=>{const td=document.createElement('td');if(lcols.includes(i))td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector(tb).appendChild(tr)};
+  D.sites.rows.forEach(c=>row('#t-sites tbody',[c.site,c.era,c.greens,c.feeds,c.meat,c.grubs,c.wood,c.stone,c.iron,c.explore,c.goal,c.adaptation],[0,10,11]));
+  D.sites.adapt.forEach(c=>row('#t-adapt tbody',[c.name,c.what,...c.ranks],[0,1]));
+  D.sites.trueForms.forEach(c=>row('#t-true tbody',[c.name,c.site,c.from,c.run,c.gives],[0,1,2,3,4]));
+  const S=D.sites;
+  document.getElementById('n-sites').textContent='Per worker an hour, before research and elders. Wood on the bog counts the mushroom field at ×'+S.bogWood+' plus the reed beds\' 6. Rules the rooms don\'t show: the vent digs ×'+S.ventDig+' faster and its seams are ×'+S.ventSeam+' as dangerous; the bog\'s discoveries are ×'+S.bogDanger+' as dangerous and colony sites turn up ×'+S.bogSites+' as often; the ruin has iron seams ×'+S.ruinIron+' as common, lab mishaps ×'+S.ruinMishaps+', and one kobold spooked off about every '+S.spookHours+' hours. A line holds '+S.slots+' adaptations and keeps '+S.inherit+' rank a run, separate from gifts.';
+  document.getElementById('n-true').textContent='From era '+S.fromEra+', when the dragon reaches '+S.ancient+' paces on the site with the right metal form. On the bog a jewelled dragon becomes a Jade dragon even if it is copper.';}
 
 const eb=document.querySelector('#t-eras tbody');
 (D.eras||[]).forEach(c=>{const tr=document.createElement('tr');

@@ -5,6 +5,7 @@
 // a room gets a named kobold. Each gives a small burst of the room's work.
 // Stories never kill.
 
+import { kindOf } from './data';
 import { addHistory, fullName, nameKobold, namedIn } from './named';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
@@ -88,7 +89,7 @@ export const STORY_ROOMS = Object.keys(STORIES);
  * note for the line, e.g. "+120 greens".
  */
 export function storyStep(state: GameState, room: string, hours: number, t: number, rand: () => number, burst: () => string): string[] {
-  const list = STORIES[room];
+  const list = STORIES[room] ?? STORIES[kindOf(room)];
   if (!list || !(hours > 0)) return [];
   const acc = (state.stories[room] ?? 0) + hours / TUNING.stories.hours;
   const n = Math.floor(acc);

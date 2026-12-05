@@ -159,7 +159,58 @@ export const TUNING = {
     'gold-hungry': [0.15, 0.3, 0.5],
     'platinum-throated': [0.05, 0.1, 0.15],
     'sharp-eyed': [0.15, 0.3, 0.5],
+    /** Tough hides (the Forge dragon): raid losses cut by this... */
+    'tough-hides': [0.15, 0.3, 0.45],
+    /** ...and raid power up by this. */
+    toughPower: [0.05, 0.1, 0.15],
   },
+  /**
+   * Adaptations (plan section 4): what a line picks up from where it has
+   * lived. Earned by finishing a site's goal. A line holds `slots` and keeps
+   * `inherit` rank a run, like gifts.
+   */
+  adaptations: {
+    slots: 3,
+    inherit: 1,
+    /** Fire-hardened: seams mined faster by this... */
+    'fire-hardened': [0.15, 0.3, 0.5],
+    /** ...and their danger cut by this. */
+    fireDanger: [0.15, 0.3, 0.45],
+    /** Webbed feet: kobolds eat this much less... */
+    'webbed-feet': [0.08, 0.16, 0.25],
+    /** ...and colonies send home this much more. */
+    webbedColonies: [0.1, 0.2, 0.3],
+    /** Rune-marked: research this much faster. */
+    'rune-marked': [0.1, 0.2, 0.3],
+  },
+  /** Sites (plan section 2): the rules that aren't room rates. The rooms carry the rest. */
+  sites: {
+    /** The fire vent: digging this much faster, seams this much more dangerous; the goal. */
+    ventDig: 1.3,
+    ventSeamDanger: 1.25,
+    ventGoalSize: 250,
+    /** The drowned bog: wood, exploring danger, colony sites; the goal. */
+    bogWood: 1.5,
+    bogExploreDanger: 1.3,
+    bogColonySites: 2,
+    bogGoalColonies: 2,
+    /** The dwarf ruin: iron seams this much more common; the haunting doubles lab mishaps and spooks a kobold off about this often. */
+    ruinIron: 3,
+    ruinMishaps: 2,
+    spookHours: 24,
+  },
+  /** Ancient (the second evolution): the true form, from era 2, on its site. */
+  ancientSize: 1_000,
+  trueFormsFromEra: 2,
+  trueForms: {
+    sunShine: 1.2,
+    /** The Forge dragon: gear is lost only this share of the times a geared kobold falls. */
+    forgeGearLost: 0.5,
+    jadeColonies: 1.25,
+    mossGreens: 1.3,
+    hoardLair: 1.2,
+  },
+
   /** Elder (first evolution): the metal forms and what each does for the run. */
   elderSize: 600,
   forms: {

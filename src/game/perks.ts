@@ -5,6 +5,7 @@
 
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
+import { kindOf } from './data';
 import { hasForm, perkCap } from './forms';
 
 export interface PerkDef {
@@ -58,7 +59,8 @@ export function perksEarned(k: NamedKobold, now: number, cap = TUNING.elderPerks
 
 /** Every perk that suits a seat. */
 export function perksForSeat(seat: string): PerkDef[] {
-  const kind = seat.startsWith('site:') ? 'site' : seat;
+  // a site room's elder learns the tricks of the starting room it stands in for
+  const kind = seat.startsWith('site:') ? 'site' : kindOf(seat);
   return PERKS.filter((p) => p.seats.includes(kind));
 }
 
