@@ -77,6 +77,19 @@ export interface NamedKobold {
   perks: string[];
   /** Perks on offer right now, waiting for the player to pick one. */
   offer: string[];
+  /** A kobold of an ancestor's line: whose line (the first of the name) and how many generations down. */
+  kin?: { line: string; depth: number };
+}
+
+/** A warren's most storied named kobold, kept in the Line for its descendants. */
+export interface StoriedKobold {
+  name: string;
+  title: string;
+  look: number;
+  room: string;
+  /** The line it belongs to (its own name, unless it was itself a descendant) and its depth in it. */
+  line: string;
+  depth: number;
 }
 
 export interface FearRecord {
@@ -178,6 +191,10 @@ export interface LineEntry {
   parent?: number;
   /** The second run it descends from, when two lines were joined. */
   parent2?: number;
+  /** Its most storied named kobold. */
+  storied?: StoriedKobold;
+  /** With an Archive: each named kobold's last few stories. */
+  stories?: { name: string; lines: string[] }[];
 }
 
 /** The Kogoat's own business, kept from run to run. */
