@@ -1,11 +1,12 @@
 // Research: a tech tree. Every project lists the projects it needs, so only
 // some can be picked at a time, and the player chooses which way the warren
 // grows. Projects cost research points from the lab and a real amount of the
-// resources they're about, and every project done makes the rest cost more.
+// resources they're about. A project costs more the deeper it sits in the tree
+// (its tier), whatever else has been done.
 // Multiplying bonuses multiply with each other, so nothing ever reaches 0.
 
 import type { ResourceId } from './data';
-import { challengeOn, loreCost } from './heirlooms';
+import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -60,21 +61,23 @@ export interface ResearchDef {
   branch: Branch | 'root';
   description: string;
   requires: string[];
-  /** Research points, before the rise for projects already done. */
+  /** Research points at tier 1, before the rise for its tier. */
   points: number;
-  /** Resources spent when the project is started, before the same rise. */
+  /** Resources spent when the project is started, at tier 1, before the rise for its tier. */
   cost: Partial<Record<ResourceId, number>>;
   effects: Effect[];
   doneText: string;
-  /** Lineage projects: the run they first appear in. They don't get the rise for projects done. */
+  /** Lineage projects: the run they first appear in. */
   fromRun?: number;
   /** Can be done again and again, each round costing more. */
   repeats?: boolean;
   /**
-   * Added after the starting tree: it isn't part of "finish the whole tree", and it doesn't
-   * raise or pay the rise for projects done (it costs like a lineage project).
+   * One of the starting tree's projects: "finish every project" (the notebook milestone and
+   * the first key) counts only these. Anything added later leaves it off.
    */
-  later?: boolean;
+  start?: boolean;
+  /** Only in the tree once this milestone has been reached in any run (a key, like finishing the starting tree). */
+  afterMilestone?: string;
   /** Only in the tree once any dragon in any run has reached Adult. */
   afterAdult?: boolean;
   /** Only in the tree once this has happened in any run (see Legacy.seen). */
@@ -102,6 +105,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Moss terraces',
     branch: 'food',
     description: 'Stone shelves up the walls, so the moss has more to grow on. Greens +25%.',
+    start: true,
     requires: ['scientific-method'],
     points: 4,
     cost: { stone: 150 },
@@ -113,6 +117,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Better cooking',
     branch: 'food',
     description: 'Moss stew instead of raw moss. Kobolds eat 10% fewer greens.',
+    start: true,
     requires: ['moss-terraces'],
     points: 6,
     cost: { greens: 300, wood: 100 },
@@ -124,6 +129,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Grub breeding',
     branch: 'food',
     description: 'Bigger grubs from bigger parents. Meat +30%.',
+    start: true,
     requires: ['moss-terraces'],
     points: 8,
     cost: { greens: 400 },
@@ -135,6 +141,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Fat grubs',
     branch: 'food',
     description: 'Grubs so rich the dragon is full sooner. The dragon eats 15% less meat.',
+    start: true,
     requires: ['grub-breeding', 'better-cooking'],
     points: 14,
     cost: { greens: 800, meat: 200 },
@@ -146,6 +153,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Glowmoss',
     branch: 'food',
     description: 'A moss from the deep caves that grows in its own light. Greens +40%, and each field kobold grows 5 more an hour.',
+    start: true,
     requires: ['fat-grubs', 'deep-expeditions'],
     points: 30,
     cost: { greens: 2_000, iron: 200 },
@@ -158,6 +166,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Shoring',
     branch: 'building',
     description: 'Props in the right places. Digging costs 20% less wood and stone.',
+    start: true,
     requires: ['scientific-method'],
     points: 4,
     cost: { wood: 200 },
@@ -169,6 +178,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Bunk beds',
     branch: 'building',
     description: 'Kobolds stacked two high. Beds +25%.',
+    start: true,
     requires: ['shoring'],
     points: 6,
     cost: { wood: 300 },
@@ -180,6 +190,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Stone stairs',
     branch: 'building',
     description: 'Carrying rubble out is easier with stairs. Digging 50% faster.',
+    start: true,
     requires: ['shoring'],
     points: 8,
     cost: { stone: 400 },
@@ -191,6 +202,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Big picks',
     branch: 'building',
     description: 'Each quarrier cuts 5 more stone an hour, and each woodcutter fells 5 more wood.',
+    start: true,
     requires: ['stone-stairs'],
     points: 10,
     cost: { stone: 300, wood: 300 },
@@ -205,6 +217,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Deep storage',
     branch: 'building',
     description: 'Cellars under every room. Rooms hold 50% more.',
+    start: true,
     requires: ['bunk-beds'],
     points: 12,
     cost: { stone: 600, wood: 300 },
@@ -216,6 +229,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Iron bracing',
     branch: 'building',
     description: 'Iron where the props were. Digging costs 25% less again.',
+    start: true,
     requires: ['stone-stairs', 'iron-sense'],
     points: 16,
     cost: { iron: 300 },
@@ -228,6 +242,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Tunnel maps',
     branch: 'exploring',
     description: 'Scratched on bark, mostly accurate. Explorers find things 50% faster.',
+    start: true,
     requires: ['scientific-method'],
     points: 4,
     cost: { wood: 150 },
@@ -239,6 +254,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Lucky charms',
     branch: 'exploring',
     description: 'Explorers bring back 50% more shiny things.',
+    start: true,
     requires: ['tunnel-maps'],
     points: 6,
     cost: { copper: 1_500 },
@@ -250,6 +266,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Iron sense',
     branch: 'mining',
     description: 'How to tell rock with iron in it. Iron seams can turn up on expeditions.',
+    start: true,
     requires: ['tunnel-maps'],
     points: 8,
     cost: { stone: 300 },
@@ -261,6 +278,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'The crafting elder',
     branch: 'war',
     description: 'Builds a crafting bench with a new elder seat of its own, separate from the expedition room\'s elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.',
+    start: true,
     requires: ['iron-sense'],
     points: 12,
     cost: { iron: 150, wood: 200 },
@@ -272,6 +290,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Wayfinding',
     branch: 'exploring',
     description: 'Explorers learn to tell a good place to live from a bad one. Now and then a discovery turns up a site for a whole new colony.',
+    start: true,
     requires: ['tunnel-maps'],
     points: 20,
     cost: { wood: 800, stone: 800, greens: 1000 },
@@ -283,6 +302,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Sure footing',
     branch: 'exploring',
     description: 'Ropes and better boots. Every discovery is 30% less dangerous.',
+    start: true,
     requires: ['crafting-elder'],
     points: 14,
     cost: { iron: 200, wood: 300 },
@@ -294,6 +314,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Deep expeditions',
     branch: 'exploring',
     description: 'Going further down. Discoveries hold twice as much but are 50% more dangerous, and platinum seams can turn up.',
+    start: true,
     requires: ['sure-footing'],
     points: 22,
     cost: { iron: 500, wood: 500 },
@@ -305,6 +326,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Seam reading',
     branch: 'mining',
     description: 'Working a discovery 40% faster.',
+    start: true,
     requires: ['iron-sense'],
     points: 10,
     cost: { stone: 400, iron: 100 },
@@ -316,6 +338,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Mine carts',
     branch: 'mining',
     description: 'Iron carts on wooden rails. Working a discovery 30% faster.',
+    start: true,
     requires: ['seam-reading', 'iron-bracing'],
     points: 18,
     cost: { iron: 400, wood: 400 },
@@ -327,6 +350,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Deep shafts',
     branch: 'mining',
     description: 'Shafts straight down into the seams. Working a discovery 30% faster, and new discoveries hold 25% more.',
+    start: true,
     requires: ['mine-carts', 'deep-expeditions'],
     points: 30,
     cost: { iron: 800, stone: 1_500 },
@@ -339,6 +363,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'exploring',
     repeats: true,
     description: 'Another sheet for the great map of the deeps. Explorers find things 15% faster each time.',
+    start: true,
     requires: ['wayfinding'],
     points: 20,
     cost: { wood: 500, stone: 500 },
@@ -351,6 +376,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'The kobold shaman',
     branch: 'shamanry',
     description: 'Opens the shaman circle. Shamans turn copper into silver, a little better than even.',
+    start: true,
     requires: ['scientific-method'],
     points: 10,
     cost: { copper: 5_000 },
@@ -362,6 +388,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Chanting',
     branch: 'shamanry',
     description: 'Better words. Shamans need 15% less metal for each piece they make.',
+    start: true,
     requires: ['kobold-shaman'],
     points: 14,
     cost: { silver: 500 },
@@ -373,6 +400,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Silver into gold',
     branch: 'shamanry',
     description: 'A much harder working. Shamans can turn silver into gold.',
+    start: true,
     requires: ['chanting'],
     points: 40,
     cost: { silver: 4_000 },
@@ -384,6 +412,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Bone drums',
     branch: 'shamanry',
     description: 'Shamans refine 50% faster.',
+    start: true,
     requires: ['silver-to-gold'],
     points: 50,
     cost: { gold: 300 },
@@ -395,6 +424,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Gold into platinum',
     branch: 'shamanry',
     description: 'The hardest working of all. Shamans can turn gold into platinum.',
+    start: true,
     requires: ['bone-drums', 'deep-expeditions'],
     points: 140,
     cost: { gold: 3_000 },
@@ -407,6 +437,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'shamanry',
     description: 'Shamans need 20% less metal again for each piece.',
     requires: ['gold-to-platinum'],
+    afterMilestone: 'research:tree',
     points: 200,
     cost: { platinum: 100 },
     effects: [{ kind: 'ratio', mult: 0.8 }],
@@ -418,6 +449,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Raid gear',
     branch: 'war',
     description: 'The crafting elder can make spears and shields for kobolds who go raiding.',
+    start: true,
     requires: ['crafting-elder'],
     points: 12,
     cost: { iron: 300 },
@@ -429,6 +461,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'War drums',
     branch: 'war',
     description: 'The whole raid is 25% stronger.',
+    start: true,
     requires: ['raid-gear'],
     points: 18,
     cost: { wood: 600, meat: 300 },
@@ -440,6 +473,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Shield walls',
     branch: 'war',
     description: '30% fewer kobolds lost on raids.',
+    start: true,
     requires: ['war-drums'],
     points: 24,
     cost: { iron: 800 },
@@ -451,6 +485,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Siege tactics',
     branch: 'war',
     description: 'The whole raid is 30% stronger again.',
+    start: true,
     requires: ['shield-walls', 'stone-stairs'],
     points: 40,
     cost: { iron: 1_500, stone: 2_000 },
@@ -463,6 +498,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Storytelling',
     branch: 'learning',
     description: "Elders tell stories by the fire. Every elder's bonus is 25% bigger.",
+    start: true,
     requires: ['scientific-method'],
     points: 6,
     cost: { greens: 300 },
@@ -474,6 +510,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Fireproof aprons',
     branch: 'learning',
     description: 'Lab mishaps happen half as often.',
+    start: true,
     requires: ['storytelling'],
     points: 8,
     cost: { wood: 300 },
@@ -485,6 +522,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Lab notebooks',
     branch: 'learning',
     description: 'Writing things down. Research 40% faster.',
+    start: true,
     requires: ['fireproof-aprons'],
     points: 14,
     cost: { wood: 500 },
@@ -496,6 +534,7 @@ export const RESEARCH: ResearchDef[] = [
     name: 'The elder council',
     branch: 'learning',
     description: "The elders meet once a week and argue. Every elder's bonus is 40% bigger again.",
+    start: true,
     requires: ['lab-notebooks', 'crafting-elder'],
     points: 30,
     cost: { copper: 50_000 },
@@ -507,7 +546,6 @@ export const RESEARCH: ResearchDef[] = [
     id: 'spiced-meat',
     name: 'Spiced meat',
     branch: 'hoard',
-    later: true,
     afterAdult: true,
     description: 'Past Adult the dragon grows at a quarter speed. Metal mixed into its meat keeps it growing, faster for each metal up the ladder. Pick the seasoning on the Dragon tab.',
     requires: ['fat-grubs'],
@@ -520,7 +558,6 @@ export const RESEARCH: ResearchDef[] = [
     id: 'jewelled-feasts',
     name: 'Jewelled feasts',
     branch: 'hoard',
-    later: true,
     afterSeen: 'gem-vein',
     description: 'A garnish of gems on the dragon\'s meat, 1 a day for every 100 paces of dragon. Ten of a kind set a jewel in its hide (+2% shine each), and five jewels make it jewelled: gems turn up half again as often. Turn it on in the Dragon tab.',
     requires: ['spiced-meat', 'seam-reading'],
@@ -533,7 +570,6 @@ export const RESEARCH: ResearchDef[] = [
     id: 'wide-halls',
     name: 'Wide halls',
     branch: 'building',
-    later: true,
     description: 'Halls wide enough for two kobolds to pass without a fight. Room for one more work room (plan: up to 8).',
     requires: ['stone-stairs'],
     points: 40,
@@ -545,7 +581,6 @@ export const RESEARCH: ResearchDef[] = [
     id: 'proper-kitchen',
     name: 'Proper kitchen',
     branch: 'food',
-    later: true,
     description: 'A real kitchen, with a fire that stays where it is put. Opens the kitchen, a room where cooks make the greens go further.',
     requires: ['better-cooking'],
     points: 30,
@@ -696,6 +731,7 @@ export function timesDone(state: GameState, id: string): number {
 export function inTree(state: GameState, def: ResearchDef): boolean {
   if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
   if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
+  if (def.afterMilestone && !hasMilestone(state, def.afterMilestone)) return false;
   return !def.fromRun || state.legacy.run >= def.fromRun;
 }
 
@@ -710,31 +746,31 @@ export function researchOpen(state: GameState): boolean {
   return isDone(state, 'scientific-method');
 }
 
-/** How much more research every project takes for the projects already done. */
-export function costRise(state: GameState): number {
-  return (1 + TUNING.researchCostRise) ** treeDone(state);
-}
+/** The starting tree: what "finish every project" counts. */
+export const STARTING_TREE = RESEARCH.filter((p) => p.start);
 
-/** Projects done that count toward the rise: not the free root, lineage projects or later additions. */
-function treeDone(state: GameState): number {
-  let n = 0;
-  for (const id of state.research.done) {
-    const def = researchDef(id);
-    if (id !== 'scientific-method' && !def?.fromRun && !def?.repeats && !def?.later) n++;
+const TIER = new Map<string, number>();
+/** Steps from the root along the longest line of projects it needs: the root is 0, its children 1. */
+export function tierOf(def: ResearchDef): number {
+  const known = TIER.get(def.id);
+  if (known !== undefined) return known;
+  let t = 0;
+  for (const r of def.requires) {
+    const need = researchDef(r);
+    if (need) t = Math.max(t, tierOf(need) + 1);
   }
-  return n;
+  TIER.set(def.id, t);
+  return t;
 }
 
-/** A project's points and resource cost right now. */
+/** A project's points and resource cost right now: its base, risen for its tier (and for rounds done, if it repeats). */
 export function projectCost(state: GameState, def: ResearchDef): { points: number; cost: Partial<Record<ResourceId, number>> } {
-  const lineage = !!def.fromRun || !!def.later;
-  const all = state.research.done.length - timesDone(state, 'scientific-method');
+  const steps = Math.max(0, tierOf(def) - 1);
   const again = def.repeats ? TUNING.legacy.loreRise ** timesDone(state, def.id) : 1;
-  const rise = lineage ? (1 + TUNING.legacy.lineageCostRise) ** all * again : (1 + TUNING.researchResourceRise) ** treeDone(state) * again;
+  const rise = TUNING.tierResourceRise ** steps * again;
   const cost: Partial<Record<ResourceId, number>> = {};
   for (const [r, n] of Object.entries(def.cost)) cost[r as ResourceId] = Math.ceil((n ?? 0) * rise);
-  const pointsRise = lineage ? rise : costRise(state) * again;
-  return { points: def.points * pointsRise * loreCost(state), cost };
+  return { points: def.points * TUNING.tierCostRise ** steps * again * loreCost(state), cost };
 }
 
 /** What a project still needs before it can be started. */

@@ -204,8 +204,8 @@ export const TUNING = {
     spookHours: 24,
     /** Locked sites need the line to carry their trait at this rank. */
     lockedRank: 2,
-    /** The volcano: greens and meat on top of its rooms' rates (ash garden 18 × 0.5 = 9, about ×0.3 of the moss fields; lava grubs 16 × 1.375 = 22, ×2 the pens). */
-    volcanoGreens: 0.5,
+    /** The volcano: greens and meat on top of its rooms' rates (ash garden 18 × 15/18 = 15, ×0.5 the moss fields; lava grubs 16 × 1.375 = 22, ×2 the pens). */
+    volcanoGreens: 15 / 18,
     volcanoMeat: 1.375,
     volcanoSeams: 1.5,
     volcanoSeamDanger: 2,
@@ -255,10 +255,10 @@ export const TUNING = {
   // ---------- research ----------
   /** Dragon size (cubic paces) at which it teaches the scientific method. */
   researchSize: 16,
-  /** Each project done makes the rest take this much more research... */
-  researchCostRise: 0.18,
-  /** ...and this much more of their resources. */
-  researchResourceRise: 0.08,
+  /** Cost by tier: a project's research is its base × this for every tier past the first (tier = steps from the root)... */
+  tierCostRise: 2.5,
+  /** ...and its resources its base × this. What else is done doesn't matter. */
+  tierResourceRise: 1.3,
   /** Lab mishaps: one per this many researcher-hours... */
   mishapHours: 40,
   /** ...and this share of them kill the researcher (named ones are only singed). */
@@ -460,8 +460,6 @@ export const TUNING = {
     stairFearEvery: 30,
     /** Each rank of a boost costs this many times the last. */
     rankRise: 1.6,
-    /** Lineage projects cost this much more per project done (the rest of the tree uses researchCostRise). */
-    lineageCostRise: 0,
     /** Hoard lore: each round costs this many times the last. */
     loreRise: 1.5,
   },

@@ -14,7 +14,8 @@ import { hoardNeed } from '../src/game/dragon';
 import { roomDef, TARGETS } from '../src/game/data';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
-import { RESEARCH } from '../src/game/research';
+import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
+import { newGame } from '../src/game/state';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
 const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
@@ -118,13 +119,31 @@ export function balanceData() {
     return { label: c.label, pts };
   });
 
-  // 4. lab-worker hours for a median project after n projects done
-  const pts = RESEARCH.filter((p) => !p.repeats && p.points > 0).map((p) => p.points).sort((a, b) => a - b);
+  // 4. lab-worker hours for a median project at each tier (cost by tier: base × tierCostRise per tier past the first)
+  const pts = STARTING_TREE.filter((p) => !p.repeats).map((p) => p.points).sort((a, b) => a - b);
   const median = pts[Math.floor(pts.length / 2)];
   const research = [0, 4].map((tier) => ({
     label: `Notebook tier ${tier}`,
-    pts: range(0, 60, 1).map((n) => [n, round((median * (1 + TUNING.researchCostRise) ** n) / (TUNING.perWorkerPerHour.research * L.notebook.research[tier]), 1)]),
+    pts: range(1, 10, 1).map((t) => [t, round((median * TUNING.tierCostRise ** (t - 1)) / (TUNING.perWorkerPerHour.research * L.notebook.research[tier]), 1)]),
   }));
+  // every project by tier: points and the biggest resource cost, starting tree and the rest
+  const fresh = newGame(0);
+  const maxTier = Math.max(...RESEARCH.map(tierOf));
+  const tiers = range(1, maxTier, 1).map((t) => {
+    const all = RESEARCH.filter((p) => tierOf(p) === t);
+    const start = all.filter((p) => p.start);
+    const costs = all.map((p) => ({ p, c: projectCost(fresh, p) }));
+    let big = { amount: 0, res: '', name: '' };
+    for (const { p, c } of costs) for (const [r, n] of Object.entries(c.cost)) if ((n ?? 0) > big.amount) big = { amount: n ?? 0, res: r, name: p.name };
+    const each = costs.map(({ c }) => c.points);
+    return {
+      tier: t, start: start.length, others: all.length - start.length,
+      lo: round(Math.min(...each)), hi: round(Math.max(...each)),
+      startPoints: round(start.reduce((a, p) => a + projectCost(fresh, p).points, 0)),
+      resRise: round(TUNING.tierResourceRise ** (t - 1), 2), big,
+    };
+  });
+  const treePoints = round(STARTING_TREE.reduce((a, p) => a + projectCost(fresh, p).points, 0));
 
   // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
   const k = TUNING.digCostStep / Math.log(1 + TUNING.digCostRise);
@@ -380,7 +399,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, treePoints, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

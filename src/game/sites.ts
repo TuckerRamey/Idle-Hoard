@@ -7,7 +7,7 @@
 import { GEMS, type MetalId } from './data';
 import { gemFits, working } from './economy';
 import { DRAGON_FORMS, giftName, type GiftId } from './forms';
-import { RESEARCH } from './research';
+import { STARTING_TREE } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -188,7 +188,7 @@ function goalMet(state: GameState): boolean {
     case 'sky-peak':
       return (state.dragon.wins['walled-city'] ?? 0) > 0;
     case 'dwarf-ruin':
-      return RESEARCH.filter((p) => !p.fromRun && !p.later).every((p) => state.research.done.includes(p.id));
+      return STARTING_TREE.every((p) => state.research.done.includes(p.id));
   }
   return false;
 }
