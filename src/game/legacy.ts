@@ -12,7 +12,7 @@ import { TARGETS } from './data';
 import { population, rawHoardValue } from './economy';
 import { recordDeath } from './fears';
 import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
-import { RESEARCH, timesDone } from './research';
+import { STARTING_TREE, timesDone } from './research';
 import { packForNextRun } from './keepsakes';
 import { kogoatComesAlong } from './kogoat';
 import { findJar, snailsComeAlong } from './snails';
@@ -79,7 +79,6 @@ export function noteRaidWin(state: GameState, target: string, t: number): string
   return out;
 }
 
-const ORIGINAL_TREE = RESEARCH.filter((p) => !p.fromRun && !p.later);
 
 const SIZE_GOAL: Record<string, number> = { 'small-band': 200, peaceful: 250, 'copper-hearted': 200, unhurt: 200, unscientific: 150 };
 
@@ -115,7 +114,7 @@ export function legacyStep(state: GameState, at: number): string[] {
     if (!hasMilestone(state, 'research:gold-to-platinum') && done.includes('gold-to-platinum')) out.push(...reach(state, 'research:gold-to-platinum'));
     if (!hasMilestone(state, 'research:true-names') && done.includes('true-names')) out.push(...reach(state, 'research:true-names'));
     if (!hasMilestone(state, 'research:lore') && timesDone(state, 'hoard-lore') >= L.loreRounds) out.push(...reach(state, 'research:lore'));
-    if (!hasMilestone(state, 'research:tree') && done.length >= ORIGINAL_TREE.length && ORIGINAL_TREE.every((p) => done.includes(p.id))) out.push(...reach(state, 'research:tree'));
+    if (!hasMilestone(state, 'research:tree') && done.length >= STARTING_TREE.length && STARTING_TREE.every((p) => done.includes(p.id))) out.push(...reach(state, 'research:tree'));
   }
   const c = leg.challenge;
   if (c && c.status === 'on') {

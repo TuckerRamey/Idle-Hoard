@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { adultGrow, growRate, hoardNeed, seasonCost, seasoningNow } from '../src/game/dragon';
 import { tick } from '../src/game/economy';
-import { costRise, inTree, projectCost, researchDef } from '../src/game/research';
+import { inTree, projectCost, researchDef, tierOf } from '../src/game/research';
 import { TUNING } from '../src/game/tuning';
 import { game, hatched } from './helpers';
 
@@ -74,12 +74,11 @@ describe('Spiced meat', () => {
     expect(inTree(later, spiced)).toBe(true);
   });
 
-  it("isn't part of the starting tree's rise", () => {
+  it('costs by its tier, whatever else is done', () => {
     const s = game();
-    s.research.done.push('scientific-method');
-    const rise = costRise(s);
-    s.research.done.push('spiced-meat');
-    expect(costRise(s)).toBe(rise);
-    expect(projectCost(game(), spiced).points).toBe(spiced.points);
+    const base = projectCost(s, spiced);
+    expect(base.points).toBeCloseTo(spiced.points * TUNING.tierCostRise ** (tierOf(spiced) - 1));
+    s.research.done.push('scientific-method', 'moss-terraces', 'shoring', 'tunnel-maps');
+    expect(projectCost(s, spiced)).toEqual(base);
   });
 });

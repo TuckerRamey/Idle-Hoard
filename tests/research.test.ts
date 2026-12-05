@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { tick, assign, perWorker } from '../src/game/economy';
-import { addPoints, available, BRANCHES, cancelResearch, mult, openResearch, projectCost, RESEARCH, researchDef, startResearch } from '../src/game/research';
+import { addPoints, available, BRANCHES, cancelResearch, inTree, mult, openResearch, projectCost, RESEARCH, researchDef, STARTING_TREE, startResearch, tierOf } from '../src/game/research';
+import { legacyStep } from '../src/game/legacy';
 import { refineStep, ratio } from '../src/game/shaman';
 import { hoardValue } from '../src/game/economy';
 import { game } from './helpers';
@@ -78,12 +79,33 @@ describe('the tech tree', () => {
     expect(s.research.banked).toBe(2);
   });
 
-  it('each project done makes the rest cost more', () => {
+  it('a project costs by its tier, whatever else is done', () => {
     const s = game();
     openResearch(s);
-    const before = projectCost(s, researchDef('shoring')!).points;
+    const shoring = researchDef('shoring')!;
+    const before = projectCost(s, shoring);
+    expect(before.points).toBe(shoring.points);
     s.research.done.push('moss-terraces', 'tunnel-maps');
-    expect(projectCost(s, researchDef('shoring')!).points).toBeGreaterThan(before * 1.3);
+    expect(projectCost(s, shoring)).toEqual(before);
+    // siege tactics sits at tier 7: six steps of the rise
+    const siege = researchDef('siege-tactics')!;
+    expect(tierOf(siege)).toBe(7);
+    expect(projectCost(s, siege).points).toBeCloseTo(siege.points * TUNING.tierCostRise ** 6);
+    expect(projectCost(s, siege).cost.iron).toBe(Math.ceil(1500 * TUNING.tierResourceRise ** 6));
+  });
+
+  it('the starting tree is the 35 starting projects, and True names waits for it', () => {
+    expect(STARTING_TREE.length).toBe(35);
+    expect(STARTING_TREE.some((p) => p.id === 'true-names' || p.id === 'spiced-meat' || p.fromRun)).toBe(false);
+    const s = game();
+    openResearch(s);
+    const names = researchDef('true-names')!;
+    s.research.done.push(...STARTING_TREE.map((p) => p.id).filter((id) => id !== 'charting'));
+    expect(inTree(s, names)).toBe(false);
+    s.research.done.push('charting');
+    legacyStep(s, s.lastTick);
+    expect(inTree(s, names)).toBe(true);
+    expect(available(s, names)).toBe(true);
   });
 
   it('bonuses that multiply stack by multiplying, so they never reach zero', () => {

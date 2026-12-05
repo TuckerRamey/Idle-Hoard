@@ -105,10 +105,16 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>Lab-worker hours for the next project</h2>
+  <h2>Lab-worker hours for a project, by tier</h2>
   <div class="legend" id="lg-research"></div>
-  <div class="chart"><canvas id="c-research" aria-label="Lab-worker hours for a median project by projects done"></canvas></div>
+  <div class="chart"><canvas id="c-research" aria-label="Lab-worker hours for a median project at each tier"></canvas></div>
   <p class="note" id="n-research"></p>
+</section>
+
+<section>
+  <h2>Research cost by tier</h2>
+  <div class="tbl"><table id="t-tiers"><thead><tr><th>Tier</th><th>Starting projects</th><th>Other projects</th><th>Points each</th><th>Starting tree points</th><th>Resources ×</th><th class="l">Biggest resource cost</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-tiers"></p>
 </section>
 
 <section>
@@ -249,8 +255,7 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   add(true,'The later gates are kobold walls, not dragon walls.','At 300 paces, an even fight takes this many geared kobolds: '+txt+'. A bigger dragon barely helps, since 200 more paces saves only about '+n0(at(g[2],300)-at(g[2],500))+' kobolds at the wizard\'s tower.');
   add(true,'Arrivals slow down faster than the gates need kobolds.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250, '+at(w,500).toFixed(0)+' days to reach 500 and '+at(w,1000).toFixed(0)+' days to reach 1,000 (with a full larder and no bell). The walled city\'s ~'+n0(at(g[3],300))+' kobolds are out of reach in any normal run.');
   const r=D.research[0];
-  const dbl=Math.log(2)/Math.log(1.18);
-  add(false,'Research costs double every '+dbl.toFixed(1)+' projects.','A median '+D.medianPoints+'-point project takes '+n0(at(r,20))+' lab-worker hours after 20 projects and '+n0(at(r,40))+' after 40. The notebook halves that at most, so the tree stalls somewhere past 35 to 40 projects whatever the lab size.');
+  add(false,'Each tier deeper costs ×'+D.tierCostRise+' the research, whatever order the tree is done in.','A median '+D.medianPoints+'-point project takes '+n0(at(r,4))+' lab-worker hours at tier 4, '+n0(at(r,7))+' at tier 7 and '+n0(at(r,10))+' at tier 10. The whole starting tree is '+n0(D.treePoints)+' points. Every ×'+D.tierCostRise+' of lab speed reaches about one tier deeper.');
   const dn=D.den[0],db=D.den[1];
   add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
@@ -259,7 +264,7 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   document.getElementById('n-food').textContent='Warren size counts every kobold, the field kobolds and herders too, but not the Chief. One field kobold grows '+fd.greens+' greens an hour and everyone eats '+fd.eat+'; each herder\'s animals eat '+fd.herd+' more. Arrivals stop when greens grown only cover what is eaten and come at full speed with '+fd.spareK+' kobolds\' worth of eating to spare ('+(fd.spareK*fd.eat)+' greens an hour). Greens in store count as a twelfth an hour, so the '+fd.startGreens+' a new warren starts with add about '+(fd.startGreens/12/fd.eat).toFixed(1)+' kobolds until they are eaten. No research, elders or colonies.';
   document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
-  document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point project, at '+'1.3 points per lab worker an hour. Every project done (except the root, lineage and repeating ones) makes the rest cost 18% more. Log scale.';
+  document.getElementById('n-research').textContent='For a median '+D.medianPoints+'-point starting project, at 1.3 points per lab worker an hour. A project\'s tier is its steps from the root along the longest line of projects it needs. It costs its base ×'+D.tierCostRise+' for every tier past the first, whatever else is done. Log scale.';
   const C=D.chatter,cs=C.sets[1];
   const per=(n)=>{const v=at(cs,n)/100;const mins=(C.startMin+C.startMax)/2/60/Math.max(v,1e-9);return mins<90?Math.round(mins)+' minutes':(mins/60).toFixed(mins<600?1:0)+' hours'};
   add(false,'A noise usually ripples to a handful of kobolds, and very rarely to the whole warren.','An average ripple reaches '+C.mean+' kobolds. '+at(cs,10).toFixed(0)+'% reach 10 or more, '+at(cs,40).toFixed(1)+'% reach 40 (about once every '+per(40)+') and '+at(cs,80).toFixed(2)+'% reach 80 (about once every '+per(80)+').');
@@ -306,6 +311,11 @@ if(D.slots){D.slots.newRooms.forEach(c=>{const tr=document.createElement('tr');
   [c.room,c.opens,c.each,c.full,c.vs].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});rb.appendChild(tr)});
   document.getElementById('n-rooms').textContent='A warren starts with '+D.slots.start+' work-room slots (its starting rooms) and can reach '+D.slots.max+': Wide halls and the first dwarf hold win add one each, and the long tunnel grand work will add one more. Each kind of room is held once. Building into a free slot or swapping a room costs '+D.slots.refit.wood+' wood and '+D.slots.refit.stone+' stone and the room waits '+D.slots.hours+' hours. A swapped room keeps its size. The bonuses grow a little per worker up to a cap, so a room has to be dug big enough to hold the workers for the full bonus.';}
 
+if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
+  D.tiers.forEach(c=>{const tr=document.createElement('tr');
+    [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+  document.getElementById('n-tiers').textContent='Points before the lab\'s own speed and Remembered lore. Resources cost their base ×'+D.tierResourceRise+' for every tier past the first. Repeating projects cost more each round on top. The starting tree (what "finish every project" counts) is '+D.tiers.reduce((a,c)=>a+c.start,0)+' projects and '+n0(D.treePoints)+' points; True names of metal opens once it is finished. Other projects are lineage, later and dragon-taught ones. Deep costs against what each store holds are being worked out separately.';}
+
 if(D.sites){const row=(tb,vals,lcols)=>{const tr=document.createElement('tr');vals.forEach((v,i)=>{const td=document.createElement('td');if(lcols.includes(i))td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector(tb).appendChild(tr)};
   D.sites.rows.forEach(c=>row('#t-sites tbody',[c.site,c.era,c.greens,c.feeds,c.meat,c.grubs,c.wood,c.stone,c.iron,c.explore,c.goal,c.adaptation],[0,10,11]));
   D.sites.adapt.forEach(c=>row('#t-adapt tbody',[c.name,c.what,...c.ranks],[0,1]));
@@ -351,7 +361,7 @@ function build(){
   make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
   make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
-  make('c-research',D.research,{log:true,xtitle:'Projects done',xtip:x=>x+' done',tip:v=>n0(v)+' h',y:{min:1,max:1e5}});
+  make('c-research',D.research,{log:true,xtitle:'Tier',xtip:x=>'Tier '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e6}});
   make('c-snails',D.snails.count,{xtitle:'Hours into the run',ytitle:'Snails',xtip:x=>x+' h',tip:v=>v+' snails',y:{min:0}});
   make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
   make('c-elders',D.elders.sets,{xtitle:'Kobolds working the room',ytitle:'Hours',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' h',y:{min:0,max:70}});
