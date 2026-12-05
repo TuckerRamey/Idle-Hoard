@@ -5,7 +5,7 @@
 
 import { elderOf, CRAFTER } from './named';
 import { perkCount } from './perks';
-import { unlocked } from './research';
+import { mult, unlocked } from './research';
 import { forgeIronCut, forgeSpeed } from './rooms';
 import { adaptBonus } from './sites';
 import type { GameState } from './state';
@@ -17,7 +17,7 @@ export function crafter(state: GameState) {
 
 export function craftCost(mode: 'kits' | 'gear', state?: GameState) {
   const c = mode === 'kits' ? TUNING.kitCost : TUNING.gearCost;
-  const save = state ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) * (mode === 'gear' ? 1 - forgeIronCut(state) : 1) : 1;
+  const save = state ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) * (mode === 'gear' ? 1 - forgeIronCut(state) : 1) * mult(state, 'gearIron') : 1;
   return { iron: Math.ceil(c.iron * save), wood: c.wood };
 }
 

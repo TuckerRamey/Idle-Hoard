@@ -118,6 +118,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Dragon-taught research</h2>
+  <div class="tbl"><table id="t-taught"><thead><tr><th class="l">Form</th><th class="l">Project</th><th>Tier</th><th>Points</th><th class="l">Resources</th><th class="l">Effect</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-taught"></p>
+</section>
+
+<section>
   <h2>Wood and stone to dig the lair for the dragon</h2>
   <div class="chart"><canvas id="c-lair" aria-label="Total wood and stone to dig the lair big enough for each dragon size"></canvas></div>
   <p class="note">Total from the starting lair, for the dragon alone (the hoard's own room comes on top).</p>
@@ -315,6 +321,11 @@ if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   document.getElementById('n-tiers').textContent='Points before the lab\'s own speed and Remembered lore. Resources cost their base ×'+D.tierResourceRise+' for every tier past the first. Repeating projects cost more each round on top. The starting tree (what "finish every project" counts) is '+D.tiers.reduce((a,c)=>a+c.start,0)+' projects and '+n0(D.treePoints)+' points; True names of metal opens once it is finished. Other projects are lineage, later and dragon-taught ones. Deep costs against what each store holds are being worked out separately.';}
+
+if(D.taught){const tb=document.querySelector('#t-taught tbody');
+  D.taught.forEach(c=>{const tr=document.createElement('tr');
+    [c.form,c.name,c.tier,n0(c.points),c.cost,c.does].forEach((v,i)=>{const td=document.createElement('td');if([0,1,4,5].includes(i))td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+  document.getElementById('n-taught').textContent='The first time a form appears, its project joins the tree in every later warren (not the one it appeared in). Points are before the lab\'s own speed and Remembered lore. They sit at a fixed tier: metal forms and Jewelled at 4, true forms at 6, locked-site true forms at 7. None is part of the starting tree. The Sea, Pearl and Abyssal dragons\' projects wait for the water plan and the Depths.';}
 
 if(D.sites){const row=(tb,vals,lcols)=>{const tr=document.createElement('tr');vals.forEach((v,i)=>{const td=document.createElement('td');if(lcols.includes(i))td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector(tb).appendChild(tr)};
   D.sites.rows.forEach(c=>row('#t-sites tbody',[c.site,c.era,c.greens,c.feeds,c.meat,c.grubs,c.wood,c.stone,c.iron,c.explore,c.goal,c.adaptation],[0,10,11]));

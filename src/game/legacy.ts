@@ -230,6 +230,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     snails: { ...old.snails },
     seen: [...old.seen],
     bestiary: [...old.bestiary],
+    taught: [...old.bestiary],
     lore: { ...old.lore },
     bloodline: lineage.bloodline,
     era: lineage.era,

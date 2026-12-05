@@ -118,7 +118,7 @@ function garnishStep(state: GameState, hours: number): string[] {
       if (!wasJewelled && isJewelled(state)) {
         d.jewelled = true;
         const first = recordForm(state, JEWELLED);
-        lines.push(`The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary.' : ''}`);
+        lines.push(`The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
       }
     }
   }
@@ -230,7 +230,7 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       d.form = m;
       const def = DRAGON_FORMS[m];
       const first = recordForm(state, def);
-      out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary.' : ''}`);
+      out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
     }
     if (d.why === 'resting') d.why = null;
   }

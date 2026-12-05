@@ -7,7 +7,7 @@
 import { GEMS, type MetalId } from './data';
 import { gemFits, working } from './economy';
 import { DRAGON_FORMS, giftName, type GiftId } from './forms';
-import { STARTING_TREE } from './research';
+import { mult, STARTING_TREE } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -274,10 +274,10 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
       for (const x of [tf.gift, tf.adaptation]) if (!leg.earned.includes(x)) leg.earned.push(x);
       const first = !leg.bestiary.includes(tf.id);
       if (first) leg.bestiary.push(tf.id);
-      out.push(`The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is a ${tf.name.toLowerCase()} now. ${tf.text}${first ? ' A new entry for the bestiary.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`);
+      out.push(`The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is a ${tf.name.toLowerCase()} now. ${tf.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`);
     }
   }
-  if (leg.site === 'dwarf-ruin' && rand() < h / S.spookHours) {
+  if (leg.site === 'dwarf-ruin' && rand() < (h / S.spookHours) * mult(state, 'haunt')) {
     const line = spook(state);
     if (line) out.push(line);
   }
