@@ -12,7 +12,7 @@ import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
+import { carryWeight, dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -75,7 +75,7 @@ export class DragonView {
       facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, roomFor(s, 'pens')) * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
-      facts.push(`Power on a raid: ${formatNumber(dragonPower(s))} on its own.`);
+      facts.push(`Might on a raid: ${formatNumber(dragonPower(s))} on its own, before boosts. It carries ${formatNumber(d.size * TUNING.combat.dragonCarry)} weight of loot home.`);
     }
     this.seasoning(s);
     this.garnishing(s);
@@ -163,10 +163,16 @@ export class DragonView {
     setText(li.querySelector('.loot')!, `${loot}. ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`);
     const def = targetPower(s, t);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
-    const hurt = o.odds > 0.8 && o.chance < 0.9 ? ' If it fails the dragon will be hurt.' : '';
+    const hurt = o.worst === 'rout' ? ' If it goes badly the dragon will be hurt.' : '';
+    const likely = o.worst === o.best ? ` Likely a ${o.worst}.` : ` Likely anywhere from a ${o.worst} to a ${o.best}.`;
+    const W = TUNING.combat.weight;
+    const L = targetLoot(s, t);
+    const weight = ((L.copper ?? 0) + (L.silver ?? 0) + (L.gold ?? 0) + (L.platinum ?? 0)) * W.coin + (L.iron ?? 0) * W.iron;
+    const lift = carryWeight(s, this.n, o.geared);
+    const carry = weight > lift ? ` It can carry ${formatNumber(lift)} of the ${formatNumber(weight)} weight of coin; the best is taken first.` : '';
     const dragonPart = raidPower(s, 0);
-    const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon: ${formatNumber(dragonPart)}, kobolds: ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${losses}${hurt}`);
+    const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon ${formatNumber(dragonPart)}, kobolds ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${likely}${losses}${hurt}${carry}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }

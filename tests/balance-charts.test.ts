@@ -11,6 +11,7 @@
 import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
+import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { roomDef, TARGETS } from '../src/game/data';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
@@ -37,9 +38,9 @@ const tierIn = (run: number) => Math.min(4, run - 1);
 const range = (a: number, b: number, step: number) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
 const round = (v: number, d = 0) => Math.round(v * 10 ** d) / 10 ** d;
 
-/** The dragon's own raid power at a size, with the hoard it needs to be that size. */
+/** The dragon's own might at a size. */
 function dragonPowerAt(size: number) {
-  return size * TUNING.powerPerPace * (1 + TUNING.powerPerWorthDecade * Math.log10(1 + hoardNeed(size)));
+  return dragonMight(size);
 }
 
 /** Seconds between arrivals with a full larder and no den elder, at an appeal and warren size. */
@@ -83,16 +84,44 @@ export function balanceData() {
     return { label: `Run ${run}`, shine: round(shine, 2), pts: range(10, 1000, 10).map((s) => [s, round(hoardNeed(s) / shine)]) };
   });
 
-  // 2. geared kobolds needed for an even fight at each gate place, in the run it's the gate
+  // 2. trained kobolds in iron kit needed for an even fight at each gate place, in the run it's the gate
+  const CB = TUNING.combat;
+  const ironTrained = CB.kit.iron * CB.trained;
   const gates = [...L.runGates, 'ancient-keep', 'kings-castle'].map((id, i) => {
     const t = TARGETS.find((x) => x.id === id)!;
     const run = i + 1;
     const mult = raidResearch * L.egg.raid[tierIn(run)];
     return {
       label: t.name, run, power: t.power, mult: round(mult, 3),
-      pts: range(TUNING.raidSize, 500, 5).map((s) => [s, Math.max(0, Math.ceil((t.power / mult - dragonPowerAt(s)) / TUNING.gearedPower))]),
+      pts: range(TUNING.raidSize, 1200, 10).map((s) => [s, Math.max(0, Math.ceil((t.power / mult - dragonPowerAt(s)) / ironTrained))]),
     };
   });
+
+  // 2b. dragon might by size; how a fight goes by ratio; carrying home from the market town by wins there
+  const might = [{ label: 'Dragon might', pts: range(TUNING.raidSize, 1200, 10).map((s) => [s, round(dragonMight(s))]) }];
+  const lossK = TUNING.raidLossBase;
+  const fight = [
+    { label: 'Win chance', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(winChance(x) * 100, 1)]) },
+    { label: 'Loot brought home, on a win', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), x < 1 ? 0 : round(lootShare(x) * 100, 1)]) },
+    { label: 'Kobolds lost (without kit)', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(marginLoss(lossK, x, x >= 1) * 100, 1)]) },
+  ];
+  const mt = TARGETS.find((x) => x.id === 'market-town')!;
+  const worthOf: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1000 };
+  const carried = (m: number, cap: number) => {
+    let left = cap, got = 0, all = 0;
+    for (const k of ['platinum', 'gold', 'silver', 'copper']) {
+      const n = (mt.loot[k as keyof typeof mt.loot] ?? 0) * m;
+      const take = Math.min(n, Math.floor(left / CB.weight.coin));
+      left -= take * CB.weight.coin;
+      got += take * worthOf[k];
+      all += n * worthOf[k];
+    }
+    return all ? got / all : 1;
+  };
+  const carry300 = [0, 20, 50, 100].map((p) => ({
+    label: p ? `Dragon + ${p} porters` : 'Dragon alone',
+    pts: range(0, 12, 1).map((w) => [w, round(carried(Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** w), 300 * CB.dragonCarry + p * CB.koboldCarry) * 100, 1)]),
+  }));
 
   // 3. days to grow the warren, at a 300-pace dragon on the hoard it needs and 10 kinds of oddity
   const appeal = TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) + TUNING.appealPerDragonPace * 300 + TUNING.appealPerOddity * 10;
@@ -403,8 +432,8 @@ export function balanceData() {
       vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers` },
     { room: "Gem cutters' bench", opens: 'Seam reading', each: `${NR.gemCut.perHour} gems an hour`, full: `${round(NR.gemCut.perHour * 10 * 24)} a day with 10 cutters`,
       vs: `takes ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.stone).toLocaleString('en-US')} stone and ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.copper).toLocaleString('en-US')} copper a day; the garnish eats ${round(ELDER * TUNING.garnishPerPaceDay, 1)} a day at Elder` },
-    { room: 'Training pit', opens: 'War drums', each: `+${NR.trainedPower} raid power for each kobold trained (a day each)`, full: `plain ${TUNING.koboldPower} to ${TUNING.koboldPower + NR.trainedPower}, geared ${TUNING.gearedPower} to ${TUNING.gearedPower + NR.trainedPower}`,
-      vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} power before the hoard` },
+    { room: 'Training pit', opens: 'War drums', each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`, full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
+      vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might` },
     { room: 'Trading post', opens: 'a win at the market town', each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`, full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
       vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus` },
     { room: 'Dwarf forge', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths`,
@@ -464,7 +493,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

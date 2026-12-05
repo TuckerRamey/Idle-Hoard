@@ -437,6 +437,7 @@ export function normalize(raw: unknown, now: number): GameState {
       trained: Math.floor(num(raid.trained, 0)),
       chance: Math.min(1, num(raid.chance, 0.5)),
       lossShare: Math.min(1, num(raid.lossShare, 0)),
+      ...(typeof raid.lossK === 'number' && Number.isFinite(raid.lossK) ? { lossK: raid.lossK } : {}),
       odds: num(raid.odds, 1),
     };
   const rs = obj(s.research);

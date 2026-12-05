@@ -111,6 +111,8 @@ export interface RaidState {
   /** Fixed when it set out, so what happens matches what was shown. */
   chance: number;
   lossShare: number;
+  /** Losses before the margin (share = this ÷ margin²). */
+  lossK?: number;
   /** How outmatched it was: their power ÷ ours. */
   odds: number;
 }
