@@ -90,6 +90,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>The dragonslayer crusade (era 4): Watch guards needed to hold</h2>
+  <div class="legend" id="lg-crusade"></div>
+  <div class="chart"><canvas id="c-crusade" aria-label="Watch guards in iron kit needed to hold the first crusade, by dragon size"></canvas></div>
+  <p class="note" id="n-crusade"></p>
+</section>
+
+<section>
   <h2>Kobolds the moss fields can feed</h2>
   <div class="legend" id="lg-food"></div>
   <div class="chart"><canvas id="c-food" aria-label="Warren size at which arrivals slow and stop for lack of greens, by moss field size"></canvas></div>
@@ -283,6 +290,8 @@ function legend(id,labels,refs){
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-fight',D.fight.map(s=>s.label));
+legend('lg-crusade',D.crusade.sets.map(s=>s.label));
+document.getElementById('n-crusade').textContent='The first crusade marches at '+n0(D.crusade.army)+' (1.2 × the king\'s castle × era 4\'s danger, ×1.5 each time it returns). It\'s fought at home: the dragon × hoard fury (on the hoard it needs at that size), Watch guards at ×2 (trained, iron kit), with run-5 raid boosts. A full line ('+D.crusade.ranks+' ranks) hardens kobolds ×'+D.crusade.hardy+'. Steel kit needs about 38% as many and runed kit 15%; deep relics (×1.1 each) cut it further.';
 legend('lg-carry',D.carry300.map(s=>s.label));
 legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomStart+' paces)']);
 legend('lg-start',D.start.sets.map(s=>s.label));
@@ -451,6 +460,7 @@ function build(){
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0,max:1000}});
   make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
+  make('c-crusade',D.crusade.sets,{xtitle:'Dragon size on the day (paces)',ytitle:'Watch guards',xtip:paces,tip:v=>n0(v)+' guards',y:{min:0}});
   make('c-carry',D.carry300,{xtitle:'Wins there this run',ytitle:'% of loot worth',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
   make('c-start',D.start.sets,{xtitle:'Room size (paces)',ytitle:'Digger-hours',xtip:x=>x+' paces',tip:v=>v.toFixed(1)+' h',y:{min:0}});

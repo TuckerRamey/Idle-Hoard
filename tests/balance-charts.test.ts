@@ -12,6 +12,7 @@ import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
+import { crusadeArmy } from '../src/game/defence';
 import { roomDef, TARGETS } from '../src/game/data';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
@@ -122,6 +123,15 @@ export function balanceData() {
     label: p ? `Dragon + ${p} porters` : 'Dragon alone',
     pts: range(0, 12, 1).map((w) => [w, round(carried(Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** w), 300 * CB.dragonCarry + p * CB.koboldCarry) * 100, 1)]),
   }));
+
+  // 2c. the first crusade (era 4): Watch guards in iron kit, trained, needed to hold, with the dragon home on the hoard it needs, a full line and run-5 boosts
+  const lineFull = (TUNING.gifts.slots + TUNING.adaptations.slots) * 3;
+  const hardy = CB.hardiness ** lineFull;
+  const boost5 = raidResearch * L.egg.raid[tierIn(5)];
+  const crusade = { army: Math.round(crusadeArmy(4)), ranks: lineFull, hardy: round(hardy, 2), sets: [
+    { label: 'Full line, iron kit', pts: range(400, 1200, 20).map((s) => [s, Math.max(0, Math.ceil((crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) / (ironTrained * hardy * CB.watch)))]) },
+    { label: 'No gifts or adaptations, iron kit', pts: range(400, 1200, 20).map((s) => [s, Math.max(0, Math.ceil((crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) / (ironTrained * CB.watch)))]) },
+  ] };
 
   // 3. days to grow the warren, at a 300-pace dragon on the hoard it needs and 10 kinds of oddity
   const appeal = TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) + TUNING.appealPerDragonPace * 300 + TUNING.appealPerOddity * 10;
@@ -508,7 +518,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, depths, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, crusade, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, depths, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 
