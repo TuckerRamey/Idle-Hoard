@@ -189,9 +189,9 @@ function perkCountAt(state: GameState, seat: string, perk: string): number {
 }
 
 /** What a colony sends home per hour right now. */
-/** Colonies send home more for a Jade dragon and for Webbed feet. */
+/** Colonies send home more for a Jade dragon, Webbed feet and Jade terraces. */
 export function lineColonies(state: GameState): number {
-  return (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) * (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies));
+  return (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) * (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies)) * mult(state, 'colonies');
 }
 
 export function colonyOutput(state: GameState, siteId: number, now = state.lastTick): Partial<Record<ResourceId, number>> {

@@ -7,6 +7,7 @@ import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { kindOf } from './data';
 import { hasForm, perkCap } from './forms';
+import { mult } from './research';
 
 export interface PerkDef {
   id: string;
@@ -114,7 +115,7 @@ export function chiefHas(state: GameState, id: string): boolean {
 
 /** How strong the Chief's perks are (1 = as listed; stronger with a Copper dragon). */
 export function chiefPerkStrength(state: GameState): number {
-  return hasForm(state, 'copper') ? 1 + TUNING.forms.copperChief : 1;
+  return (hasForm(state, 'copper') ? 1 + TUNING.forms.copperChief : 1) * mult(state, 'chiefPerks');
 }
 
 /** 1 + the perk's bonus if the Chief has it, else 1. */

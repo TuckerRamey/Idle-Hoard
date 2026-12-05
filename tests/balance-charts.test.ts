@@ -143,6 +143,12 @@ export function balanceData() {
       resRise: round(TUNING.tierResourceRise ** (t - 1), 2), big,
     };
   });
+  // Dragon-taught: each form's project, its tier and its cost
+  const formName = (id: string) => ({ ...Object.fromEntries(TRUE_FORMS.map((f) => [f.id, f.name])), copper: 'Copper dragon', silver: 'Silver dragon', gold: 'Gold dragon', platinum: 'Platinum dragon', jewelled: 'Jewelled' } as Record<string, string>)[id] ?? id;
+  const taught = RESEARCH.filter((p) => p.branch === 'dragon').map((p) => {
+    const c = projectCost(fresh, p);
+    return { form: formName(p.taughtBy ?? ''), name: p.name, tier: tierOf(p), points: round(c.points), cost: Object.entries(c.cost).map(([r, n]) => `${(n ?? 0).toLocaleString('en-US')} ${r}`).join(', '), does: p.description.split('. ').slice(1).join('. ') };
+  });
   const treePoints = round(STARTING_TREE.reduce((a, p) => a + projectCost(fresh, p).points, 0));
 
   // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
@@ -399,7 +405,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, treePoints, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, taught, treePoints, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

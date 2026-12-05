@@ -37,12 +37,15 @@ export type Effect =
   /** New discoveries hold this much more. */
   | { kind: 'findSize'; mult: number }
   | { kind: 'lairDig'; mult: number }
+  /** Dragon-taught: the Chief's own copper, gems found, iron for gear and kits, colony output, the ruin's haunting,
+   *  arrivals, the Chief's habits, the lair's room for hoard, raid trip time, oddities found (all ×). */
+  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities'; mult: number }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
   | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
 
 /** The categories the Research tab is split into, in the order they usually open. */
-export type Branch = 'food' | 'building' | 'exploring' | 'mining' | 'learning' | 'shamanry' | 'war' | 'hoard';
+export type Branch = 'food' | 'building' | 'exploring' | 'mining' | 'learning' | 'shamanry' | 'war' | 'hoard' | 'dragon';
 
 export const BRANCHES: { id: Branch; name: string }[] = [
   { id: 'food', name: 'Food' },
@@ -53,6 +56,7 @@ export const BRANCHES: { id: Branch; name: string }[] = [
   { id: 'shamanry', name: 'Shamanry' },
   { id: 'war', name: 'Crafting and war' },
   { id: 'hoard', name: 'Hoard and dragon' },
+  { id: 'dragon', name: 'Dragon-taught' },
 ];
 
 export interface ResearchDef {
@@ -76,6 +80,10 @@ export interface ResearchDef {
    * the first key) counts only these. Anything added later leaves it off.
    */
   start?: boolean;
+  /** Dragon-taught: in the tree from the run after this form first went in the bestiary (Legacy.taught). */
+  taughtBy?: string;
+  /** Its tier, when it isn't set by the projects it needs (dragon-taught projects need only the root). */
+  tier?: number;
   /** Only in the tree once this milestone has been reached in any run (a key, like finishing the starting tree). */
   afterMilestone?: string;
   /** Only in the tree once any dragon in any run has reached Adult. */
@@ -710,6 +718,202 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'shine', mult: 1.05 }],
     doneText: 'The researchers wrote another chapter of hoard lore. It says to put the shiny bits on top.',
   },
+  // ---------- dragon-taught: one for each form, in every run after it first appears ----------
+  {
+    id: 'coin-sniffing',
+    name: 'Coin sniffing',
+    branch: 'dragon',
+    taughtBy: 'copper',
+    tier: 4,
+    description: 'The Copper dragon could smell a coin through a wall. The Chief brings in 25% more copper.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { copper: 10_000 },
+    effects: [{ kind: 'chiefCopper', mult: 1.25 }],
+    doneText: 'The Chief learned to sniff out coins the way the Copper dragon did. It looks undignified. It works.',
+  },
+  {
+    id: 'sweet-talk',
+    name: 'Sweet talk',
+    branch: 'dragon',
+    taughtBy: 'silver',
+    tier: 4,
+    description: 'How the Silver dragon talked anyone into anything. Kobolds arrive 15% faster.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { greens: 800 },
+    effects: [{ kind: 'arrivals', mult: 1.15 }],
+    doneText: "The Silver dragon could talk a kobold into anything. The kobolds picked up a few of its phrases, and now newcomers can't seem to leave.",
+  },
+  {
+    id: 'golden-coo',
+    name: 'Golden coo',
+    branch: 'dragon',
+    taughtBy: 'gold',
+    tier: 4,
+    description: 'The soft coo the Gold dragon made over its gold. Shamans refine 20% faster.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { silver: 2_000 },
+    effects: [m('refine', 1.2)],
+    doneText: 'The Gold dragon used to coo at its gold. The shamans copied the tune into their chanting, and the copper turns faster. The screaming parts are still their own.',
+  },
+  {
+    id: 'platinum-decrees',
+    name: 'Platinum decrees',
+    branch: 'dragon',
+    taughtBy: 'platinum',
+    tier: 4,
+    description: "How the Platinum dragon gave orders. The Chief's habits are 20% stronger.",
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { gold: 500 },
+    effects: [{ kind: 'chiefPerks', mult: 1.2 }],
+    doneText: 'The Chief has started speaking the way the Platinum dragon did, slowly, as if every word cost platinum. Everyone listens harder.',
+  },
+  {
+    id: 'gem-songs',
+    name: 'Gem songs',
+    branch: 'dragon',
+    taughtBy: 'jewelled',
+    tier: 4,
+    description: 'The humming of a jewelled hide. Explorers find 30% more gems.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { stone: 500 },
+    effects: [{ kind: 'gems', mult: 1.3 }],
+    doneText: 'The kobolds hum the note a jewelled hide made in the dark. Gems hum back, faintly, if you know how to listen.',
+  },
+  {
+    id: 'battle-roars',
+    name: 'Battle roars',
+    branch: 'dragon',
+    taughtBy: 'forge',
+    tier: 6,
+    description: "The Forge dragon's war cry, in kobold-sized pieces. Raids hit 10% harder.",
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { meat: 300 },
+    effects: [{ kind: 'raidPower', mult: 1.1 }],
+    doneText: "The kobolds copied the Forge dragon's roar for their own war cry. It comes out as more of a squeak, but they mean it, and the defenders can tell.",
+  },
+  {
+    id: 'sunforge',
+    name: 'Sunforge',
+    branch: 'dragon',
+    taughtBy: 'sun',
+    tier: 6,
+    description: "How the Sun dragon's light showed every flaw in the metal. Raid gear and kits take 25% less iron.",
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { iron: 200, wood: 300 },
+    effects: [{ kind: 'gearIron', mult: 0.75 }],
+    doneText: 'The Sun dragon showed them every crack in the iron. Now the crafter holds each piece up to the light first, and wastes a lot less of it.',
+  },
+  {
+    id: 'jade-terraces',
+    name: 'Jade terraces',
+    branch: 'dragon',
+    taughtBy: 'jade',
+    tier: 6,
+    description: "How the Jade dragon's bog grew in green steps. Colonies send home 25% more.",
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { greens: 400, stone: 300 },
+    effects: [{ kind: 'colonies', mult: 1.25 }],
+    doneText: "The colonies cut their fields into steps like the Jade dragon's bog. Everything grows on them, including the colonists' opinion of themselves.",
+  },
+  {
+    id: 'rune-wards',
+    name: 'Rune wards',
+    branch: 'dragon',
+    taughtBy: 'rune-king',
+    tier: 6,
+    description: 'The marks the Rune king left on the walls. Lab mishaps and the haunting happen half as often.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { stone: 400 },
+    effects: [{ kind: 'mishap', mult: 0.5 }, { kind: 'haunt', mult: 0.5 }],
+    doneText: "The kobolds copied the Rune king's marks over the lab door and the dark corners. Nothing in the dark has stopped being there. It just knocks first.",
+  },
+  {
+    id: 'moss-bedding',
+    name: 'Moss bedding',
+    branch: 'dragon',
+    taughtBy: 'moss',
+    tier: 6,
+    description: 'How the Moss dragon built its nest. Each bed holds 10% more.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { greens: 400, wood: 200 },
+    effects: [{ kind: 'beds', mult: 1.1 }],
+    doneText: "The kobolds copied the Moss dragon's nest. The den is carpeted in moss now. It is very soft and slightly damp.",
+  },
+  {
+    id: 'coin-towers',
+    name: 'Coin towers',
+    branch: 'dragon',
+    taughtBy: 'hoard',
+    tier: 6,
+    description: 'How the Hoard dragon stacked its coins. The lair holds 10% more hoard.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { stone: 300, gold: 300 },
+    effects: [{ kind: 'hoardSpace', mult: 1.1 }],
+    doneText: 'The Hoard dragon kept its coins in neat towers. The kobolds learned the trick. The dragon knocks them over on purpose.',
+  },
+  {
+    id: 'fire-setting',
+    name: 'Fire-setting',
+    branch: 'dragon',
+    taughtBy: 'magma',
+    tier: 7,
+    description: 'How the Magma dragon cracked rock with heat, then cold. Quarry workers cut 20% more stone.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { wood: 300 },
+    effects: [m('stone', 1.2)],
+    doneText: "The kobolds watched the Magma dragon crack a boulder by breathing on it and then sitting in a puddle. Now they light fires against the rock and throw water on it. The rock cracks. So do some of the kobolds' nerves.",
+  },
+  {
+    id: 'banked-coals',
+    name: 'Banked coals',
+    branch: 'dragon',
+    taughtBy: 'ember-king',
+    tier: 7,
+    description: 'How the Ember king never let its fire go out. Exploring is 15% safer.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { wood: 200, meat: 100 },
+    effects: [{ kind: 'danger', mult: 0.85 }],
+    doneText: 'The Ember king never let its fire go out. The kobolds learned to bank a coal in ash so it burns all day. Explorers carry one into the dark.',
+  },
+  {
+    id: 'thunder-drums',
+    name: 'Thunder drums',
+    branch: 'dragon',
+    taughtBy: 'storm',
+    tier: 7,
+    description: "The sound of the Storm dragon's thunder. Raids come home 15% sooner.",
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { meat: 200, wood: 200 },
+    effects: [{ kind: 'raidTrip', mult: 0.85 }],
+    doneText: "The kobolds copied the sound of the Storm dragon's thunder on their war drums, and now raids seem to travel faster.",
+  },
+  {
+    id: 'sky-reading',
+    name: 'Sky reading',
+    branch: 'dragon',
+    taughtBy: 'cloud',
+    tier: 7,
+    description: 'How the Cloud dragon read omens in the clouds. Oddities turn up 25% more often.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { greens: 300 },
+    effects: [{ kind: 'oddities', mult: 1.25 }],
+    doneText: 'The Cloud dragon read the clouds like a book. The kobolds can only read them like a very short book, but they keep spotting strange things.',
+  },
 ];
 
 export function researchDef(id: string): ResearchDef | undefined {
@@ -732,6 +936,7 @@ export function inTree(state: GameState, def: ResearchDef): boolean {
   if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
   if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
   if (def.afterMilestone && !hasMilestone(state, def.afterMilestone)) return false;
+  if (def.taughtBy && !state.legacy.taught.includes(def.taughtBy)) return false;
   return !def.fromRun || state.legacy.run >= def.fromRun;
 }
 
@@ -754,7 +959,7 @@ const TIER = new Map<string, number>();
 export function tierOf(def: ResearchDef): number {
   const known = TIER.get(def.id);
   if (known !== undefined) return known;
-  let t = 0;
+  let t = def.tier ?? 0;
   for (const r of def.requires) {
     const need = researchDef(r);
     if (need) t = Math.max(t, tierOf(need) + 1);

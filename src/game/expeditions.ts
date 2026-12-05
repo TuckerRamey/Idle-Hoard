@@ -181,7 +181,7 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
     if (site) out.lines.push(site);
   }
   // a Cloud dragon's warren spots more oddities
-  const cloud = hasTrueForm(state, 'cloud') ? TUNING.trueForms.cloudOddities : 1;
+  const cloud = (hasTrueForm(state, 'cloud') ? TUNING.trueForms.cloudOddities : 1) * mult(state, 'oddities');
   if (rand() < points * TUNING.oddityPerPoint * cloud * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky'))) {
     const line = expeditionOddity(state, t, rand);
     if (line) out.lines.push(line);
@@ -219,7 +219,7 @@ function gemFind(state: GameState, t: number, rand: () => number): string {
 
 /** Gems turn up this much more often while the dragon is jewelled. */
 export function jewelledGems(state: GameState): number {
-  return isJewelled(state) ? TUNING.jewelledGems : 1;
+  return (isJewelled(state) ? TUNING.jewelledGems : 1) * mult(state, 'gems');
 }
 
 /** What one kobold takes from a discovery per hour. */

@@ -164,7 +164,7 @@ export function roomOutput(state: GameState, room: string, now = state.lastTick)
 export function chiefRate(state: GameState): number {
   if (!state.chief) return 0;
   const scavenger = chiefHas(state, 'scavenger') ? 1 + (TUNING.chiefPerk.scavenger - 1) * chiefPerkStrength(state) : 1;
-  return TUNING.chiefCopperPerHour * generalMult(state) * scavenger;
+  return TUNING.chiefCopperPerHour * generalMult(state) * scavenger * mult(state, 'chiefCopper');
 }
 
 /** Copper per hour the explorers bring back as shiny things. */
@@ -226,8 +226,8 @@ export function hoardPaces(state: GameState): number {
 /** Room in the lair the dragon and the hoard share. */
 export function lairUsable(state: GameState): number {
   // the Kogoat's pile sits in a corner of it
-  // the Hoard dragon makes the lair hold more
-  const hoard = hasTrueForm(state, 'hoard') ? TUNING.trueForms.hoardLair : 1;
+  // the Hoard dragon and Coin towers make the lair hold more
+  const hoard = (hasTrueForm(state, 'hoard') ? TUNING.trueForms.hoardLair : 1) * mult(state, 'hoardSpace');
   return Math.max(0, roomSize(state, 'lair') * lairShare(state) * hoard - pilePaces(state));
 }
 
@@ -425,7 +425,7 @@ export function arrivalSeconds(state: GameState): number {
 
 /** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
 export function arrivalBoost(state: GameState): number {
-  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued')) * (1 + nurseryBoost(state)) * (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1);
+  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued')) * (1 + nurseryBoost(state)) * (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1) * mult(state, 'arrivals');
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */

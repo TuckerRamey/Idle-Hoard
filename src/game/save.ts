@@ -244,6 +244,8 @@ function normalizeLegacy(v: unknown): Legacy {
     snails: normalizeSnailLegacy(l.snails),
     seen: [...new Set(strs(l.seen))],
     bestiary: [...new Set(strs(l.bestiary))],
+    // older saves: forms seen before this run can't be told apart from this run's, so count them all
+    taught: [...new Set(strs(Array.isArray(l.taught) ? l.taught : l.bestiary))],
     lore: normalizeLore(l.lore),
     earned: [...new Set(strs(l.earned).filter((x) => isGift(x) || isAdaptation(x)))],
     bloodline: gifts(l.bloodline),
