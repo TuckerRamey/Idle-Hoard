@@ -596,11 +596,36 @@ export const TUNING = {
     needs: {
       larder: { total: 120, warrens: 3, each: 30 },
       tunnel: { total: 120, warrens: 3, each: 30 },
+      gate: { total: 300, warrens: 5, each: 50 },
     },
+    /** The Deep gate: stone each committed kobold takes down with it. */
+    gateStone: 50,
     /** The great larder: kobolds eat this much. */
     larderEat: 0.9,
     /** The long tunnel: exploring this much faster. */
     tunnelExplore: 1.25,
+  },
+
+  // ---------- the Depths (plan 6, step 6) ----------
+  depths: {
+    /** To settle in the Depths, the line needs this many adaptations at `rank` or more, one of them Fire-hardened. */
+    adaptations: 3,
+    rank: 2,
+    /** Nobody wanders in: a Depths warren starts with this many kobolds... */
+    foundingBand: 30,
+    /** ...and moss fields dug big enough for 20 field workers, since the band can't live on the usual 6. */
+    fieldsStart: 200,
+    /** ...and each brood-keeper hatches one every this many hours, while food allows. */
+    broodHours: 6,
+    /** Every danger at depth 1, and how much more each depth below. */
+    danger: 1.5,
+    dangerRise: 1.2,
+    /** Kobolds eat this much more each depth below the first. */
+    eatRise: 1.1,
+    /** Greens down there: the moss grows badly without the sky's leftovers. */
+    greens: 0.5,
+    /** Legacy points ×(1 + this × the deepest depth reached in the run). */
+    pointsPerDepth: 0.25,
   },
 
   // ---------- general ----------

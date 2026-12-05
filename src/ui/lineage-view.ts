@@ -2,7 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
-import { canJoin, childOf, eraName, fillSlots, furthestEra, joinNeedsPick, nextLineage, pastAncestors } from '../game/bloodline';
+import { canJoin, childOf, lineageFor, eraName, fillSlots, furthestEra, joinNeedsPick, nextLineage, pastAncestors } from '../game/bloodline';
 import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../game/forms';
 import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
 import type { MetalId } from '../game/data';
@@ -142,7 +142,7 @@ export class LineageView {
     });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-work]'))
       b.addEventListener('click', () => {
-        this.workN = Math.max(0, Math.min(commitCap(this.getState()), this.workN + Number(b.dataset.work)));
+        this.workN = Math.max(0, Math.min(commitCap(this.getState(), this.chosenWork(this.getState())?.id), this.workN + Number(b.dataset.work)));
         this.update();
       });
     this.workPick.addEventListener('change', () => this.update());
@@ -212,7 +212,7 @@ export class LineageView {
     const site = siteDef(leg.site);
     setText(
       this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${WORKS.some((w) => workDone(s, w.id)) ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id)).map((w) => w.name.toLowerCase()).join(', ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${WORKS.some((w) => workDone(s, w.id)) ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id)).map((w) => w.name.toLowerCase()).join(', ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
@@ -316,7 +316,7 @@ export class LineageView {
       // past warrens never change, so each entry is built once (keeping its stories open or shut)
       if (el.dataset.built) return;
       el.dataset.built = '1';
-      const text = `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
+      const text = `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
       if (!e.stories?.length) return setText(el, text);
       const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
       setText(d.querySelector('summary')!, text);
@@ -357,7 +357,7 @@ export class LineageView {
     const need = workNeeds(id);
     const prog = leg.works[id];
     const p = progressOf(prog, id);
-    const cap = commitCap(s);
+    const cap = commitCap(s, id);
     this.workN = Math.min(this.workN, cap);
     setText(this.workTitle, `The grand work: ${w.name.toLowerCase()}`);
     const status = workDone(s, id)
@@ -382,7 +382,7 @@ export class LineageView {
     if (!leg.hourglass) return;
     const here = childOf(leg.era, leg.gen);
     const opts: [string, string][] = [['0', `This warren (the next is ${eraName(here.era, here.gen).toLowerCase()})`]];
-    for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
     opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
     fillSelect(this.ancestorPick, opts, String(leg.ancestor));
     this.sendOffJoin(s);
@@ -405,8 +405,8 @@ export class LineageView {
     if (!can) return;
     const first = leg.ancestor > 0 && leg.line.some((e) => e.run === leg.ancestor) ? leg.ancestor : leg.run;
     const opts: [string, string][] = [['0', 'No: one line']];
-    if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen).toLowerCase()})`]);
-    for (const e of pastAncestors(s)) if (e.run !== first) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen, leg.site).toLowerCase()})`]);
+    for (const e of pastAncestors(s)) if (e.run !== first) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
     fillSelect(this.joinPick, opts, opts.some((o) => o[0] === String(leg.join)) ? String(leg.join) : '0');
     if (!joined || !pick) return;
     const kept = next!.bloodline;
@@ -461,8 +461,9 @@ export class LineageView {
 
   /** At the send-off: where the next egg settles, among the sites the next warren's era has open. */
   private sendOffSite(s: GameState) {
-    const next = nextLineage(s);
-    const open = SITES.filter((x) => siteOpen(s, x.id, next.era, next.bloodline));
+    const next = lineageFor(s, 'old-cave');
+    const deep = !!lineageFor(s, 'depths').deep;
+    const open = SITES.filter((x) => (x.id === 'depths' ? deep : siteOpen(s, x.id, next.era, next.bloodline)));
     setHidden(this.siteBox, open.length < 2);
     if (open.length < 2) return;
     const pick = open.some((x) => x.id === s.legacy.nextSite) ? s.legacy.nextSite : 'old-cave';

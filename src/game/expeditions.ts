@@ -18,6 +18,7 @@ import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import { roomFor, scryingBoost } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
+import { depthDanger } from './depths';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -242,7 +243,7 @@ export function isSeam(kind: string): boolean {
 
 /** Danger from where the warren lives and what its line has learned (the site and Fire-hardened). */
 function siteDanger(state: GameState, kind: string): number {
-  let m = hasTrueForm(state, 'ember-king') ? TUNING.trueForms.emberDanger : 1;
+  let m = (hasTrueForm(state, 'ember-king') ? TUNING.trueForms.emberDanger : 1) * depthDanger(state);
   if (siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogExploreDanger;
   if (isSeam(kind)) {
     if (siteIs(state, 'fire-vent')) m *= TUNING.sites.ventSeamDanger;

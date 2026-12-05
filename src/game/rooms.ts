@@ -36,6 +36,8 @@ export function slotSources(state: GameState): string[] {
   if (unlocked(state, 'wide-halls')) out.push('Wide halls');
   if ((state.dragon.wins['dwarf-hold'] ?? 0) > 0) out.push('the dwarf masons');
   if (workActive(state, 'tunnel')) out.push('the long tunnel');
+  // the Depths' brood room takes a slot of its own
+  if (state.legacy.site === 'depths') out.push('the brood room');
   return out;
 }
 

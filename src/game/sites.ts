@@ -10,6 +10,7 @@ import { DRAGON_FORMS, giftName, type GiftId } from './forms';
 import { mult, STARTING_TREE } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { DEPTHS, depthsOpen } from './depths';
 
 export type AdaptationId = 'fire-hardened' | 'webbed-feet' | 'rune-marked' | 'lava-blooded' | 'storm-born';
 
@@ -92,6 +93,16 @@ export const SITES: SiteDef[] = [
     adaptation: 'storm-born',
     rooms: ['cliff-gardens', 'pens', 'grove', 'quarry', 'eyrie'],
   },
+  // ---------- below: the Depths (plan 6), opened by the Deep gate ----------
+  {
+    id: 'depths',
+    name: 'The Depths',
+    era: 3,
+    rules: `Below everything. Nobody wanders in: the warren starts with ${TUNING.depths.foundingBand} kobolds and grows from its brood room. Greens ×${TUNING.depths.greens}, every danger ×${TUNING.depths.danger} and ×${TUNING.depths.dangerRise} more each depth down, kobolds eat ×${TUNING.depths.eatRise} more each depth, and no surface place can be raided. It never moves the line's eras or generations on.`,
+    goal: '',
+    rooms: ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'],
+    res: { greens: TUNING.depths.greens },
+  },
 ];
 
 /**
@@ -126,6 +137,7 @@ export function siteOpen(state: GameState, id: string, era: number, bloodline?: 
   const d = SITES.find((x) => x.id === id);
   if (!d) return false;
   if (era < d.era) return false;
+  if (id === DEPTHS) return depthsOpen(state, era, bloodline ?? {});
   // a locked site: the next warren's line must carry its trait at rank 2
   if (d.needs) return (bloodline?.[d.needs] ?? 0) >= S.lockedRank;
   if (id === 'fire-vent') return state.legacy.bestiary.some((b) => b in DRAGON_FORMS);

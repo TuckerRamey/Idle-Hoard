@@ -42,6 +42,14 @@ export const WORKS: WorkDef[] = [
     does: `Exploring ${Math.round((TUNING.works.tunnelExplore - 1) * 100)}% faster, every new warren starts with a discovery, and one more work-room slot.`,
     done: 'Somewhere far off, the long tunnel broke through. Nobody is sure what it broke through to. Kobolds have started using it anyway.',
   },
+  {
+    id: 'gate',
+    name: 'The Deep gate',
+    era: 3,
+    does: `Opens the Depths: a warren whose line holds ${TUNING.depths.adaptations} adaptations at rank ${TUNING.depths.rank} or more, one of them Fire-hardened, can settle below. Each kobold takes ${TUNING.works.gateStone} stone down with it.`,
+    provisions: { stone: TUNING.works.gateStone },
+    done: 'Somewhere far below, the Deep gate swung open. Warm air came up out of it, and a smell nobody could name, and a sound like very large feet.',
+  },
 ];
 
 export function workDef(id: string): WorkDef | undefined {
