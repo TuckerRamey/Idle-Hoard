@@ -103,7 +103,7 @@ function newName(state: GameState, rand: () => number): string {
   return free.length ? pick(free, rand) : `${pick(KOBOLD_NAMES, rand)} ${state.nextNamedId}`;
 }
 
-function newKobold(state: GameState, name: string, title: string, room: string, look: number): NamedKobold {
+export function newKobold(state: GameState, name: string, title: string, room: string, look: number): NamedKobold {
   const k: NamedKobold = { id: state.nextNamedId++, name, title, room, hours: 0, elderSince: null, look, traits: [], history: [], perks: [], offer: [] };
   state.named.push(k);
   return k;

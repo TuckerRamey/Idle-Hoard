@@ -287,9 +287,21 @@ export class LineageView {
     setHidden(this.lineBox, !leg.line.length);
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
-    syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
-      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
-    );
+    syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) => {
+      // past warrens never change, so each entry is built once (keeping its stories open or shut)
+      if (el.dataset.built) return;
+      el.dataset.built = '1';
+      const text = `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
+      if (!e.stories?.length) return setText(el, text);
+      const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
+      setText(d.querySelector('summary')!, text);
+      d.querySelector('ul')!.replaceChildren(...e.stories.map((k) => {
+        const li = document.createElement('li');
+        li.textContent = `${k.name}: ${k.lines.join(' ') || 'no stories yet.'}`;
+        return li;
+      }));
+      el.replaceChildren(d);
+    });
   }
 
   /** With the hourglass: which warren the next one descends from. */

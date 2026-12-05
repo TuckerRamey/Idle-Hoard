@@ -164,6 +164,15 @@ function normalizeColonies(v: unknown): GameState['colonies'] {
   return { sites, misses: Math.max(0, Math.floor(num(c.misses, 0))), nextId: Math.max(Math.floor(num(c.nextId, 1)), ...sites.map((x: ColonySite) => x.id + 1), 1) };
 }
 
+/** A Line entry's storied kobold and archived stories. */
+function normalizeStoried(e: any): Pick<LineEntry, 'storied' | 'stories'> {
+  const out: Pick<LineEntry, 'storied' | 'stories'> = {};
+  const k = e.storied;
+  if (k && typeof k.name === 'string') out.storied = { name: k.name.slice(0, 24), title: typeof k.title === 'string' ? k.title.slice(0, 40) : '', look: Math.floor(num(k.look, 0)) % 6, room: typeof k.room === 'string' ? k.room : '', line: typeof k.line === 'string' ? k.line.slice(0, 24) : k.name.slice(0, 24), depth: Math.max(0, Math.floor(num(k.depth, 0))) };
+  if (Array.isArray(e.stories)) out.stories = e.stories.filter((x: any) => x && typeof x.name === 'string').map((x: any) => ({ name: x.name.slice(0, 60), lines: strs(x.lines).slice(-TUNING.legacy.archiveStories) }));
+  return out;
+}
+
 function normalizeNamed(v: unknown): NamedKobold[] {
   if (!Array.isArray(v)) return [];
   const used = new Set<number>();
@@ -184,6 +193,7 @@ function normalizeNamed(v: unknown): NamedKobold[] {
         traits: Array.isArray(k.traits) ? k.traits.filter((x: unknown) => typeof x === 'string') : [],
         perks: Array.isArray(k.perks) ? k.perks.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
         offer: Array.isArray(k.offer) ? k.offer.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
+        ...(k.kin && typeof k.kin.line === 'string' ? { kin: { line: k.kin.line.slice(0, 24), depth: Math.max(0, Math.floor(num(k.kin.depth, 0))) } } : {}),
         history: Array.isArray(k.history) ? k.history.filter((h: any) => h && typeof h.text === 'string').map((h: any) => ({ t: num(h.t, 0), text: h.text })).slice(-30) : [],
       };
     });
@@ -202,8 +212,8 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}) }))
-    .slice(-50);
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...normalizeStoried(e) }))
+    .slice(-TUNING.legacy.lineMax);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
   let prev = 0;

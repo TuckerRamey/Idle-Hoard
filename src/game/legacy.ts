@@ -18,6 +18,7 @@ import { kogoatComesAlong } from './kogoat';
 import { findJar, snailsComeAlong } from './snails';
 import { formName, inheritBloodline } from './forms';
 import { nextLineage } from './bloodline';
+import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
 import { newGame, newLegacy, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
@@ -214,6 +215,10 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const card = legacyCard(state);
   const days = Math.max(0, (now - state.createdAt) / 86_400_000);
   const lineage = nextLineage(state);
+  const storied = mostStoried(state);
+  const stories = archivedStories(state);
+  // the ancestors' storied kobolds, looked up before this warren joins the Line
+  const kin = [lineage.parent, lineage.parent2 ?? 0].filter((r) => r > 0).map((r) => storiedOf(state, r)).filter((x) => !!x);
   const leg: Legacy = {
     ...newLegacy(),
     run: old.run + 1,
@@ -221,7 +226,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     milestones: [...old.milestones],
     ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}) }].slice(-50),
+    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}) }].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
@@ -253,6 +258,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   next.rooms.den.size += b.den.each * rank(next, 'den');
   // keepsakes come along with the egg
   for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
+  kinArrive(next, kin, now);
   kogoatComesAlong(state, next, now);
   snailsComeAlong(state, next, now);
   return next;
