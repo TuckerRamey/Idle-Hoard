@@ -117,6 +117,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
+  if (state.legacy.site === 'depths') return 'No surface place can be reached from the Depths.';
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';

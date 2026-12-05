@@ -271,6 +271,7 @@ function normalizeLegacy(v: unknown): Legacy {
     nextSite: SITES.some((x) => x.id === l.nextSite) ? l.nextSite : 'old-cave',
     works: normalizeWorks(l.works),
     committed: Math.max(0, Math.floor(num(l.committed, 0))),
+    depth: l.site === 'depths' ? Math.max(1, Math.floor(num(l.depth, 1))) : 0,
   };
 }
 

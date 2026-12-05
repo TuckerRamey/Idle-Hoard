@@ -9,6 +9,7 @@ import { addPoints, mult } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { hasTrueForm, siteIs } from './sites';
+import { depthDanger } from './depths';
 
 interface Mishap {
   title: string;
@@ -37,7 +38,7 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
   const out = { lines: [] as string[], died: 0 };
   if (!(hours > 0)) return out;
   // the dwarf ruin's haunting doubles them
-  const haunt = siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinMishaps : 1;
+  const haunt = (siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinMishaps : 1) * depthDanger(state);
   state.losses.mishapAcc += (hours / (TUNING.mishapHours / (mult(state, 'mishap') * notebookMishap(state) * haunt))) * Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
   while (state.losses.mishapAcc >= 1) {
     state.losses.mishapAcc -= 1;

@@ -25,7 +25,7 @@ import { RoomsView } from './ui/rooms-view';
 import { KoboldsView } from './ui/kobolds-view';
 import { TabsView } from './ui/tabs';
 import { LineageView } from './ui/lineage-view';
-import { newRun, newRunsOpen } from './game/legacy';
+import { newRun, newRunInDepths, newRunsOpen } from './game/legacy';
 import { researchDef } from './game/research';
 import { inRoom } from './game/economy';
 
@@ -465,6 +465,16 @@ document.querySelector('#debug-lore')!.addEventListener('click', () => {
   const lines = findNextLore(state, now());
   for (const l of lines) tell(l);
   debugStatus.textContent = lines.length ? 'Found the next lore page.' : 'Every lore page is found.';
+  refresh();
+  save();
+});
+const debugDepths = document.querySelector('#debug-depths') as HTMLButtonElement;
+debugDepths.addEventListener('click', () => {
+  if (!confirmTap(debugDepths, 'Tap again: this ends the run')) return;
+  creditTime(false);
+  const depth = Number((document.querySelector('#debug-depth') as HTMLSelectElement).value) || 1;
+  state = newRunInDepths(state, now(), depth);
+  debugStatus.textContent = `A new warren in the Depths, at depth ${depth}.`;
   refresh();
   save();
 });

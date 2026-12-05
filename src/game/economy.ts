@@ -22,6 +22,7 @@ import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, 
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
+import { depthEat, depthOf } from './depths';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -424,7 +425,7 @@ const STOCK_HOURS = 12;
 
 /** Greens one kobold eats an hour, after research. */
 export function eatPerKobold(state: GameState): number {
-  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet')) * (workActive(state, 'larder') ? TUNING.works.larderEat : 1);
+  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet')) * (workActive(state, 'larder') ? TUNING.works.larderEat : 1) * depthEat(state);
 }
 
 /** Spare greens an hour that bring kobolds at full speed: arrivalFoodKobolds kobolds' worth of eating. */
@@ -449,6 +450,11 @@ export function arrivalFood(state: GameState): number {
 export function arrivalSeconds(state: GameState): number {
   const f = arrivalFood(state);
   if (f <= 0) return Infinity;
+  // the Depths: nobody wanders in; the brood room hatches them
+  if (depthOf(state) > 0) {
+    const keepers = working(state, roomFor(state, 'brood'));
+    return keepers > 0 ? (TUNING.depths.broodHours * HOUR) / (keepers * (1 + nurseryBoost(state)) * mult(state, 'arrivals')) / f : Infinity;
+  }
   const pop = population(state);
   const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
   return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / (hatBeds(state) * arrivalBoost(state))) / f;

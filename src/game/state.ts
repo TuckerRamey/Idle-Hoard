@@ -364,6 +364,8 @@ export interface Legacy {
   works: Record<string, WorkProgress>;
   /** Kobolds this warren has committed to its era's grand work: they eat from its greens until the send-off. */
   committed: number;
+  /** How deep this warren is in the Depths (0: on the surface). */
+  depth: number;
 }
 
 /** A grand work under way or finished. */
@@ -377,7 +379,7 @@ export interface WorkProgress {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0 };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0 };
 }
 
 export interface RoomState {

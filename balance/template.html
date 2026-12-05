@@ -217,6 +217,11 @@ code{font-size:13px}
   <h2>What committing to a grand work costs</h2>
   <div class="tbl"><table id="t-commit"><thead><tr><th>Committed</th><th>Spare greens an hour, early</th><th>Extra field workers, early</th><th>Spare greens an hour, late</th><th>Extra field workers, late</th><th>Late, with the great larder</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-commit"></p>
+  <h2>The Depths, by depth</h2>
+  <div class="tbl"><table id="t-depths"><thead><tr><th>Depth</th><th>Every danger</th><th>Eating</th><th>Legacy points</th><th>Greens a field worker</th><th>Kobolds a field worker feeds</th></tr></thead><tbody></tbody></table></div>
+  <h2>The brood room: kobolds hatching</h2>
+  <div class="tbl"><table id="t-brood"><thead><tr><th>Brood-keepers</th><th>Hatched a day</th><th>Days from the founding band to 200</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-depths"></p>
   <h2>Grand works</h2>
   <div class="tbl"><table id="t-works"><thead><tr><th class="l">Work</th><th>Era</th><th>Kobolds in all</th><th>Warrens at the minimum</th><th>Spare greens for the minimum, early</th><th class="l">For the whole species</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Every warren of the work's era counts, across every generation and branch, so the minimum is what stops one strong run finishing a work alone. A work not picked by its era is offered again in every later era. A finished work works for every line from the warren after.</p>
@@ -368,6 +373,13 @@ if(D.works){const W=D.works,cb=document.querySelector('#t-commit tbody'),wb=docu
   W.list.forEach(c=>{const tr=document.createElement('tr');
     [c.name,c.era,c.total,c.warrens+' with '+c.each+'+',c.spareMin+' ('+c.workersMin+' field workers)',c.does].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0||i===5)td.className='l';tr.appendChild(td)});wb.appendChild(tr)});
   document.getElementById('n-commit').textContent='A committed kobold eats '+W.upkeep+'× a kobold\'s greens until the send-off, instead of its own food, so each costs '+W.earlyExtra+' greens an hour more than before early on, '+W.lateExtra+' late and '+W.larderExtra+' late with the great larder. The cap on committing is spare greens ÷ that. Early: a field worker makes '+W.earlyField+' greens an hour (base rate). Late: '+W.lateField+', with every greens research and the eating research, but no elders, kitchen or colonies. The fields keep enough workers to cover this until the send-off.';}
+
+if(D.depths){const P=D.depths,db=document.querySelector('#t-depths tbody'),bb=document.querySelector('#t-brood tbody');
+  P.rows.forEach(c=>{const tr=document.createElement('tr');
+    [c.depth,'×'+c.danger,'×'+c.eat,'×'+c.points,c.greensWorker,c.feeds].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});db.appendChild(tr)});
+  P.hatch.forEach(c=>{const tr=document.createElement('tr');
+    [c.keepers,c.perDay,c.daysTo200].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});bb.appendChild(tr)});
+  document.getElementById('n-depths').textContent='Base rates, before research, elders or the line. Every danger covers discoveries, seams and lab mishaps. Greens are ×'+P.greens+' down there and kobolds eat more each depth, so the fields need far more hands than on the surface. Nobody wanders in: a Depths warren starts with '+P.band+' kobolds and each brood-keeper hatches one every '+P.broodHours+' hours, while there are beds and spare food (the days column ignores both). The Depths never move eras or generations on.';}
 
 if(D.joining){const J=D.joining,jb=document.querySelector('#t-join tbody');
   J.rows.forEach(c=>{const tr=document.createElement('tr');

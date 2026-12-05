@@ -21,6 +21,7 @@ import {
   lairFree,
   roomMult,
   fieldsFree,
+  arrivalSeconds,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
@@ -266,6 +267,11 @@ export class RoomsView {
         };
         const b = bonus[r.id];
         if (b) stats.push([pct(b[0]), b[1]]);
+        if (r.id === 'brood') {
+          const every = arrivalSeconds(s);
+          stats.push([Number.isFinite(every) ? formatNumber((24 * 3600) / every) : '0', 'hatching a day']);
+          if (!Number.isFinite(every)) note = working(s, r.id) ? 'Nothing hatches while the food only just covers everyone.' : 'Put brood-keepers here: nobody wanders into the Depths.';
+        }
         if (r.id === 'dwarf-forge') stats.push([pct(forgeIronCut(s)), 'less iron for gear']);
       } else if (r.makes === 'gems') {
         stats.push([(Math.round(gemCutRate(s) * fed * 100) / 100).toLocaleString('en-US'), 'gems / h']);
