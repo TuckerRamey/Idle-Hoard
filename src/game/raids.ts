@@ -15,9 +15,9 @@ import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
 import { mult } from './research';
-import { warCampCut } from './rooms';
+import { eyrieCut, warCampCut } from './rooms';
 import { giftBonus } from './forms';
-import { hasTrueForm } from './sites';
+import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -101,7 +101,10 @@ export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot
 export function tripHours(state: GameState, target: TargetDef): number {
   const f = Math.max(R.minTrip, Math.min(1, (R.fromSize / Math.max(1, state.dragon.size)) ** R.speedPower));
   // the war camp: raids come home sooner
-  return target.hours * f * (1 - warCampCut(state));
+  // the sky peak reaches twice as far; the eyrie, Storm-born and a Storm dragon bring raids home sooner
+  const sky = siteIs(state, 'sky-peak') ? TUNING.sites.skyTrips : 1;
+  const storm = hasTrueForm(state, 'storm') ? TUNING.trueForms.stormTrips : 1;
+  return target.hours * f * (1 - warCampCut(state)) * (1 - eyrieCut(state)) * (1 - adaptBonus(state, 'storm-born')) * sky * storm;
 }
 
 /** Hours before a place can be raided again: longer the more it has to rebuild. */

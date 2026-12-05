@@ -6,7 +6,7 @@
 
 import { METALS, type MetalId } from './data';
 import type { GameState } from './state';
-import { adaptRank, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
+import { adaptRank, clashes, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
 import { TUNING } from './tuning';
 
 export interface FormDef {
@@ -88,7 +88,8 @@ export function needsDrop(state: GameState, keep: string | null): boolean {
 
 /** Adaptations earned this run that the line could keep: not already at their top rank. */
 export function keepableAdapt(state: GameState): AdaptationId[] {
-  return state.legacy.earned.filter(isAdaptation).filter((a) => adaptRank(state, a) < maxAdaptRank(a));
+  // an adaptation that can't share the line with one it already carries can't be kept
+  return state.legacy.earned.filter(isAdaptation).filter((a) => adaptRank(state, a) < maxAdaptRank(a) && !clashes(state.legacy.bloodline, a));
 }
 
 /** Does keeping adaptation `keep` need another let go? */

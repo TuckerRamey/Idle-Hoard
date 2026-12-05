@@ -17,7 +17,7 @@ import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import { roomFor, scryingBoost } from './rooms';
-import { adaptBonus, siteIs } from './sites';
+import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -180,7 +180,9 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
     const site = rollSite(state, t, rand);
     if (site) out.lines.push(site);
   }
-  if (rand() < points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky'))) {
+  // a Cloud dragon's warren spots more oddities
+  const cloud = hasTrueForm(state, 'cloud') ? TUNING.trueForms.cloudOddities : 1;
+  if (rand() < points * TUNING.oddityPerPoint * cloud * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky'))) {
     const line = expeditionOddity(state, t, rand);
     if (line) out.lines.push(line);
   }
@@ -229,7 +231,7 @@ export function mineRate(state: GameState, d: Discovery): number {
     generalMult(state) *
     elderBonus(state, roomFor(state, 'expedition'), state.lastTick) *
     (1 + TUNING.perk.foreman * perkCount(state, roomFor(state, 'expedition'), 'foreman')) *
-    (isSeam(d.kind) ? 1 + adaptBonus(state, 'fire-hardened') : 1)
+    (isSeam(d.kind) ? (1 + adaptBonus(state, 'fire-hardened')) * (siteIs(state, 'volcano') ? TUNING.sites.volcanoSeams : 1) * (hasTrueForm(state, 'magma') ? TUNING.trueForms.magmaSeams : 1) : 1)
   );
 }
 
@@ -240,10 +242,11 @@ export function isSeam(kind: string): boolean {
 
 /** Danger from where the warren lives and what its line has learned (the site and Fire-hardened). */
 function siteDanger(state: GameState, kind: string): number {
-  let m = 1;
+  let m = hasTrueForm(state, 'ember-king') ? TUNING.trueForms.emberDanger : 1;
   if (siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogExploreDanger;
   if (isSeam(kind)) {
     if (siteIs(state, 'fire-vent')) m *= TUNING.sites.ventSeamDanger;
+    if (siteIs(state, 'volcano')) m *= TUNING.sites.volcanoSeamDanger;
     m *= 1 - adaptBonus(state, 'fire-hardened', TUNING.adaptations.fireDanger);
   }
   return m;

@@ -19,7 +19,7 @@ import { refineStep } from './shaman';
 import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
 import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
-import { adaptBonus, hasTrueForm, siteIs, sitesStep } from './sites';
+import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -52,7 +52,7 @@ export function fits(state: GameState, room: string): number {
 /** The size a room must reach to fit one more worker (or, for the den, one more bed). Null for the lair. */
 export function nextSpotAt(state: GameState, room: string): number | null {
   if (room === 'den') {
-    const per = TUNING.pacesPerBed / (mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')));
+    const per = TUNING.pacesPerBed / (mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) * coldDen(state));
     return (beds(state) + 1) * per;
   }
   if (!roomDef(room)?.makes) return null;
@@ -76,7 +76,12 @@ export function spare(state: GameState, room: string): number {
 }
 
 export function beds(state: GameState): number {
-  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * hatBeds(state) * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) + 1e-9);
+  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * hatBeds(state) * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) * coldDen(state) + 1e-9);
+}
+
+/** The sky peak's den is cold: fewer beds fit. */
+function coldDen(state: GameState): number {
+  return siteIs(state, 'sky-peak') ? TUNING.sites.skyBeds : 1;
 }
 
 /**
@@ -122,10 +127,9 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
   // a site room works like the starting room it stands in for
   const room = kindOf(id);
   const target = ROOM_TARGET[room];
-  if (target) m *= mult(state, 'mult', target);
+  if (target) m *= mult(state, 'mult', target) * siteRes(state, target);
   if (room === 'lab') m *= notebookResearch(state) * (1 + archiveBoost(state)) * (1 + adaptBonus(state, 'rune-marked'));
   if (room === 'fields') m *= keepsakeMult(state, 'greens') * (hasTrueForm(state, 'moss') ? TUNING.trueForms.mossGreens : 1);
-  if (room === 'grove' && siteIs(state, 'drowned-bog')) m *= TUNING.sites.bogWood;
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
@@ -326,7 +330,7 @@ export function easyDig(state: GameState, room: string): number {
 
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) * (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1);
+  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) * (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) * (adaptBonus(state, 'lava-blooded') || 1);
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -421,7 +425,7 @@ export function arrivalSeconds(state: GameState): number {
 
 /** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
 export function arrivalBoost(state: GameState): number {
-  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued')) * (1 + nurseryBoost(state));
+  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued')) * (1 + nurseryBoost(state)) * (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1);
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */

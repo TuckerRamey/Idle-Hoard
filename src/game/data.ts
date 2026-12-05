@@ -74,8 +74,10 @@ export interface RoomDef {
   needs?: { research?: string[]; win?: string };
   /** One line on what it does, for the build list. */
   does?: string;
-  /** A site room: the site it belongs to (it exists nowhere else). */
+  /** A site room: the site it belongs to (it exists nowhere else)... */
   site?: string;
+  /** ...and any other sites that have it too (the volcano has the vent's ash garden). */
+  alsoAt?: string[];
   /** The starting room it stands in for (a site room): it does that job, and the two can't be held together. */
   kind?: string;
   /** What a worker makes an hour, in place of the usual for its kind. */
@@ -336,6 +338,7 @@ export const ROOMS: RoomDef[] = [
     rate: 18,
     slot: true,
     site: 'fire-vent',
+    alsoAt: ['volcano'],
     seat: true,
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 6 },
@@ -352,6 +355,7 @@ export const ROOMS: RoomDef[] = [
     rate: 16,
     slot: true,
     site: 'fire-vent',
+    alsoAt: ['volcano'],
     seat: true,
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 7 },
@@ -437,6 +441,67 @@ export const ROOMS: RoomDef[] = [
     sprite: 'kobold-scout',
     motion: { kind: 'haul', lane: 0, speed: 16 },
     firstText: 'The first explorer went into the ruin and came back very fast, holding a coin and saying nothing.',
+  },
+  {
+    id: 'charcoal-pits',
+    name: 'Charcoal pits',
+    worker: 'woodcutter',
+    description: 'Nothing grows tall by the volcano, so the kobolds bake what wood they find into charcoal that burns all night.',
+    does: '15 wood a worker (the mushroom field gives 22).',
+    makes: 'wood',
+    kind: 'grove',
+    rate: 15,
+    slot: true,
+    site: 'volcano',
+    seat: true,
+    sprite: 'kobold-woodcutter',
+    motion: { kind: 'haul', lane: 1, speed: 13 },
+    firstText: 'The first charcoal burner came back black from head to tail and very pleased with themselves.',
+  },
+  {
+    id: 'obsidian-quarry',
+    name: 'Obsidian quarry',
+    worker: 'quarrier',
+    description: 'Black glass where the lava cooled. It cuts into blocks, and now and then a quartz falls out of it.',
+    does: '22 stone a worker, and a quartz now and then.',
+    makes: 'stone',
+    kind: 'quarry',
+    slot: true,
+    site: 'volcano',
+    seat: true,
+    sprite: 'kobold-miner',
+    motion: { kind: 'haul', lane: 2, speed: 11 },
+    firstText: 'The first quarrier cut a block of obsidian and saw their own face in it. They have been very careful since.',
+  },
+  {
+    id: 'cliff-gardens',
+    name: 'Cliff gardens',
+    worker: 'field kobold',
+    description: 'Moss on the sunny ledges of the peak. More sun, more moss.',
+    does: '26 greens a worker.',
+    makes: 'greens',
+    kind: 'fields',
+    rate: 26,
+    slot: true,
+    site: 'sky-peak',
+    seat: true,
+    sprite: 'kobold-herder',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 6 },
+    firstText: 'The first field kobold tied a rope round their middle and went over the edge to tend the moss. They came back. The rope is a big part of the plan.',
+  },
+  {
+    id: 'eyrie',
+    name: 'Eyrie',
+    worker: 'lookout',
+    description: 'A ledge at the top of the peak where lookouts watch the weather and the roads, and tell the dragon the quick way home.',
+    does: 'Raids come home 1.5% sooner per lookout, up to 15%.',
+    makes: 'effect',
+    slot: true,
+    site: 'sky-peak',
+    seat: false,
+    sprite: 'kobold-scout',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first lookout climbed to the eyrie and shouted that they could see everything. Then they asked how to get down.',
   },
 ];
 

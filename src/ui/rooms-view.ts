@@ -35,7 +35,7 @@ import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snails
 import { addChronicle } from '../game/state';
 import {
   archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, freeSlots, gemCutRate, kitchenCut, nurseryBoost, refitCost, roomChoices,
-  scryingBoost, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
+  scryingBoost, eyrieCut, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
 } from '../game/rooms';
 import { kindOf, roomDef } from '../game/data';
 import { TUNING as T } from '../game/tuning';
@@ -257,6 +257,7 @@ export class RoomsView {
           'dwarf-forge': [forgeSpeed(s), 'faster crafting'],
           'scrying-pool': [scryingBoost(s), 'more discoveries'],
           'war-camp': [warCampCut(s), 'sooner home from raids'],
+          eyrie: [eyrieCut(s), 'sooner home from raids'],
         };
         const b = bonus[r.id];
         if (b) stats.push([pct(b[0]), b[1]]);
