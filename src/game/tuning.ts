@@ -182,6 +182,10 @@ export const TUNING = {
     webbedColonies: [0.1, 0.2, 0.3],
     /** Rune-marked: research this much faster. */
     'rune-marked': [0.1, 0.2, 0.3],
+    /** Lava-blooded: digging and the crafting bench this many times as fast. */
+    'lava-blooded': [1.15, 1.3, 1.5],
+    /** Storm-born: raids come home this much sooner. */
+    'storm-born': [0.15, 0.3, 0.45],
   },
   /** Sites (plan section 2): the rules that aren't room rates. The rooms carry the rest. */
   sites: {
@@ -198,6 +202,25 @@ export const TUNING = {
     ruinIron: 3,
     ruinMishaps: 2,
     spookHours: 24,
+    /** Locked sites need the line to carry their trait at this rank. */
+    lockedRank: 2,
+    /** The volcano: greens and meat on top of its rooms' rates (ash garden 18 × 0.5 = 9, about ×0.3 of the moss fields; lava grubs 16 × 1.375 = 22, ×2 the pens). */
+    volcanoGreens: 0.5,
+    volcanoMeat: 1.375,
+    volcanoSeams: 1.5,
+    volcanoSeamDanger: 2,
+    /** A quake about this often, burying this many crowd kobolds. */
+    quakeHours: 72,
+    quakeKills: [1, 3] as [number, number],
+    volcanoGoalSize: 300,
+    /** The obsidian quarry turns up a quartz this often per worker-hour. */
+    obsidianQuartz: 0.02,
+    /** The sky peak: beds, arrivals, and raid trips (it reaches twice as far, so trips take half as long). */
+    skyBeds: 0.5,
+    skyArrivals: 1.5,
+    skyTrips: 0.5,
+    /** The eyrie: raids home this much sooner per worker, up to the cap. */
+    eyrie: { per: 0.015, cap: 0.15 },
   },
   /** Ancient (the second evolution): the true form, from era 2, on its site. */
   ancientSize: 1_000,
@@ -209,6 +232,11 @@ export const TUNING = {
     jadeColonies: 1.25,
     mossGreens: 1.3,
     hoardLair: 1.2,
+    /** The volcano's and the sky peak's. */
+    magmaSeams: 1.25,
+    emberDanger: 0.85,
+    stormTrips: 0.75,
+    cloudOddities: 1.25,
   },
 
   /** Elder (first evolution): the metal forms and what each does for the run. */

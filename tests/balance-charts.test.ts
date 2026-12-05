@@ -338,13 +338,15 @@ export function balanceData() {
   const siteRows = SITES.map((x) => {
     const [f, p, g, q, e] = x.rooms;
     const pd = roomDef(p)!;
+    const r = x.res ?? {};
+    const ed = roomDef(e)!;
     return {
-      site: x.name, era: x.era || 'any',
-      greens: rateOf(f, PW.greens), meat: rateOf(p, PW.meat), grubs: pd.noGreens ? 0 : TUNING.pensGreensPerHerder,
-      wood: round(rateOf(g, PW.wood, x.id === 'drowned-bog' ? ST.bogWood : 1) + (roomDef(f)?.also?.res === 'wood' ? roomDef(f)!.also!.rate : 0), 1),
-      stone: rateOf(q, PW.stone), iron: roomDef(q)?.also?.res === 'iron' ? roomDef(q)!.also!.rate : 0, explore: rateOf(e, PW.explore),
+      site: x.name + (x.needs ? ` (needs ${x.needs === 'fire-hardened' ? 'Fire-hardened' : 'Silver-tongued'} 2)` : ''), era: x.era || 'any',
+      greens: rateOf(f, PW.greens, r.greens), meat: rateOf(p, PW.meat, r.meat), grubs: pd.noGreens ? 0 : TUNING.pensGreensPerHerder,
+      wood: round(rateOf(g, PW.wood, r.wood) + (roomDef(f)?.also?.res === 'wood' ? roomDef(f)!.also!.rate : 0), 1),
+      stone: rateOf(q, PW.stone, r.stone), iron: roomDef(q)?.also?.res === 'iron' ? roomDef(q)!.also!.rate : 0, explore: ed.makes === 'explore' ? rateOf(e, PW.explore) : 'none (eyrie)',
       // kobolds one field worker feeds, after the grubs: (greens − grubs per herder × herders needed for one dragon's meat) is left out, so this is the plain ratio
-      feeds: round(rateOf(f, PW.greens) / TUNING.greensPerKobold, 1),
+      feeds: round(rateOf(f, PW.greens, r.greens) / TUNING.greensPerKobold, 1),
       goal: x.goal || 'none', adaptation: x.adaptation ? ADAPTATIONS.find((a) => a.id === x.adaptation)!.name : '',
     };
   });
@@ -353,9 +355,11 @@ export function balanceData() {
     { name: 'Fire-hardened', what: 'seams mined faster / seam danger cut', ranks: AD['fire-hardened'].map((x, i) => `${pct(x)} / ${pct(AD.fireDanger[i])}`) },
     { name: 'Webbed feet', what: 'kobolds eat less / colonies send more', ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`) },
     { name: 'Rune-marked', what: 'research faster', ranks: AD['rune-marked'].map(pct) },
+    { name: 'Lava-blooded', what: 'digging and crafting ×', ranks: AD['lava-blooded'].map((x) => `×${x}`) },
+    { name: 'Storm-born', what: 'raids home sooner', ranks: AD['storm-born'].map(pct) },
   ];
   const trueRows = TRUE_FORMS.map((f) => ({ name: f.name, site: SITES.find((x) => x.id === f.site)!.name, from: f.from === 'jewelled' ? 'any jewelled form' : `${f.from[0].toUpperCase()}${f.from.slice(1)} dragon`, run: f.text, gives: `+1 ${giftName(f.gift)}, +1 ${ADAPTATIONS.find((a) => a.id === f.adaptation)!.name}` }));
-  const sites = { rows: siteRows, adapt: adaptRows, trueForms: trueRows, slots: AD.slots, inherit: AD.inherit, fromEra: TUNING.trueFormsFromEra, ancient: TUNING.ancientSize, ventDig: ST.ventDig, ventSeam: ST.ventSeamDanger, bogDanger: ST.bogExploreDanger, bogSites: ST.bogColonySites, ruinIron: ST.ruinIron, ruinMishaps: ST.ruinMishaps, spookHours: ST.spookHours };
+  const sites = { rows: siteRows, adapt: adaptRows, trueForms: trueRows, slots: AD.slots, inherit: AD.inherit, fromEra: TUNING.trueFormsFromEra, ancient: TUNING.ancientSize, ventDig: ST.ventDig, ventSeam: ST.ventSeamDanger, bogDanger: ST.bogExploreDanger, bogSites: ST.bogColonySites, ruinIron: ST.ruinIron, ruinMishaps: ST.ruinMishaps, spookHours: ST.spookHours, volcanoSeams: ST.volcanoSeams, volcanoDanger: ST.volcanoSeamDanger, quakeHours: ST.quakeHours, quakeKills: ST.quakeKills, skyBeds: ST.skyBeds, skyArrivals: ST.skyArrivals, skyTrips: ST.skyTrips };
 
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;

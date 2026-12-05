@@ -4,13 +4,14 @@
 // the line can keep like a gift. From era 2, a dragon that reaches Ancient on
 // a site takes the true form that site and its metal form call for.
 
-import type { MetalId } from './data';
+import { GEMS, type MetalId } from './data';
+import { gemFits, working } from './economy';
 import { DRAGON_FORMS, giftName, type GiftId } from './forms';
 import { RESEARCH } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
-export type AdaptationId = 'fire-hardened' | 'webbed-feet' | 'rune-marked';
+export type AdaptationId = 'fire-hardened' | 'webbed-feet' | 'rune-marked' | 'lava-blooded' | 'storm-born';
 
 export interface SiteDef {
   id: string;
@@ -24,6 +25,10 @@ export interface SiteDef {
   adaptation?: AdaptationId;
   /** The five rooms it starts with. */
   rooms: string[];
+  /** A locked site: the line must carry this trait at `lockedRank` or more to settle here. */
+  needs?: string;
+  /** Work of a kind this many times as fast here, on top of its rooms' own rates. */
+  res?: Partial<Record<'greens' | 'meat' | 'wood' | 'stone', number>>;
 }
 
 const S = TUNING.sites;
@@ -54,6 +59,7 @@ export const SITES: SiteDef[] = [
     goal: `Found ${S.bogGoalColonies} colonies and grow the dragon to Adult.`,
     adaptation: 'webbed-feet',
     rooms: ['reed-beds', 'frog-ponds', 'grove', 'mud-pits', 'expedition'],
+    res: { wood: S.bogWood },
   },
   {
     id: 'dwarf-ruin',
@@ -64,7 +70,48 @@ export const SITES: SiteDef[] = [
     adaptation: 'rune-marked',
     rooms: ['fields', 'pens', 'grove', 'dwarf-mine', 'ruin-delving'],
   },
+  // ---------- locked sites: the line has to carry a trait at rank 2 to settle here ----------
+  {
+    id: 'volcano',
+    name: 'The volcano',
+    era: 1,
+    needs: 'fire-hardened',
+    rules: `Ash gardens give half what they do at the vent, lava grubs ×${S.volcanoMeat}. Charcoal pits for wood, and an obsidian quarry that turns up quartz. Seams ×${S.volcanoSeams} as rich and ×${S.volcanoSeamDanger} as dangerous, and a quake every few days.`,
+    goal: `Grow the dragon to ${S.volcanoGoalSize} paces.`,
+    adaptation: 'lava-blooded',
+    rooms: ['ash-garden', 'lava-grubs', 'charcoal-pits', 'obsidian-quarry', 'expedition'],
+    res: { greens: S.volcanoGreens, meat: S.volcanoMeat },
+  },
+  {
+    id: 'sky-peak',
+    name: 'The sky peak',
+    era: 1,
+    needs: 'silver-tongued',
+    rules: `Cliff gardens, and an eyrie instead of an expedition room. The den is cold: beds ×${S.skyBeds}. Kobolds arrive ×${S.skyArrivals} as fast, and the dragon reaches twice as far, so raids take half as long.`,
+    goal: 'Beat the walled city.',
+    adaptation: 'storm-born',
+    rooms: ['cliff-gardens', 'pens', 'grove', 'quarry', 'eyrie'],
+  },
 ];
+
+/**
+ * Adaptations that can't share a line (plan section 2): sea kobolds and fire
+ * kobolds, sky kobolds and deep kobolds. Gills and Darksight come with the sea
+ * cave and the Depths, so for now this only stops what isn't built yet.
+ */
+export const CANT_SHARE: [string, string][] = [
+  ['gills', 'lava-blooded'],
+  ['storm-born', 'darksight'],
+];
+
+/** The adaptation a line with this bloodline can't take, because it carries the other of a pair. */
+export function clashes(bloodline: Record<string, number>, id: string): string | null {
+  for (const [a, b] of CANT_SHARE) {
+    if (id === a && bloodline[b]) return b;
+    if (id === b && bloodline[a]) return a;
+  }
+  return null;
+}
 
 export function siteDef(id: string): SiteDef {
   return SITES.find((x) => x.id === id) ?? SITES[0];
@@ -75,10 +122,12 @@ export function siteIs(state: GameState, id: string): boolean {
 }
 
 /** Can a warren in `era` settle here? The vent also needs a metal form in the bestiary. */
-export function siteOpen(state: GameState, id: string, era: number): boolean {
+export function siteOpen(state: GameState, id: string, era: number, bloodline?: Record<string, number>): boolean {
   const d = SITES.find((x) => x.id === id);
   if (!d) return false;
   if (era < d.era) return false;
+  // a locked site: the next warren's line must carry its trait at rank 2
+  if (d.needs) return (bloodline?.[d.needs] ?? 0) >= S.lockedRank;
   if (id === 'fire-vent') return state.legacy.bestiary.some((b) => b in DRAGON_FORMS);
   return true;
 }
@@ -91,6 +140,8 @@ export const ADAPTATIONS: { id: AdaptationId; name: string; site: string; text: 
   { id: 'fire-hardened', name: 'Fire-hardened', site: 'fire-vent', text: (r) => `seams mined ${pct(A['fire-hardened'][r - 1])} faster and ${pct(A.fireDanger[r - 1])} safer` },
   { id: 'webbed-feet', name: 'Webbed feet', site: 'drowned-bog', text: (r) => `kobolds eat ${pct(A['webbed-feet'][r - 1])} less and colonies send ${pct(A.webbedColonies[r - 1])} more` },
   { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(A['rune-marked'][r - 1])} faster` },
+  { id: 'lava-blooded', name: 'Lava-blooded', site: 'volcano', text: (r) => `digging and crafting ×${A['lava-blooded'][r - 1]} as fast` },
+  { id: 'storm-born', name: 'Storm-born', site: 'sky-peak', text: (r) => `raids come home ${pct(A['storm-born'][r - 1])} sooner` },
 ];
 
 function pct(x: number) {
@@ -132,6 +183,10 @@ function goalMet(state: GameState): boolean {
       return state.dragon.size >= S.ventGoalSize - 1e-9;
     case 'drowned-bog':
       return state.colonies.sites.filter((x) => x.colony).length >= S.bogGoalColonies && state.dragon.size >= TUNING.adultSize - 1e-9;
+    case 'volcano':
+      return state.dragon.size >= S.volcanoGoalSize - 1e-9;
+    case 'sky-peak':
+      return (state.dragon.wins['walled-city'] ?? 0) > 0;
     case 'dwarf-ruin':
       return RESEARCH.filter((p) => !p.fromRun && !p.later).every((p) => state.research.done.includes(p.id));
   }
@@ -150,8 +205,8 @@ export interface TrueFormDef {
   id: string;
   name: string;
   site: string;
-  /** The metal form it grows from; 'jewelled' for any jewelled form. */
-  from: MetalId | 'jewelled';
+  /** The metal form it grows from; 'jewelled' for any jewelled form; 'any' for any form (with a condition). */
+  from: MetalId | 'jewelled' | 'any';
   text: string;
   gift: GiftId;
   adaptation: AdaptationId;
@@ -166,7 +221,18 @@ export const TRUE_FORMS: TrueFormDef[] = [
   { id: 'moss', name: 'Moss dragon', site: 'drowned-bog', from: 'copper', text: `Greens ×${TF.mossGreens}.`, gift: 'magpie-eyed', adaptation: 'webbed-feet' },
   { id: 'rune-king', name: 'Rune king', site: 'dwarf-ruin', from: 'silver', text: 'Lab mishaps never kill anyone.', gift: 'silver-tongued', adaptation: 'rune-marked' },
   { id: 'hoard', name: 'Hoard dragon', site: 'dwarf-ruin', from: 'gold', text: `The lair holds ${Math.round((TF.hoardLair - 1) * 100)}% more.`, gift: 'gold-hungry', adaptation: 'rune-marked' },
+  { id: 'magma', name: 'Magma dragon', site: 'volcano', from: 'platinum', text: `Seams are mined ×${TF.magmaSeams} as fast.`, gift: 'platinum-throated', adaptation: 'lava-blooded' },
+  { id: 'ember-king', name: 'Ember king', site: 'volcano', from: 'gold', text: `Discoveries are ${Math.round((1 - TF.emberDanger) * 100)}% safer.`, gift: 'gold-hungry', adaptation: 'lava-blooded' },
+  { id: 'storm', name: 'Storm dragon', site: 'sky-peak', from: 'silver', text: `Raids come home ${Math.round((1 - TF.stormTrips) * 100)}% sooner.`, gift: 'silver-tongued', adaptation: 'storm-born' },
+  { id: 'cloud', name: 'Cloud dragon', site: 'sky-peak', from: 'any', text: `Oddities turn up ×${TF.cloudOddities} as often.`, gift: 'magpie-eyed', adaptation: 'storm-born' },
 ];
+
+/** Raids this run that went badly (the Cloud dragon needs none). */
+export function raidsLost(state: GameState): number {
+  let n = 0;
+  for (const [id, k] of Object.entries(state.dragon.raided)) n += Math.max(0, k - (state.dragon.wins[id] ?? 0));
+  return n;
+}
 
 export function trueFormDef(id: string | null | undefined): TrueFormDef | undefined {
   return TRUE_FORMS.find((f) => f.id === id);
@@ -181,7 +247,12 @@ export function trueFormFor(state: GameState): TrueFormDef | undefined {
   const d = state.dragon;
   if (!d.form || state.legacy.era < TUNING.trueFormsFromEra) return undefined;
   const here = TRUE_FORMS.filter((f) => f.site === state.legacy.site);
-  return (d.jewelled ? here.find((f) => f.from === 'jewelled') : undefined) ?? here.find((f) => f.from === d.form);
+  return (
+    (d.jewelled ? here.find((f) => f.from === 'jewelled') : undefined) ??
+    here.find((f) => f.from === d.form) ??
+    // the Cloud dragon: any form, if no raid went badly this run
+    (raidsLost(state) === 0 ? here.find((f) => f.from === 'any') : undefined)
+  );
 }
 
 // ---------- each step ----------
@@ -210,7 +281,27 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
     const line = spook(state);
     if (line) out.push(line);
   }
+  if (leg.site === 'volcano') {
+    if (rand() < h / S.quakeHours) {
+      const [lo, hi] = S.quakeKills;
+      let n = 0;
+      for (let k = lo + Math.floor(rand() * (hi - lo + 1)); k > 0; k--) if (spook(state)) n++;
+      state.losses.died += n;
+      out.push(n ? `The volcano shook. The kobolds held on to the walls, and ${n === 1 ? 'one of them was' : `${n} of them were`} buried before anyone could dig them out.` : 'The volcano shook. Everyone held on to the walls, and the walls held on to everyone.');
+    }
+    // the obsidian quarry turns up quartz now and then
+    const q = state.rooms['obsidian-quarry'];
+    if (q && !q.refit && rand() < working(state, 'obsidian-quarry') * S.obsidianQuartz * h && gemFits(state)) {
+      state.gems.quartz = (state.gems.quartz ?? 0) + 1;
+      state.totalEarned += GEMS[0].value;
+    }
+  }
   return out;
+}
+
+/** Site multipliers on a kind of work (the bog's wood, the volcano's greens and meat). */
+export function siteRes(state: GameState, target: string): number {
+  return siteDef(state.legacy.site).res?.[target as 'greens'] ?? 1;
 }
 
 /** A crowd kobold runs off, from idle or the biggest crew. */

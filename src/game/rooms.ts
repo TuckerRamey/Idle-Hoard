@@ -61,7 +61,7 @@ export function roomUnlocked(state: GameState, id: string): boolean {
   const def = roomDef(id);
   if (!def?.slot) return false;
   // site rooms only on their site, and a site has no starting room its own rooms stand in for
-  if (def.site) return state.legacy.site === def.site;
+  if (def.site) return state.legacy.site === def.site || !!def.alsoAt?.includes(state.legacy.site);
   if (siteDef(state.legacy.site).rooms.some((r) => roomDef(r)?.kind === id)) return false;
   const n = def.needs;
   if (!n) return true;
@@ -187,6 +187,8 @@ export const forgeIronCut = (s: GameState) => perWorker(s, 'dwarf-forge', { per:
 export const scryingBoost = (s: GameState) => perWorker(s, 'scrying-pool', NEW.scrying);
 /** Share sooner raids come home: the war camp. */
 export const warCampCut = (s: GameState) => perWorker(s, 'war-camp', NEW.warCamp);
+/** Raids this much sooner: the sky peak's eyrie. */
+export const eyrieCut = (s: GameState) => perWorker(s, 'eyrie', TUNING.sites.eyrie);
 
 /** The trading post's swap, defaulting to stone for wood. */
 export function tradeOf(state: GameState): { from: ResourceId; to: ResourceId } {

@@ -636,6 +636,7 @@ const STATION_POSE: Record<string, KoboldStrip> = {
   'dwarf-forge': 'kobold_deephole_pick',
   'scrying-pool': 'kobold_sit_wait',
   'war-camp': 'kobold_stand',
+  eyrie: 'kobold_stand',
 };
 
 export function buildScene(state: GameState, nowMs: number): Scene {

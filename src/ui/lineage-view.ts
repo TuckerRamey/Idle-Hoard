@@ -321,8 +321,8 @@ export class LineageView {
 
   /** At the send-off: where the next egg settles, among the sites the next warren's era has open. */
   private sendOffSite(s: GameState) {
-    const era = nextLineage(s).era;
-    const open = SITES.filter((x) => siteOpen(s, x.id, era));
+    const next = nextLineage(s);
+    const open = SITES.filter((x) => siteOpen(s, x.id, next.era, next.bloodline));
     setHidden(this.siteBox, open.length < 2);
     if (open.length < 2) return;
     const pick = open.some((x) => x.id === s.legacy.nextSite) ? s.legacy.nextSite : 'old-cave';

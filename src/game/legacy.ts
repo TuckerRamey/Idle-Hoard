@@ -242,7 +242,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const next = newGame(now);
   next.legacy = leg;
   // where the egg settles: the site picked at the send-off, if the new warren's era has it open
-  settle(next, siteOpen(state, old.nextSite, lineage.era) ? old.nextSite : 'old-cave');
+  settle(next, siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave');
   next.fears = state.fears;
   next.losses.died = 0;
   next.settings = state.settings;
