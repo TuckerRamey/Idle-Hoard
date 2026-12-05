@@ -20,6 +20,7 @@ import {
   hoardPaces,
   lairFree,
   roomMult,
+  fieldsFree,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { elderOf, fullName, roomOpen } from '../game/named';
@@ -237,6 +238,10 @@ export class RoomsView {
     } else {
       if (res) {
         stats.push([formatNumber(roomOutput(s, r.id) * fed), `${res} / h`], [`${formatNumber(s.res[res])}/${formatNumber(capacity(s, res))}`, 'stored']);
+        if (kindOf(r.id) === 'fields' && s.legacy.committed > 0) {
+          const stay = (s.crews[r.id] ?? 0) - fieldsFree(s, r.id);
+          note = `${formatNumber(s.legacy.committed)} kobolds committed to the grand work eat from these fields until the send-off. ${stay > 0 ? `${formatNumber(stay)} of the crowd here must stay to feed everyone, and the room can't be swapped.` : "The room can't be swapped until the send-off."}`;
+        }
         if (kindOf(r.id) === 'pens' && working(s, r.id)) note = r.noGreens ? 'The frogs catch their own flies: they eat no greens.' : `The grubs eat ${formatNumber(working(s, r.id) * TUNING.pensGreensPerHerder)} greens an hour.`;
         if (r.also && working(s, r.id)) note = `${note} Also ${formatNumber(working(s, r.id) * r.also.rate * roomMult(s, r.id) * fed)} ${r.also.res === 'wood' ? 'mushroom wood' : r.also.res} an hour.`.trim();
       } else if (r.id === 'shrine') {

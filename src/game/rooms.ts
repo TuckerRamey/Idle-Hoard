@@ -14,6 +14,7 @@ import { shuffleSnails } from './snails';
 import { siteDef } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { workActive } from './works';
 
 /** What the trading post can swap. Metals stay on the hoard. */
 export const TRADE_GOODS: ResourceId[] = ['wood', 'stone', 'greens', 'meat', 'iron'];
@@ -34,6 +35,7 @@ export function slotSources(state: GameState): string[] {
   const out: string[] = [];
   if (unlocked(state, 'wide-halls')) out.push('Wide halls');
   if ((state.dragon.wins['dwarf-hold'] ?? 0) > 0) out.push('the dwarf masons');
+  if (workActive(state, 'tunnel')) out.push('the long tunnel');
   return out;
 }
 
@@ -115,6 +117,7 @@ export function changeBlocked(state: GameState, to: string, from?: string): stri
   if (from) {
     if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
     if (refitting(state, from)) return 'That room is still being refitted.';
+    if (kindOf(from) === 'fields' && state.legacy.committed > 0) return 'The kobolds committed to the grand work need these greens until the send-off.';
   } else if (freeSlots(state) <= 0) return 'No free slot.';
   const c = refitCost();
   if (state.res.wood < c.wood || state.res.stone < c.stone) return `It takes ${c.wood} wood and ${c.stone} stone.`;

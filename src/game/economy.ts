@@ -21,6 +21,7 @@ import { STORY_ROOMS, storyStep } from './stories';
 import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
+import { committedEaters, workActive } from './works';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -97,11 +98,40 @@ export function assign(state: GameState, room: string, k: number): number {
     state.crews[room] = (state.crews[room] ?? 0) + n;
     return n;
   }
-  const n = Math.min(Math.floor(-k), state.crews[room] ?? 0);
+  let n = Math.min(Math.floor(-k), state.crews[room] ?? 0);
+  // while kobolds are committed to a grand work, the fields keep enough workers to feed everyone
+  if (n > 0 && kindOf(room) === 'fields') n = Math.min(n, fieldsFree(state, room));
   if (n <= 0) return 0;
   state.crews[room] -= n;
   state.idle += n;
   return -n;
+}
+
+/**
+ * Field kobolds who can leave the fields: all of them, unless kobolds are
+ * committed to a grand work. Then only as many as keep the greens made at
+ * least what everyone eats, committed kobolds included.
+ */
+export function fieldsFree(state: GameState, room = roomFor(state, 'fields')): number {
+  const crew = state.crews[room] ?? 0;
+  if (state.legacy.committed <= 0 || crew <= 0) return crew;
+  const fed = (n: number) => {
+    state.crews[room] = crew - n;
+    state.idle += n;
+    const f = food(state);
+    state.crews[room] = crew;
+    state.idle -= n;
+    return f.made >= f.wanted;
+  };
+  if (fed(crew)) return crew;
+  let lo = 0;
+  let hi = crew;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fed(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
 // ---------- rates ----------
@@ -133,7 +163,7 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
-  if (room === 'expedition') m *= 1 + giftBonus(state, 'sharp-eyed');
+  if (room === 'expedition') m *= (1 + giftBonus(state, 'sharp-eyed')) * (workActive(state, 'tunnel') ? TUNING.works.tunnelExplore : 1);
   return m * (1 + kogoatRoomBonus(state, id));
 }
 
@@ -288,7 +318,8 @@ export interface FoodPicture {
 export function greensEaten(state: GameState): number {
   const fields = roomFor(state, 'fields');
   const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, fields, 'light-eaters'));
-  return (population(state) - inRoom(state, fields) * light) * eatPerKobold(state);
+  // kobolds committed to a grand work eat 1.5× until the send-off, instead of their own food
+  return (population(state) - inRoom(state, fields) * light + committedEaters(state)) * eatPerKobold(state);
 }
 
 export function pensGreens(state: GameState): number {
@@ -393,7 +424,7 @@ const STOCK_HOURS = 12;
 
 /** Greens one kobold eats an hour, after research. */
 export function eatPerKobold(state: GameState): number {
-  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet'));
+  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet')) * (workActive(state, 'larder') ? TUNING.works.larderEat : 1);
 }
 
 /** Spare greens an hour that bring kobolds at full speed: arrivalFoodKobolds kobolds' worth of eating. */

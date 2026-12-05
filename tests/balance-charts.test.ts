@@ -16,6 +16,7 @@ import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
 import { newGame } from '../src/game/state';
+import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
 const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
@@ -356,6 +357,38 @@ export function balanceData() {
   });
   const joining = { rows: joinRows, full: fullRanks, slots: GF.slots, inherit: GF.inherit, ancestors: L.joinAncestors, fromEra: L.joinFromEra, gen: GEN };
 
+  // grand works: what committing costs. A committed kobold eats upkeep× a kobold's greens instead of its own food,
+  // so each costs (upkeep − 1) of a kobold's greens more than before. Early: base rates. Late: every greens
+  // research (mults and flats) and the eating research, no elders or kitchen. With the larder: kobolds eat larderEat×.
+  const W = TUNING.works;
+  const PWg = TUNING.perWorkerPerHour.greens;
+  let greensMult = 1;
+  let greensFlat = 0;
+  let eatMult = 1;
+  for (const p of RESEARCH) {
+    if (p.repeats) continue;
+    for (const e of p.effects) {
+      if (e.kind === 'mult' && e.target === 'greens') greensMult *= e.mult;
+      if (e.kind === 'flat' && e.target === 'greens') greensFlat += e.add;
+      if (e.kind === 'eat') eatMult *= e.mult;
+    }
+  }
+  const lateField = (PWg + greensFlat) * greensMult;
+  const extra = (eatK: number) => (W.upkeep - 1) * eatK;
+  const earlyEat = TUNING.greensPerKobold;
+  const lateEat = TUNING.greensPerKobold * eatMult;
+  const works = {
+    upkeep: W.upkeep, earlyField: PWg, lateField: round(lateField, 1), earlyExtra: round(extra(earlyEat), 2), lateExtra: round(extra(lateEat), 2), larderExtra: round(extra(lateEat * W.larderEat), 2),
+    rows: [10, 20, 30, 50, 70, 100, 150].map((n) => ({
+      n, spareEarly: round(n * extra(earlyEat)), earlyWorkers: round((n * extra(earlyEat)) / PWg, 1),
+      spareLate: round(n * extra(lateEat)), lateWorkers: round((n * extra(lateEat)) / lateField, 1), larderWorkers: round((n * extra(lateEat * W.larderEat)) / lateField, 1),
+    })),
+    list: WORKS.map((w) => {
+      const nd = workNeeds(w.id);
+      return { name: w.name, era: w.era, total: nd.total, warrens: nd.warrens, each: nd.each, spareMin: round(nd.each * extra(earlyEat)), workersMin: round((nd.each * extra(earlyEat)) / PWg, 1), does: w.does };
+    }),
+  };
+
   // room slots and the rooms that open later: each one's bonus at full size, against the same kobolds in an old room
   const NR = TUNING.newRooms;
   const PW = TUNING.perWorkerPerHour;
@@ -431,7 +464,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

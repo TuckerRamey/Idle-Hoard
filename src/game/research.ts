@@ -8,7 +8,8 @@
 import type { ResourceId } from './data';
 import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';
-import { TUNING } from './tuning';
+import { TUNING } from './tuning';import { anyWorkDone } from './works';
+
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
 export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish' | 'wide-halls' | 'kitchen';
@@ -955,12 +956,12 @@ export function researchOpen(state: GameState): boolean {
 /**
  * Keys to deep kobold knowledge, kept for good by every line. Each opens one tier deeper.
  * 1: finish the starting tree in one run. 2: a dragon's first true form.
- * 3 and 4 (the first grand work, the first cataclysm) wait for those to be built.
+ * 3: the first grand work finished. 4 (the first cataclysm) waits for cataclysms.
  */
 export const KEYS: { id: number; name: string; has: (state: GameState) => boolean }[] = [
   { id: 1, name: 'Finish the starting tree in one run', has: (s) => hasMilestone(s, 'research:tree') },
   { id: 2, name: "A dragon's first true form", has: (s) => s.legacy.bestiary.some((b) => TRUE_FORM_IDS.has(b)) },
-  { id: 3, name: 'The first grand work finished', has: () => false },
+  { id: 3, name: 'The first grand work finished', has: anyWorkDone },
   { id: 4, name: 'The first cataclysm weathered', has: () => false },
 ];
 // the true forms' ids, written out here so research doesn't import sites (which imports research)

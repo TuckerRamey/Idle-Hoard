@@ -20,7 +20,8 @@ import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState } from './state';
+import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState, type WorkProgress } from './state';
+import { workDef } from './works';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
 export type Migration = (state: any) => any;
@@ -212,7 +213,7 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...normalizeStoried(e) }))
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...(e.work && typeof e.work.id === 'string' && workDef(e.work.id) ? { work: { id: e.work.id, n: Math.max(0, Math.floor(num(e.work.n, 0))) } } : {}), ...normalizeStoried(e) }))
     .slice(-TUNING.legacy.lineMax);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
@@ -268,7 +269,21 @@ function normalizeLegacy(v: unknown): Legacy {
     dropAdapt: typeof l.dropAdapt === 'string' && isAdaptation(l.dropAdapt) ? l.dropAdapt : null,
     site: SITES.some((x) => x.id === l.site) ? l.site : 'old-cave',
     nextSite: SITES.some((x) => x.id === l.nextSite) ? l.nextSite : 'old-cave',
+    works: normalizeWorks(l.works),
+    committed: Math.max(0, Math.floor(num(l.committed, 0))),
   };
+}
+
+/** Grand works: only works that exist, with whole shares. */
+function normalizeWorks(v: unknown): Record<string, WorkProgress> {
+  const out: Record<string, WorkProgress> = {};
+  for (const [id, r] of Object.entries(obj(v))) {
+    if (!workDef(id)) continue;
+    const w = obj(r);
+    const shares = (Array.isArray(w.shares) ? w.shares : []).filter((x: any) => x && typeof x === 'object').map((x: any) => ({ run: Math.max(1, Math.floor(num(x.run, 1))), chief: typeof x.chief === 'string' ? x.chief.slice(0, 24) : 'The Chief', n: Math.max(0, Math.floor(num(x.n, 0))) }));
+    out[id] = { era: Math.max(1, Math.floor(num(w.era, 1))), shares, doneRun: Math.max(0, Math.floor(num(w.doneRun, 0))) };
+  }
+  return out;
 }
 
 /** Lore pages found: only pages that exist. */

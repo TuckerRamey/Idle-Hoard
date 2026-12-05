@@ -30,7 +30,8 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import { failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spendablePoints, buyRank } from '../game/legacy';
+import { commitCap, commitCost, commitToWork, failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spareGreens, spendablePoints, buyRank } from '../game/legacy';
+import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered, type WorkId } from '../game/works';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
 import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
@@ -102,6 +103,15 @@ export class LineageView {
   private siteText = $('#site-text');
   private lineList = $('#line');
   private n = 0;
+  private workN = 0;
+  private workBox = $('#work-box');
+  private workTitle = $('#work-title');
+  private workLine = $('#work-line');
+  private workPickRow = $('#work-pick-row');
+  private workPick = $<HTMLSelectElement>('#work-pick');
+  private workBanners = $('#work-banners');
+  private workNEl = $('#work-n');
+  private workSend = $<HTMLButtonElement>('#work-send');
   private pickKey = '';
 
   constructor(
@@ -128,6 +138,20 @@ export class LineageView {
       const s = this.getState();
       for (const l of sendDownStair(s, this.n, gameNow(this.getState()))) addChronicle(s, gameNow(this.getState()), l);
       this.n = 0;
+      this.onChange();
+    });
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-work]'))
+      b.addEventListener('click', () => {
+        this.workN = Math.max(0, Math.min(commitCap(this.getState()), this.workN + Number(b.dataset.work)));
+        this.update();
+      });
+    this.workPick.addEventListener('change', () => this.update());
+    this.workSend.addEventListener('click', () => {
+      const s = this.getState();
+      const w = this.chosenWork(s);
+      if (!w || !this.workN || !confirmTap(this.workSend, `Tap again: ${this.workN} never come back`)) return;
+      for (const l of commitToWork(s, w.id, this.workN)) addChronicle(s, gameNow(s), l);
+      this.workN = 0;
       this.onChange();
     });
     $('#challenge-quit').addEventListener('click', () => {
@@ -188,7 +212,7 @@ export class LineageView {
     const site = siteDef(leg.site);
     setText(
       this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen)}, in ${site.name.toLowerCase()}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${WORKS.some((w) => workDone(s, w.id)) ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id)).map((w) => w.name.toLowerCase()).join(', ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
@@ -256,6 +280,7 @@ export class LineageView {
         this.pick.replaceChildren(new Option('None', ''), ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)));
         this.pick.value = was;
       }
+      this.grandWork(s);
       this.sendOffGifts(s);
       this.sendOffAncestor(s);
       this.sendOffSite(s);
@@ -291,7 +316,7 @@ export class LineageView {
       // past warrens never change, so each entry is built once (keeping its stories open or shut)
       if (el.dataset.built) return;
       el.dataset.built = '1';
-      const text = `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
+      const text = `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
       if (!e.stories?.length) return setText(el, text);
       const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
       setText(d.querySelector('summary')!, text);
@@ -302,6 +327,52 @@ export class LineageView {
       }));
       el.replaceChildren(d);
     });
+  }
+
+  /** The work this warren would commit to: its era's, or the one picked in the box. */
+  private chosenWork(s: GameState) {
+    const offered = worksOffered(s);
+    return eraWork(s) ?? offered.find((w) => w.id === this.workPick.value) ?? offered[0];
+  }
+
+  /** The grand work box: the era's work, its progress and banners, and committing kobolds to it. */
+  private grandWork(s: GameState) {
+    const leg = s.legacy;
+    const offered = worksOffered(s);
+    setHidden(this.workBox, !offered.length);
+    if (!offered.length) return;
+    const own = eraWork(s);
+    setHidden(this.workPickRow, !!own);
+    if (!own) {
+      const key = offered.map((w) => w.id).join();
+      if (this.workPick.dataset.key !== key) {
+        const was = this.workPick.value;
+        this.workPick.dataset.key = key;
+        this.workPick.replaceChildren(...offered.map((w) => new Option(w.name, w.id)));
+        if (offered.some((w) => w.id === was)) this.workPick.value = was;
+      }
+    }
+    const w = this.chosenWork(s)!;
+    const id = w.id as WorkId;
+    const need = workNeeds(id);
+    const prog = leg.works[id];
+    const p = progressOf(prog, id);
+    const cap = commitCap(s);
+    this.workN = Math.min(this.workN, cap);
+    setText(this.workTitle, `The grand work: ${w.name.toLowerCase()}`);
+    const status = workDone(s, id)
+      ? 'Finished.'
+      : `It needs ${need.total} kobolds from warrens of era ${prog?.era ?? leg.era}, with at least ${need.warrens} warrens committing ${need.each} or more: ${formatNumber(p.total)} of ${need.total} so far, ${p.atMin} of ${need.warrens} warrens at ${need.each}+.`;
+    const pick = own ? '' : " The first kobolds committed pick this era's work for good; the other stays on offer in later eras.";
+    const here = leg.committed ? `${formatNumber(leg.committed)} committed from this warren; while they're here, the fields keep enough workers to feed everyone. ` : '';
+    setText(
+      this.workLine,
+      `${w.does} It works for every line from the warren after it's finished. ${status}${pick} Committed kobolds leave the warren for good and eat ${TUNING.works.upkeep}× a kobold's greens until the send-off, ${formatNumber(commitCost(s))} more an hour each than they eat now. ${here}Spare greens: ${formatNumber(Math.max(0, spareGreens(s)))} an hour, enough for ${formatNumber(cap)} more (${formatNumber(s.idle)} idle).`,
+    );
+    const banners = (prog?.shares ?? []).map((x) => `${x.chief}'s warren (run ${x.run}): ${formatNumber(x.n)} kobold${x.n === 1 ? '' : 's'}`);
+    syncList(this.workBanners, banners, (b) => b, () => document.createElement('li'), (el, b) => setText(el, b));
+    setText(this.workNEl, String(this.workN));
+    setDisabled(this.workSend, !this.workN);
   }
 
   /** With the hourglass: which warren the next one descends from. */
