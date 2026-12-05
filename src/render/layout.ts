@@ -2,6 +2,8 @@
 // band beneath it, joined by a shaft down the left side. Pure: no DOM.
 
 import { roomSize } from '../game/economy';
+import { bandOf, depthOf } from '../game/depths';
+import { litShare } from '../game/light';
 import { roomOpen } from '../game/named';
 import { slotRooms } from '../game/rooms';
 import type { GameState } from '../game/state';
@@ -51,6 +53,8 @@ export interface Band {
   wallX: number;
   /** A fingerprint of everything the cached background depends on. */
   key: string;
+  /** In the Depths: the band (0 to 3) and how much of the work is lit, to a quarter. Baked into the cached background. */
+  look?: { band: number; lit: number };
 }
 
 /** How wide a room's floor is drawn for its size in paces. */
@@ -61,6 +65,9 @@ export function floorWidth(paces: number, min = MIN_FLOOR): number {
 
 export function layout(state: GameState): Band[] {
   const bands: Band[] = [];
+  // the Depths: a darker palette and lantern glow, painted once per band and lit level
+  const look = depthOf(state) ? { band: bandOf(state.legacy.depth), lit: Math.round(litShare(state) * 4) / 4 } : undefined;
+  const lookKey = look ? `d${look.band}l${look.lit}` : '';
   const add = (room: string, top: number, height: number, min: number) => {
     const open = room === 'lair' || roomOpen(state, room);
     const paces = roomSize(state, room);
@@ -70,7 +77,8 @@ export function layout(state: GameState): Band[] {
       floorY: top + height - FLOOR_T,
       doorX: SHAFT_W,
       wallX: SHAFT_W + w,
-      key: `${room}${open ? 1 : 0}w${w}`,
+      key: `${room}${open ? 1 : 0}w${w}${lookKey}`,
+      ...(look ? { look } : {}),
     });
   };
   add('lair', 0, LAIR_H, MIN_LAIR_FLOOR);

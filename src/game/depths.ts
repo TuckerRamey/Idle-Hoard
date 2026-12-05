@@ -190,3 +190,18 @@ export function deepPlaces(state: GameState): TargetDef[] {
   const d = depthOf(state);
   return d ? DEEP_TARGETS.filter((t) => t.deep!.band === bandOf(d)) : [];
 }
+
+// ---------- the look and feel ----------
+
+/** Ways the Depths take kobolds, by band, for the fear wall. */
+const DEEP_FEARS = [
+  ['the spore-fog', 'a puffball bursting', 'the dark'],
+  ['the black water rising', 'something with no eyes', 'the dark'],
+  ['a street giving way', "the buried city's old traps", 'the dark'],
+  ['a lava tube opening', 'the heat', 'the dark'],
+];
+
+/** The band's own fears, added to a discovery's own down here. */
+export function deepFears(state: GameState): string[] {
+  return DEEP_FEARS[bandOf(state.legacy.depth)];
+}

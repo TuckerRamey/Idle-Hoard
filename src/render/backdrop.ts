@@ -31,7 +31,10 @@ export function paintBand(ctx: CanvasRenderingContext2D, b: Band, tiles: Tiles) 
   const h = b.height;
   ctx.imageSmoothingEnabled = false;
   tileRect(ctx, tiles.rockSolid, 0, 0, SCENE_W, h, b.top);
-  if (!b.open) return;
+  if (!b.open) {
+    if (b.look) deepLook(ctx, b, h);
+    return;
+  }
 
   const floorY = b.floorY - b.top;
   // the hollow: the dark back wall, with a shadow along the ceiling
@@ -52,10 +55,62 @@ export function paintBand(ctx: CanvasRenderingContext2D, b: Band, tiles: Tiles) 
   ctx.clip();
   for (let x = 0; x < b.wallX + 4; x += TILE) ctx.drawImage(tiles.floor, x, floorY - 2);
   ctx.restore();
+  // the Depths' palette and lamps, under the name so it stays readable
+  if (b.look) deepLook(ctx, b, floorY);
   // the room's name, small, by the door
   const name = roomDef(b.room)?.name ?? b.room;
   ctx.fillStyle = 'rgba(233, 225, 212, 0.55)';
   ctx.font = '8px monospace';
   ctx.textBaseline = 'top';
   ctx.fillText(name, 68, CEIL + 4);
+}
+
+/** Each band of the Depths: the rock's tint, and the lamps' colour (glowmoss green, cold sea-light, old brass, magma). */
+const DEEP: { tint: string; glow: string }[] = [
+  { tint: '#6f8a78', glow: '120, 255, 160' },
+  { tint: '#5f7396', glow: '150, 200, 255' },
+  { tint: '#857563', glow: '255, 205, 120' },
+  { tint: '#9a6250', glow: '255, 120, 50' },
+];
+
+/**
+ * The Depths' look, painted over the band once (it's cached with the rest):
+ * the band's tint, darker the less of the work is lit, drips of rock off the
+ * ceiling, and a pool of lantern light at the door and by each post.
+ */
+function deepLook(ctx: CanvasRenderingContext2D, b: Band, floorY: number) {
+  const look = b.look!;
+  const d = DEEP[look.band] ?? DEEP[0];
+  const w = SCENE_W;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = d.tint;
+  ctx.fillRect(0, 0, w, b.height);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = `rgba(4, 3, 10, ${0.2 + 0.35 * (1 - look.lit)})`;
+  ctx.fillRect(0, 0, w, b.height);
+  if (b.open) {
+    // drips of rock off the ceiling
+    ctx.fillStyle = 'rgba(10, 8, 14, 0.7)';
+    for (let x = 50; x < b.wallX - 10; x += 37 + ((x * 7) % 23)) {
+      const len = 4 + ((x * 13) % 9);
+      ctx.beginPath();
+      ctx.moveTo(x - 3, CEIL);
+      ctx.lineTo(x + 3, CEIL);
+      ctx.lineTo(x, CEIL + len);
+      ctx.fill();
+    }
+    // lantern light: brighter the more of the work is lit
+    ctx.globalCompositeOperation = 'lighter';
+    const lamp = (x: number, y: number, r: number) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${d.glow}, ${0.12 + 0.18 * look.lit})`);
+      g.addColorStop(1, `rgba(${d.glow}, 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    lamp(b.doorX + 24, floorY - 30, 60);
+    for (let x = b.doorX + POST_EVERY; x < b.wallX - 170; x += POST_EVERY) lamp(x + 6, floorY - 50, 48);
+  }
+  ctx.restore();
 }

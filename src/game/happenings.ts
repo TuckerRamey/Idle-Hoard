@@ -24,6 +24,8 @@ export interface HappeningDef {
   oddity?: string;
   /** For stacking oddities: how many arrive, [min, max]. */
   oddityCount?: [number, number];
+  /** Only in the Depths, where these are all that happens. */
+  deep?: boolean;
 }
 
 export const HAPPENINGS: HappeningDef[] = [
@@ -48,6 +50,18 @@ export const HAPPENINGS: HappeningDef[] = [
   { id: 'window', text: '{kobold} dug into the den from the wrong side. The hole is now called a window, and everyone agrees it was the plan.', rewardSeconds: 0, needsJob: 'den' },
   { id: 'old-coins', text: '{kobold} dug into a forgotten stash of somebody else\'s coins. Finders keepers.', rewardSeconds: 120, needsJob: 'den' },
   { id: 'wrong-sack', text: '{kobold} hauled home the wrong sack. It was full of silver. Nobody is giving it back.', rewardSeconds: 120, needsJob: 'expedition' },
+  // the Depths: the same kobolds, in a darker voice (only these happen down there)
+  { id: 'deep-breathing', deep: true, text: '{kobold} heard breathing behind the den wall. They knocked the wall down. There was nobody behind it, only a little copper, still warm.', rewardSeconds: 60 },
+  { id: 'deep-lamps', deep: true, text: 'Every lamp in the warren went out at once. When they came back, {kobold} was holding a coin that was not theirs, and would not say where it came from.', rewardSeconds: 45 },
+  { id: 'deep-fish', deep: true, text: '{kobold} caught {n} blind white fish in the dark. They are in jars now. They stare at nothing very hard.', rewardSeconds: 0, oddity: 'blind-fish', oddityCount: [1, 3] },
+  { id: 'deep-black-lantern', deep: true, text: '{chief} found a lantern that burns black. It gives off dark. The kobolds take turns sleeping under it.', rewardSeconds: 0, oddity: 'black-lantern' },
+  { id: 'deep-steps', deep: true, text: '{kobold} counted the steps of the stair again and got a different number. They have stopped counting, and kept {n} of the stones.', rewardSeconds: 0, oddity: 'stair-stones', oddityCount: [1, 3] },
+  { id: 'deep-singing', deep: true, text: 'Something far below sang all night, and nobody slept. In the morning {kobold} found a puffball the size of a door outside the den.', rewardSeconds: 0, oddity: 'great-puffballs', oddityCount: [1, 1] },
+  { id: 'deep-listening', deep: true, minStage: 1, text: 'The dragon woke, listened to the dark for a long time, and went back to sleep. Nobody asked what it heard.', rewardSeconds: 0 },
+  { id: 'deep-bell', deep: true, text: '{kobold} pulled a bell out of a pool with no bottom. It rings when the water rises. The water is a very long way off.', rewardSeconds: 0, oddity: 'drowned-bell' },
+  { id: 'deep-thimble', deep: true, text: "{kobold} found a giant's thimble in the rubble and has moved into it. They say it is cosy. It echoes.", rewardSeconds: 0, oddity: 'giants-thimble' },
+  { id: 'deep-names', deep: true, text: '{kobold} wrote their name on the tunnel wall, so the dark would know who they were. In the morning there was a second name under it.', rewardSeconds: 0 },
+  { id: 'deep-draught', deep: true, needsJob: 'expedition', text: 'A draught came up from somewhere deeper, smelling of coins. {kobold} followed it a little way down and came back richer, and quieter.', rewardSeconds: 90 },
 ];
 
 /** Average seconds between happenings while the game is open, with 10 kobolds. More kobolds, more happens. */
@@ -77,8 +91,11 @@ function stageOf(state: GameState): number {
 
 export function eligible(state: GameState): HappeningDef[] {
   const stage = stageOf(state);
+  // the Depths have their own happenings, and only those
+  const deep = state.legacy.site === 'depths';
   return HAPPENINGS.filter(
     (h) =>
+      !!h.deep === deep &&
       (h.minStage === undefined || stage >= h.minStage) &&
       (h.maxStage === undefined || stage <= h.maxStage) &&
       (!h.needsJob || inRoom(state, roomFor(state, h.needsJob)) > 0) &&
