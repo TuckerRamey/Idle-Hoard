@@ -35,7 +35,7 @@ export const MILESTONES: MilestoneDef[] = [
   { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower had a book about the egg. Half of it was about gold. The egg turned gold out of spite." },
   { id: 'raid:walled-city', track: 'raids', name: 'Beat the walled city', text: 'The walled city rang every bell it had. The egg on the hoard rang back, and turned platinum.' },
   { id: 'raid:kings-castle', track: 'crown', name: "Beat the king's castle", text: "The dragon came home wearing the old king's crown. It is far too small. Every heirloom on the hoard shines a little brighter for it." },
-  { id: 'research:tree', track: 'research', name: 'Finish every project in the tree in one run', text: 'The lab ran out of things to find out. A researcher wrote it all down in a notebook, then set the notebook on fire, then saved it.' },
+  { id: 'research:tree', track: 'research', name: 'Finish every project in the starting tree in one run', text: 'The lab ran out of things to find out. A researcher wrote it all down in a notebook, then set the notebook on fire, then saved it.' },
   { id: 'research:gold-to-platinum', track: 'research', name: 'Finish Gold into platinum', text: 'The singed notebook got a new chapter, mostly about platinum and partly about eyebrows.' },
   { id: 'research:true-names', track: 'research', name: 'Finish True names of metal', text: 'The singed notebook now knows its own true name. It will not say what it is.' },
   { id: 'research:lore', track: 'research', name: `Finish Hoard lore ${L.loreRounds} times in one run`, text: 'The singed notebook is full. The researchers started writing on the covers.' },

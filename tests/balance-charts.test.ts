@@ -150,6 +150,16 @@ export function balanceData() {
     return { form: formName(p.taughtBy ?? ''), name: p.name, tier: tierOf(p), points: round(c.points), cost: Object.entries(c.cost).map(([r, n]) => `${(n ?? 0).toLocaleString('en-US')} ${r}`).join(', '), does: p.description.split('. ').slice(1).join('. ') };
   });
   const treePoints = round(STARTING_TREE.reduce((a, p) => a + projectCost(fresh, p).points, 0));
+  // when key 1 lands: days for a lab to research the whole starting tree. Points a researcher an
+  // hour for each lab are worked out in plans/bloodlines.md 7c from perWorkerPerHour.research
+  // (1.3) and the lab's bonuses: Lab notebooks and an elder; the silver notebook and a stronger
+  // elder; every lab bonus and 5 ranks of Remembered lore; plus Rune-marked 3 and 10 ranks.
+  const key1 = [
+    { lab: 'Run 1 (Lab notebooks, an elder)', rate: 2.0 },
+    { lab: 'Mid (silver notebook, a stronger elder)', rate: 3.2 },
+    { lab: 'Late (every lab bonus, 5 ranks of Remembered lore)', rate: 10.9 },
+    { lab: 'Late, Rune-marked 3 and 10 ranks of Remembered lore', rate: 21.4 },
+  ].map((r) => ({ ...r, d30: round(treePoints / (r.rate * 30) / 24, 1), d100: round(treePoints / (r.rate * 100) / 24, 1) }));
 
   // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
   const k = TUNING.digCostStep / Math.log(1 + TUNING.digCostRise);
@@ -405,7 +415,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, taught, treePoints, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

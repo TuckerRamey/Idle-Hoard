@@ -116,6 +116,9 @@ describe('new runs', () => {
     s.research.done.push('platinum-leaf');
     s.res.platinum = 1e6;
     const lore = researchDef('hoard-lore')!;
+    // tier 8: it needs the first key, a finished starting tree
+    expect(available(s, lore)).toBe(false);
+    s.legacy.milestones.push('research:tree');
     const first = projectCost(s, lore);
     for (let i = 0; i < 3; i++) {
       expect(startResearch(s, 'hoard-lore')).toBe(true);

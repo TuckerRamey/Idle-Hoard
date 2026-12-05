@@ -118,6 +118,12 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>When the first key lands</h2>
+  <div class="tbl"><table id="t-key1"><thead><tr><th class="l">Lab</th><th>Points a researcher an hour</th><th>Days, 30 researchers</th><th>Days, 100 researchers</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-key1"></p>
+</section>
+
+<section>
   <h2>Dragon-taught research</h2>
   <div class="tbl"><table id="t-taught"><thead><tr><th class="l">Form</th><th class="l">Project</th><th>Tier</th><th>Points</th><th class="l">Resources</th><th class="l">Effect</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-taught"></p>
@@ -321,6 +327,11 @@ if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   document.getElementById('n-tiers').textContent='Points before the lab\'s own speed and Remembered lore. Resources cost their base ×'+D.tierResourceRise+' for every tier past the first. Repeating projects cost more each round on top. The starting tree (what "finish every project" counts) is '+D.tiers.reduce((a,c)=>a+c.start,0)+' projects and '+n0(D.treePoints)+' points; True names of metal opens once it is finished. Other projects are lineage, later and dragon-taught ones. Deep costs against what each store holds are being worked out separately.';}
+
+if(D.key1){const tb=document.querySelector('#t-key1 tbody');
+  D.key1.forEach(c=>{const tr=document.createElement('tr');
+    [c.lab,c.rate,c.d30,c.d100].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+  document.getElementById('n-key1').textContent='Days of research for the whole starting tree ('+n0(D.treePoints)+' points), the first key to deep kobold knowledge. Research is open to tier '+D.openTiers+' with no keys. Key 1 (finish the starting tree in one run) opens tier '+(D.openTiers+1)+', True names of metal and Hoard lore; key 2 (a dragon\'s first true form) opens tier '+(D.openTiers+2)+'; keys 3 and 4 (the first grand work, the first cataclysm) wait for those to be built. Keys count in order and stay with the line. Lab speeds are worked out in the bloodlines plan, section 7c.';}
 
 if(D.taught){const tb=document.querySelector('#t-taught tbody');
   D.taught.forEach(c=>{const tr=document.createElement('tr');
