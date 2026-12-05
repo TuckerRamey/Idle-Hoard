@@ -496,6 +496,7 @@ export function normalize(raw: unknown, now: number): GameState {
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
     craft: { mode: craft.mode === 'gear' ? 'gear' : 'kits', progress: Math.min(1, num(craft.progress, 0)) },
     kits: Math.floor(num(s.kits, 0)),
+    oil: Math.max(0, num(s.oil, 0)),
     gear: Math.floor(num(s.gear, 0)),
     trained: Math.max(0, num(s.trained, 0)),
     dragon,

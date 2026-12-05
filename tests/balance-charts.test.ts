@@ -13,7 +13,7 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
-import { roomDef, TARGETS } from '../src/game/data';
+import { roomDef, ROOMS, TARGETS } from '../src/game/data';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
@@ -441,6 +441,28 @@ export function balanceData() {
     relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
     walk: DP.walkLoads, weights: TUNING.combat.weight, runedDepth: DP.runedDepth,
     hatch: [1, 3, 5, 10, 20].map((k) => ({ keepers: k, perDay: round((24 / DP.broodHours) * k, 1), daysTo200: round((200 - DP.foundingBand) / ((24 / DP.broodHours) * k), 1) })),
+    // lantern oil: what the work rooms burn, and the herders it takes to keep them lit
+    oil: [20, 50, 100, 200, 400].map((w) => {
+      const burn = w * DP.oilPerWorker;
+      const herders = (x: number) => Math.ceil(x / DP.oilPerHerder - 1e-9);
+      return { workers: w, burn: round(burn, 1), herders: herders(burn), clear: herders(burn / 1.5), sight: herders((burn * (1 - DP.darksightLight[2])) / 1.5), magma: herders(burn * DP.magmaOil), share: round(herders(burn) / w * 100, 1) };
+    }),
+    light: { dark: DP.dark, cap: DP.oilCap, glow: DP.glowLights, sight: DP.darksightLight, pumpers: DP.pumpers, flooded: DP.flooded, magma: DP.magmaOil, mossLit: DP.mossLit, heatForge: DP.heatForge, cityBrood: DP.cityBrood, bandSize: DP.band },
+    bands: [
+      ['The fungal deep', 0],
+      ['The sunless sea', 1],
+      ['The buried city', 2],
+      ['The magma roots', 3],
+    ].map(([name, b]) => ({
+      name,
+      depths: `${(b as number) * DP.band + 1} to ${((b as number) + 1) * DP.band}, then every ${4 * DP.band} more`,
+      rooms: ROOMS.filter((r) => r.band === b).map((r) => {
+        const kind = r.kind!;
+        const base = TUNING.perWorkerPerHour[kind === 'fields' ? 'greens' : kind === 'pens' ? 'meat' : kind === 'grove' ? 'wood' : 'stone'];
+        const rate = r.rate ?? base;
+        return `${r.name} (for the ${roomDef(kind)?.name.toLowerCase()}): ${rate} a worker against ${base}${r.also ? `, and ${r.also.rate} ${r.also.res}` : ''}${r.noGreens ? ', eats no greens' : ''}`;
+      }).join('; '),
+    })),
   };
 
   // room slots and the rooms that open later: each one's bonus at full size, against the same kobolds in an old room

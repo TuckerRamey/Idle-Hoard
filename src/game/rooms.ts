@@ -15,6 +15,7 @@ import { siteDef } from './sites';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 import { workActive } from './works';
+import { bandOf, depthRooms } from './depths';
 
 /** What the trading post can swap. Metals stay on the hoard. */
 export const TRADE_GOODS: ResourceId[] = ['wood', 'stone', 'greens', 'meat', 'iron'];
@@ -65,6 +66,8 @@ export function roomUnlocked(state: GameState, id: string): boolean {
   const def = roomDef(id);
   if (!def?.slot) return false;
   // site rooms only on their site, and a site has no starting room its own rooms stand in for
+  // a band room only in its band
+  if (def.band !== undefined && (state.legacy.site !== 'depths' || bandOf(state.legacy.depth) !== def.band)) return false;
   if (def.site) return state.legacy.site === def.site || !!def.alsoAt?.includes(state.legacy.site);
   if (siteDef(state.legacy.site).rooms.some((r) => roomDef(r)?.kind === id)) return false;
   const n = def.needs;
@@ -167,7 +170,8 @@ export function swapRoom(state: GameState, from: string, to: string, t: number):
 export function settle(state: GameState, site: string) {
   state.legacy.site = site;
   for (const def of ROOMS) if (def.slot) delete state.rooms[def.id];
-  for (const id of siteDef(site).rooms) state.rooms[id] = { size: kindOf(id) === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
+  const ids = site === 'depths' ? depthRooms(state.legacy.depth) : siteDef(site).rooms;
+  for (const id of ids) state.rooms[id] = { size: kindOf(id) === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
 }
 
 // ---------- what the new rooms do ----------

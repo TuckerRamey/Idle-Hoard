@@ -662,6 +662,27 @@ export const TUNING = {
     runedDepth: 3,
     /** Depths in a band. */
     band: 3,
+    /** Light (T's pick 2): lantern oil each worker in a work room burns an hour, and each herder renders from grub fat. */
+    oilPerWorker: 0.1,
+    oilPerHerder: 1,
+    /** Oil the warren can keep. */
+    oilCap: 2_000,
+    /** Glowmoss: each field worker lights this many workers for free. */
+    glowLights: 3,
+    /** Short of oil, work rooms work at dark + (1 − dark) × the share lit. */
+    dark: 0.5,
+    /** Darksight: light needed cut by this. */
+    darksightLight: [0.15, 0.3, 0.45],
+    /** The sunless sea: without this many pumpers working, the other work rooms flood and work at `flooded`. */
+    pumpers: 5,
+    flooded: 0.75,
+    /** The buried city: the brood room starts this many times the usual size. */
+    cityBrood: 2,
+    /** The magma roots: oil burned ×this, and the heat forge's crafting ×this while worked. */
+    magmaOil: 1.1,
+    heatForge: 1.5,
+    /** Moss terraces in the Depths: +this greens, only in lit fields. */
+    mossLit: 0.25,
   },
 
   // ---------- general ----------
