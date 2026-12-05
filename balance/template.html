@@ -208,6 +208,9 @@ code{font-size:13px}
   <h2>Eras down one line</h2>
   <div class="tbl"><table id="t-eras"><thead><tr><th>Run</th><th>Era</th><th>Generation</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Each warren descending from the last, as before the hourglass. With the hourglass, going back to a generation 1 or 2 warren adds runs to an era without moving it on, so this is the fastest a line can reach each era. The ancient keep (the hourglass) is a raid of its own, between the walled city and the king's castle, and is on the gate chart above.</p>
+  <h2>Ranks a line can hold at the start of each era</h2>
+  <div class="tbl"><table id="t-join"><thead><tr><th>Era</th><th>One branch: ranks of each kind</th><th>Runs so far</th><th>Joining lines: ranks of each kind</th><th>Runs so far</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-join"></p>
 </section>
 
 <section>
@@ -349,6 +352,11 @@ if(D.sites){const row=(tb,vals,lcols)=>{const tr=document.createElement('tr');va
 const eb=document.querySelector('#t-eras tbody');
 (D.eras||[]).forEach(c=>{const tr=document.createElement('tr');
   [c.run,c.era||"before",c.gen||""].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});eb.appendChild(tr)});
+
+if(D.joining){const J=D.joining,jb=document.querySelector('#t-join tbody');
+  J.rows.forEach(c=>{const tr=document.createElement('tr');
+    [c.era,c.oneRanks+' of '+J.full,c.oneRuns,c.joinRanks+' of '+J.full,c.joinRuns].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});jb.appendChild(tr)});
+  document.getElementById('n-join').textContent='The best case, counted the same for gifts and for adaptations: each run passes down '+J.inherit+' rank of each kind, and a line holds '+J.slots+' of each at rank 3 ('+J.full+' ranks). One branch: each warren from the last, '+J.gen+' generations an era. Joining: once a line reaches era '+J.fromEra+', the next era starts from '+J.ancestors+' branches run through the era before, each earning different traits, joined at the end. Runs so far counts every warren since the first. Joining fills a line an era sooner but takes more runs. Adaptations can lag gifts, because each needs a site run that finishes its goal, and the vent, bog and ruin open one an era.';}
 
 const cb=document.querySelector('#t-chief tbody');
 (D.chief||[]).forEach(c=>{const tr=document.createElement('tr');

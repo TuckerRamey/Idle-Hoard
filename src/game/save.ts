@@ -202,7 +202,7 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}) }))
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}) }))
     .slice(-50);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
@@ -223,6 +223,9 @@ function normalizeLegacy(v: unknown): Legacy {
     hourglass: l.hourglass === true,
     ancestor: Math.max(-1, Math.floor(num(l.ancestor, 0))),
     agesEra: Math.max(0, Math.floor(num(l.agesEra, 0))),
+    parent2: Math.max(0, Math.floor(num(l.parent2, 0))),
+    join: Math.max(0, Math.floor(num(l.join, 0))),
+    joinKeep: Array.isArray(l.joinKeep) ? strs(l.joinKeep).filter((x) => isGift(x) || isAdaptation(x)) : null,
     run: Math.max(1, Math.floor(num(l.run, 1))),
     record: num(l.record, 0),
     milestones: [...new Set(strs(l.milestones, known))],

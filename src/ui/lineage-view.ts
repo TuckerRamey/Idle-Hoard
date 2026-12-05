@@ -2,7 +2,7 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
-import { childOf, eraName, furthestEra, nextLineage, pastAncestors } from '../game/bloodline';
+import { canJoin, childOf, eraName, fillSlots, furthestEra, joinNeedsPick, nextLineage, pastAncestors } from '../game/bloodline';
 import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../game/forms';
 import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
 import type { MetalId } from '../game/data';
@@ -82,6 +82,11 @@ export class LineageView {
   private ancestorBox = $('#ancestor-box');
   private ancestorPick = $<HTMLSelectElement>('#ancestor-pick');
   private ancestorText = $('#ancestor-text');
+  private joinRow = $('#join-row');
+  private joinPick = $<HTMLSelectElement>('#join-pick');
+  private joinSlots = $('#join-slots');
+  private joinSlotsText = $('#join-slots-text');
+  private joinTraits = $('#join-traits');
   private agesRow = $('#ages-row');
   private agesPick = $<HTMLSelectElement>('#ages-pick');
   private bloodPass = $('#blood-pass');
@@ -132,7 +137,15 @@ export class LineageView {
     });
     this.pick.addEventListener('change', () => this.update());
     this.ancestorPick.addEventListener('change', () => {
-      this.getState().legacy.ancestor = Number(this.ancestorPick.value) || 0;
+      const leg = this.getState().legacy;
+      leg.ancestor = Number(this.ancestorPick.value) || 0;
+      leg.joinKeep = null;
+      this.onChange();
+    });
+    this.joinPick.addEventListener('change', () => {
+      const leg = this.getState().legacy;
+      leg.join = Number(this.joinPick.value) || 0;
+      leg.joinKeep = null;
       this.onChange();
     });
     this.agesPick.addEventListener('change', () => {
@@ -275,7 +288,7 @@ export class LineageView {
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
     syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) =>
-      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run ${e.parent}` : ''}): Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
+      setText(el, `Run ${e.run} (${eraName(e.era, e.gen).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}`),
     );
   }
 
@@ -289,11 +302,54 @@ export class LineageView {
     for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
     opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
     fillSelect(this.ancestorPick, opts, String(leg.ancestor));
+    this.sendOffJoin(s);
     const ages = agesEras(s, furthestEra(s));
     setHidden(this.agesRow, !ages.length);
     if (ages.length) fillSelect(this.agesPick, [['0', 'No'], ...ages.map((e): [string, string] => [String(e), `Era ${e}, generation 1 (once this era)`])], String(leg.agesEra));
     const next = nextLineage(s);
-    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${traitName(g)} ${r}`).join(', ') : 'no gifts'}.`);
+    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}${next.parent2 ? `It joins ${next.parent === leg.run ? 'this warren\'s line' : `the line of run ${next.parent}`} with ${next.parent2 === leg.run ? 'this warren\'s' : `run ${next.parent2}'s`}. ` : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${traitName(g)} ${r}`).join(', ') : 'no gifts'}.`);
+  }
+
+  /** With the hourglass, from era 2: a second line to join, and which traits fill the slots if both lines carry too many. */
+  private sendOffJoin(s: GameState) {
+    const leg = s.legacy;
+    const can = canJoin(s) && !nextLineage(s).ages;
+    setHidden(this.joinRow, !can);
+    const next = can ? nextLineage(s) : undefined;
+    const joined = next?.joined;
+    const pick = !!joined && joinNeedsPick(joined);
+    setHidden(this.joinSlots, !pick);
+    if (!can) return;
+    const first = leg.ancestor > 0 && leg.line.some((e) => e.run === leg.ancestor) ? leg.ancestor : leg.run;
+    const opts: [string, string][] = [['0', 'No: one line']];
+    if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen).toLowerCase()})`]);
+    for (const e of pastAncestors(s)) if (e.run !== first) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    fillSelect(this.joinPick, opts, opts.some((o) => o[0] === String(leg.join)) ? String(leg.join) : '0');
+    if (!joined || !pick) return;
+    const kept = next!.bloodline;
+    setText(this.joinSlotsText, `Together the two lines carry more than a line holds (${TUNING.gifts.slots} gifts and ${TUNING.adaptations.slots} adaptations), or two that can't share a line. Tick which ones fill the slots.`);
+    const ids = Object.keys(joined).sort((a, b) => Number(isAdaptation(a)) - Number(isAdaptation(b)) || joined[b] - joined[a]);
+    syncList(this.joinTraits, ids, (id) => id, () => this.joinTraitRow(), (el, id) => {
+      const box = el.querySelector('input')!;
+      box.dataset.id = id;
+      box.checked = id in kept;
+      // a trait can be ticked if its kind has a free slot and it doesn't clash with one already in
+      box.disabled = !(id in kept) && fillSlots(joined, [...Object.keys(kept), id])[id] === undefined;
+      setText(el.querySelector('span')!, `${traitName(id)} ${joined[id]}${isAdaptation(id) ? ' (adaptation)' : ''}`);
+    });
+  }
+
+  private joinTraitRow(): HTMLElement {
+    const li = html('<li><label><input type="checkbox"> <span></span></label></li>');
+    const box = li.querySelector('input')!;
+    box.addEventListener('change', () => {
+      const s = this.getState();
+      const id = box.dataset.id!;
+      const kept = Object.keys(nextLineage(s).bloodline);
+      s.legacy.joinKeep = box.checked ? [...kept, id] : kept.filter((x) => x !== id);
+      this.onChange();
+    });
+    return li;
   }
 
   /** At the send-off: which gift rank and which adaptation rank the line keeps, and which it lets go of if it's full. */
@@ -364,6 +420,14 @@ function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: stri
 function bloodText(b: Record<string, number> | undefined): string {
   const xs = Object.entries(b ?? {});
   return xs.length ? ` (carries ${xs.map(([g, r]) => `${traitName(g)} ${r}`).join(', ')})` : '';
+}
+
+/** "Gifts ●●○ adaptations ●○○. " for the traits a warren passes down, or "" if none. */
+function slotPips(b: Record<string, number> | undefined): string {
+  const ids = Object.keys(b ?? {});
+  if (!ids.length) return '';
+  const pips = (n: number, of: number) => '●'.repeat(Math.min(n, of)) + '○'.repeat(Math.max(0, of - n));
+  return `Gifts ${pips(ids.filter(isGift).length, TUNING.gifts.slots)} adaptations ${pips(ids.filter(isAdaptation).length, TUNING.adaptations.slots)}. `;
 }
 
 /** A gift's or an adaptation's name. */
