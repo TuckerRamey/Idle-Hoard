@@ -11,16 +11,16 @@
 /* Made by `npm run charts` from balance/template.html. Edit the template, not charts.html. */
 :root{
   --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1b18;--muted:#6b665d;--line:#e6e2d9;--grid:#efece5;--ref:#8a8478;
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--warn:#b3541e;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#8e6bd9;--warn:#b3541e;
   --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--warn:#e0884f;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--warn:#e0884f;color-scheme:dark}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--warn:#e0884f;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
 main{max-width:920px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
@@ -63,10 +63,30 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>Geared kobolds needed for an even fight at each gate</h2>
+  <h2>Trained iron-kit kobolds needed for an even fight at each gate</h2>
   <div class="legend" id="lg-gates"></div>
-  <div class="chart"><canvas id="c-gates" aria-label="Geared kobolds needed for a 50 percent win at each gate place, by dragon size"></canvas></div>
-  <p class="note">A 50% win needs raid power equal to the place's. Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
+  <div class="chart"><canvas id="c-gates" aria-label="Trained kobolds in iron kit needed for a 50 percent win at each gate place, by dragon size"></canvas></div>
+  <p class="note">A 50% win needs strength equal to the place's. Strength is (dragon might + band might) × raid boosts; a trained kobold in iron kit has might 4.5 (kit 3 × trained 1.5), before the line's hardiness (×1.04 a gift or adaptation rank, left out here). Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
+</section>
+
+<section>
+  <h2>Dragon might at each size</h2>
+  <div class="chart"><canvas id="c-might" aria-label="Dragon might by size"></canvas></div>
+  <p class="note">Size + size² ÷ 250. About what the old size × hoard factor gave up to 150 paces, then it pulls ahead: Elder (600) about 2,000, Ancient (1,000) about 5,000.</p>
+</section>
+
+<section>
+  <h2>How a fight goes, by strength ratio</h2>
+  <div class="legend" id="lg-fight"></div>
+  <div class="chart"><canvas id="c-fight" aria-label="Win chance, loot brought home and kobolds lost by strength ratio"></canvas></div>
+  <p class="note">Ratio = our strength ÷ theirs. Each fight rolls luck between ×0.8 and ×1.2, so only a ratio between 0.83 and 1.25 can go either way. Loot and losses follow the rolled margin; shown here at the ratio itself. Kobolds in kit lose half as many; a lost fight ×1.5; the dragon is hurt below a margin of 0.8.</p>
+</section>
+
+<section>
+  <h2>Loot worth carried home from the market town, by wins there</h2>
+  <div class="legend" id="lg-carry"></div>
+  <div class="chart"><canvas id="c-carry" aria-label="Share of loot worth carried home from the market town by wins there"></canvas></div>
+  <p class="note">A 300-pace dragon carries 40 weight a pace; a kobold 100, or 50 in kit. A coin weighs 1, a gem 0.2, an iron 2. Best worth for its weight first, so a short load leaves the silver and keeps the gold. Loot grows ×1.25 a win, up to ×20; the weight they can lift doesn't.</p>
 </section>
 
 <section>
@@ -250,6 +270,8 @@ function legend(id,labels,refs){
 }
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
+legend('lg-fight',D.fight.map(s=>s.label));
+legend('lg-carry',D.carry300.map(s=>s.label));
 legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomStart+' paces)']);
 legend('lg-start',D.start.sets.map(s=>s.label));
 legend('lg-workdig',D.workDig.sets.map(s=>s.label));
@@ -274,10 +296,11 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const wd=D.workDig,wa=wd.sets[0];
   add(false,'Work rooms are cheap to dig for a long while.','From the starting room (space for '+wd.startFit+'), space for '+(wd.startFit+2)+' costs '+n0(at(wa,wd.startFit+2))+' wood and the same in stone. Space for 10 costs '+n0(at(wa,10))+', for 20 '+n0(at(wa,20))+' and for 50 '+n0(at(wa,50))+'.');
   const g=D.gates;
-  const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,300))).join(', ');
+  const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,600))).join(', ');
+  const alone=g.map(s=>s.label.toLowerCase()+' '+(first(s,v=>v===0)??'past 1,200')).join(', ');
   const w=D.warren[0];
-  add(true,'The later gates are kobold walls, not dragon walls.','At 300 paces, an even fight takes this many geared kobolds: '+txt+'. A bigger dragon barely helps, since 200 more paces saves only about '+n0(at(g[2],300)-at(g[2],500))+' kobolds at the wizard\'s tower.');
-  add(true,'Arrivals slow down faster than the gates need kobolds.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250, '+at(w,500).toFixed(0)+' days to reach 500 and '+at(w,1000).toFixed(0)+' days to reach 1,000 (with a full larder and no bell). The walled city\'s ~'+n0(at(g[3],300))+' kobolds are out of reach in any normal run.');
+  add(false,'Each gate is a trade between dragon size and the band.','The dragon alone is even at (paces): '+alone+'. At 600 paces, an even fight takes this many trained kobolds in iron kit: '+txt+'. Steel kit (8) and runed kit (20), later steps of the combat plan, need about 38% and 15% as many.');
+  add(true,'Iron kit alone leaves the walled city a big band.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250 and '+at(w,500).toFixed(0)+' days to reach 500 (with a full larder and no bell). The walled city needs ~'+n0(at(g[3],600))+' trained iron-kit kobolds at 600 paces, so steel kit decides when that gate falls.');
   const r=D.research[0];
   add(false,'Each tier deeper costs ×'+D.tierCostRise+' the research, whatever order the tree is done in.','A median '+D.medianPoints+'-point project takes '+n0(at(r,4))+' lab-worker hours at tier 4, '+n0(at(r,7))+' at tier 7 and '+n0(at(r,10))+' at tier 10. The whole starting tree is '+n0(D.treePoints)+' points. Every ×'+D.tierCostRise+' of lab speed reaches about one tier deeper.');
   const dn=D.den[0],db=D.den[1];
@@ -401,7 +424,10 @@ function build(){
   Chart.defaults.font.family=css('--body');
   const paces=x=>Math.round(x)+' paces';
   make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
-  make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Geared kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0}});
+  make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0,max:1000}});
+  make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
+  make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
+  make('c-carry',D.carry300,{xtitle:'Wins there this run',ytitle:'% of loot worth',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
   make('c-start',D.start.sets,{xtitle:'Room size (paces)',ytitle:'Digger-hours',xtip:x=>x+' paces',tip:v=>v.toFixed(1)+' h',y:{min:0}});
   make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
