@@ -423,6 +423,13 @@ export function balanceData() {
   const depths = {
     band: DP.foundingBand, broodHours: DP.broodHours, greens: DP.greens,
     rows: [1, 2, 3, 4, 5, 6, 8, 10, 12].map((d) => ({ depth: d, danger: round(DP.danger * DP.dangerRise ** (d - 1), 2), eat: round(DP.eatRise ** (d - 1), 2), points: round(1 + DP.pointsPerDepth * d, 2), greensWorker: round(PWg * DP.greens, 1), feeds: round((PWg * DP.greens) / (TUNING.greensPerKobold * DP.eatRise ** (d - 1)), 2) })),
+    goal: [1, 2, 3, 4, 6, 8, 10, 12].map((d) => {
+      const pts = DP.stairPoints * DP.stairRise ** (d - 1);
+      return { depth: d, paces: DP.goalSize + DP.goalPerDepth * (d - 1), stair: round(pts), hours10: round(pts / (10 * TUNING.perWorkerPerHour.explore), 1), seamSize: round(1 + DP.seamsSize * d, 2), seamSpeed: round(1 + DP.seamsSpeed * d, 2), seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2), danger: round(DP.danger * DP.dangerRise ** (d - 1), 2) };
+    }),
+    carry: [250, 400, 600, 1000].map((size) => ({ size, dragon: size * TUNING.combat.dragonCarry * DP.walkLoads, k50: 50 * TUNING.combat.koboldCarry * DP.walkLoads, k100: 100 * TUNING.combat.koboldCarry * DP.walkLoads, k200: 200 * TUNING.combat.koboldCarry * DP.walkLoads })),
+    relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
+    walk: DP.walkLoads, weights: TUNING.combat.weight, runedDepth: DP.runedDepth,
     hatch: [1, 3, 5, 10, 20].map((k) => ({ keepers: k, perDay: round((24 / DP.broodHours) * k, 1), daysTo200: round((200 - DP.foundingBand) / ((24 / DP.broodHours) * k), 1) })),
   };
 

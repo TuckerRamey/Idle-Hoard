@@ -23,7 +23,7 @@ import { nextLineage } from './bloodline';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
 import { newGame, newLegacy, rng, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
-import { depthPoints, enterDepths } from './depths';
+import { bandTop, depthPoints, enterDepths } from './depths';
 
 const L = TUNING.legacy;
 
@@ -292,7 +292,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     milestones: [...old.milestones],
     ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}) }].slice(-L.lineMax),
+    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}), ...(old.site === 'depths' ? { depth: Math.max(1, old.depth) } : {}) }].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
@@ -310,6 +310,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     parent2: lineage.parent2 ?? 0,
     hourglass: old.hourglass,
     nextSite: old.nextSite,
+    relics: [...old.relics],
     works: Object.fromEntries(Object.entries(old.works).map(([k, w]) => [k, { ...w, shares: w.shares.map((x) => ({ ...x })) }])),
   };
   const next = newGame(now);
@@ -318,7 +319,8 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   // the Depths only if the line qualified at its parent's place (nextLineage marks it deep)
   const site = old.nextSite === 'depths' ? (lineage.deep ? 'depths' : 'old-cave') : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave';
   settle(next, site);
-  if (next.legacy.site === 'depths') enterDepths(next, 1);
+  // the deep line: a Depths warren descended from one starts at the top of the band its parent reached
+  if (next.legacy.site === 'depths') enterDepths(next, bandTop(parentDepth(state, lineage.parent)));
   next.fears = state.fears;
   next.losses.died = 0;
   next.settings = state.settings;
@@ -334,6 +336,12 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   kogoatComesAlong(state, next, now);
   snailsComeAlong(state, next, now);
   return next;
+}
+
+/** How deep a parent warren got in the Depths (1 if it never went down). */
+function parentDepth(state: GameState, run: number): number {
+  if (run === state.legacy.run) return state.legacy.site === 'depths' ? Math.max(1, state.legacy.depth) : 1;
+  return state.legacy.line.find((e) => e.run === run)?.depth ?? 1;
 }
 
 /** The long tunnel leads somewhere: a discovery of any kind the new warren can find. */

@@ -213,7 +213,7 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...(e.work && typeof e.work.id === 'string' && workDef(e.work.id) ? { work: { id: e.work.id, n: Math.max(0, Math.floor(num(e.work.n, 0))) } } : {}), ...normalizeStoried(e) }))
+    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}), ...(e.work && typeof e.work.id === 'string' && workDef(e.work.id) ? { work: { id: e.work.id, n: Math.max(0, Math.floor(num(e.work.n, 0))) } } : {}), ...normalizeStoried(e) }))
     .slice(-TUNING.legacy.lineMax);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
@@ -272,6 +272,10 @@ function normalizeLegacy(v: unknown): Legacy {
     works: normalizeWorks(l.works),
     committed: Math.max(0, Math.floor(num(l.committed, 0))),
     depth: l.site === 'depths' ? Math.max(1, Math.floor(num(l.depth, 1))) : 0,
+    stairPts: Math.max(0, num(l.stairPts, 0)),
+    stairFound: l.stairFound === true,
+    carryStores: Math.max(0, Math.min(0.5, num(l.carryStores, base.carryStores))),
+    relics: [...new Set((Array.isArray(l.relics) ? l.relics : []).map((x: unknown) => Math.floor(num(x, 0))).filter((x: number) => x > 0))].sort((a, b) => a - b),
   };
 }
 
