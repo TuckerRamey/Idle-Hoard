@@ -41,7 +41,7 @@ export type Effect =
   | { kind: 'lairDig'; mult: number }
   /** Dragon-taught: the Chief's own copper, gems found, iron for gear and kits, colony output, the ruin's haunting,
    *  arrivals, the Chief's habits, the lair's room for hoard, raid trip time, oddities found (all ×). */
-  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities' | 'oil' | 'stair'; mult: number }
+  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities' | 'oil' | 'stair' | 'watch'; mult: number }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
   | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
@@ -957,6 +957,32 @@ export const RESEARCH: ResearchDef[] = [
     cost: { wood: 200, stone: 200 },
     effects: [{ kind: 'stair', mult: 0.75 }],
     doneText: 'The explorers shout into every crack now. Most of the cracks shout back. One of them is the way down.',
+  },
+  {
+    id: 'deep-tactics',
+    name: 'Deep tactics',
+    branch: 'war',
+    depthsOnly: true,
+    tier: 4,
+    description: 'Fighting in tunnels, where the walls are close and the ceiling is closer. Raids on deep places +30%.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { iron: 200, stone: 200 },
+    effects: [{ kind: 'raidPower', mult: 1.3 }],
+    doneText: 'The kobolds have stopped charging down tunnels three abreast. The tunnels were never three abreast.',
+  },
+  {
+    id: 'watch-drills',
+    name: 'Watch drills',
+    branch: 'war',
+    depthsOnly: true,
+    tier: 4,
+    description: 'Every guard knows every tunnel, and where to stand in it. The Watch fights 25% harder.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { iron: 150, greens: 300 },
+    effects: [{ kind: 'watch', mult: 1.25 }],
+    doneText: 'The Watch drills twice a day now. The rest of the warren has learned to walk around them.',
   },
 ];
 

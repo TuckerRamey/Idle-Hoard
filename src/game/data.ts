@@ -354,6 +354,20 @@ export const ROOMS: RoomDef[] = [
     firstText: 'The first brood-keeper sat on an egg to keep it warm. It hatched under them. They were both very surprised.',
   },
   {
+    id: 'watch',
+    name: 'The Watch',
+    worker: 'guard',
+    description: 'A ring of posts at every tunnel mouth, and guards who know which noises are the warren and which are not.',
+    does: `Guards make nothing and still eat. When something comes up out of the dark they fight at ×${TUNING.combat.watch} with their kit, and hold the warren while the dragon is out raiding. Kit goes to them first. A full Watch also loses half as many on the stair down.`,
+    makes: 'effect',
+    slot: true,
+    site: 'depths',
+    seat: false,
+    sprite: 'kobold-scout',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first guard stood at the tunnel mouth all night, spear ready. Nothing came. The guard is now convinced this is because of the spear.',
+  },
+  {
     id: 'nursery',
     name: 'Nursery',
     worker: 'nurse',
@@ -774,11 +788,13 @@ export interface TargetDef {
   id: string;
   name: string;
   power: number;
-  /** Loot, by metal. Gems come as a worth, turned into gems. */
-  loot: Partial<Record<MetalId | 'iron', number>> & { gems?: number };
+  /** Loot, by metal. Gems come as a worth, turned into gems. Deep places also give stores, lantern oil, kobold eggs and giant-forged arms. */
+  loot: Partial<Record<MetalId | 'iron' | 'greens' | 'wood' | 'oil' | 'eggs' | 'arms', number>> & { gems?: number };
   hours: number;
   /** Ways kobolds die here, for the fear wall. */
   fears: string[];
+  /** Deep places: the band they're in, which depth of the band (0 to 2), and whether it's the big one. */
+  deep?: { band: number; slot: number; big: boolean };
 }
 
 export const TARGETS: TargetDef[] = [
@@ -793,8 +809,59 @@ export const TARGETS: TargetDef[] = [
   { id: 'kings-castle', name: "The king's castle", power: 20_000, loot: { platinum: 40_000, gems: 2_000_000 }, hours: 12, fears: ['knights', 'the king himself', 'dragonslayers'] },
 ];
 
+/**
+ * The Depths' places to raid: two a depth, a quick one and a big one, six to
+ * a band, different in each band. Strength and loot here are at the
+ * band's first lap; deep-raids.ts scales them by the depth they sit at.
+ */
+const DEEP_BANDS: { names: [string, string][]; loot: TargetDef['loot']; fears: string[] }[] = [
+  {
+    names: [["Spore-gatherers' camp", 'The puffball hall'], ["A hermit's hollow", 'The fungus court'], ["The rot-farmers' terraces", 'The mushroom kingdom']],
+    loot: { greens: 1_500, wood: 1_200, oil: 150 },
+    fears: ['spore clouds', 'the fungus court\'s spearmen', 'a mushroom that was not a mushroom'],
+  },
+  {
+    names: [["A blind fishers' raft", 'The drowned chapel'], ["A pearl-diver's grotto", 'The black lighthouse'], ['The eel-folk weirs', 'The sunless harbour']],
+    loot: { gems: 15_000, silver: 1_000, oil: 300 },
+    fears: ['the black water', 'eel-folk harpoons', 'something under the boat'],
+  },
+  {
+    names: [["A scavengers' den", 'The sunken market'], ['The collapsed library', 'The old mint'], ["A ghoul-warden's post", 'The buried palace']],
+    loot: { platinum: 150, eggs: 3 },
+    fears: ['falling masonry', 'ghouls', 'a street that ended'],
+  },
+  {
+    names: [['A salamander nest', 'The cinder foundry'], ['The obsidian quarry', "The fire-giants' gate"], ["An ash-wyrm's wallow", "The giants' forge"]],
+    loot: { iron: 800, arms: 1 },
+    fears: ['the heat', 'fire-giants', 'the floor being lava'],
+  },
+];
+
+const slug = (n: string) => n.toLowerCase().replace(/'/g, '').replace(/^the |^an? /, '').replace(/[^a-z]+/g, '-').replace(/-$/, '');
+
+export const DEEP_TARGETS: TargetDef[] = DEEP_BANDS.flatMap((b, band) =>
+  b.names.flatMap(([quick, big], slot) =>
+    ([[quick, false], [big, true]] as const).map(([name, isBig]) => ({
+      id: `deep-${slug(name)}`,
+      name,
+      power: isBig ? TUNING.depths.bigPower : TUNING.depths.quickPower,
+      loot: Object.fromEntries(Object.entries(b.loot).map(([k, n]) => [k, Math.round((n ?? 0) * (isBig ? TUNING.depths.bigLoot : 1))])),
+      hours: isBig ? TUNING.depths.bigHours : TUNING.depths.quickHours,
+      fears: b.fears,
+      deep: { band, slot, big: isBig },
+    })),
+  ),
+);
+
+/** A place's name after "the": "the village", "the puffball hall", "the spore-gatherers' camp". */
+export function placeName(target: TargetDef): string {
+  if (!target.deep) return target.name.toLowerCase();
+  const n = target.name.replace(/^(The|An?) /, '');
+  return n.charAt(0).toLowerCase() + n.slice(1);
+}
+
 export function targetDef(id: string): TargetDef | undefined {
-  return TARGETS.find((t) => t.id === id);
+  return TARGETS.find((t) => t.id === id) ?? DEEP_TARGETS.find((t) => t.id === id);
 }
 
 /** The dragon's look by size (cubic paces). Purely visual. */

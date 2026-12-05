@@ -5,6 +5,7 @@
 // so it starts with a founding band and grows from its brood room. Every
 // danger is worse down there and grows with each depth, and kobolds eat more.
 
+import { DEEP_TARGETS, type TargetDef } from './data';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { workDone } from './works';
@@ -150,4 +151,42 @@ export function depthsStep(state: GameState): string[] {
   state.legacy.relics.push(d);
   const runed = d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
   return [`The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`];
+}
+
+// ---------- deep places to raid ----------
+
+/** The world's danger at a depth, before Darksight (deep places don't care how well the kobolds see). */
+export function dangerAt(depth: number): number {
+  return D.danger * D.dangerRise ** (Math.max(1, depth) - 1);
+}
+
+/** The depth a deep place sits at in this lap of its band, or 0 if the warren isn't in that band. */
+export function placeDepth(state: GameState, target: TargetDef): number {
+  const d = depthOf(state);
+  if (!target.deep || !d || bandOf(d) !== target.deep.band) return 0;
+  return bandTop(d) + target.deep.slot;
+}
+
+/** A deep place's strength and loot: × the danger where it sits ÷ the first depth's (its own band's first lap if the warren isn't there). */
+export function deepScale(state: GameState, target: TargetDef): number {
+  if (!target.deep) return 1;
+  const at = placeDepth(state, target) || target.deep.band * D.band + 1 + target.deep.slot;
+  return dangerAt(at) / D.danger;
+}
+
+/** Why a place can't be reached from where the warren is, or null. */
+export function reachBlocked(state: GameState, target: TargetDef): string | null {
+  const d = depthOf(state);
+  if (!target.deep) return d ? 'No surface place can be reached from the Depths.' : null;
+  if (!d) return 'Only reached from the Depths.';
+  const at = placeDepth(state, target);
+  if (!at) return `In ${BANDS[target.deep.band].toLowerCase()}, not this band.`;
+  if (at > d) return `Deeper down: reached from depth ${at}.`;
+  return null;
+}
+
+/** The deep places of the warren's band: its own depth's and those above it in the band, then the ones below, still out of reach. */
+export function deepPlaces(state: GameState): TargetDef[] {
+  const d = depthOf(state);
+  return d ? DEEP_TARGETS.filter((t) => t.deep!.band === bandOf(d)) : [];
 }

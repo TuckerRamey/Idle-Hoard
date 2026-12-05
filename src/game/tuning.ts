@@ -377,6 +377,8 @@ export const TUNING = {
   craftPerHour: 1,
   kitCost: { iron: 10, wood: 5 },
   gearCost: { iron: 25, wood: 5 },
+  /** Runed kit at the bench, once a deep relic teaches it: fights at combat.kit.runed. */
+  runedCost: { iron: 100, wood: 5, platinum: 50 },
 
   // ---------- raids ----------
   /** Size the dragon must reach before it can raid. */
@@ -389,7 +391,7 @@ export const TUNING = {
    */
   combat: {
     dragonSquare: 250,
-    kit: { none: 1, iron: 3 },
+    kit: { none: 1, iron: 3, runed: 20 },
     trained: 1.5,
     /** Kobolds ×this for each gift or adaptation rank the line holds. */
     hardiness: 1.04,
@@ -683,6 +685,30 @@ export const TUNING = {
     heatForge: 1.5,
     /** Moss terraces in the Depths: +this greens, only in lit fields. */
     mossLit: 0.25,
+    /**
+     * Deep places (PR 4): two a depth, a quick one and a big one, strength
+     * quickPower / bigPower × the depth's danger; loot × the danger ÷ the
+     * first depth's danger. Trip hours there and back.
+     */
+    quickPower: 250,
+    bigPower: 600,
+    quickHours: 1,
+    bigHours: 3,
+    /** A big place's loot × this of a quick one's. */
+    bigLoot: 2.5,
+    /** Noise: base + per100 a hundred kobolds + perDecade a tenfold of hoard worth above quietHoard + per10Diggers ten kobolds digging. */
+    noise: { base: 0.5, per100: 0.25, perDecade: 0.1, quietHoard: 10_000, per10Diggers: 0.05 },
+    /** Something comes up out of the dark about every raidEvery hours ÷ noise, at raidBase × the depth's danger × noise, heard warnHours ahead. */
+    raidEvery: 24,
+    raidBase: 300,
+    warnHours: 1,
+    /** Chance a won deep raid, or a deep raid beaten off at home, turns up a page of From below (the buried city's places always do). */
+    loreChance: 0.25,
+    /** A Watch at full strength (every spot in the room filled) loses this share of the stair's losses. */
+    watchStair: 0.5,
+    /** Weight of a kobold egg and of a set of giant-forged arms carried home. */
+    eggWeight: 20,
+    armsWeight: 30,
   },
 
   // ---------- general ----------

@@ -26,6 +26,9 @@ import {
 import { onDiscoveries } from '../game/expeditions';
 import { depthOf } from '../game/depths';
 import { flooded, litShare, oilMade, oilNeed } from '../game/light';
+import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
+import { homeDefence } from '../game/defence';
+import { watchFull } from '../game/descend';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
@@ -134,6 +137,13 @@ export class RoomsView {
     if (s.oil > 1e-6 && net < 0) t += ` It runs out in ${formatNumber(Math.ceil(s.oil / -net))} h.`;
     if (lit < 1) t += ` Only ${Math.round(lit * 100)}% of the work is lit; the rest goes at half pace. Put more herders on the grubs.`;
     if (flooded(s)) t += ` The sunless sea is getting in: every room but the pumps works at ${Math.round(TUNING.depths.flooded * 100)}% until ${TUNING.depths.pumpers} pumpers work the pumps.`;
+    const n = noise(s);
+    t += ` The warren is ${noiseWord(n)} (noise ${n.toFixed(2)}): something comes up out of the dark about every ${formatNumber(raidEvery(s))} h, about ${formatNumber(deepRaidStrength(s))} strong.`;
+    if (s.deepRaid.at > 0) {
+      const home = homeDefence(s, s.lastTick);
+      const h = Math.max(0, (s.deepRaid.at - s.lastTick) / 3_600_000);
+      t += ` Next in about ${h < 1 ? 'under an hour' : `${formatNumber(Math.ceil(h))} h`}; the warren would defend at ${formatNumber(home.total)} (Watch ${formatNumber(home.watch)}, idle ${formatNumber(home.idle)}, dragon ${formatNumber(home.dragon)}).`;
+    }
     setText(this.lightLine, t);
   }
 
@@ -293,6 +303,11 @@ export class RoomsView {
           if (!Number.isFinite(every)) note = working(s, r.id) ? 'Nothing hatches while the food only just covers everyone.' : 'Put brood-keepers here: nobody wanders into the Depths.';
         }
         if (r.id === 'dwarf-forge') stats.push([pct(forgeIronCut(s)), 'less iron for gear']);
+        if (r.id === 'watch') {
+          const home = homeDefence(s, s.lastTick);
+          stats.push([formatNumber(home.watch), 'might at home']);
+          note = home.guards ? `${formatNumber(home.guardKit)} of ${formatNumber(home.guards)} guards in kit${home.guardRuned ? ` (${formatNumber(home.guardRuned)} runed)` : ''}.${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}` : 'Put guards here: they hold the warren while the dragon is out.';
+        }
       } else if (r.makes === 'gems') {
         stats.push([(Math.round(gemCutRate(s) * fed * 100) / 100).toLocaleString('en-US'), 'gems / h']);
         note = `Each gem takes ${T.newRooms.gemCut.stone} stone and ${T.newRooms.gemCut.copper} copper.`;

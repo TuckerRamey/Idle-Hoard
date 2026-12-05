@@ -8,7 +8,7 @@
 import { GEMS, TARGETS, type ResourceId } from './data';
 import { hoardValue, working } from './economy';
 import { pickCause, recordDeath } from './fears';
-import { bandMight, dragonPower, fightResult, lootShare, marginLoss, raidBoost, winChance, type FightResult } from './raids';
+import { allKit, bandMight, dragonPower, fightResult, lootShare, marginLoss, raidBoost, winChance, type FightResult } from './raids';
 import { mult } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
@@ -40,25 +40,31 @@ export interface HomeDefence {
   total: number;
   guards: number;
   idleKobolds: number;
-  /** Kit worn by guards, then by idle kobolds. */
+  /** Kit worn by guards, then by idle kobolds (runed first, counted in the kit). */
   guardKit: number;
   idleKit: number;
+  guardRuned: number;
+  idleRuned: number;
 }
 
 /** The warren's strength at home. Kit and training go to the Watch first, then the idle. */
 export function homeDefence(state: GameState, t: number, guards = watchGuards(state)): HomeDefence {
   const idleKobolds = Math.max(0, Math.floor(state.idle));
-  const kit = Math.max(0, Math.floor(state.gear));
+  const kit = allKit(state);
+  const runed = Math.max(0, Math.floor(state.runed));
   const trained = Math.max(0, Math.floor(state.trained));
   const guardKit = Math.min(guards, kit);
+  const guardRuned = Math.min(guardKit, runed);
   const guardTrained = Math.min(guards, trained);
   const idleKit = Math.min(idleKobolds, kit - guardKit);
+  const idleRuned = Math.min(idleKit, runed - guardRuned);
   const idleTrained = Math.min(idleKobolds, trained - guardTrained);
   const boost = raidBoost(state);
   const dragon = dragonHome(state, t) ? dragonPower(state) * hoardFury(state) * boost : 0;
-  const watch = bandMight(state, guards, guardKit, guardTrained) * C.watch * boost;
-  const idle = bandMight(state, idleKobolds, idleKit, idleTrained) * C.idle * boost;
-  return { dragon, watch, idle, total: dragon + watch + idle, guards, idleKobolds, guardKit, idleKit };
+  // Watch drills (Depths research) make the guards fight harder
+  const watch = bandMight(state, guards, guardKit, guardTrained, guardRuned) * C.watch * mult(state, 'watch') * boost;
+  const idle = bandMight(state, idleKobolds, idleKit, idleTrained, idleRuned) * C.idle * boost;
+  return { dragon, watch, idle, total: dragon + watch + idle, guards, idleKobolds, guardKit, idleKit, guardRuned, idleRuned };
 }
 
 /** Share of stores (and of homeHoard of the hoard) taken when beaten at home: all at homeLossFull or worse. */
@@ -98,7 +104,8 @@ export function defendHome(state: GameState, attack: number, foe: string, causes
   const share = marginLoss(lossK, margin, won);
   const out: DefenceOutcome = { won, margin, result: fightResult(margin), trophies: won ? lootShare(margin) : 0, guardsLost: 0, idleLost: 0, taken: {}, gemsTaken: 0, hurt: false, lines: [] };
   // defenders fall at the raid rate; kit halves it
-  const fall = (n: number, kitted: number) => {
+  let lostRuned = 0;
+  const fall = (n: number, kitted: number, runed: number) => {
     let lost = 0;
     let lostKit = 0;
     for (let i = 0; i < n; i++) {
@@ -106,18 +113,20 @@ export function defendHome(state: GameState, attack: number, foe: string, causes
       if (rand() < share * (k ? TUNING.gearLoss : 1)) {
         lost++;
         if (k) lostKit++;
+        if (i < runed) lostRuned++;
         const line = recordDeath(state, pickCause(causes, rand), foe, t);
         if (line) out.lines.push(line);
       }
     }
     return { lost, lostKit };
   };
-  const g = fall(def.guards, def.guardKit);
-  const i = fall(def.idleKobolds, def.idleKit);
+  const g = fall(def.guards, def.guardKit, def.guardRuned);
+  const i = fall(def.idleKobolds, def.idleKit, def.idleRuned);
   out.guardsLost = g.lost;
   out.idleLost = i.lost;
   state.idle = Math.max(0, state.idle - i.lost);
-  state.gear = Math.max(0, state.gear - g.lostKit - i.lostKit);
+  state.runed = Math.max(0, state.runed - lostRuned);
+  state.gear = Math.max(0, state.gear - (g.lostKit + i.lostKit - lostRuned));
   if (!won) {
     const sev = homeLossSeverity(margin);
     for (const r of ['wood', 'stone', 'iron', 'greens', 'meat'] as const) {

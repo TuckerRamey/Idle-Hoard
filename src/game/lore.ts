@@ -3,12 +3,13 @@
 // perk and add no appeal (they're kept apart from the shelf). Each chapter's
 // pages turn up in order, so the story reads straight through.
 
+import { DEEP_TARGETS, placeName } from './data';
 import { kogoatActive } from './kogoat';
 import { snailsActive } from './snails';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
-export type ChapterId = 'wizard' | 'before' | 'keep' | 'scourge';
+export type ChapterId = 'wizard' | 'before' | 'keep' | 'scourge' | 'below';
 
 export interface Chapter {
   id: ChapterId;
@@ -29,6 +30,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'before', name: 'Before anyone' },
   { id: 'wizard', name: "The wizard's notes" },
   { id: 'scourge', name: 'The dragon scourge' },
+  { id: 'below', name: 'From below' },
 ];
 
 export const LORE: LorePage[] = [
@@ -60,6 +62,15 @@ export const LORE: LorePage[] = [
   { id: 'scourge-6', chapter: 'scourge', name: 'A ballad sheet', text: '"Of the seven kingdoms there are four, and of the four there are three, and the dragon\'s at the door."' },
   { id: 'scourge-7', chapter: 'scourge', name: 'A letter from a refugee', text: '"The sky is full. We have gone underground. The kobolds were here first and are not happy about it."' },
   { id: 'scourge-8', chapter: 'scourge', name: "A page in the king's hand", text: '"We have moved into the old keep. The guardians say there was an hourglass. Somebody took it."' },
+  // from below: won in the Depths, raiding deep places or beating off what comes up out of the dark
+  { id: 'below-1', chapter: 'below', name: 'The back of a door', text: 'Scratched into it, low down, in a hand used to tunnels: "Somebody up there keeps closing this."' },
+  { id: 'below-2', chapter: 'below', name: 'A tally on a cave wall', text: 'Rows and rows of claw marks, counted off in sevens. At the end of the last row, a little drawing of an egg going up a stair.' },
+  { id: 'below-3', chapter: 'below', name: "A fisher's prayer", text: '"Lord of the black water, keep the lights away from us. Lights mean something has come down."' },
+  { id: 'below-4', chapter: 'below', name: 'A page from a burned book', text: '"The city went under in a single night, and by morning nobody above remembered it had been there. That was the idea."' },
+  { id: 'below-5', chapter: 'below', name: "A giant's tally stick", text: 'A notch for every dragon that ever came down the long stair. There are a great many notches. The last one is fresh.' },
+  { id: 'below-6', chapter: 'below', name: "A note in the wizard's hand", text: '"Found Subject D. Subject D is very large now. It sends its regards. I am coming home the long way." There is nothing after it.' },
+  { id: 'below-7', chapter: 'below', name: 'A carving under the magma roots', text: 'Kobolds, hundreds of them, carrying an egg down a stair that goes on past the edge of the stone.' },
+  { id: 'below-8', chapter: 'below', name: 'The last page', text: '"Before the dragons there was the deep, and before the deep there were the kobolds. They were never here first. They are always here last."' },
 ];
 
 export function lorePage(id: string): LorePage | undefined {
@@ -99,7 +110,10 @@ export function scourgePage(era: number): LorePage | undefined {
 }
 
 /** A raid was won: the tower and the keep give their next page; a town gives this era's scourge page. */
-export function loreFromRaid(state: GameState, target: string, at: number): string[] {
+export function loreFromRaid(state: GameState, target: string, at: number, rand: () => number = Math.random): string[] {
+  // the Depths: the buried city's places always have something to read, the others sometimes
+  const deep = DEEP_TARGETS.find((x) => x.id === target);
+  if (deep) return deep.deep!.band === 2 || rand() < TUNING.depths.loreChance ? loreFromBelow(state, at, `Carried home from ${placeName(deep)}:`) : [];
   if (target === 'wizard-tower') return find(state, nextIn(state, 'wizard'), at, "Among the wizard's papers the kobolds carried home:");
   if (target === 'ancient-keep') return find(state, nextIn(state, 'keep'), at, 'From the ancient keep, the kobolds carried home');
   if (TOWNS.includes(target)) {
@@ -107,6 +121,11 @@ export function loreFromRaid(state: GameState, target: string, at: number): stri
     return find(state, p, at, `Pulled off a wall in the ${target === 'kings-castle' ? "king's castle" : target.replace('-', ' ')}:`);
   }
   return [];
+}
+
+/** The next page of From below. */
+export function loreFromBelow(state: GameState, at: number, intro: string): string[] {
+  return find(state, nextIn(state, 'below'), at, intro);
 }
 
 /** The explorers brought back an oddity: some carry a page. */
