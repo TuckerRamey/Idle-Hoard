@@ -426,6 +426,8 @@ export interface GameState {
   /** What the crafting elder is making, and work toward the next piece. */
   craft: { mode: 'kits' | 'gear'; progress: number };
   kits: number;
+  /** Lantern oil, in the Depths. */
+  oil: number;
   gear: number;
   /** Kobolds the training pit has trained: they fight at +1 power on raids. */
   trained: number;
@@ -487,6 +489,7 @@ export function newGame(now: number): GameState {
     nextNamedId: 1,
     craft: { mode: 'kits', progress: 0 },
     kits: 0,
+    oil: 0,
     gear: 0,
     trained: 0,
     dragon: newDragon(),

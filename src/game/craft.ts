@@ -7,6 +7,7 @@ import { elderOf, CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
 import { forgeIronCut, forgeSpeed } from './rooms';
+import { working } from './economy';
 import { adaptBonus } from './sites';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
@@ -44,7 +45,7 @@ export function craftStep(state: GameState, hours: number, _t: number): string[]
   const c = craftCost(state.craft.mode, state);
   // work only goes in while there's enough for the next piece, so nothing is half paid for
   if (state.res.iron < c.iron || state.res.wood < c.wood) return [];
-  state.craft.progress += hours * TUNING.craftPerHour * (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) * (1 + forgeSpeed(state)) * (adaptBonus(state, 'lava-blooded') || 1);
+  state.craft.progress += hours * TUNING.craftPerHour * (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) * (1 + forgeSpeed(state)) * (adaptBonus(state, 'lava-blooded') || 1) * (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1);
   while (state.craft.progress >= 1 && state.res.iron >= c.iron && state.res.wood >= c.wood) {
     state.craft.progress -= 1;
     state.res.iron -= c.iron;

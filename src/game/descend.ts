@@ -6,7 +6,7 @@
 // kobolds' loads for stores instead. A few kobolds are lost on the stair.
 
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
-import { depthDanger, depthDone, depthOf } from './depths';
+import { BANDS, bandOf, depthDanger, depthDone, depthOf, digDepthRooms } from './depths';
 import { population } from './economy';
 import { recordDeath } from './fears';
 import { settle } from './rooms';
@@ -93,8 +93,10 @@ export function moveDown(state: GameState, t: number): string[] {
   state.explore.points = 0;
   // the work rooms are dug fresh, the crowd in them goes on digging
   const crews = { ...state.crews };
+  const from = depthOf(state);
+  leg.depth = from + 1;
   settle(state, 'depths');
-  if (state.rooms.fields) state.rooms.fields.size = Math.max(state.rooms.fields.size, D.fieldsStart);
+  digDepthRooms(state);
   for (const [room, n] of Object.entries(crews))
     if (!state.rooms[room] && !FIXED.has(room) && n > 0) {
       state.idle += n;
@@ -110,10 +112,10 @@ export function moveDown(state: GameState, t: number): string[] {
     const line = recordDeath(state, 'the stair down', 'the stair down', t);
     if (line) out.push(line);
   }
-  leg.depth = depthOf(state) + 1;
   leg.stairPts = 0;
   leg.stairFound = false;
   const left = plan.hoard > 0 ? Math.round((1 - plan.worth / plan.hoard) * 100) : 0;
-  out.unshift(`The warren went down the stair to depth ${leg.depth}. The dragon went first, with its mouth full.${left > 0 ? ` About ${left}% of the hoard's worth had to stay behind.` : ' They carried the whole hoard.'}${took ? ` ${took} kobold${took === 1 ? '' : 's'} didn't make it to the bottom.` : ''}`);
+  const band = bandOf(leg.depth) !== bandOf(from) ? ` ${BANDS[bandOf(leg.depth)]} begins here: the warren digs its own kind of rooms.` : '';
+  out.unshift(`The warren went down the stair to depth ${leg.depth}.${band} The dragon went first, with its mouth full.${left > 0 ? ` About ${left}% of the hoard's worth had to stay behind.` : ' They carried the whole hoard.'}${took ? ` ${took} kobold${took === 1 ? '' : 's'} didn't make it to the bottom.` : ''}`);
   return out;
 }

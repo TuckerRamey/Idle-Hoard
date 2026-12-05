@@ -5,6 +5,7 @@
 // (its tier), whatever else has been done.
 // Multiplying bonuses multiply with each other, so nothing ever reaches 0.
 
+import { depthOf } from './depths';
 import type { ResourceId } from './data';
 import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';
@@ -40,7 +41,7 @@ export type Effect =
   | { kind: 'lairDig'; mult: number }
   /** Dragon-taught: the Chief's own copper, gems found, iron for gear and kits, colony output, the ruin's haunting,
    *  arrivals, the Chief's habits, the lair's room for hoard, raid trip time, oddities found (all ×). */
-  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities'; mult: number }
+  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities' | 'oil' | 'stair'; mult: number }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
   | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
@@ -91,6 +92,8 @@ export interface ResearchDef {
   afterAdult?: boolean;
   /** Only in the tree once this has happened in any run (see Legacy.seen). */
   afterSeen?: string;
+  /** Only in the tree of a warren in the Depths. */
+  depthsOnly?: boolean;
 }
 
 const m = (target: MultTarget, mult: number): Effect => ({ kind: 'mult', target, mult });
@@ -915,7 +918,65 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'oddities', mult: 1.25 }],
     doneText: 'The Cloud dragon read the clouds like a book. The kobolds can only read them like a very short book, but they keep spotting strange things.',
   },
+  // ---------- only found in the Depths (step 6) ----------
+  {
+    id: 'brood-keeping',
+    name: 'Brood-keeping',
+    branch: 'food',
+    depthsOnly: true,
+    tier: 4,
+    description: 'Turning the eggs at the right times. The brood room hatches 30% faster.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { greens: 300, stone: 100 },
+    effects: [{ kind: 'arrivals', mult: 1.3 }],
+    doneText: 'The brood-keepers worked out that eggs like to be turned. The eggs had been trying to tell them for some time.',
+  },
+  {
+    id: 'clear-oil',
+    name: 'Clear oil',
+    branch: 'food',
+    depthsOnly: true,
+    tier: 4,
+    description: 'Straining the grub fat twice. Herders render 50% more lantern oil.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { meat: 200, wood: 200 },
+    effects: [{ kind: 'oil', mult: 1.5 }],
+    doneText: 'The oil burns clear now, with hardly any smoke. The kobolds can see each other properly for the first time down here, and are a little disappointed.',
+  },
+  {
+    id: 'echo-sounding',
+    name: 'Echo-sounding',
+    branch: 'exploring',
+    depthsOnly: true,
+    tier: 4,
+    description: 'Shouting into the dark and listening for where it goes. The next stair down takes 25% less finding.',
+    requires: ['scientific-method'],
+    points: 30,
+    cost: { wood: 200, stone: 200 },
+    effects: [{ kind: 'stair', mult: 0.75 }],
+    doneText: 'The explorers shout into every crack now. Most of the cracks shout back. One of them is the way down.',
+  },
 ];
+
+/**
+ * Projects that work differently in the Depths (T's pick 7): what they do
+ * down there instead. Sky reading, Old roads and Siege tactics do nothing (no
+ * sky, no old roads, no walls); Moss terraces needs light (in the economy);
+ * Sunforge is weaker; Thunder drums and Glowmoss are stronger; Deep
+ * expeditions is how the Depths are anyway, so it makes exploring safer.
+ */
+const DEEP_EFFECTS: Record<string, Effect[]> = {
+  'sky-reading': [],
+  'old-roads': [],
+  'siege-tactics': [],
+  'moss-terraces': [],
+  sunforge: [{ kind: 'gearIron', mult: 0.9 }],
+  'thunder-drums': [{ kind: 'raidTrip', mult: 0.7 }],
+  glowmoss: [m('greens', 1.6), { kind: 'flat', target: 'greens', add: 7.5 }],
+  'deep-expeditions': [{ kind: 'danger', mult: 0.75 }],
+};
 
 export function researchDef(id: string): ResearchDef | undefined {
   return RESEARCH.find((r) => r.id === id);
@@ -934,6 +995,7 @@ export function timesDone(state: GameState, id: string): number {
 
 /** Is the project in this run's tree at all? Lineage projects appear from a given run. */
 export function inTree(state: GameState, def: ResearchDef): boolean {
+  if (def.depthsOnly && !depthOf(state)) return false;
   if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
   if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
   if (def.afterMilestone && !hasMilestone(state, def.afterMilestone)) return false;
@@ -1083,10 +1145,11 @@ function bumpEffects() {
 }
 
 export function effects(state: GameState): Effect[] {
-  const key = `${effectsGen}|${state.research.done.join()}`;
+  const deep = depthOf(state) > 0;
+  const key = `${effectsGen}|${deep}|${state.research.done.join()}`;
   if (key !== effectsKey) {
     effectsKey = key;
-    effectsCache = state.research.done.flatMap((id) => researchDef(id)?.effects ?? []);
+    effectsCache = state.research.done.flatMap((id) => (deep ? DEEP_EFFECTS[id] : undefined) ?? researchDef(id)?.effects ?? []);
   }
   return effectsCache;
 }
@@ -1116,5 +1179,7 @@ export function lairShare(state: GameState): number {
 }
 
 export function unlocked(state: GameState, what: Unlock): boolean {
+  // the Depths are deep expeditions all the time
+  if (what === 'deep' && depthOf(state) > 0) return true;
   return effects(state).some((e) => e.kind === 'unlock' && e.what === what);
 }

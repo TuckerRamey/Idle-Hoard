@@ -318,9 +318,11 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   // where the egg settles: the site picked at the send-off, if the new warren's era has it open
   // the Depths only if the line qualified at its parent's place (nextLineage marks it deep)
   const site = old.nextSite === 'depths' ? (lineage.deep ? 'depths' : 'old-cave') : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave';
-  settle(next, site);
   // the deep line: a Depths warren descended from one starts at the top of the band its parent reached
-  if (next.legacy.site === 'depths') enterDepths(next, bandTop(parentDepth(state, lineage.parent)));
+  const depth = site === 'depths' ? bandTop(parentDepth(state, lineage.parent)) : 0;
+  next.legacy.depth = depth;
+  settle(next, site);
+  if (depth) enterDepths(next, depth);
   next.fears = state.fears;
   next.losses.died = 0;
   next.settings = state.settings;
@@ -359,6 +361,7 @@ function tunnelFind(state: GameState, now: number) {
  */
 export function newRunInDepths(state: GameState, now: number, depth: number): GameState {
   const next = newRun(state, now);
+  next.legacy.depth = Math.max(1, Math.floor(depth));
   settle(next, 'depths');
   enterDepths(next, depth);
   return next;
