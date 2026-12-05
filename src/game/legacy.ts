@@ -9,7 +9,9 @@
 import { settle } from './rooms';
 import { siteOpen } from './sites';
 import { TARGETS } from './data';
-import { population, rawHoardValue } from './economy';
+import { eatPerKobold, food, population, rawHoardValue } from './economy';
+import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
+import { kindsOpen, plantDiscovery } from './expeditions';
 import { recordDeath } from './fears';
 import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
 import { STARTING_TREE, timesDone } from './research';
@@ -19,7 +21,7 @@ import { findJar, snailsComeAlong } from './snails';
 import { formName, inheritBloodline } from './forms';
 import { nextLineage } from './bloodline';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
-import { newGame, newLegacy, type GameState, type Legacy } from './state';
+import { newGame, newLegacy, rng, type GameState, type Legacy } from './state';
 import { TUNING } from './tuning';
 
 const L = TUNING.legacy;
@@ -159,6 +161,61 @@ export function sendDownStair(state: GameState, n: number, t: number): string[] 
   return out;
 }
 
+// ---------- grand works ----------
+
+/** Extra greens an hour one committed kobold costs, over what it ate before. */
+export function commitCost(state: GameState): number {
+  return Math.max(0, TUNING.works.upkeep - 1) * eatPerKobold(state);
+}
+
+/** Spare greens an hour: what the fields (and colonies) make over what's eaten, committed kobolds included. */
+export function spareGreens(state: GameState): number {
+  const f = food(state);
+  return f.made - f.wanted;
+}
+
+/** How many more kobolds this warren can commit now: idle ones, as many as spare greens cover. */
+export function commitCap(state: GameState): number {
+  if (!newRunsOpen(state) || !worksOffered(state).length) return 0;
+  const cost = commitCost(state);
+  const fed = cost > 0 ? Math.floor(Math.max(0, spareGreens(state)) / cost + 1e-9) : Infinity;
+  return Math.max(0, Math.min(state.idle, fed));
+}
+
+/**
+ * Commit idle kobolds to a grand work: they leave the warren for good and eat
+ * from its greens until the send-off. The first commit in an era picks its
+ * work. Returns chronicle lines.
+ */
+export function commitToWork(state: GameState, id: string, n: number): string[] {
+  const def = workDef(id);
+  if (!def || !worksOffered(state).includes(def)) return [];
+  const k = Math.min(Math.floor(n), commitCap(state));
+  if (!(k > 0)) return [];
+  const leg = state.legacy;
+  state.idle -= k;
+  leg.committed += k;
+  const w = (leg.works[def.id] ??= { era: leg.era, shares: [], doneRun: 0 });
+  const chief = state.chief?.name ?? 'The Chief';
+  const share = w.shares.find((x) => x.run === leg.run);
+  if (share) share.n += k;
+  else w.shares.push({ run: leg.run, chief, n: k });
+  const out = [`${k} kobold${k === 1 ? '' : 's'} left to work on ${def.name.toLowerCase()}. They took a lot of snacks. The warren will keep sending more until the egg leaves.`];
+  const need = workNeeds(def.id);
+  const p = progressOf(w, def.id);
+  if (!w.doneRun && p.total >= need.total && p.atMin >= need.warrens) {
+    w.doneRun = leg.run;
+    out.push(def.done);
+  }
+  return out;
+}
+
+/** The work this warren committed kobolds to, for its Line entry. */
+function committedWork(state: GameState): { id: string; n: number } | null {
+  const w = eraWork(state);
+  return w && state.legacy.committed > 0 ? { id: w.id, n: state.legacy.committed } : null;
+}
+
 // ---------- ending a run ----------
 
 export interface LegacyCard {
@@ -215,6 +272,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const card = legacyCard(state);
   const days = Math.max(0, (now - state.createdAt) / 86_400_000);
   const lineage = nextLineage(state);
+  const work = committedWork(state);
   const storied = mostStoried(state);
   const stories = archivedStories(state);
   // the ancestors' storied kobolds, looked up before this warren joins the Line
@@ -226,7 +284,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     milestones: [...old.milestones],
     ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}) }].slice(-L.lineMax),
+    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}) }].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
@@ -244,6 +302,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     parent2: lineage.parent2 ?? 0,
     hourglass: old.hourglass,
     nextSite: old.nextSite,
+    works: Object.fromEntries(Object.entries(old.works).map(([k, w]) => [k, { ...w, shares: w.shares.map((x) => ({ ...x })) }])),
   };
   const next = newGame(now);
   next.legacy = leg;
@@ -259,9 +318,20 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   // keepsakes come along with the egg
   for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
   kinArrive(next, kin, now);
+  // the long tunnel: every new warren starts with a discovery
+  if (workActive(next, 'tunnel')) tunnelFind(next, now);
   kogoatComesAlong(state, next, now);
   snailsComeAlong(state, next, now);
   return next;
+}
+
+/** The long tunnel leads somewhere: a discovery of any kind the new warren can find. */
+function tunnelFind(state: GameState, now: number) {
+  const kinds = kindsOpen(state);
+  if (!kinds.length) return;
+  const rand = rng(state);
+  const kind = kinds[Math.floor(rand() * kinds.length) % kinds.length];
+  plantDiscovery(state, kind.id, now, rand);
 }
 
 export { MILESTONES };

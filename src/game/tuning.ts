@@ -568,6 +568,25 @@ export const TUNING = {
     gemsPerPace: 2_000,
   },
 
+  // ---------- grand works (plan 6b) ----------
+  works: {
+    /**
+     * A committed kobold eats this many times a kobold's greens until the
+     * send-off, instead of its own food (T, 5 Dec): so each costs (upkeep - 1)
+     * of a kobold's greens more than before it was committed.
+     */
+    upkeep: 1.5,
+    /** Each work's needs: kobolds in all, and at least `warrens` warrens of its era committing `each` or more. */
+    needs: {
+      larder: { total: 120, warrens: 3, each: 30 },
+      tunnel: { total: 120, warrens: 3, each: 30 },
+    },
+    /** The great larder: kobolds eat this much. */
+    larderEat: 0.9,
+    /** The long tunnel: exploring this much faster. */
+    tunnelExplore: 1.25,
+  },
+
   // ---------- general ----------
   /** The longest absence credited, in hours. */
   offlineCapHours: 24,

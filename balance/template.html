@@ -214,6 +214,15 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>What committing to a grand work costs</h2>
+  <div class="tbl"><table id="t-commit"><thead><tr><th>Committed</th><th>Spare greens an hour, early</th><th>Extra field workers, early</th><th>Spare greens an hour, late</th><th>Extra field workers, late</th><th>Late, with the great larder</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-commit"></p>
+  <h2>Grand works</h2>
+  <div class="tbl"><table id="t-works"><thead><tr><th class="l">Work</th><th>Era</th><th>Kobolds in all</th><th>Warrens at the minimum</th><th>Spare greens for the minimum, early</th><th class="l">For the whole species</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Every warren of the work's era counts, across every generation and branch, so the minimum is what stops one strong run finishing a work alone. A work not picked by its era is offered again in every later era. A finished work works for every line from the warren after.</p>
+</section>
+
+<section>
   <h2>What the Chief's perks are worth</h2>
   <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
   <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
@@ -352,6 +361,13 @@ if(D.sites){const row=(tb,vals,lcols)=>{const tr=document.createElement('tr');va
 const eb=document.querySelector('#t-eras tbody');
 (D.eras||[]).forEach(c=>{const tr=document.createElement('tr');
   [c.run,c.era||"before",c.gen||""].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});eb.appendChild(tr)});
+
+if(D.works){const W=D.works,cb=document.querySelector('#t-commit tbody'),wb=document.querySelector('#t-works tbody');
+  W.rows.forEach(c=>{const tr=document.createElement('tr');
+    [c.n,c.spareEarly,c.earlyWorkers,c.spareLate,c.lateWorkers,c.larderWorkers].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
+  W.list.forEach(c=>{const tr=document.createElement('tr');
+    [c.name,c.era,c.total,c.warrens+' with '+c.each+'+',c.spareMin+' ('+c.workersMin+' field workers)',c.does].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0||i===5)td.className='l';tr.appendChild(td)});wb.appendChild(tr)});
+  document.getElementById('n-commit').textContent='A committed kobold eats '+W.upkeep+'× a kobold\'s greens until the send-off, instead of its own food, so each costs '+W.earlyExtra+' greens an hour more than before early on, '+W.lateExtra+' late and '+W.larderExtra+' late with the great larder. The cap on committing is spare greens ÷ that. Early: a field worker makes '+W.earlyField+' greens an hour (base rate). Late: '+W.lateField+', with every greens research and the eating research, but no elders, kitchen or colonies. The fields keep enough workers to cover this until the send-off.';}
 
 if(D.joining){const J=D.joining,jb=document.querySelector('#t-join tbody');
   J.rows.forEach(c=>{const tr=document.createElement('tr');
