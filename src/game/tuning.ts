@@ -47,9 +47,8 @@ export const TUNING = {
     archive: { per: 0.01, cap: 0.3 },
     /** Cheap gems (quartz or amber) a gem cutter makes an hour, and what each one takes. */
     gemCut: { perHour: 0.2, stone: 20, copper: 50 },
-    /** Hours a kobold spends in the training pit to be trained, and the raid power it adds. */
+    /** Hours a kobold spends in the training pit to be trained (trained kobolds fight at combat.trained). */
     trainHours: 24,
-    trainedPower: 1,
     /** Goods a trader buys an hour, and how many of the surplus good each one costs. */
     trade: { perHour: 30, ratio: 3 },
     /** The crafting bench faster by this much per smith, up to the cap (×2 at 10 smiths); gear takes this much less iron per smith, up to the cap. */
@@ -380,13 +379,35 @@ export const TUNING = {
   // ---------- raids ----------
   /** Size the dragon must reach before it can raid. */
   raidSize: 50,
-  /** Power per cubic pace of dragon, and per tenfold of hoard worth (as a multiplier: 1 + this × decades). */
-  powerPerPace: 1,
-  powerPerWorthDecade: 0.1,
-  /** Power of one kobold going along, and with gear. */
-  koboldPower: 1,
-  gearedPower: 3,
-  /** Share of the kobolds who go that are lost when the target is as strong as the raid. */
+  /**
+   * Strength (plans/combat.md): (dragon might + band might) × raid boosts.
+   * Dragon might = size + size² ÷ dragonSquare. A kobold's might = its kit ×
+   * trained (if trained in the pit) × hardiness ^ the gift and adaptation
+   * ranks its line holds.
+   */
+  combat: {
+    dragonSquare: 250,
+    kit: { none: 1, iron: 3 },
+    trained: 1.5,
+    /** Kobolds ×this for each gift or adaptation rank the line holds. */
+    hardiness: 1.04,
+    /** Each fight rolls luck between 1 − luck and 1 + luck; margin = our strength ÷ theirs × luck. Win at 1 or more. */
+    luck: 0.2,
+    /** A win brings home lootAtEven of the loot at a margin of 1, all of it at 1 + (1 − lootAtEven) ÷ lootPerMargin. */
+    lootAtEven: 0.5,
+    lootPerMargin: 1,
+    /** The dragon is hurt when a fight's margin is under this. */
+    hurtBelow: 0.8,
+    /** A lost fight kills this many times as many kobolds. */
+    lostFightLoss: 1.5,
+    /** Carrying home: weight a pace of dragon, a kobold, a kobold in kit. */
+    dragonCarry: 40,
+    koboldCarry: 100,
+    kitCarry: 50,
+    /** Weight of one coin (any metal), one gem and one iron. */
+    weight: { coin: 1, gem: 0.2, iron: 2 },
+  },
+  /** Share of the kobolds who go that are lost at a margin of 1 (÷ margin² otherwise, up to 95%). */
   raidLossBase: 0.3,
   /** Kobolds with gear are lost at this share of the rate of those without. */
   gearLoss: 0.5,
@@ -395,11 +416,6 @@ export const TUNING = {
   hurtRestHours: 6,
   /** Places grow with each win there this run, and the dragon flies faster as it grows. */
   raids: {
-    /**
-     * Chance to win = 50% + this × (our power ÷ theirs − 1), from 0% to 100%.
-     * At 0.75: a sure loss at a third of their power, a sure win at 5/3 of it.
-     */
-    oddsSlope: 0.75,
     /** Each win: loot × this... */
     lootGrowth: 1.25,
     /** ...up to this many times the starting loot... */

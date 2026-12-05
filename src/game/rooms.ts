@@ -268,5 +268,5 @@ export function roomsStep(state: GameState, h: number, f: number, at: number, ra
 
 /** Helper for the Rooms tab: the trainers' line. */
 export function trainedLine(state: GameState): string {
-  return `${Math.floor(state.trained)} kobolds trained. Raiders who trained here fight at +${NEW.trainedPower} power.`;
+  return `${Math.floor(state.trained)} kobolds trained. Raiders who trained here fight ×${TUNING.combat.trained} as hard.`;
 }

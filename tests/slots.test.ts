@@ -160,9 +160,9 @@ describe('the rooms that open later', () => {
     tick(s, 24 * 3600, T0);
     expect(s.trained).toBeGreaterThan(9);
     s.trained = 10;
-    // +1 each: as much again as 10 plain kobolds add, through the same multipliers
+    // trained: each fights ×combat.trained, through the same multipliers
     const plain10 = raidPower(s, 10, 0, 0) - raidPower(s, 0, 0, 0);
-    expect(raidPower(s, 10, 0, 10) - raidPower(s, 10, 0, 0)).toBeCloseTo(plain10 * TUNING.newRooms.trainedPower / TUNING.koboldPower);
+    expect(raidPower(s, 10, 0, 10) - raidPower(s, 0, 0, 0)).toBeCloseTo(plain10 * TUNING.combat.trained);
     s.idle += 10;
     expect(sendRaid(s, 'farmstead', 10, s.lastTick + H)).toBe(true);
     expect(s.dragon.raid?.trained).toBe(10);

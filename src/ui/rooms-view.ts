@@ -287,7 +287,7 @@ export class RoomsView {
         if (t && t.value !== to) t.value = to;
       } else if (r.makes === 'train') {
         stats.push([formatNumber(Math.floor(s.trained)), 'trained']);
-        note = `Every trainer who spends a day here fights at +${T.newRooms.trainedPower} power on raids, with or without gear.`;
+        note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
       } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
       const refit = s.rooms[r.id]?.refit;
       if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait.`;
