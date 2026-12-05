@@ -249,6 +249,12 @@ code{font-size:13px}
   <h2>The brood room: kobolds hatching</h2>
   <div class="tbl"><table id="t-brood"><thead><tr><th>Brood-keepers</th><th>Hatched a day</th><th>Days from the founding band to 200</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-depths"></p>
+  <h2>Lantern oil: herders needed to keep the work lit</h2>
+  <div class="tbl"><table id="t-oil"><thead><tr><th>Work-room workers</th><th>Oil burned an hour</th><th>Herders to light it</th><th>Share of the workers</th><th>With Clear oil</th><th>Darksight 3 and Clear oil</th><th>In the magma roots</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-oil"></p>
+  <h2>The bands and their rooms</h2>
+  <div class="tbl"><table id="t-bands"><thead><tr><th class="l">Band</th><th class="l">Depths</th><th class="l">Rooms swapped in, per worker an hour</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-bands"></p>
   <h2>Grand works</h2>
   <div class="tbl"><table id="t-works"><thead><tr><th class="l">Work</th><th>Era</th><th>Kobolds in all</th><th>Warrens at the minimum</th><th>Spare greens for the minimum, early</th><th class="l">For the whole species</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Every warren of the work's era counts, across every generation and branch, so the minimum is what stops one strong run finishing a work alone. A work not picked by its era is offered again in every later era. A finished work works for every line from the warren after.</p>
@@ -414,6 +420,11 @@ if(D.depths){const P=D.depths,db=document.querySelector('#t-depths tbody'),bb=do
   document.getElementById('n-down').textContent='A depth is finished when the dragon is big enough and the explorers have found the stair down (exploring points at the base 1.1 an explorer an hour, before research). Seams hold more and are worked faster than on the surface; size × speed keeps pace with danger to about depth 8 and falls behind after, so deeper levels lean on Darksight and the line. Moving down, loads are ×'+P.walk+' (kobolds walk the stair several times): a coin weighs '+P.weights.coin+', a gem '+P.weights.gem+', an iron '+P.weights.iron+', a unit of stores 1. A 400-pace dragon and 100 kobolds lift 52,000: all of a hoard of 50,000 coins, or the best of a bigger one (gems and platinum first). The first warren ever to finish each depth brings back a relic: kobolds of every line, surface included, fight ×1.1 each. Depth '+P.runedDepth+"'s relic also teaches runed kit.";
   P.hatch.forEach(c=>{const tr=document.createElement('tr');
     [c.keepers,c.perDay,c.daysTo200].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});bb.appendChild(tr)});
+  (P.oil||[]).forEach(c=>row('#t-oil tbody',[c.workers,c.burn,c.herders,c.share+'%',c.clear,c.sight,c.magma]));
+  if(P.light){const L=P.light;
+    document.getElementById('n-oil').textContent='Every worker in a work room burns '+P.oil[0].burn/P.oil[0].workers+' oil an hour and every herder renders 1 (herders count themselves, so this is the base cost of light). With oil in store everything is lit, up to '+L.cap+' oil. Once it runs out, the work is lit only as far as the oil rendered covers, and the unlit share goes at ×'+L.dark+'. Glowmoss lights each field worker and '+(L.glow-1)+' others for free. Darksight cuts the oil burned by '+L.sight.map(x=>Math.round(x*100)+'%').join(' / ')+' at ranks 1 to 3. The magma roots burn ×'+L.magma+'. Moss terraces only adds its '+Math.round(L.mossLit*100)+'% to the fields where they are lit. In the sunless sea every room but the pumps works at ×'+L.flooded+' until '+L.pumpers+' pumpers work the pumps (which start big enough for them).';
+    document.getElementById('n-bands').textContent='A band is '+L.bandSize+' depths. Each swaps two of the starting rooms for its own, which settle when the warren moves down into a new band. The buried city swaps one, and its brood room starts ×'+L.cityBrood+' as big. While stokers work the heat forge, the crafting bench works ×'+L.heatForge+' as fast.';}
+  (P.bands||[]).forEach(c=>{const tr=document.createElement('tr');[c.name,c.depths,c.rooms].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-bands tbody').appendChild(tr)});
   document.getElementById('n-depths').textContent='Base rates, before research, elders or the line. Every danger covers discoveries, seams and lab mishaps. Greens are ×'+P.greens+' down there and kobolds eat more each depth, so the fields need far more hands than on the surface. Nobody wanders in: a Depths warren starts with '+P.band+' kobolds and each brood-keeper hatches one every '+P.broodHours+' hours, while there are beds and spare food (the days column ignores both). The Depths never move eras or generations on.';}
 
 if(D.joining){const J=D.joining,jb=document.querySelector('#t-join tbody');

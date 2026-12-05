@@ -8,6 +8,7 @@
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { workDone } from './works';
+import { mult } from './research';
 
 const D = TUNING.depths;
 
@@ -49,12 +50,45 @@ export function depthPoints(state: GameState): number {
   return 1 + D.pointsPerDepth * depthOf(state);
 }
 
-/** A new Depths warren: the founding band, a den with beds for them, at this depth. */
+/** Which band a depth is in: 0 fungal deep, 1 sunless sea, 2 buried city, 3 magma roots, then round again. */
+export function bandOf(depth: number): number {
+  return Math.floor((Math.max(1, depth) - 1) / D.band) % BANDS.length;
+}
+
+export const BANDS = ['The fungal deep', 'The sunless sea', 'The buried city', 'The magma roots'];
+
+/** Each band swaps two starting rooms for its own (the buried city's brood room starts bigger instead of a second). */
+const BAND_ROOMS: Record<string, string>[] = [
+  { fields: 'mushroom-farm', grove: 'spore-cellar' },
+  { pens: 'fish-weirs', quarry: 'pumps' },
+  { quarry: 'salvage-pits' },
+  { grove: 'heat-forge', quarry: 'ash-pits' },
+];
+
+/** The Depths' starting rooms at a depth: the usual five and the brood room, with the band's own swapped in. */
+export function depthRooms(depth: number): string[] {
+  const swap = BAND_ROOMS[bandOf(depth)];
+  return ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'].map((id) => swap[id] ?? id);
+}
+
+/** A new Depths warren: the founding band, a den with beds for them, at this depth (its rooms already settled). */
 export function enterDepths(state: GameState, depth = 1) {
   state.legacy.depth = Math.max(1, Math.floor(depth));
+  digDepthRooms(state);
   state.idle += D.foundingBand;
   state.rooms.den.size = Math.max(state.rooms.den.size, D.foundingBand * TUNING.pacesPerBed);
-  if (state.rooms.fields) state.rooms.fields.size = Math.max(state.rooms.fields.size, D.fieldsStart);
+}
+
+/** Fresh Depths rooms after settling: the greens room big enough for the band, the pumps for their pumpers, the buried city's brood room bigger. */
+export function digDepthRooms(state: GameState) {
+  for (const id of depthRooms(state.legacy.depth)) {
+    const r = state.rooms[id];
+    if (!r) continue;
+    if (id === 'fields' || id === 'mushroom-farm') r.size = Math.max(r.size, D.fieldsStart);
+    // the pumps start big enough for the pumpers that keep the sunless sea out
+    if (id === 'pumps') r.size = Math.max(r.size, D.pumpers * TUNING.pacesPerWorker);
+    if (id === 'brood' && bandOf(state.legacy.depth) === 2) r.size = Math.round(r.size * D.cityBrood);
+  }
 }
 
 // ---------- going down ----------
@@ -66,7 +100,7 @@ export function goalSize(depth: number): number {
 
 /** Exploring points to find the next stair down from a depth. */
 export function stairCost(state: GameState, depth = depthOf(state)): number {
-  return D.stairPoints * D.stairRise ** (Math.max(1, depth) - 1);
+  return D.stairPoints * D.stairRise ** (Math.max(1, depth) - 1) * mult(state, 'stair');
 }
 
 /** Has this warren finished its depth: the dragon big enough, and the stair found? */

@@ -24,6 +24,8 @@ import {
   arrivalSeconds,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
+import { depthOf } from '../game/depths';
+import { flooded, litShare, oilMade, oilNeed } from '../game/light';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
@@ -48,6 +50,7 @@ const UNIT: Record<string, string> = { research: 'research', explore: 'exploring
 export class RoomsView {
   private list = $('#rooms');
   private pop = $('#pop-line');
+  private lightLine = $('#light-line');
   private newcomer = $<HTMLSelectElement>('#newcomer');
   private optionsKey = '';
   private snailBox = $('#snail-box');
@@ -105,6 +108,7 @@ export class RoomsView {
       this.pop,
       `${formatNumber(population(s))} kobolds, ${formatNumber(beds(s))} beds. ${s.idle ? `${formatNumber(s.idle)} idle. ` : ''}${away ? `${formatNumber(away)} out at discoveries or raiding. ` : ''}`,
     );
+    this.light(s);
     const key = open.map((r) => r.id).join();
     if (key !== this.optionsKey) {
       this.optionsKey = key;
@@ -115,6 +119,22 @@ export class RoomsView {
     this.snails(s, open);
     this.slots(s);
     syncList(this.list, open, (r) => r.id, (r) => this.row(r), (el, r) => this.fill(el, r));
+  }
+
+  /** The Depths: lantern oil, how much of the work is lit, and the sunless sea. */
+  private light(s: GameState) {
+    const on = depthOf(s) > 0;
+    this.lightLine.hidden = !on;
+    if (!on) return;
+    const need = oilNeed(s);
+    const made = oilMade(s);
+    const lit = litShare(s);
+    const net = made - need;
+    let t = `Lantern oil: ${formatNumber(s.oil)}/${formatNumber(TUNING.depths.oilCap)}, ${formatNumber(made)} rendered and ${formatNumber(need)} burned an hour.`;
+    if (s.oil > 1e-6 && net < 0) t += ` It runs out in ${formatNumber(Math.ceil(s.oil / -net))} h.`;
+    if (lit < 1) t += ` Only ${Math.round(lit * 100)}% of the work is lit; the rest goes at half pace. Put more herders on the grubs.`;
+    if (flooded(s)) t += ` The sunless sea is getting in: every room but the pumps works at ${Math.round(TUNING.depths.flooded * 100)}% until ${TUNING.depths.pumpers} pumpers work the pumps.`;
+    setText(this.lightLine, t);
   }
 
   /** The snail box: how many, where, and the reserve, the one thing about them the player controls. */

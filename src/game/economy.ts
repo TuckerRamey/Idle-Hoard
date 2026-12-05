@@ -13,7 +13,7 @@ import { keepsakeAll, keepsakeMult } from './keepsakes';
 import { kogoatAll, kogoatRoomBonus, kogoatStep, pileAppeal, pilePaces } from './kogoat';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
 import { legacyStep } from './legacy';
-import { addPoints, flat, lairShare, mult } from './research';
+import { addPoints, flat, isDone, lairShare, mult } from './research';
 import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { snailStep } from './snails';
@@ -23,6 +23,7 @@ import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
 import { depthEat, depthOf, depthsStep } from './depths';
+import { lightFactor, litShare, oilStep } from './light';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -164,6 +165,11 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
   if (room === 'expedition') m *= keepsakeMult(state, 'explore');
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
+  // the Depths: light, and Moss terraces only where it's lit
+  if (depthOf(state)) {
+    m *= lightFactor(state, id);
+    if (room === 'fields' && isDone(state, 'moss-terraces')) m *= 1 + TUNING.depths.mossLit * litShare(state);
+  }
   if (room === 'expedition') m *= (1 + giftBonus(state, 'sharp-eyed')) * (workActive(state, 'tunnel') ? TUNING.works.tunnelExplore : 1);
   return m * (1 + kogoatRoomBonus(state, id));
 }
@@ -721,6 +727,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.events.push(...roomsStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
   r.events.push(...depthsStep(state));
+  oilStep(state, h);
   const ex = exploreStep(state, roomOutput(state, roomFor(state, 'expedition'), at) * f * h, at, rand);
   r.events.push(...ex.lines);
   r.found.push(...ex.found);
