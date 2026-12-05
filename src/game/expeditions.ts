@@ -18,7 +18,7 @@ import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import { roomFor, scryingBoost } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
-import { depthDanger, seamSize, seamSpeed, stairStep } from './depths';
+import { deepFears, depthDanger, depthOf, seamSize, seamSpeed, stairStep } from './depths';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 
@@ -278,7 +278,8 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
     d.deathAcc += d.n * danger(state, d) * hours;
     while (d.deathAcc >= 1 && d.n > 0) {
       d.deathAcc -= 1;
-      const cause = pickCause(kind.fears, rand);
+      // in the Depths, the dark has its own ways of taking kobolds
+      const cause = pickCause(depthOf(state) ? [...kind.fears, ...deepFears(state)] : kind.fears, rand);
       const saved = kogoatStare(state, cause, t);
       if (saved) {
         out.lines.push(saved);

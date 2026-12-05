@@ -38,6 +38,13 @@ export const ODDITIES: OddityDef[] = [
   { id: 'odd-skulls', name: 'Odd skulls', description: '{n} skulls of things nobody can name. One of them has too many eyes.', stacks: true, expedition: true },
   { id: 'lost-boots', name: 'Lost boots', description: '{n} boots, none of them in pairs. Somebody down there is walking around with one foot cold.', stacks: true, expedition: true },
   { id: 'statue-nose', name: 'A statue\'s nose', description: 'From a very big statue, very far down. The rest of the statue is still there, looking annoyed.', stacks: false, expedition: true },
+  // the Depths: left by happenings down there (happenings.ts)
+  { id: 'blind-fish', name: 'Blind fish in jars', description: '{n} white fish from the black water, each in its own jar. They stare at nothing, very hard.', stacks: true },
+  { id: 'black-lantern', name: 'A lantern that burns black', description: 'It gives off dark instead of light. Sitting under it feels like night, so the kobolds take turns napping there.', stacks: false },
+  { id: 'stair-stones', name: 'Stair-stones', description: '{n} stones from the stairs down, worn into dips by feet much older than the warren\'s.', stacks: true },
+  { id: 'great-puffballs', name: 'Great puffballs', description: '{n} puffballs the size of doors, dried and stood in the corners. Nobody touches them. Nobody says why.', stacks: true },
+  { id: 'drowned-bell', name: 'A drowned bell', description: 'Pulled from a pool with no bottom. It rings by itself when the water rises, far away.', stacks: false },
+  { id: 'giants-thimble', name: "A giant's thimble", description: 'Big enough to sleep in. Somebody does.', stacks: false },
   { id: 'cave-pearl', name: 'Cave pearls', description: '{n} round white stones from a deep pool. The dragon likes to roll them about.', stacks: true, expedition: true },
 ];
 
