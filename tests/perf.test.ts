@@ -11,7 +11,9 @@ describe('performance', () => {
     const t = performance.now();
     advanceTo(s, s.lastTick + 24 * H);
     expect(performance.now() - t).toBeLessThan(2000);
-  });
+    // the 5-day simulation that sets the warren up isn't what's timed, and takes about 3 s
+    // on its own on a slow runner: give the test room so only the day away is measured
+  }, 20_000);
 
   it('a long absence in slices adds up the same as in one go', () => {
     const a = game();
