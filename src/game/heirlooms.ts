@@ -30,10 +30,10 @@ export const CHALLENGES: { id: string; name: string; rule: string; goal: string 
 const L = TUNING.legacy;
 
 export const MILESTONES: MilestoneDef[] = [
-  { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'Among the market town\'s loot was a copper-colored egg the townsfolk had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
-  { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had been keeping the egg\'s silver twin in a vault. Not anymore. The egg on the hoard turned silver to match.' },
-  { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower had a book about the egg. Half of it was about gold. The egg turned gold out of spite." },
-  { id: 'raid:walled-city', track: 'raids', name: 'Beat the walled city', text: 'The walled city rang every bell it had. The egg on the hoard rang back, and turned platinum.' },
+  { id: 'raid:village', track: 'raids', name: 'Beat the village', text: 'Among the village\'s loot was a copper-colored egg the villagers had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
+  { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'The market town had been selling the egg\'s silver twin, one look at a time. Not anymore. The egg on the hoard turned silver to match.' },
+  { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had a ledger about the egg in their vault. Half of it was about gold. The egg turned gold out of spite.' },
+  { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower rang every bell it had. The egg on the hoard rang back, and turned platinum." },
   { id: 'raid:kings-castle', track: 'crown', name: "Beat the king's castle", text: "The dragon came home wearing the old king's crown. It is far too small. Every heirloom on the hoard shines a little brighter for it." },
   { id: 'research:tree', track: 'research', name: 'Finish every project in the starting tree in one run', text: 'The lab ran out of things to find out. A researcher wrote it all down in a notebook, then set the notebook on fire, then saved it.' },
   { id: 'research:gold-to-platinum', track: 'research', name: 'Finish Gold into platinum', text: 'The singed notebook got a new chapter, mostly about platinum and partly about eyebrows.' },

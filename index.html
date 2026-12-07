@@ -20,6 +20,11 @@
           <ul id="away-list"></ul>
           <button type="button" id="away-close" class="small">Got it</button>
         </section>
+        <section id="evolve" class="away evolve" hidden aria-live="polite">
+          <b id="evolve-title"></b>
+          <ul id="evolve-list"></ul>
+          <button type="button" id="evolve-close" class="small">Got it</button>
+        </section>
         <header class="totals">
           <div><span id="worth" class="big">0</span> <span class="unit">worth</span><div id="metals" class="desc metals"></div><div id="goods" class="desc metals"></div></div>
           <div class="totals-right"><span id="rate" class="rate" title="Copper coming in per hour">+0 / h</span> <span id="speed-badge" class="speed-badge" hidden></span> <button type="button" id="settings-open" class="small gear" aria-label="Settings and save" title="Settings and save">⚙</button></div>
@@ -58,8 +63,9 @@
           <div class="step-row"><span class="desc">Move</span> <div class="step" role="group" aria-label="How many to move at once"></div></div>
           <div class="step-row"><label for="newcomer" class="desc">Newcomers go to</label> <select id="newcomer"></select></div>
           <div id="snail-box" class="request" hidden>
-            <p id="snail-line"></p>
-            <div class="step-row"><label for="snail-reserve" class="desc">Reserve</label> <select id="snail-reserve"></select> <span class="desc">of storage, wood and stone</span></div>
+            <div class="snail-top"><p id="snail-line"></p><button type="button" id="snail-fold" class="small snail-fold" aria-expanded="true" aria-controls="snail-more" title="Minimize the snails">−</button></div>
+            <p id="snail-where" class="desc"></p>
+            <div class="step-row"><label for="snail-reserve" class="desc">Snails' reserve</label> <select id="snail-reserve"></select> <span class="desc">of storage, wood and stone</span></div>
             <p id="snail-held" class="desc"></p>
           </div>
           <ul id="rooms" class="list"></ul>

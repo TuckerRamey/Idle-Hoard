@@ -6,8 +6,8 @@
 // a refit, and doesn't work until the refit is done. The rooms that open
 // later are here too: what each one's workers do.
 
-import { GEMS, kindOf, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
-import { capacity, gemFits, population, working } from './economy';
+import { kindOf, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
+import { capacity, population, working } from './economy';
 import { fullName } from './named';
 import { unlocked } from './research';
 import { shuffleSnails } from './snails';
@@ -95,6 +95,12 @@ export function refitting(state: GameState, id: string): boolean {
   return (state.rooms[id]?.refit ?? 0) > 0;
 }
 
+/** How long a refit takes, in words. */
+export function refitWait(): string {
+  const h = SLOTS.refitHours;
+  return h === 1 ? 'an hour' : `${h} hours`;
+}
+
 export function refitCost(): { wood: number; stone: number } {
   return { ...SLOTS.refit };
 }
@@ -135,7 +141,7 @@ export function buildRoom(state: GameState, id: string, t: number): string | nul
   state.rooms[id] = { size: TUNING.roomStart, refit: t + SLOTS.refitHours * HOUR * 1000 };
   shuffleSnails(state);
   const def = roomDef(id)!;
-  return `The kobolds started fitting out a ${def.name.toLowerCase()}. It will be ready in ${SLOTS.refitHours} hours.`;
+  return `The kobolds started fitting out a ${def.name.toLowerCase()}. It will be ready in ${refitWait()}.`;
 }
 
 /**
@@ -163,7 +169,7 @@ export function swapRoom(state: GameState, from: string, to: string, t: number):
   if (state.kogoat.room === from) state.kogoat.room = 'lair';
   shuffleSnails(state);
   const who = left.length ? ` ${left.join(' and ')} went back to the crowd: the ${old.name.toLowerCase()} needs no elder now.` : '';
-  return `The ${old.name.toLowerCase()} is being refitted as a ${def.name.toLowerCase()}. It will be ready in ${SLOTS.refitHours} hours.${who}`;
+  return `The ${old.name.toLowerCase()} is being refitted as a ${def.name.toLowerCase()}. It will be ready in ${refitWait()}.${who}`;
 }
 
 /** Settle a new warren on a site: its five starting rooms, the greens room at the moss fields' starting size. */
@@ -216,11 +222,6 @@ export function tradeRate(state: GameState): number {
   return working(state, 'trading-post') * NEW.trade.perHour;
 }
 
-/** Gems the cutters make an hour at full pace. */
-export function gemCutRate(state: GameState): number {
-  return working(state, 'gem-cutters') * NEW.gemCut.perHour;
-}
-
 /** Kobolds the pit trains an hour at full pace. */
 export function trainRate(state: GameState): number {
   return working(state, 'training-pit') / NEW.trainHours;
@@ -228,10 +229,10 @@ export function trainRate(state: GameState): number {
 
 /**
  * `h` hours of the new rooms' work (slowed by food, `f`): refits finishing,
- * the gem cutters, the traders and the training pit. `keep` stores a good
+ * the traders and the training pit. `keep` stores a good
  * and returns how much fit.
  */
-export function roomsStep(state: GameState, h: number, f: number, at: number, rand: () => number, keep: (res: ResourceId, n: number) => number): string[] {
+export function roomsStep(state: GameState, h: number, f: number, at: number, keep: (res: ResourceId, n: number) => number): string[] {
   const out: string[] = [];
   for (const def of slotRooms(state)) {
     const r = state.rooms[def.id];
@@ -239,22 +240,6 @@ export function roomsStep(state: GameState, h: number, f: number, at: number, ra
       delete r.refit;
       out.push(`The ${def.name.toLowerCase()} is ready. The ${def.worker}s have started work.`);
     }
-  }
-  // the gem cutters: quartz or amber, while stone, copper and room on the hoard last
-  const cut = state.rooms['gem-cutters'];
-  if (cut && !cut.refit) {
-    const C = NEW.gemCut;
-    cut.made = (cut.made ?? 0) + gemCutRate(state) * f * h;
-    while (cut.made >= 1 && state.res.stone >= C.stone && state.res.copper >= C.copper && gemFits(state)) {
-      cut.made -= 1;
-      state.res.stone -= C.stone;
-      state.res.copper -= C.copper;
-      const g = GEMS[rand() < 0.5 ? 0 : 1];
-      state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
-      state.totalEarned += g.value;
-    }
-    // nothing piles up while they're stuck
-    cut.made = Math.min(cut.made, 1);
   }
   // the traders
   if (state.rooms['trading-post'] && !refitting(state, 'trading-post')) {

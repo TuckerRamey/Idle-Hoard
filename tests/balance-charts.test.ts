@@ -18,6 +18,7 @@ import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
 import { newGame } from '../src/game/state';
+import { bestFocuses, FOCUSES, focusOutput, SITE_KINDS } from '../src/game/colonies';
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
@@ -94,7 +95,7 @@ export function balanceData() {
   // 2. trained kobolds in iron kit needed for an even fight at each gate place, in the run it's the gate
   const CB = TUNING.combat;
   const ironTrained = CB.kit.iron * CB.trained;
-  const gates = [...L.runGates, 'ancient-keep', 'kings-castle'].map((id, i) => {
+  const gates = [...new Set([...L.runGates, 'walled-city', 'ancient-keep', 'kings-castle'])].map((id, i) => {
     const t = TARGETS.find((x) => x.id === id)!;
     const run = i + 1;
     const mult = raidResearch * L.egg.raid[tierIn(run)];
@@ -508,23 +509,21 @@ export function balanceData() {
   const full = (b: { per: number; cap: number }) => Math.round(b.cap / b.per);
   const pct = (x: number) => `${round(x * 100, 1)}%`;
   const newRooms = [
-    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} less eaten`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks`,
+    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} less eaten`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
       vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)` },
-    { room: 'Nursery', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses`,
+    { room: 'Nursery', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
       vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only` },
-    { room: 'Archive', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes`,
+    { room: 'Archive', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
       vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers` },
-    { room: "Gem cutters' bench", opens: 'Seam reading', each: `${NR.gemCut.perHour} gems an hour`, full: `${round(NR.gemCut.perHour * 10 * 24)} a day with 10 cutters`,
-      vs: `takes ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.stone).toLocaleString('en-US')} stone and ${(NR.gemCut.perHour * 10 * 24 * NR.gemCut.copper).toLocaleString('en-US')} copper a day; the garnish eats ${round(ELDER * TUNING.garnishPerPaceDay, 1)} a day at Elder` },
     { room: 'Training pit', opens: 'War drums', each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`, full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
       vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might` },
     { room: 'Trading post', opens: 'a win at the market town', each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`, full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
       vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus` },
-    { room: 'Dwarf forge', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths`,
+    { room: 'Dwarf forge', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
       vs: 'the bench has one crafter, so this is the only way to speed it past the elder\'s tricks' },
-    { room: 'Scrying pool', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers`,
+    { room: 'Scrying pool', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
       vs: `as many finds as ${round(NR.scrying.cap * 100 / 10, 0)} more explorers per 10 already out (but no extra shinies)` },
-    { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters`,
+    { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters, the most it takes`,
       vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours` },
   ];
   const slots = { start: TUNING.slots.start, max: TUNING.slots.max, refit: TUNING.slots.refit, hours: TUNING.slots.refitHours, newRooms };
@@ -571,8 +570,70 @@ export function balanceData() {
     radius: range(0, 30, 1).map((e) => [e + 1, rippleRadius(e)]),
   };
 
+  // crowding (balance list 7): the wait between arrivals is × 1 + (kobolds ÷ crowdScale) ^ crowdPower.
+  // The 1.8 line is the power before 7 Dec, kept for comparison.
+  const crowdAt = (pop: number, p: number) => 1 + (pop / TUNING.crowdScale) ** p;
+  const OLD_CROWD = 1.8;
+  const crowding = {
+    power: TUNING.crowdPower, old: OLD_CROWD, scale: TUNING.crowdScale,
+    sets: [
+      { label: `Crowding now (power ${TUNING.crowdPower})`, pts: range(0, 800, 10).map((n) => [n, round(crowdAt(n, TUNING.crowdPower), 2)]) },
+      { label: `Before 7 Dec (power ${OLD_CROWD})`, pts: range(0, 800, 10).map((n) => [n, round(crowdAt(n, OLD_CROWD), 2)]) },
+    ],
+    faster: [45, 100, 200, 400, 800].map((n) => [n, round(crowdAt(n, OLD_CROWD) / crowdAt(n, TUNING.crowdPower), 2)]),
+  };
+
+  // the dragon's meat (balance list 8): growing, it eats meatPerPace × size ^ meatExponent × its growth boosts
+  // (not the past-Adult seasoning); held back by the hoard or the lair, the plain amount. Run 5: every growth
+  // research, the scale at its run-5 tier (grow and meat), and every dragon-meat research.
+  const growResearch = researchMult('grow');
+  const meatResearch = researchMult('dragonMeat');
+  const meatAt = (size: number) => TUNING.meatPerPace * size ** TUNING.meatExponent;
+  const run5Grow = growResearch * L.scale.grow[tierIn(5)];
+  const run5Meat = meatResearch * L.scale.meat[tierIn(5)];
+  const meat = {
+    growResearch: round(growResearch, 2), run5Grow: round(run5Grow, 2), run5Meat: round(run5Meat, 2), growPerHour: TUNING.growPerHour,
+    sets: [
+      { label: 'Run 1, growing (every growth research)', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * meatResearch * growResearch, 1)]) },
+      { label: 'Run 1, not growing', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * meatResearch, 1)]) },
+      { label: 'Run 5, growing (research and the scale)', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * run5Meat * run5Grow, 1)]) },
+      { label: 'Run 5, not growing', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * run5Meat, 1)]) },
+    ],
+    // meat a pace grown, before Adult: the same whatever the boosts
+    perPace: round(meatAt(100) / TUNING.growPerHour, 1),
+  };
+
+  // colonies (balance list 9): each site at full size, the whole colony on one resource, and on its best two (primary/secondary)
+  const CO = TUNING.colony;
+  const P1 = CO.primaryShare;
+  const colonyRows = SITE_KINDS.map((k) => {
+    const pop = Math.round(CO.room * k.room);
+    const all = Object.fromEntries(FOCUSES.map((f) => [f.id, focusOutput(k, f.id, pop)]));
+    const [a, b] = bestFocuses(k);
+    const one = (f: string) => { const o = all[f] as Record<string, number>; return Object.entries(o).map(([r, n]) => `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')}${r === 'iron' ? ' iron' : ''}`).join(' + '); };
+    const best = [[a, P1], [b, 1 - P1]] as const;
+    return {
+      site: k.name, pop, fill: round(Math.max(0, pop - CO.cost.kobolds) / (CO.growPerHour * k.grow), 0),
+      ...Object.fromEntries(FOCUSES.map((f) => [f.id, `${one(f.id)} (×${k.focus[f.id]})`])),
+      best: best.map(([f, sh]) => `${Math.round(sh * 100)}% ${FOCUSES.find((x) => x.id === f)!.name.toLowerCase()}: ${Object.entries(focusOutput(k, f, pop * sh)).map(([r, n]) => `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')} ${r}`).join(' + ')}`).join('; '),
+    };
+  });
+  const colonies = { rows: colonyRows, perKobold: CO.perKobold, primary: P1, base: CO.room, cost: CO.cost.kobolds, grow: CO.growPerHour,
+    // bars: what each site sends at full size with the whole colony on each resource, in multiples of that resource's base rate
+    sets: FOCUSES.map((f) => ({ label: f.name, pts: SITE_KINDS.map((k, i) => [i, round(Math.round(CO.room * k.room) * k.focus[f.id], 1)]) })),
+    sites: SITE_KINDS.map((k) => k.name) };
+
+  // hidden raid places (balance list 5): each turns up at findShare of its strength; the dragon alone, no boosts
+  const sizeForMight = (m: number) => { let s = TUNING.raidSize; while (dragonMight(s) < m && s < 5000) s += 1; return s; };
+  const places = TARGETS.map((t, i) => ({
+    place: t.name, power: t.power, find: round(t.power * TUNING.raids.findShare),
+    start: i < 3, findSize: i < 3 ? 'from the start' : String(sizeForMight(t.power * TUNING.raids.findShare)), beatSize: String(sizeForMight(t.power)),
+    gate: L.runGates.includes(t.id) ? `run ${L.runGates.indexOf(t.id) + 1}` : '',
+  }));
+
   return {
     made: new Date().toISOString().slice(0, 10),
+    crowding, meat, colonies, places, findShare: TUNING.raids.findShare,
     chatter,
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,

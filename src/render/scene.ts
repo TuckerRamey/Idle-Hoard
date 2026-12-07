@@ -630,7 +630,6 @@ const STATION_POSE: Record<string, KoboldStrip> = {
   kitchen: 'kobold_den_eat',
   nursery: 'kobold_stand',
   archive: 'kobold_sit_wait',
-  'gem-cutters': 'kobold_deephole_pick',
   'training-pit': 'kobold_dig_claws',
   'trading-post': 'kobold_expedition_pack',
   'dwarf-forge': 'kobold_deephole_pick',

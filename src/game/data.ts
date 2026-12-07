@@ -67,7 +67,7 @@ export interface RoomDef {
    * What the room's work makes. 'effect' rooms make nothing: their workers
    * give a bonus, a little per worker up to a cap (plan 2b).
    */
-  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'gems' | 'trade' | 'train';
+  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'trade' | 'train';
   /** Research that opens it (the lab and the shaman circle, which take no slot). */
   requires?: string;
   /** Takes a work-room slot. */
@@ -209,7 +209,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Kitchen',
     worker: 'cook',
     description: 'A proper kitchen with a proper fire. Cooks stretch the greens further, so everyone eats a little less.',
-    does: 'Kobolds eat 1% less per cook, up to 25% less.',
+    does: 'Kobolds eat 1% less per cook, up to 25% less at 25 cooks, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { research: ['proper-kitchen'] },
@@ -372,7 +372,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Nursery',
     worker: 'nurse',
     description: 'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
-    does: 'Arrivals 2% faster per nurse, up to 40%.',
+    does: 'Arrivals 2% faster per nurse, up to 40% at 20 nurses, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { research: ['bunk-beds', 'storytelling'] },
@@ -386,7 +386,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Archive',
     worker: 'scribe',
     description: 'Shelves of scratched slates: everything the lab ever learned, and some of what it only thought it learned.',
-    does: 'Research 1% faster per scribe, up to 30%.',
+    does: 'Research 1% faster per scribe, up to 30% at 30 scribes, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { research: ['lab-notebooks'] },
@@ -394,20 +394,6 @@ export const ROOMS: RoomDef[] = [
     sprite: 'kobold-researcher',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
     firstText: 'The first scribe filed the lab\'s notes in order. Nobody can find anything now, but it looks very tidy.',
-  },
-  {
-    id: 'gem-cutters',
-    name: "Gem cutters' bench",
-    worker: 'gem cutter',
-    description: 'Cutters grind cheap gems out of stone and copper: quartz and amber, for the hoard and the dragon\'s garnish.',
-    does: 'Each cutter makes 0.2 quartz or amber an hour, from 20 stone and 50 copper each.',
-    makes: 'gems',
-    slot: true,
-    needs: { research: ['seam-reading'] },
-    seat: false,
-    sprite: 'kobold-miner',
-    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
-    firstText: 'The first gem cutter ground a lump of stone for a whole day. It is now a smaller lump of stone, but shinier.',
   },
   {
     id: 'training-pit',
@@ -442,7 +428,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Dwarf forge',
     worker: 'smith',
     description: 'The dwarf hold\'s forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.',
-    does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%.',
+    does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
     makes: 'effect',
     slot: true,
     needs: { win: 'dwarf-hold' },
@@ -456,7 +442,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Scrying pool',
     worker: 'seer',
     description: 'A still pool from the wizard\'s tower. Seers stare into it and tell the explorers where to look.',
-    does: 'Discoveries turn up 5% more often per seer, up to 50%.',
+    does: 'Discoveries turn up 5% more often per seer, up to 50% at 10 seers, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { win: 'wizard-tower' },
@@ -470,7 +456,7 @@ export const ROOMS: RoomDef[] = [
     name: 'War camp',
     worker: 'quartermaster',
     description: 'Maps of the walled city, packed sacks by the door, and quartermasters who know where everything is.',
-    does: 'Raids come home 2.5% sooner per quartermaster, up to 25%.',
+    does: 'Raids come home 2.5% sooner per quartermaster, up to 25% at 10 quartermasters, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { win: 'walled-city' },

@@ -10,7 +10,7 @@
 
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
-import { FOCUSES, SITE_KINDS } from './colonies';
+import { FOCUSES, SITE_KINDS, type Focus } from './colonies';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
 import { TRADE_GOODS } from './rooms';
 import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
@@ -20,6 +20,7 @@ import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
+import { CREW_CAPS } from './economy';
 import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState, type WorkProgress } from './state';
 import { workDef } from './works';
 
@@ -143,6 +144,20 @@ function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
 const WHY = ['hungry', 'hoard', 'lair', 'away', 'resting'] as const;
 const SEASONINGS: Seasoning[] = ['none', 'copper', 'silver', 'gold', 'platinum'];
 
+/**
+ * A colony's primary and secondary. Older saves had three focuses: food
+ * becomes greens then meat; stone and wood becomes wood then stone at the
+ * fungal forest and stone then wood elsewhere; metals becomes copper then stone.
+ */
+function colonyFocus(kind: string, focus: unknown, second: unknown): { focus: Focus; second: Focus } {
+  const ok = (f: unknown): f is Focus => FOCUSES.some((x) => x.id === f);
+  if (ok(focus) && ok(second) && focus !== second) return { focus, second };
+  if (focus === 'build') return kind === 'fungal-forest' ? { focus: 'wood', second: 'stone' } : { focus: 'stone', second: 'wood' };
+  if (focus === 'metals') return { focus: 'copper', second: 'stone' };
+  if (ok(focus)) return { focus, second: focus === 'greens' ? 'meat' : 'greens' };
+  return { focus: 'greens', second: 'meat' };
+}
+
 function normalizeColonies(v: unknown): GameState['colonies'] {
   const c = obj(v);
   const used = new Set<number>();
@@ -157,9 +172,7 @@ function normalizeColonies(v: unknown): GameState['colonies'] {
         id,
         kind: x.kind,
         foundAt: num(x.foundAt, 0),
-        colony: col
-          ? { focus: FOCUSES.some((f) => f.id === col.focus) ? col.focus : 'food', pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0) }
-          : null,
+        colony: col ? { ...colonyFocus(x.kind, col.focus, col.second), pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0), sent: Math.min(1, num(col.sent, 0)) } : null,
       };
     });
   return { sites, misses: Math.max(0, Math.floor(num(c.misses, 0))), nextId: Math.max(Math.floor(num(c.nextId, 1)), ...sites.map((x: ColonySite) => x.id + 1), 1) };
@@ -251,6 +264,8 @@ function normalizeLegacy(v: unknown): Legacy {
     tomb: num(l.tomb, 0),
     stair: Math.floor(num(l.stair, 0)),
     beaten: strs(l.beaten),
+    // older saves: the first three, and every place already beaten or won a milestone at
+    found: Array.isArray(l.found) ? [...new Set(strs(l.found))] : [...new Set([...base.found, ...strs(l.beaten), ...strs(l.milestones).filter((m) => m.startsWith('raid:')).map((m) => m.slice(5))])],
     reached: strs(l.reached, known),
     heirTiers: normalizeHeirTiers(l, known),
     kogoat: normalizeKogoatLegacy(l.kogoat),
@@ -385,7 +400,6 @@ function normalizeRooms(v: unknown, start: Record<string, RoomState>): Record<st
     const o = obj(r);
     const room: RoomState = { size: num(o.size, base.size) };
     if (num(o.refit, 0) > 0) room.refit = num(o.refit, 0);
-    if (num(o.made, 0) > 0) room.made = num(o.made, 0);
     const tr = obj(o.trade);
     if (TRADE_GOODS.includes(tr.from) && TRADE_GOODS.includes(tr.to) && tr.from !== tr.to) room.trade = { from: tr.from, to: tr.to };
     rooms[def.id] = room;
@@ -400,6 +414,9 @@ export function normalize(raw: unknown, now: number): GameState {
   const r = obj(s.res);
   for (const def of RESOURCES) res[def.id as ResourceId] = num(r[def.id], s.res ? 0 : base.res[def.id]);
   const rooms = normalizeRooms(s.rooms, base.rooms);
+  // a refit started under a longer fit-out time finishes no later than a new one would
+  const refitBy = num(s.lastTick, now) + TUNING.slots.refitHours * 3_600_000;
+  for (const room of Object.values(rooms)) if (room.refit && room.refit > refitBy) room.refit = refitBy;
   const d = obj(s.dragon);
   const dragon: DragonState = {
     hatched: d.hatched === true,
@@ -482,13 +499,30 @@ export function normalize(raw: unknown, now: number): GameState {
   if (odd.kogoat && !legacy.kogoat.foundRun) legacy.kogoat.foundRun = legacy.run;
   const settings = obj(s.settings);
   const craft = obj(s.craft);
+  // kobolds in a kind of room the game no longer has (the gem cutters' bench) go idle
+  const crews = normalizeCounts(s.crews, true);
+  let idle = Math.floor(num(s.idle, 0));
+  for (const id of Object.keys(crews))
+    if (!roomDef(id)) {
+      idle += crews[id];
+      delete crews[id];
+    }
+  // and any over a room's crew cap (the nursery's 20 nurses, the kitchen's 25 cooks...)
+  for (const [id, b] of Object.entries(CREW_CAPS)) {
+    const most = Math.round(b.cap / b.per);
+    if ((crews[id] ?? 0) > most) {
+      idle += crews[id] - most;
+      crews[id] = most;
+    }
+  }
+  const newcomer = typeof s.newcomer === 'string' && (s.newcomer === 'auto' || s.newcomer === 'idle' || roomDef(s.newcomer)) ? s.newcomer : 'auto';
   return {
     res,
     gems: normalizeCounts(s.gems),
     totalEarned: num(s.totalEarned, 0),
-    idle: Math.floor(num(s.idle, 0)),
-    crews: normalizeCounts(s.crews, true),
-    newcomer: typeof s.newcomer === 'string' ? s.newcomer : 'auto',
+    idle,
+    crews,
+    newcomer,
     rooms,
     discoveries,
     nextDiscoveryId: Math.max(Math.floor(num(s.nextDiscoveryId, 1)), ...discoveries.map((x: { id: number }) => x.id + 1), 1),
@@ -537,6 +571,10 @@ export function normalize(raw: unknown, now: number): GameState {
     legacy,
     kogoat: normalizeKogoatRun(s.kogoat),
     snails: normalizeSnailRun(s.snails),
+    evolved: (Array.isArray(s.evolved) ? s.evolved : [])
+      .filter((e: any) => e && typeof e.title === 'string' && Array.isArray(e.gains))
+      .slice(-5)
+      .map((e: any) => ({ title: String(e.title), gains: e.gains.filter((g: unknown) => typeof g === 'string').map(String) })),
   };
 }
 

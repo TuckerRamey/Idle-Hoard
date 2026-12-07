@@ -35,7 +35,7 @@ export const TUNING = {
     start: 5,
     max: 8,
     refit: { wood: 300, stone: 300 },
-    refitHours: 12,
+    refitHours: 1,
   },
   /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
   newRooms: {
@@ -45,8 +45,6 @@ export const TUNING = {
     nursery: { per: 0.02, cap: 0.4 },
     /** Research faster by this much per scribe, up to the cap. */
     archive: { per: 0.01, cap: 0.3 },
-    /** Cheap gems (quartz or amber) a gem cutter makes an hour, and what each one takes. */
-    gemCut: { perHour: 0.2, stone: 20, copper: 50 },
     /** Hours a kobold spends in the training pit to be trained (trained kobolds fight at combat.trained). */
     trainHours: 24,
     /** Goods a trader buys an hour, and how many of the surplus good each one costs. */
@@ -111,7 +109,7 @@ export const TUNING = {
   /** At this many kobolds arrivals are half as fast... */
   crowdScale: 45,
   /** ...and crowding grows as (kobolds ÷ crowdScale) to this power. */
-  crowdPower: 1.8,
+  crowdPower: 1.6,
   /**
    * Food in the formula: spare greens (made minus eaten). With none spare
    * nobody new comes; with this many kobolds' worth of eating spare or more
@@ -346,8 +344,16 @@ export const TUNING = {
     room: 80,
     /** Kobolds a colony gains per hour, before its site. */
     growPerHour: 1,
-    /** What one colony kobold sends home per hour, by focus. */
-    perKobold: { greens: 10, wood: 5, stone: 5, copper: 30, iron: 0.5 },
+    /**
+     * What one colony kobold sends home per hour, by focus: about a third of a
+     * worker in the warren's own room (meat 4 against greens 10 is the pens'
+     * 11 against the fields' 30), research points, and grown kobolds walking
+     * home (an 80-kobold colony sends about 1.6 an hour). Iron comes with
+     * copper where the site has it.
+     */
+    perKobold: { greens: 10, meat: 4, wood: 10, stone: 10, copper: 30, iron: 0.5, research: 0.4, kobolds: 0.02 },
+    /** Share of a colony's kobolds on its primary focus; the rest work the secondary. */
+    primaryShare: 0.75,
     /** The warden's Sprawling perk: the colony holds this much more. */
     sprawling: 0.25,
   },
@@ -447,6 +453,8 @@ export const TUNING = {
     /** Hours before a place can be raided again: its base trip hours × this × rebuildGrowth ^ wins there. */
     rebuildPerTripHour: 2,
     rebuildGrowth: 1.12,
+    /** A hidden place turns up once the warren's raid power (the dragon and the idle kobolds, with boosts) reaches this share of its strength. The farmstead, hamlet and village are known from the start. */
+    findShare: 0.5,
   },
 
 
@@ -458,7 +466,7 @@ export const TUNING = {
      * runGateSize paces in that same run. Once all are passed (the platinum
      * egg), new runs stay open.
      */
-    runGates: ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city'],
+    runGates: ['village', 'market-town', 'dwarf-hold', 'wizard-tower'],
     runGateSize: 200,
     /** Generations in an era: descending from the last one starts a new era. */
     generationsPerEra: 3,
@@ -574,10 +582,10 @@ export const TUNING = {
     shuffleHours: 6,
     /** Paces each snail grows its room per hour, at the room's normal dig cost. Kobold dig boosts don't apply. */
     pacesPerHour: 1,
-    /** The reserve: snails leave this share of storable wood and stone alone. The player sets it in steps of `reserveStep`, up to `reserveMax`. */
+    /** The reserve: snails leave this share of storable wood and stone alone. The player sets it in steps of `reserveStep`, up to `reserveMax`; at 100% the snails are off and never dig. */
     reserveStart: 0.5,
     reserveStep: 0.1,
-    reserveMax: 0.9,
+    reserveMax: 1,
     /** Hours between their chronicle lines, at random in [min, max]. */
     lineHours: [10, 30] as [number, number],
     /** Hours before "the snails have stopped" can be said again. */

@@ -27,12 +27,12 @@ function win(s: ReturnType<typeof game>, target: string, t = T0) {
 }
 
 describe('new runs', () => {
-  it('open with the egg stolen back from the market town, and the egg makes the hoard shine', () => {
+  it('open with the egg stolen back from the village, and the egg makes the hoard shine', () => {
     const s = hatched(game(), 300);
     s.res.copper = 1_000_000;
     expect(newRunsOpen(s)).toBe(false);
     const worth = hoardValue(s);
-    const r = win(s, 'market-town');
+    const r = win(s, 'village');
     expect(r.lines.join(' ')).toMatch(/egg/);
     expect(newRunsOpen(s)).toBe(true);
     // the egg works from the next warren
@@ -43,14 +43,14 @@ describe('new runs', () => {
     expect(shine(s)).toBeCloseTo(TUNING.legacy.egg.shine[1]);
     expect(hoardValue(s)).toBeGreaterThan(worth * 1.4);
     // a second win doesn't count twice
-    win(s, 'market-town', T0 + 100 * H);
+    win(s, 'village', T0 + 100 * H);
     expect(heirloomTier(s, 'egg')).toBe(1);
     expect(s.legacy.points).toBe(TUNING.legacy.milestonePoints);
   });
 
   it('each raid milestone raises the egg a tier, up to platinum, but only one a run', () => {
     const s = hatched(game(), 300);
-    for (const t of ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city']) win(s, t);
+    for (const t of ['village', 'market-town', 'dwarf-hold', 'wizard-tower']) win(s, t);
     expect(heirloomTier(s, 'egg', true)).toBe(1);
     // the rest wait for later warrens, one a run
     for (let run = 1; run <= 4; run++) {
@@ -73,14 +73,14 @@ describe('new runs', () => {
     s.res.copper = 3_000_000;
     s.totalEarned = 3_000_000;
     s.fears['pitchforks'] = { count: 3, firstAt: T0, where: 'Farmstead' };
-    win(s, 'market-town');
+    win(s, 'village');
     s.legacy.peakKobolds = 200;
     const card = legacyCard(s);
     expect(card.total).toBeGreaterThan(30);
     const next = newRun(s, T0 + 14 * 24 * H, 'peaceful');
     expect(next.legacy.run).toBe(2);
     expect(next.legacy.record).toBe(280);
-    expect(next.legacy.milestones).toContain('raid:market-town');
+    expect(next.legacy.milestones).toContain('raid:village');
     expect(next.legacy.points).toBeCloseTo(s.legacy.points + card.total);
     expect(next.legacy.line).toHaveLength(1);
     expect(next.legacy.line[0].days).toBe(14);
@@ -172,8 +172,8 @@ describe("the Chieftain's legacy", () => {
     s.res.copper = 1_000_000;
     s.idle = 20;
     expect(pourTomb(s, 0.5)).toBe(0);
-    s.legacy.milestones.push('raid:market-town');
-    s.legacy.beaten.push('market-town');
+    s.legacy.milestones.push('raid:village');
+    s.legacy.beaten.push('village');
     expect(pourTomb(s, 0.5)).toBe(500_000);
     expect(rawHoardValue(s)).toBe(500_000);
     const lines = sendDownStair(s, 15, T0);
@@ -235,7 +235,7 @@ describe('challenges and other milestones', () => {
 
   it('saves keep the legacy', () => {
     const s = hatched(game(), 300);
-    win(s, 'market-town');
+    win(s, 'village');
     s.legacy.ranks.war = 2;
     s.legacy.challenge = { id: 'hurry', status: 'failed' };
     const back = deserialize(serialize(s, T0), T0);
@@ -269,15 +269,15 @@ describe('spending this run\'s points', () => {
 describe('run gates', () => {
   it('each new run needs the next place beaten, and from the second on an Adult dragon in the same run', () => {
     const s = hatched(game(), 100);
-    s.legacy.beaten.push('market-town');
+    s.legacy.beaten.push('village');
     expect(newRunsOpen(s)).toBe(true);
     let next = newRun(s, T0 + 100 * H);
     expect(next.legacy.gate).toBe(1);
-    // run 2: the market town again isn't enough
+    // run 2: the village again isn't enough
     next.dragon.size = 300;
-    next.legacy.beaten.push('market-town');
+    next.legacy.beaten.push('village');
     expect(newRunsOpen(next)).toBe(false);
-    next.legacy.beaten.push('dwarf-hold');
+    next.legacy.beaten.push('market-town');
     expect(newRunsOpen(next)).toBe(true);
     // but the dragon must be Adult too
     next.dragon.size = TUNING.legacy.runGateSize - 1;
@@ -286,7 +286,7 @@ describe('run gates', () => {
     next.dragon.size = TUNING.legacy.runGateSize;
     next = newRun(next, T0 + 200 * H);
     expect(next.legacy.gate).toBe(2);
-    expect(runGateText(next)).toMatch(/wizard's tower/);
+    expect(runGateText(next)).toMatch(/dwarf hold/);
     // past the last gate (the platinum egg), new runs stay open
     next.legacy.gate = TUNING.legacy.runGates.length;
     expect(newRunsOpen(next)).toBe(true);

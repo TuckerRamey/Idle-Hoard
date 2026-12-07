@@ -6,7 +6,7 @@
 
 import { METALS, type MetalId } from './data';
 import type { GameState } from './state';
-import { adaptRank, clashes, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
+import { adaptLine, adaptRank, clashes, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
 import { TUNING } from './tuning';
 
 export interface FormDef {
@@ -149,6 +149,44 @@ export function formName(state: GameState, jewelled: boolean): string | null {
 }
 
 /** Note a form or modifier in the bestiary and the run's gifts. Returns true the first time it's ever seen. */
+/** The gift line a form or true form brings, at the rank the line would reach by keeping it. */
+export function giftGain(state: GameState, id: GiftId): string {
+  return `For the line to keep, if it chooses: ${giftLine(id, Math.min(maxGiftRank(id), giftRank(state, id) + 1))}.`;
+}
+
+const BESTIARY = 'A new entry in the bestiary: every warren after this one remembers what it taught.';
+
+/** Queue the evolution window: what it became, and each thing gained, plainly, with its number. */
+export function noteEvolution(state: GameState, title: string, gains: string[]) {
+  state.evolved.push({ title, gains });
+  if (state.evolved.length > 5) state.evolved.shift();
+}
+
+/** The Elder form's window. */
+export function noteElder(state: GameState, def: FormDef, first: boolean) {
+  noteEvolution(state, `The dragon is a ${def.name.toLowerCase()}`, [def.text, giftGain(state, def.gift as GiftId), ...(first ? [BESTIARY] : [])]);
+}
+
+/** The jewelled hide's window. */
+export function noteJewelled(state: GameState, jewelCount: number, first: boolean) {
+  noteEvolution(state, "The dragon's hide is jewelled", [
+    `Gems turn up ×${TUNING.jewelledGems} as often, from exploring and raids.`,
+    `The ${jewelCount} jewels in its hide make the hoard shine +${Math.round(jewelCount * TUNING.jewelShine * 100)}% (each one +${Math.round(TUNING.jewelShine * 100)}%).`,
+    giftGain(state, JEWELLED.gift as GiftId),
+    ...(first ? [BESTIARY] : []),
+  ]);
+}
+
+/** The true form's window. */
+export function noteTrueForm(state: GameState, name: string, text: string, gift: GiftId, adaptation: AdaptationId, first: boolean) {
+  noteEvolution(state, `The dragon is ${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`, [
+    text,
+    giftGain(state, gift),
+    `Also for the line to keep: ${adaptLine(adaptation, Math.min(maxAdaptRank(adaptation), adaptRank(state, adaptation) + 1))}.`,
+    ...(first ? [BESTIARY] : []),
+  ]);
+}
+
 export function recordForm(state: GameState, def: FormDef): boolean {
   const leg = state.legacy;
   if (!leg.earned.includes(def.gift)) leg.earned.push(def.gift);

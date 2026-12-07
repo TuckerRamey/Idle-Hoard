@@ -135,16 +135,6 @@ describe('the rooms that open later', () => {
     expect(tripHours(s, targetDef('village')!)).toBeCloseTo(trip * 0.75);
   });
 
-  it('the gem cutters turn stone and copper into quartz and amber', () => {
-    const s = withRoom(game(), 'gem-cutters', 10);
-    s.res.copper = 10_000;
-    tick(s, 10 * 3600, T0);
-    const n = (s.gems.quartz ?? 0) + (s.gems.amber ?? 0);
-    expect(n).toBeGreaterThanOrEqual(19);
-    expect(n).toBeLessThanOrEqual(20);
-    expect(s.res.copper).toBeLessThan(10_000 - 19 * 50 + 1e-6 + 10 * 660 + 1);
-  });
-
   it('the trading post swaps a surplus 3 for 1', () => {
     const s = withRoom(game(), 'trading-post', 2);
     expect(setTrade(s, 'greens', 'stone')).toBe(true);
@@ -164,6 +154,8 @@ describe('the rooms that open later', () => {
     const plain10 = raidPower(s, 10, 0, 0) - raidPower(s, 0, 0, 0);
     expect(raidPower(s, 10, 0, 10) - raidPower(s, 0, 0, 0)).toBeCloseTo(plain10 * TUNING.combat.trained);
     s.idle += 10;
+    // it went hungry over the day (no pens here): fed, it can raid
+    s.dragon.why = null;
     expect(sendRaid(s, 'farmstead', 10, s.lastTick + H)).toBe(true);
     expect(s.dragon.raid?.trained).toBe(10);
   });

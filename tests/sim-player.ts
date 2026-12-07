@@ -6,7 +6,7 @@ import { buyRank } from '../src/game/legacy';
 // worked, and the dragon raids the strongest place it can win at.
 
 import { advanceTo, assign, foundWarren, beds, digBlocked, fits, food, inRoom, perWorker, population } from '../src/game/economy';
-import { meatNeed } from '../src/game/dragon';
+import { meatGrowing } from '../src/game/dragon';
 import { assignDiscovery, danger } from '../src/game/expeditions';
 import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src/game/research';
 import { raidBlocked, raidOdds, raidsOpen, sendRaid } from '../src/game/raids';
@@ -54,7 +54,7 @@ function arrange(s: GameState) {
   want('fields', Math.ceil((fd.wanted * 1.15) / Math.max(1, perField)) + 1);
   // out of beds: dig the den before anything else, or nobody new can come
   if (beds(s) - population(s) < 4) put('den', 2);
-  if (s.dragon.hatched) want('pens', Math.ceil((meatNeed(s) * 1.2) / Math.max(1, perWorker(s, 'pens'))));
+  if (s.dragon.hatched) want('pens', Math.ceil((meatGrowing(s) * 1.2) / Math.max(1, perWorker(s, 'pens'))));
   // the pens eat greens too
   want('fields', Math.ceil((food(s).wanted * 1.15) / Math.max(1, perField)) + 1);
   for (const r of ['grove', 'quarry']) want(r, 1);
@@ -82,7 +82,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
     if (!site.colony) {
       const line = foundColony(s, site.id, now);
       if (line) log.colonies.push({ hours, kind: site.kind });
-    } else if (site.colony.pop >= colonyRoom(s, site.id) * 0.8) setFocus(s, site.id, 'metals');
+    } else if (site.colony.pop >= colonyRoom(s, site.id) * 0.8) setFocus(s, site.id, 'copper', 'stone');
   }
   arrange(s);
   // elder perks: Taskmaster when offered, else whatever comes first

@@ -1,6 +1,7 @@
 // Everything that is saved. Keep it plain JSON.
 
 import type { Chief } from './chief';
+import type { Focus } from './colonies';
 import { ROOMS, type MetalId, type ResourceId } from './data';
 import { TUNING } from './tuning';
 
@@ -48,7 +49,8 @@ export interface ColonySite {
   /** A SITE_KINDS id. */
   kind: string;
   foundAt: number;
-  colony: { focus: 'food' | 'build' | 'metals'; pop: number; foundedAt: number } | null;
+  /** A founded colony: its primary focus (75% of its kobolds work it) and secondary (the rest), its size, and kobolds due home. */
+  colony: { focus: Focus; second: Focus; pop: number; foundedAt: number; sent?: number } | null;
 }
 
 /** A crowd kobold asking to be appointed to a seat, and the trick they'd bring. */
@@ -328,6 +330,8 @@ export interface Legacy {
   stair: number;
   /** Places beaten at least once this run. */
   beaten: string[];
+  /** Surface places the kobolds know the way to, kept for every later warren. */
+  found: string[];
   /** Milestones first reached this run. */
   reached: string[];
   /** Things that have happened in any run that open later projects (e.g. 'gem-vein': a gem vein was worked). */
@@ -394,7 +398,7 @@ export interface WorkProgress {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0, stairPts: 0, stairFound: false, carryStores: 0.25, relics: [] };
+  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], found: ['farmstead', 'hamlet', 'village'], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0, stairPts: 0, stairFound: false, carryStores: 0.25, relics: [] };
 }
 
 export interface RoomState {
@@ -403,8 +407,6 @@ export interface RoomState {
   refit?: number;
   /** The trading post's swap: what it sells and what it buys. */
   trade?: { from: ResourceId; to: ResourceId };
-  /** Work toward the next piece (the gem cutters). */
-  made?: number;
 }
 
 export interface GameState {
@@ -469,6 +471,13 @@ export interface GameState {
   kogoat: KogoatRun;
   /** The snails this run (none until the run after the jar is found). */
   snails: SnailRun;
+  /** Evolutions not yet shown in their window: what the dragon became and what was gained. */
+  evolved: Evolution[];
+}
+
+export interface Evolution {
+  title: string;
+  gains: string[];
 }
 
 export function newDragon(): DragonState {
@@ -520,6 +529,7 @@ export function newGame(now: number): GameState {
     legacy: newLegacy(),
     kogoat: newKogoatRun(),
     snails: newSnailRun(),
+    evolved: [],
   };
 }
 

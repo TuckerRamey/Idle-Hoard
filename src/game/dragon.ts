@@ -11,20 +11,41 @@ import { raidReturn } from './raids';
 import { kogoatRoomBonus } from './kogoat';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
 import { mult, openResearch, researchOpen, unlocked } from './research';
-import { DRAGON_FORMS, JEWELLED, formFromSeasoning, recordForm } from './forms';
+import { DRAGON_FORMS, JEWELLED, formFromSeasoning, noteElder, noteJewelled, recordForm } from './forms';
 import type { GameState, Seasoning } from './state';
 import { HOUR, TUNING } from './tuning';
 
-/** Meat per hour the dragon eats at its size. */
+/** Meat per hour the dragon eats at its size while it isn't growing (stuck on the hoard or the lair). */
 export function meatNeed(state: GameState, size = state.dragon.size): number {
   if (!state.dragon.hatched) return 0;
   return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat') * scaleMeat(state);
 }
 
+/**
+ * Meat per hour while it grows: the resting amount × its growth boosts
+ * (research, the Kogoat on the hoard, heirlooms, Dragon-friend), so meat per
+ * pace grown stays the same. Past Adult the seasoning's speed-up (and plain
+ * meat's slow-down) doesn't count.
+ */
+export function meatGrowing(state: GameState, size = state.dragon.size): number {
+  return meatNeed(state, size) * growBoost(state);
+}
+
+/** What it eats an hour right now: the growing amount unless something other than meat stops it growing. */
+export function meatNow(state: GameState): number {
+  const why = state.dragon.why;
+  return why === 'hoard' || why === 'lair' ? meatNeed(state) : meatGrowing(state);
+}
+
+/** Every growth boost but the past-Adult seasoning: ×1 with none. */
+export function growBoost(state: GameState): number {
+  // the Kogoat on the hoard: the dragon grows faster, mostly out of spite
+  return mult(state, 'grow') * scaleGrow(state) * friendGrow(state) * (1 + kogoatRoomBonus(state, 'lair'));
+}
+
 /** Paces an hour it grows while happy. */
 export function growRate(state: GameState): number {
-  // the Kogoat on the hoard: the dragon grows faster, mostly out of spite
-  return TUNING.growPerHour * mult(state, 'grow') * scaleGrow(state) * friendGrow(state) * (1 + kogoatRoomBonus(state, 'lair')) * adultGrow(state);
+  return TUNING.growPerHour * growBoost(state) * adultGrow(state);
 }
 
 /** Is it Adult yet? */
@@ -118,6 +139,7 @@ function garnishStep(state: GameState, hours: number): string[] {
       if (!wasJewelled && isJewelled(state)) {
         d.jewelled = true;
         const first = recordForm(state, JEWELLED);
+        noteJewelled(state, jewels(state).length, first);
         lines.push(`The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
       }
     }
@@ -197,13 +219,15 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
     }
   }
   const h = dt / HOUR;
-  // it eats whether or not it grows
-  const want = meatNeed(state) * h;
+  // it eats whether or not it grows: its plain amount while the hoard or the lair holds it back,
+  // and more while it grows (resting after a raid counts: it grows then too)
+  const stuck = hoardValue(state) < hoardNeed(d.size) ? 'hoard' : d.size >= lairRoom(state) - 1e-9 ? 'lair' : null;
+  const want = (stuck ? meatNeed(state) : meatGrowing(state)) * h;
   const fed = state.res.meat >= want - 1e-9;
-  state.res.meat = Math.max(0, state.res.meat - want);
+  // short of what growing takes, it doesn't grow, and eats only its plain amount
+  state.res.meat = Math.max(0, state.res.meat - (fed ? want : meatNeed(state) * h));
   if (!fed) d.why = 'hungry';
-  else if (hoardValue(state) < hoardNeed(d.size)) d.why = 'hoard';
-  else if (d.size >= lairRoom(state) - 1e-9) d.why = 'lair';
+  else if (stuck) d.why = stuck;
   else if (t < d.restUntil) d.why = 'resting';
   else d.why = null;
   if (d.why === null || d.why === 'resting') {
@@ -230,6 +254,7 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       d.form = m;
       const def = DRAGON_FORMS[m];
       const first = recordForm(state, def);
+      noteElder(state, def, first);
       out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
     }
     if (d.why === 'resting') d.why = null;

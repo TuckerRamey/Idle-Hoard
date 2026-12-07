@@ -1,6 +1,6 @@
 // New runs. Milestones (a raid won, a research goal, a dragon size, a
 // challenge finished) each count once, ever, and raise an heirloom a tier.
-// The first win against the market town brings back a stolen egg, and from
+// The first win against the village brings back a stolen egg, and from
 // then on a kobold can leave with an egg to start a new warren: a new run.
 // The Chieftain's legacy is the other reward: points for how far the run got
 // and for what was poured into the tomb or sent down the deep stair, spent on
@@ -38,8 +38,8 @@ export function runGateNeeds(state: GameState): { place: string; won: boolean; s
 }
 
 /**
- * New runs open by beating the next place in runGates this run (the market
- * town for the first), and from the second on by also raising the dragon to
+ * New runs open by beating the next place in runGates this run (the village
+ * for the first), and from the second on by also raising the dragon to
  * runGateSize paces in the same run. After the last gate they stay open.
  */
 export function newRunsOpen(state: GameState): boolean {
@@ -51,7 +51,8 @@ export function runGateText(state: GameState): string | null {
   const g = runGateNeeds(state);
   if (!g) return null;
   const name = (TARGETS.find((t) => t.id === g.place)?.name ?? g.place).toLowerCase();
-  const parts = [...(g.won ? [] : [`beat the ${name}`]), ...(g.size ? [`raise the dragon to ${g.size} paces`] : [])];
+  const hidden = !g.won && !state.legacy.found.includes(g.place) ? ` (nobody knows the way there yet: it turns up as the warren grows stronger, or from what a raid on the place before it brings home)` : '';
+  const parts = [...(g.won ? [] : [`beat the ${name}${hidden}`]), ...(g.size ? [`raise the dragon to ${g.size} paces`] : [])];
   return `${parts.join(' and ')}${state.legacy.gate > 0 ? ' in this run' : ''}`;
 }
 
@@ -300,6 +301,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
     snails: { ...old.snails },
     seen: [...old.seen],
+    found: [...old.found],
     bestiary: [...old.bestiary],
     taught: [...old.bestiary],
     lore: { ...old.lore },
