@@ -11,16 +11,16 @@
 /* Made by `npm run charts` from balance/template.html. Edit the template, not charts.html. */
 :root{
   --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1b18;--muted:#6b665d;--line:#e6e2d9;--grid:#efece5;--ref:#8a8478;
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#8e6bd9;--warn:#b3541e;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#8e6bd9;--s7:#5f7486;--warn:#b3541e;
   --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--warn:#e0884f;color-scheme:dark}}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--s7:#8fa3b5;--warn:#e0884f;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;--ref:#8f897c;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--warn:#e0884f;color-scheme:dark}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#9d7fe8;--s7:#8fa3b5;--warn:#e0884f;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
 main{max-width:920px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
@@ -60,6 +60,19 @@ code{font-size:13px}
   <div class="legend" id="lg-hoard"></div>
   <div class="chart"><canvas id="c-hoard" aria-label="Hoard worth before shine needed at each dragon size, by run"></canvas></div>
   <p class="note">Before shine, log scale. Each 10 paces needs the hoard to grow by the same factor, so size follows the log of worth. Past Adult the factor is much smaller, so the line bends. Shine from the egg lowers the line but keeps its slope.</p>
+</section>
+
+<section>
+  <h2>The dragon's meat an hour, growing and not</h2>
+  <div class="legend" id="lg-meat"></div>
+  <div class="chart"><canvas id="c-meat" aria-label="Meat the dragon eats an hour at each size, growing and not growing, run 1 and run 5"></canvas></div>
+  <p class="note" id="n-meat"></p>
+</section>
+
+<section>
+  <h2>Raid places: when each turns up</h2>
+  <div class="tbl"><table id="t-found"><thead><tr><th class="l">Place</th><th>Strength</th><th>Turns up at raid power</th><th>Dragon alone, to find it</th><th>Dragon alone, to beat it</th><th class="l">Opens new runs</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-found"></p>
 </section>
 
 <section>
@@ -115,6 +128,13 @@ code{font-size:13px}
   <div class="legend" id="lg-workdig"></div>
   <div class="chart"><canvas id="c-workdig" aria-label="Wood to dig a work room for each worker, alone and in all from the starting room"></canvas></div>
   <p class="note" id="n-workdig"></p>
+</section>
+
+<section>
+  <h2>Crowding: how much longer each arrival waits</h2>
+  <div class="legend" id="lg-crowd"></div>
+  <div class="chart"><canvas id="c-crowd" aria-label="Crowding multiplier on the wait between arrivals, by kobolds at home, now and before"></canvas></div>
+  <p class="note" id="n-crowd"></p>
 </section>
 
 <section>
@@ -221,6 +241,14 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Colonies: what each site sends home an hour at full size</h2>
+  <div class="legend" id="lg-colony"></div>
+  <div class="chart"><canvas id="c-colony" aria-label="Each colony site's strength per resource at full size: kobolds times the site's rate"></canvas></div>
+  <div class="tbl"><table id="t-colony"><thead><tr><th class="l">Site</th><th>Kobolds</th><th>Hours to fill</th><th>Greens</th><th>Meat</th><th>Wood</th><th>Stone</th><th>Copper</th><th>Kobolds home</th><th>Research</th><th class="l">Best two (primary / secondary)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-colony"></p>
+</section>
+
+<section>
   <h2>Sites: what a worker makes in each starting room</h2>
   <div class="tbl"><table id="t-sites"><thead><tr><th class="l">Site</th><th>Era</th><th>Greens</th><th>Kobolds one field worker feeds</th><th>Meat</th><th>Greens a herder's beasts eat</th><th>Wood</th><th>Stone</th><th>Iron</th><th>Exploring</th><th class="l">Goal</th><th class="l">Earns</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-sites"></p>
@@ -314,6 +342,17 @@ legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomSta
 legend('lg-start',D.start.sets.map(s=>s.label));
 legend('lg-workdig',D.workDig.sets.map(s=>s.label));
 legend('lg-warren',D.warren.map(s=>s.label));
+legend('lg-crowd',D.crowding.sets.map(s=>s.label));
+legend('lg-meat',D.meat.sets.map(s=>s.label));
+legend('lg-colony',D.colonies.sets.map(s=>s.label));
+document.getElementById('n-crowd').textContent='The wait between arrivals is multiplied by 1 + (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Both lines are the same at '+D.crowding.scale+' kobolds. Against the old power of '+D.crowding.old+', arrivals now come '+D.crowding.faster.map(p=>'×'+p[1]+' as fast at '+p[0]).join(', ')+'. Food, beds and appeal are left out: this is the crowding part alone.';
+document.getElementById('n-meat').textContent='While it grows, the dragon eats its plain meat × every growth boost (research, the Kogoat on the hoard, the scale, Dragon-friend), so the meat for each pace grown stays the same: about '+D.meat.perPace+' meat a pace at 100 paces with no meat research. The past-Adult seasoning (and plain meat\'s slow-down) doesn\'t count. Held back by the hoard or the lair, it eats only the plain amount. Resting after a raid counts as growing. Short of the growing amount, it goes hungry: it doesn\'t grow, eats the plain amount, and can\'t be sent raiding. Run 1 growth research is ×'+D.meat.growResearch+'; run 5 adds the scale (×'+D.meat.run5Grow+' growth in all) with its meat cut (×'+D.meat.run5Meat+' meat with research). Dragon-friend and the Kogoat are left out.';
+document.getElementById('n-found').textContent='The farmstead, hamlet and village are known from the start. Each later place turns up once the warren\'s raid power (the dragon and the idle kobolds, with boosts) reaches '+Math.round(D.findShare*100)+'% of its strength, or when a win at the place before it brings home a note pointing the way. Found places stay found for every later warren. Dragon sizes here are the dragon alone with no raid boosts, so idle kobolds and boosts find places sooner. The Depths\' places are unchanged.';
+(D.places||[]).forEach(c=>{const tr=document.createElement('tr');
+  [c.place,n0(c.power),c.start?'known':n0(c.find),c.findSize==='from the start'?c.findSize:n0(+c.findSize)+' paces',n0(+c.beatSize)+' paces',c.gate].forEach((v,i)=>{const td=document.createElement('td');if(i===0||i===5)td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-found tbody').appendChild(tr)});
+(D.colonies.rows||[]).forEach(c=>{const tr=document.createElement('tr');
+  [c.site,c.pop,c.fill,c.greens,c.meat,c.wood,c.stone,c.copper,c.kobolds,c.research,c.best].forEach((v,i)=>{const td=document.createElement('td');if(i===0||i===10)td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-colony tbody').appendChild(tr)});
+(function(){const C=D.colonies,P=C.perKobold;document.getElementById('n-colony').textContent='Each column is the whole colony on that one resource at full size, with the site\'s rate in brackets; a colony really works '+Math.round(C.primary*100)+'% on its primary and the rest on its secondary, shown in the last column for the site\'s best two. Per colony kobold an hour: greens '+P.greens+', meat '+P.meat+', wood '+P.wood+', stone '+P.stone+', copper '+P.copper+' (plus iron '+P.iron+' at the old dwarf hall), research '+P.research+' and kobolds sent home '+P.kobolds+'. A colony holds '+C.base+' kobolds × the site\'s size and grows '+C.grow+' an hour × the site\'s growth, from the '+C.cost+' who found it. Kobolds sent home only come while a bed is free, and the colony grows back. Before the warden, Webbed feet, the Jade dragon and research. The chart shows kobolds × rate for each resource, so the sites can be compared on one scale.';})();
 legend('lg-den',D.den.map(s=>s.label+' ('+s.pacesPerBed+' paces a bed, digging ×'+s.costMult+')'));
 legend('lg-research',D.research.map(s=>s.label));
 legend('lg-snails',D.snails.count.map(s=>s.label));
@@ -338,14 +377,15 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const alone=g.map(s=>s.label.toLowerCase()+' '+(first(s,v=>v===0)??'past 1,200')).join(', ');
   const w=D.warren[0];
   add(false,'Each gate is a trade between dragon size and the band.','The dragon alone is even at (paces): '+alone+'. At 600 paces, an even fight takes this many trained kobolds in iron kit: '+txt+'. Steel kit (8) and runed kit (20), later steps of the combat plan, need about 38% and 15% as many.');
-  add(true,'Iron kit alone leaves the walled city a big band.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250 and '+at(w,500).toFixed(0)+' days to reach 500 (with a full larder and no bell). The walled city needs ~'+n0(at(g[3],600))+' trained iron-kit kobolds at 600 paces, so steel kit decides when that gate falls.');
+  const wc=g.find(s=>s.label==='Walled city')||g[g.length-1];
+  add(true,'Iron kit alone leaves the walled city a big band.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250 and '+at(w,500).toFixed(0)+' days to reach 500 (with a full larder and no bell). The walled city needs ~'+n0(at(wc,600))+' trained iron-kit kobolds at 600 paces, so steel kit decides when it falls.');
   const r=D.research[0];
   add(false,'Each tier deeper costs ×'+D.tierCostRise+' the research, whatever order the tree is done in.','A median '+D.medianPoints+'-point project takes '+n0(at(r,4))+' lab-worker hours at tier 4, '+n0(at(r,7))+' at tier 7 and '+n0(at(r,10))+' at tier 10. The whole starting tree is '+n0(D.treePoints)+' points. Every ×'+D.tierCostRise+' of lab speed reaches about one tier deeper.');
   const dn=D.den[0],db=D.den[1];
   add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
   add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
-  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ 45) to the power 1.8. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), a pile of 50k copper and 50k silver (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
+  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), a pile of 50k copper and 50k silver (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
   document.getElementById('n-food').textContent='Warren size counts every kobold, the field kobolds and herders too, but not the Chief. One field kobold grows '+fd.greens+' greens an hour and everyone eats '+fd.eat+'; each herder\'s animals eat '+fd.herd+' more. Arrivals stop when greens grown only cover what is eaten and come at full speed with '+fd.spareK+' kobolds\' worth of eating to spare ('+(fd.spareK*fd.eat)+' greens an hour). Greens in store count as a twelfth an hour, so the '+fd.startGreens+' a new warren starts with add about '+(fd.startGreens/12/fd.eat).toFixed(1)+' kobolds until they are eaten. No research, elders or colonies.';
   document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
@@ -495,6 +535,11 @@ function build(){
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
   make('c-start',D.start.sets,{xtitle:'Room size (paces)',ytitle:'Digger-hours',xtip:x=>x+' paces',tip:v=>v.toFixed(1)+' h',y:{min:0}});
   make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
+  make('c-crowd',D.crowding.sets,{xtitle:'Kobolds at home',ytitle:'× wait',xtip:x=>n0(x)+' kobolds',tip:v=>'×'+v.toFixed(2),y:{min:0}});
+  make('c-meat',D.meat.sets,{xtitle:'Dragon size (paces)',ytitle:'Meat an hour',xtip:paces,tip:v=>n0(v)+' meat / h',y:{min:0}});
+  {const cc=D.colonies,m=css('--muted');charts.push(new Chart(document.getElementById('c-colony'),{type:'bar',data:{labels:cc.sites,datasets:cc.sets.map((s,i)=>({label:s.label,data:s.pts.map(p=>p[1]),backgroundColor:css('--s'+(i+1))}))},
+    options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:i=>' '+i.dataset.label+': '+i.parsed.y.toFixed(0)}}},
+      scales:{x:{ticks:{color:m},grid:{display:false}},y:{min:0,ticks:{color:m},grid:{color:css('--grid')},border:{display:false},title:{display:true,text:'Kobolds × rate',color:m}}}}}));}
   make('c-warren',D.warren,{xtitle:'Kobolds at home',ytitle:'Days',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' days',y:{min:0,max:400}});
   make('c-den',D.den,{log:true,xtitle:'Kobolds',xtip:x=>n0(x)+' kobolds',tip:v=>fmt(v),y:{min:100,max:1e9}});
   make('c-research',D.research,{log:true,xtitle:'Tier',xtip:x=>'Tier '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e6}});

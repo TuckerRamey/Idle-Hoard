@@ -22,6 +22,66 @@ import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 import { deepScale, reachBlocked, relicMight } from './depths';
 
+// ---------- places found ----------
+
+/**
+ * What a win at a place brings home that points the way to the next one up.
+ * Keyed by the place it points to.
+ */
+const NOTES: Record<string, string> = {
+  hamlet: 'a cart track nobody had noticed before',
+  village: 'a signpost, pulled up whole',
+  'market-town': 'a merchant\'s ledger full of prices at the market town',
+  'dwarf-hold': 'a dwarf\'s bill for iron, with the hold\'s seal on it',
+  'wizard-tower': 'a letter addressed to the wizard\'s tower, unopened and humming',
+  'walled-city': 'a map to the walled city',
+  'ancient-keep': 'an old key, and a guard\'s drawing of the keep it opens',
+  'kings-castle': 'a royal summons to the king\'s castle, for a dragonslayer',
+};
+
+/** Does the warren know the way to this place? The Depths' places are always known. */
+export function placeFound(state: GameState, id: string): boolean {
+  if (!TARGETS.some((t) => t.id === id)) return true;
+  return state.legacy.found.includes(id);
+}
+
+/** The surface places the kobolds know the way to, in order. */
+export function foundPlaces(state: GameState): TargetDef[] {
+  return TARGETS.filter((t) => placeFound(state, t.id));
+}
+
+function find(state: GameState, id: string) {
+  if (!state.legacy.found.includes(id)) state.legacy.found.push(id);
+}
+
+/**
+ * Places turn up once the warren's raid power (the dragon and the idle
+ * kobolds, with boosts) reaches `findShare` of their strength. Returns
+ * chronicle lines.
+ */
+export function findPlaces(state: GameState): string[] {
+  if (!raidsOpen(state) || state.legacy.site === 'depths') return [];
+  const hidden = TARGETS.filter((t) => !placeFound(state, t.id));
+  if (!hidden.length) return [];
+  const power = raidPower(state, state.idle);
+  const out: string[] = [];
+  for (const t of hidden)
+    if (power >= TUNING.raids.findShare * targetPower(state, t)) {
+      find(state, t.id);
+      out.push(`Word reached the warren of a ${t.name.toLowerCase()} further off. The dragon listened, and thinks it could take it. It is on the raid list now.`);
+    }
+  return out;
+}
+
+/** A win can bring home a note that points the way to the next place up. */
+function findNext(state: GameState, won: string): string[] {
+  const i = TARGETS.findIndex((t) => t.id === won);
+  const next = i >= 0 ? TARGETS[i + 1] : undefined;
+  if (!next || placeFound(state, next.id)) return [];
+  find(state, next.id);
+  return [`Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${next.name.toLowerCase()}`}. The ${next.name.toLowerCase()} is on the raid list now.`];
+}
+
 export function raidsOpen(state: GameState): boolean {
   const d = state.dragon;
   return d.hatched && (d.size >= TUNING.raidSize || Object.keys(d.raided).length > 0);
@@ -209,10 +269,12 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
+  if (!placeFound(state, target.id)) return 'Nobody knows the way there yet.';
   const reach = reachBlocked(state, target);
   if (reach) return reach;
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
+  if (d.why === 'hungry') return 'The dragon is hungry: it won\'t raid until there is meat for it. Put more herders in the animal pens.';
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';
   return null;
 }
@@ -290,6 +352,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
     out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}`);
     out.lines.push(...noteRaidWin(state, target.id, t));
+    out.lines.push(...findNext(state, target.id));
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
     const hurt = margin < C.hurtBelow;

@@ -69,6 +69,29 @@ const awayEl = document.querySelector('#away') as HTMLElement;
 const awayTitle = document.querySelector('#away-title') as HTMLElement;
 const awayList = document.querySelector('#away-list') as HTMLElement;
 document.querySelector('#away-close')!.addEventListener('click', () => (awayEl.hidden = true));
+const evolveEl = document.querySelector('#evolve') as HTMLElement;
+const evolveTitle = document.querySelector('#evolve-title') as HTMLElement;
+const evolveList = document.querySelector('#evolve-list') as HTMLElement;
+document.querySelector('#evolve-close')!.addEventListener('click', () => {
+  state.evolved.shift();
+  showEvolution();
+  save();
+});
+
+/** The dragon's evolutions, one window at a time, below the away card if that's open. Not while catching up. */
+function showEvolution() {
+  const e = catching ? undefined : state.evolved[0];
+  evolveEl.hidden = !e;
+  if (!e || (evolveTitle.textContent === e.title && evolveList.childElementCount === e.gains.length)) return;
+  evolveTitle.textContent = e.title;
+  evolveList.replaceChildren(
+    ...e.gains.map((t) => {
+      const li = document.createElement('li');
+      li.textContent = t;
+      return li;
+    }),
+  );
+}
 const chronicle = new ChronicleView(getState);
 const oddities = new OdditiesView(getState);
 const tabs = new TabsView(getState);
@@ -76,6 +99,7 @@ document.querySelector('#settings-open')!.addEventListener('click', () => tabs.t
 const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState, document.querySelector<HTMLElement>('#scene-view'));
 
 function updatePanels() {
+  showEvolution();
   const now = gameNow(state);
   hud.update(now);
   roomsView.update();

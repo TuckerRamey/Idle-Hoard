@@ -72,8 +72,14 @@ export function snailFloor(state: GameState): { wood: number; stone: number } {
   return { wood: r * capacity(state, 'wood'), stone: r * capacity(state, 'stone') };
 }
 
-/** Are they held back by the reserve right now? */
+/** The reserve is at its top step: the snails never dig. */
+export function snailsOff(state: GameState): boolean {
+  return state.legacy.snails.reserve >= 1 - 1e-9;
+}
+
+/** Are they held back by the reserve right now? (Not when they're switched off: that's a choice, not a shortage.) */
 export function snailsHeld(state: GameState): boolean {
+  if (snailsOff(state)) return false;
   const f = snailFloor(state);
   return state.res.wood <= f.wood || state.res.stone <= f.stone;
 }
@@ -151,7 +157,8 @@ export function snailStep(state: GameState, h: number, at: number, rand: () => n
     sn.shuffleAt = later(at, S.shuffleHours);
     shuffleSnails(state);
   }
-  // growing the rooms they sit in, out of what's above the reserve
+  // growing the rooms they sit in, out of what's above the reserve (unless they're switched off)
+  if (snailsOff(state)) return lineStep(state, at, rand, out);
   const floor = snailFloor(state);
   let wanted = false;
   let held = false;
@@ -175,7 +182,12 @@ export function snailStep(state: GameState, h: number, at: number, rand: () => n
     const low = state.res.wood - floor.wood <= state.res.stone - floor.stone ? 'wood pile' : 'stone pile';
     out.lines.push(`The snails have stopped. The ${low} is low, and the snails have noticed, somehow.`);
   }
-  // now and then, a line
+  return lineStep(state, at, rand, out);
+}
+
+/** Now and then, a line. */
+function lineStep(state: GameState, at: number, rand: () => number, out: { lines: string[]; grown: { room: string; before: number }[] }) {
+  const sn = state.snails;
   if (!sn.lineAt) sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());
   else if (at >= sn.lineAt) {
     sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());

@@ -5,7 +5,7 @@ import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { TARGETS, targetDef, type TargetDef } from '../game/data';
 import { deepPlaces, depthOf } from '../game/depths';
-import { adultGrow, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { adultGrow, growBoost, meatGrowing, garnishOn, garnishPerDay, growRate, hoardNeed, isAdult, isJewelled, jewels, look, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { unlocked } from '../game/research';
 import { DRAGON_FORMS, formName } from '../game/forms';
@@ -13,7 +13,7 @@ import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { carryWeight, dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
+import { carryWeight, foundPlaces, dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -73,7 +73,8 @@ export class DragonView {
           `Hide: ${set.length} jewel${set.length === 1 ? '' : 's'} (+${Math.round(set.length * TUNING.jewelShine * 100)}% shine)${isJewelled(s) ? ', so it is jewelled: gems turn up half again as often' : `, jewelled at ${TUNING.jewelledAt}`}. Ten of a kind set a jewel.${eaten.length ? ` Eaten: ${eaten.join(', ')}.` : ''}`,
         );
       }
-      facts.push(`Meat: it eats ${formatNumber(meatNeed(s))} an hour. The pens make ${formatNumber(roomOutput(s, roomFor(s, 'pens')) * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
+      const boost = growBoost(s);
+      facts.push(`Meat: it eats ${formatNumber(meatGrowing(s))} an hour while it grows${boost > 1 + 1e-9 ? ` (its growth boosts, ×${+boost.toFixed(2)}, make it hungrier too)` : ''}, and ${formatNumber(meatNeed(s))} while the hoard or the lair holds it back. A hungry dragon doesn't grow and won't raid. The pens make ${formatNumber(roomOutput(s, roomFor(s, 'pens')) * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`);
       facts.push(`Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`);
       facts.push(`Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`);
       facts.push(`Might on a raid: ${formatNumber(dragonPower(s))} on its own, before boosts. It carries ${formatNumber(d.size * TUNING.combat.dragonCarry)} weight of loot home.`);
@@ -88,9 +89,9 @@ export class DragonView {
     if (!open) setText(this.line, d.hatched ? `Once the dragon reaches ${TUNING.raidSize} paces it can raid the settlements above (${formatNumber(d.size)} now).` : 'The egg has to hatch first.');
     else if (d.raid) setText(this.line, `Away raiding, back in ${formatHours((d.raid.until - now) / 1000)} with ${d.raid.sent} kobold${d.raid.sent === 1 ? '' : 's'}.`);
     else if (now < d.restUntil) setText(this.line, `Resting for another ${formatHours((d.restUntil - now) / 1000)}.`);
-    else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? ' Down here the dragon raids deep places: its own depth\'s and those above it in this band.' : ''}`);
+    else setText(this.line, `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? ' Down here the dragon raids deep places: its own depth\'s and those above it in this band.' : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`);
     this.lastRaid(now);
-    syncList(this.list, open ? (depthOf(s) ? deepPlaces(s) : TARGETS) : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
+    syncList(this.list, open ? (depthOf(s) ? deepPlaces(s) : foundPlaces(s)) : [], (t) => t.id, (t) => this.row(t), (el, t) => this.fill(el, t, now));
   }
 
   /** The garnish switch, once Jewelled feasts is done. */

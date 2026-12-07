@@ -147,6 +147,7 @@ select { max-width: 100%; font: inherit; color: var(--text); background: var(--b
 .away { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); }
 .away ul { margin: 6px 0 8px; padding-left: 18px; font-size: 13px; }
 .away li { margin: 2px 0; }
+.evolve { border-width: 2px; }
 .goal { margin-top: 6px; font-size: 13px; color: var(--accent); }
 .favor { margin: 6px 0; display: grid; gap: 4px; }
 .favor-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -241,6 +242,12 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .icon { display: inline-block; vertical-align: -1px; image-rendering: pixelated; }
 .room .dig .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* the snails' box: a minimize button, and minimized only the reserve shows */
+.snail-top { display: flex; align-items: flex-start; gap: 8px; }
+.snail-top p { flex: 1; }
+.snail-fold { margin-left: auto; min-width: 24px; }
+#snail-box.folded #snail-line, #snail-box.folded #snail-where, #snail-box.folded #snail-held { display: none; }
+#snail-box.folded .snail-top { float: right; }
 /* the snails: a mark and a count by the room's name */
 .snail { display: inline-flex; align-items: center; gap: 2px; }
 .snail:empty { display: none; }

@@ -67,7 +67,7 @@ export interface RoomDef {
    * What the room's work makes. 'effect' rooms make nothing: their workers
    * give a bonus, a little per worker up to a cap (plan 2b).
    */
-  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'gems' | 'trade' | 'train';
+  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'trade' | 'train';
   /** Research that opens it (the lab and the shaman circle, which take no slot). */
   requires?: string;
   /** Takes a work-room slot. */
@@ -372,7 +372,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Nursery',
     worker: 'nurse',
     description: 'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
-    does: 'Arrivals 2% faster per nurse, up to 40%.',
+    does: 'Arrivals 2% faster per nurse, up to 40% at 20 nurses, the most it takes.',
     makes: 'effect',
     slot: true,
     needs: { research: ['bunk-beds', 'storytelling'] },
@@ -394,20 +394,6 @@ export const ROOMS: RoomDef[] = [
     sprite: 'kobold-researcher',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
     firstText: 'The first scribe filed the lab\'s notes in order. Nobody can find anything now, but it looks very tidy.',
-  },
-  {
-    id: 'gem-cutters',
-    name: "Gem cutters' bench",
-    worker: 'gem cutter',
-    description: 'Cutters grind cheap gems out of stone and copper: quartz and amber, for the hoard and the dragon\'s garnish.',
-    does: 'Each cutter makes 0.2 quartz or amber an hour, from 20 stone and 50 copper each.',
-    makes: 'gems',
-    slot: true,
-    needs: { research: ['seam-reading'] },
-    seat: false,
-    sprite: 'kobold-miner',
-    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
-    firstText: 'The first gem cutter ground a lump of stone for a whole day. It is now a smaller lump of stone, but shinier.',
   },
   {
     id: 'training-pit',

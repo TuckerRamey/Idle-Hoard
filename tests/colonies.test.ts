@@ -71,10 +71,10 @@ describe('colonies', () => {
 
   it('a colony grows toward what its site holds and sends its focus home', () => {
     const { s } = seated();
-    s.colonies.sites[0].colony = { focus: 'food', pop: 30, foundedAt: T0 };
+    s.colonies.sites[0].colony = { focus: 'greens', second: 'meat', pop: 30, foundedAt: T0 };
     tick(s, 10 * 3600);
     expect(s.colonies.sites[0].colony!.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
-    setFocus(s, 1, 'metals');
+    setFocus(s, 1, 'copper', 'stone');
     const copper = s.res.copper;
     const iron = s.res.iron;
     s.res.greens = 1e5;
@@ -98,7 +98,7 @@ describe('colony income', () => {
     const { food } = await import('../src/game/economy');
     const { colonyIncome } = await import('../src/game/colonies');
     const s = withWayfinding();
-    s.colonies.sites.push({ id: 1, kind: 'dwarf-hall', foundAt: T0, colony: { focus: 'food', pop: 40, foundedAt: T0 } });
+    s.colonies.sites.push({ id: 1, kind: 'dwarf-hall', foundAt: T0, colony: { focus: 'greens', second: 'meat', pop: 40, foundedAt: T0 } });
     const g = colonyIncome(s).greens ?? 0;
     expect(g).toBeGreaterThan(0);
     const before = food(s).made;

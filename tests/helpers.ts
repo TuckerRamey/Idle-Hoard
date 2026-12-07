@@ -1,3 +1,4 @@
+import { TARGETS } from '../src/game/data';
 import { newGame, type GameState } from '../src/game/state';
 
 export const T0 = 1_700_000_000_000;
@@ -9,6 +10,8 @@ export function game(): GameState {
   s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
   s.seed = 42;
   s.newcomer = 'idle';
+  // every surface place known, so raid tests can go anywhere (tests/places-found.test.ts covers finding them)
+  s.legacy.found = TARGETS.map((t) => t.id);
   return s;
 }
 

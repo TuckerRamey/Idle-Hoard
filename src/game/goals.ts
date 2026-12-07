@@ -31,7 +31,7 @@ export function nextGoal(state: GameState, _now: number): string | null {
   if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
   if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;
   if (!newRunsOpen(state)) {
-    if (state.legacy.gate === 0) return 'Next: raid the market town. The kobolds have heard the townsfolk keep a stolen egg there.';
+    if (state.legacy.gate === 0) return 'Next: raid the village. The kobolds have heard the villagers keep a stolen egg there.';
     return `Next: to start a new warren, ${runGateText(state)}.`;
   }
   return null;

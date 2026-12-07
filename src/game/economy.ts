@@ -3,7 +3,7 @@
 
 import { colonyIncome, colonyStep } from './colonies';
 import { GEMS, kindOf, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
-import { dragonStep, jewelShine, meatNeed } from './dragon';
+import { dragonStep, jewelShine, meatGrowing } from './dragon';
 import { giftBonus, hasForm } from './forms';
 import { discoveryStep, exploreStep } from './expeditions';
 import { craftStep } from './craft';
@@ -25,6 +25,7 @@ import { committedEaters, workActive } from './works';
 import { depthEat, depthOf, depthsStep } from './depths';
 import { lightFactor, litShare, oilStep } from './light';
 import { deepRaidStep } from './deep-raids';
+import { findPlaces } from './raids';
 import { HOUR, TUNING } from './tuning';
 
 // ---------- people ----------
@@ -89,13 +90,29 @@ function coldDen(state: GameState): number {
 }
 
 /**
+ * The most kobolds that can be put in a room, or Infinity. The nursery takes
+ * only as many nurses as its bonus counts (its cap ÷ each nurse's share).
+ */
+export function crewCap(_state: GameState, room: string): number {
+  const b = CREW_CAPS[room];
+  return b ? Math.round(b.cap / b.per) : Infinity;
+}
+
+const CREW_CAPS: Record<string, { per: number; cap: number }> = { nursery: TUNING.newRooms.nursery };
+
+/** Is a capped room full? */
+export function crewFull(state: GameState, room: string): boolean {
+  return (state.crews[room] ?? 0) >= crewCap(state, room);
+}
+
+/**
  * Move crowd kobolds between idle and a room: k > 0 takes them from idle,
  * k < 0 sends them back. Returns how many moved.
  */
 export function assign(state: GameState, room: string, k: number): number {
   if (Number.isNaN(k) || k === 0 || !roomOpen(state, room)) return 0;
   if (k > 0) {
-    const n = Math.min(Math.floor(k), state.idle);
+    const n = Math.min(Math.floor(k), state.idle, crewCap(state, room) - (state.crews[room] ?? 0));
     if (n <= 0) return 0;
     state.idle -= n;
     state.crews[room] = (state.crews[room] ?? 0) + n;
@@ -553,14 +570,14 @@ export function autoRoom(state: GameState): string {
       if (spare(state, FIELDS) < 3) return FIELDS;
     }
   }
-  if (state.dragon.hatched && roomOutput(state, PENS) < meatNeed(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
+  if (state.dragon.hatched && roomOutput(state, PENS) < meatGrowing(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
   // every basic room gets someone before any gets a second, then the rooms that open later
   const later = slotRooms(state).filter((r) => r.needs).map((r) => r.id);
-  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0) return id;
+  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0 && !crewFull(state, id)) return id;
   let best = '';
   let room = 0;
   for (const id of [EXPEDITION, QUARRY, GROVE, 'lab', 'shrine', PENS, FIELDS, ...later]) {
-    if (!roomOpen(state, id)) continue;
+    if (!roomOpen(state, id) || crewFull(state, id)) continue;
     const free = fits(state, id) - inRoom(state, id);
     if (free > room) {
       room = free;
@@ -703,7 +720,29 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   // fields first: their greens feed everyone this step
   keep(state, r, 'greens', roomOutput(state, roomFor(state, 'fields'), at) * h);
   // colonies send home what they make (greens too, so they feed this step)
-  r.events.push(...colonyStep(state, h, at, (res, n) => keep(state, r, res, n)));
+  r.events.push(
+    ...colonyStep(
+      state,
+      h,
+      at,
+      (res, n) => keep(state, r, res, n),
+      // research colonies add to the warren's research, like the lab
+      (points) => {
+        for (const done of addPoints(state, points)) {
+          r.learned.push(done.id);
+          r.events.push(done.doneText);
+        }
+      },
+      // grown kobolds sent home move in like any newcomer, while a bed is free
+      () => {
+        if (beds(state) - population(state) <= 0) return false;
+        state.idle += 1;
+        const to = state.newcomer === 'auto' ? autoRoom(state) : state.newcomer;
+        if (to !== 'idle') assign(state, to, 1);
+        return true;
+      },
+    ),
+  );
   const eaten = (greensEaten(state) + pensGreens(state)) * f * h;
   state.res.greens = Math.max(0, state.res.greens - eaten);
   keep(state, r, 'meat', roomOutput(state, roomFor(state, 'pens'), at) * f * h);
@@ -725,7 +764,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   }
   r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
   r.events.push(...craftStep(state, f * h, at));
-  r.events.push(...roomsStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n)));
+  r.events.push(...roomsStep(state, h, f, at, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
   r.events.push(...depthsStep(state));
   const deep = deepRaidStep(state, at, rand);
@@ -774,6 +813,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const hum = singingStone(state, f, at);
   if (hum) r.events.push(hum);
   r.events.push(...legacyStep(state, at));
+  r.events.push(...findPlaces(state));
 }
 
 /** The singing stone, once it has come along, hums when greens run short. */
