@@ -20,6 +20,7 @@ import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
+import { CREW_CAPS } from './economy';
 import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState, type WorkProgress } from './state';
 import { workDef } from './works';
 
@@ -506,11 +507,13 @@ export function normalize(raw: unknown, now: number): GameState {
       idle += crews[id];
       delete crews[id];
     }
-  // and any over a room's crew cap (the nursery's 20 nurses)
-  const nurses = Math.round(TUNING.newRooms.nursery.cap / TUNING.newRooms.nursery.per);
-  if ((crews.nursery ?? 0) > nurses) {
-    idle += crews.nursery - nurses;
-    crews.nursery = nurses;
+  // and any over a room's crew cap (the nursery's 20 nurses, the kitchen's 25 cooks...)
+  for (const [id, b] of Object.entries(CREW_CAPS)) {
+    const most = Math.round(b.cap / b.per);
+    if ((crews[id] ?? 0) > most) {
+      idle += crews[id] - most;
+      crews[id] = most;
+    }
   }
   const newcomer = typeof s.newcomer === 'string' && (s.newcomer === 'auto' || s.newcomer === 'idle' || roomDef(s.newcomer)) ? s.newcomer : 'auto';
   return {

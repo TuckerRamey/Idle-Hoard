@@ -90,15 +90,25 @@ function coldDen(state: GameState): number {
 }
 
 /**
- * The most kobolds that can be put in a room, or Infinity. The nursery takes
- * only as many nurses as its bonus counts (its cap ÷ each nurse's share).
+ * The most kobolds that can be put in a room, or Infinity. A room with a
+ * capped bonus (the nursery, kitchen, archive, dwarf forge, scrying pool and
+ * war camp) takes only as many as its bonus counts (its cap ÷ each one's share).
  */
 export function crewCap(_state: GameState, room: string): number {
   const b = CREW_CAPS[room];
   return b ? Math.round(b.cap / b.per) : Infinity;
 }
 
-const CREW_CAPS: Record<string, { per: number; cap: number }> = { nursery: TUNING.newRooms.nursery };
+const NR = TUNING.newRooms;
+/** Rooms whose bonus stops at a cap take only as many kobolds as reach it (T, 7 Dec). */
+export const CREW_CAPS: Record<string, { per: number; cap: number }> = {
+  nursery: NR.nursery,
+  kitchen: NR.kitchen,
+  archive: NR.archive,
+  'dwarf-forge': NR.forge,
+  'scrying-pool': NR.scrying,
+  'war-camp': NR.warCamp,
+};
 
 /** Is a capped room full? */
 export function crewFull(state: GameState, room: string): boolean {
