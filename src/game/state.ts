@@ -42,6 +42,8 @@ export interface Discovery {
   foundAt: number;
   /** Toward the next death here. */
   deathAcc: number;
+  /** How much faster than the kind's base rate each kobold takes from it (finds grow richer, not bigger; 1 if missing). */
+  rich?: number;
 }
 
 export interface ColonySite {
@@ -405,6 +407,8 @@ export interface RoomState {
   size: number;
   /** Epoch ms a new or swapped room starts working. */
   refit?: number;
+  /** How many work rooms past the starting ones it was dug as (0 for the shallow ones): its steps deeper, before what takes steps off. */
+  deep?: number;
   /** The trading post's swap: what it sells and what it buys. */
   trade?: { from: ResourceId; to: ResourceId };
 }

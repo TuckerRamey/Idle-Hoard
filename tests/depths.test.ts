@@ -4,7 +4,7 @@ import { depthDanger, depthEat, depthsOpen } from '../src/game/depths';
 import { arrivalSeconds, assign, eatPerKobold } from '../src/game/economy';
 import { commitCap, commitToWork, legacyCard, newRun, newRunInDepths } from '../src/game/legacy';
 import { raidBlocked } from '../src/game/raids';
-import { slotCount } from '../src/game/rooms';
+import { parentOf, slotCount } from '../src/game/rooms';
 import { normalize } from '../src/game/save';
 import { TARGETS } from '../src/game/data';
 import { TUNING } from '../src/game/tuning';
@@ -76,16 +76,16 @@ describe('the Depths', () => {
     expect([n.legacy.era, n.legacy.gen]).toEqual([3, 3]);
   });
 
-  it('starts with a founding band and a brood room in a slot of its own; nobody wanders in', () => {
+  it('starts with a founding band and a brood room in its den, taking no slot; nobody wanders in', () => {
     const s = newRun(ready(), T0 + DAY);
     expect(s.idle).toBe(D.foundingBand);
     expect(s.legacy.depth).toBe(1);
     expect(s.rooms.brood).toBeTruthy();
     const old = newRun(game(), T0 + DAY);
-    expect(slotCount(s)).toBe(slotCount(old) + 1);
+    expect(slotCount(s)).toBe(slotCount(old));
+    expect(parentOf(s, 'brood')).toBe('den');
     s.res.greens = 1e6;
     expect(arrivalSeconds(s)).toBe(Infinity);
-    s.rooms.brood.size = 1_000;
     assign(s, 'brood', 3);
     expect(arrivalSeconds(s)).toBeCloseTo((D.broodHours * 3600) / 3);
   });

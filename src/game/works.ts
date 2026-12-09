@@ -32,7 +32,7 @@ export const WORKS: WorkDef[] = [
     id: 'larder',
     name: 'The great larder',
     era: 1,
-    does: `Every kobold in the world eats ${Math.round((1 - TUNING.works.larderEat) * 100)}% less.`,
+    does: `${Math.round((1 - TUNING.works.larderEat) * 100)}% greens saved for every kobold in the world.`,
     done: 'Somewhere far off, the great larder was finished. Every kobold in the world had a second breakfast, just in case.',
   },
   {

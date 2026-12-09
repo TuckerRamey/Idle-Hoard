@@ -9,7 +9,7 @@
 import { GEMS, HOARD_SIZE_THRESHOLDS } from '../game/data';
 import { look } from '../game/dragon';
 import { digBlocked, hoardValue, inRoom, spare, working } from '../game/economy';
-import { refitting } from '../game/rooms';
+import { refitting, subroomIn } from '../game/rooms';
 import { kindOf } from '../game/data';
 import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
 import { namedIn } from '../game/named';
@@ -610,6 +610,20 @@ class SceneBuilder {
     });
   }
 
+  /** A subroom's kobolds, in an alcove at the far end of their parent's floor, short of the dig face (or waiting there while it's fitted out). */
+  subroom(band: Band) {
+    const sub = subroomIn(this.state, band.room);
+    if (!sub) return;
+    const fitting = refitting(this.state, sub.id);
+    const n = Math.min(fitting ? inRoom(this.state, sub.id) : working(this.state, sub.id), MAX_SUBROOM_SHOWN);
+    const end = band.wallX - digZone(spare(this.state, band.room)) - 24;
+    const strip: KoboldStrip = fitting ? 'kobold_sit_wait' : (STATION_POSE[sub.id] ?? 'kobold_stand');
+    for (let i = 0; i < n; i++) {
+      const x = Math.max(band.doorX + 6, end - i * 22);
+      this.kobold(`${sub.id}:w${i}`, stand(strip, x, band.floorY, this.frame(strip, this.t + i * 290), i % 2 === 0));
+    }
+  }
+
   /** A room being fitted out: everyone put there sits by the door and waits. */
   waiting(band: Band) {
     const n = Math.min(inRoom(this.state, band.room), MAX_VISIBLE_PER_WORKER);
@@ -624,6 +638,9 @@ class SceneBuilder {
     this.goat(band.wallX - digZone(spare(state, band.room)) - 40, band.floorY, 0, true);
   }
 }
+
+/** At most this many of a subroom's kobolds are drawn in its alcove. */
+const MAX_SUBROOM_SHOWN = 5;
 
 /** Which pose each later room's workers use for now. */
 const STATION_POSE: Record<string, KoboldStrip> = {
@@ -678,6 +695,7 @@ export function buildScene(state: GameState, nowMs: number): Scene {
       default:
         b.station(band);
     }
+    b.subroom(band);
     b.goatIn(band);
     b.diggers(band);
   }

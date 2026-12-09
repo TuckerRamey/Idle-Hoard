@@ -151,7 +151,7 @@ const A = TUNING.adaptations;
 
 export const ADAPTATIONS: { id: AdaptationId; name: string; site: string; text: (r: number) => string }[] = [
   { id: 'fire-hardened', name: 'Fire-hardened', site: 'fire-vent', text: (r) => `seams mined ${pct(A['fire-hardened'][r - 1])} faster and ${pct(A.fireDanger[r - 1])} safer` },
-  { id: 'webbed-feet', name: 'Webbed feet', site: 'drowned-bog', text: (r) => `kobolds eat ${pct(A['webbed-feet'][r - 1])} less and colonies send ${pct(A.webbedColonies[r - 1])} more` },
+  { id: 'webbed-feet', name: 'Webbed feet', site: 'drowned-bog', text: (r) => `${pct(A['webbed-feet'][r - 1])} greens saved and colonies send ${pct(A.webbedColonies[r - 1])} more` },
   { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(A['rune-marked'][r - 1])} faster` },
   { id: 'lava-blooded', name: 'Lava-blooded', site: 'volcano', text: (r) => `digging and crafting ×${A['lava-blooded'][r - 1]} as fast` },
   { id: 'darksight', name: 'Darksight', site: 'depths', text: (r) => `the Depths ${pct(A.darksight[r - 1])} less dangerous` },

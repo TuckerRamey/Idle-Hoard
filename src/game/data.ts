@@ -72,6 +72,12 @@ export interface RoomDef {
   requires?: string;
   /** Takes a work-room slot. */
   slot?: boolean;
+  /**
+   * A subroom (T, 6 Dec): built inside the warren's room of this kind, taking
+   * no slot. Its kobolds use the parent's working spots, and the parent's
+   * spare kobolds dig the whole room. One subroom per parent.
+   */
+  parent?: string;
   /** Not one of the starting rooms: what lets it be built or swapped in. */
   needs?: { research?: string[]; win?: string };
   /** One line on what it does, for the build list. */
@@ -208,10 +214,10 @@ export const ROOMS: RoomDef[] = [
     id: 'kitchen',
     name: 'Kitchen',
     worker: 'cook',
-    description: 'A proper kitchen with a proper fire. Cooks stretch the greens further, so everyone eats a little less.',
-    does: 'Kobolds eat 1% less per cook, up to 25% less at 25 cooks, the most it takes.',
+    description: 'The cooks have learned what can and can\'t be eaten around the cave, and they make the greens go further by getting creative with "additives" they find lying around.',
+    does: `${TUNING.newRooms.kitchen.per * 100}% greens saved per cook, up to ${TUNING.newRooms.kitchen.cap * 100}% at ${Math.round(TUNING.newRooms.kitchen.cap / TUNING.newRooms.kitchen.per)} cooks, the most it takes.`,
     makes: 'effect',
-    slot: true,
+    parent: 'fields',
     needs: { research: ['proper-kitchen'] },
     seat: false,
     sprite: 'kobold-herder',
@@ -346,7 +352,7 @@ export const ROOMS: RoomDef[] = [
     description: 'Warm stones and a great many eggs. Nobody wanders into the Depths, so every new kobold down here hatches in this room.',
     does: `Each brood-keeper hatches a kobold every ${TUNING.depths.broodHours} hours, while there are beds and spare food.`,
     makes: 'effect',
-    slot: true,
+    parent: 'den',
     site: 'depths',
     seat: false,
     sprite: 'kobold-herder',
@@ -374,7 +380,7 @@ export const ROOMS: RoomDef[] = [
     description: 'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
     does: 'Arrivals 2% faster per nurse, up to 40% at 20 nurses, the most it takes.',
     makes: 'effect',
-    slot: true,
+    parent: 'den',
     needs: { research: ['bunk-beds', 'storytelling'] },
     seat: false,
     sprite: 'kobold-herder',
@@ -388,7 +394,7 @@ export const ROOMS: RoomDef[] = [
     description: 'Shelves of scratched slates: everything the lab ever learned, and some of what it only thought it learned.',
     does: 'Research 1% faster per scribe, up to 30% at 30 scribes, the most it takes.',
     makes: 'effect',
-    slot: true,
+    parent: 'lab',
     needs: { research: ['lab-notebooks'] },
     seat: false,
     sprite: 'kobold-researcher',
@@ -402,7 +408,7 @@ export const ROOMS: RoomDef[] = [
     description: 'A sandy pit where kobolds practise biting, scratching and running away in formation.',
     does: 'Every trainer who spends a day here fights at +1 power on raids, with or without gear.',
     makes: 'train',
-    slot: true,
+    parent: 'pens',
     needs: { research: ['war-drums'] },
     seat: false,
     sprite: 'kobold-digger',
@@ -430,7 +436,7 @@ export const ROOMS: RoomDef[] = [
     description: 'The dwarf hold\'s forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.',
     does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
     makes: 'effect',
-    slot: true,
+    parent: 'quarry',
     needs: { win: 'dwarf-hold' },
     seat: false,
     sprite: 'kobold-miner',
@@ -444,7 +450,7 @@ export const ROOMS: RoomDef[] = [
     description: 'A still pool from the wizard\'s tower. Seers stare into it and tell the explorers where to look.',
     does: 'Discoveries turn up 5% more often per seer, up to 50% at 10 seers, the most it takes.',
     makes: 'effect',
-    slot: true,
+    parent: 'shrine',
     needs: { win: 'wizard-tower' },
     seat: false,
     sprite: 'kobold-shaman',
@@ -675,13 +681,16 @@ export interface DiscoveryKind {
   fears: string[];
   /** Gives gems (by kind, cheap ones commonest) instead of `gives`. */
   gems?: boolean;
+  /** A supply cache (balance list, 9 Dec): the explorers bring `gives` home at once, enough for `cachePaces` of digging the lair. No place to work. */
+  cache?: boolean;
 }
 
 export const DISCOVERY_KINDS: DiscoveryKind[] = [
   {
     id: 'mushroom-wood',
-    name: 'Mushroom wood field',
+    name: 'Cache of mushroom wood',
     gives: 'wood',
+    cache: true,
     rate: 25,
     amount: [1_500, 5_000],
     danger: [0.002, 0.01],
@@ -690,8 +699,9 @@ export const DISCOVERY_KINDS: DiscoveryKind[] = [
   },
   {
     id: 'stone-shelf',
-    name: 'Loose stone shelf',
+    name: 'Pile of cut stone',
     gives: 'stone',
+    cache: true,
     rate: 25,
     amount: [1_500, 5_000],
     danger: [0.003, 0.012],

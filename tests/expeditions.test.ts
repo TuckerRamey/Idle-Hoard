@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { assign, digCost, fits, population, tick } from '../src/game/economy';
+import { assign, capacity, digCost, fits, population, tick } from '../src/game/economy';
 import { choosePerk, offerPerk } from '../src/game/perks';
-import { assignDiscovery, discover, discoveryStep, exploreStep, pointsForNext } from '../src/game/expeditions';
+import { assignDiscovery, cacheAmount, discover, discoveryStep, exploreStep, mineRate, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';
 import { appoint, canName, demote, elderBonus, nameKobold, namedIn, namedStep, seats } from '../src/game/named';
 import { craftStep } from '../src/game/craft';
 import { rng, type Discovery } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
+import { discoveryKind } from '../src/game/data';
 
 function place(over: Partial<Discovery> = {}): Discovery {
   return { id: 1, kind: 'copper-seam', name: 'Copper seam under the Drip', left: 1000, total: 1000, danger: 0, n: 0, foundAt: T0, deathAcc: 0, ...over };
@@ -73,8 +74,8 @@ describe('discoveries', () => {
     const a = game();
     const b = game();
     b.kits = 1;
-    discover(a, T0, () => 0.3);
-    discover(b, T0, () => 0.3);
+    discover(a, T0, () => 0.8);
+    discover(b, T0, () => 0.8);
     expect(b.kits).toBe(0);
     expect(b.discoveries[0].danger).toBeCloseTo(a.discoveries[0].danger * TUNING.kitDanger);
   });
@@ -255,5 +256,53 @@ describe('mining that keeps up', () => {
     expect(projectCost(s, def).points / c0).toBeCloseTo(TUNING.legacy.loreRise ** 2, 6);
     expect(projectCost(s, other).points).toBeCloseTo(o0, 6);
     expect(mult(s, 'mult', 'explore')).toBeCloseTo(1.15 ** 2, 6);
+  });
+});
+
+describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
+  const copper = () => 0.8; // the copper seam, with the wood and stone caches and copper open
+
+  it('a late find holds more and is mined faster by the same growth, so it takes as long', () => {
+    const early = game();
+    const late = game();
+    late.explore.found = 60;
+    discover(early, T0, copper);
+    discover(late, T0, copper);
+    const [e, l] = [early.discoveries[0], late.discoveries[0]];
+    expect(l.kind).toBe('copper-seam');
+    expect(l.total / e.total).toBeCloseTo(TUNING.discoveryGrowth ** 60, 3);
+    expect(mineRate(late, l) / mineRate(early, e)).toBeCloseTo(TUNING.discoveryGrowth ** 60, 5);
+  });
+
+  it('no find takes more than findCapHours of work at its own rate', () => {
+    const s = game();
+    s.research.done.push('deep');
+    s.legacy.site = 'depths';
+    s.legacy.depth = 30;
+    discover(s, T0, copper);
+    const d = s.discoveries[0];
+    expect(d.total / (discoveryKind(d.kind)!.rate * (d.rich ?? 1))).toBeLessThanOrEqual(TUNING.findCapHours + 1e-6);
+  });
+
+  it('a second find of a kind is its own place', () => {
+    const s = game();
+    discover(s, T0, copper);
+    discover(s, T0, copper);
+    expect(s.discoveries.map((d) => d.kind)).toEqual(['copper-seam', 'copper-seam']);
+  });
+
+  it('wood and stone come home at once as a supply cache: 20 paces of the lair at its size now', () => {
+    const s = game();
+    s.rooms.lair.size = 1_000;
+    s.res.wood = 0;
+    const want = cacheAmount(s);
+    let pace = 0;
+    for (let i = 0; i < TUNING.cachePaces; i++) pace += digCost(s, 1_000 + i + 0.5, 'lair').wood;
+    expect(want).toBe(Math.round(pace));
+    const line = discover(s, T0, () => 0.1);
+    expect(line?.kind).toBe('mushroom-wood');
+    expect(s.discoveries).toHaveLength(0);
+    expect(s.res.wood).toBeCloseTo(Math.min(want, capacity(s, 'wood')), 0);
+    expect(s.explore.found).toBe(1);
   });
 });

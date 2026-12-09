@@ -128,7 +128,7 @@ export const RESEARCH: ResearchDef[] = [
     id: 'better-cooking',
     name: 'Better cooking',
     branch: 'food',
-    description: 'Moss stew instead of raw moss. Kobolds eat 10% fewer greens.',
+    description: 'Moss stew instead of raw moss. 10% greens saved.',
     start: true,
     requires: ['moss-terraces'],
     points: 6,

@@ -235,9 +235,29 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Deeper rooms: fit-out and digging by how many work rooms</h2>
+  <div class="legend" id="lg-deep"></div>
+  <div class="chart"><canvas id="c-deep" aria-label="Wood to fit out a work room and to dig it to fit 20 workers, by how many work rooms the warren has"></canvas></div>
+  <p class="note" id="n-deep"></p>
+</section>
+
+<section>
   <h2>Room slots and the rooms that open later</h2>
   <div class="tbl"><table id="t-rooms"><thead><tr><th class="l">Room</th><th class="l">Opens with</th><th class="l">Each worker</th><th class="l">Full</th><th class="l">Against what's there</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-rooms"></p>
+</section>
+
+<section>
+  <h2>Finds: richer, not bigger, and supply caches</h2>
+  <div class="tbl"><table id="t-finds"><thead><tr><th>Find</th><th>Copper seam before</th><th>Hours for 10, before</th><th>Copper seam now</th><th>Copper a kobold an hour now</th><th>Hours for 10, now</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-caches"><thead><tr><th>Lair size</th><th>Wood (or stone) a cache brings</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-finds"></p>
+</section>
+
+<section>
+  <h2>Subrooms: the spots they take and the digging that costs</h2>
+  <div class="tbl"><table id="t-subrooms"><thead><tr><th class="l">Subroom</th><th class="l">Sits in</th><th>Most it takes</th><th>Paces it needs</th><th>Wood to dig that</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-subrooms"></p>
 </section>
 
 <section>
@@ -342,9 +362,11 @@ legend('lg-food',D.food.sets.map(s=>s.label),['Starting fields ('+D.food.roomSta
 legend('lg-start',D.start.sets.map(s=>s.label));
 legend('lg-workdig',D.workDig.sets.map(s=>s.label));
 legend('lg-warren',D.warren.map(s=>s.label));
+legend('lg-deep',D.deep.sets.map(s=>s.label));
 legend('lg-crowd',D.crowding.sets.map(s=>s.label));
 legend('lg-meat',D.meat.sets.map(s=>s.label));
 legend('lg-colony',D.colonies.sets.map(s=>s.label));
+(function(){const d=D.deep,f=d.sets[0],g=d.sets[2];document.getElementById('n-deep').textContent='There is no cap on work rooms. The first '+d.start+' are near the surface; each room past them is a step deeper, in harder stone. Its fit-out costs ×'+d.deepRefit+' the room before ('+n0(at(f,d.start+1))+' wood and stone for room '+(d.start+1)+', '+n0(at(f,d.start+2))+' for room '+(d.start+2)+', '+n0(at(f,d.start+3))+' for room '+(d.start+3)+') and digging it bigger costs ×'+d.deepDig+' a step: taking room '+(d.start+3)+' from its start to room for 20 workers costs '+n0(at(g,d.start+3))+' wood, against '+n0(d.to20)+' near the surface. Wide halls, the dwarf masons and the long tunnel each take a step off every deep room (subrooms take no slot, so they never make a room deeper). Swapping a room for another kind reuses its space: the plain '+d.refit+' wood and stone, and it keeps its depth. Log scale.';})();
 document.getElementById('n-crowd').textContent='The wait between arrivals is multiplied by 1 + (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Both lines are the same at '+D.crowding.scale+' kobolds. Against the old power of '+D.crowding.old+', arrivals now come '+D.crowding.faster.map(p=>'×'+p[1]+' as fast at '+p[0]).join(', ')+'. Food, beds and appeal are left out: this is the crowding part alone.';
 document.getElementById('n-meat').textContent='While it grows, the dragon eats its plain meat × every growth boost (research, the Kogoat on the hoard, the scale, Dragon-friend), so the meat for each pace grown stays the same: about '+D.meat.perPace+' meat a pace at 100 paces with no meat research. The past-Adult seasoning (and plain meat\'s slow-down) doesn\'t count. Held back by the hoard or the lair, it eats only the plain amount. Resting after a raid counts as growing. Short of the growing amount, it goes hungry: it doesn\'t grow, eats the plain amount, and can\'t be sent raiding. Run 1 growth research is ×'+D.meat.growResearch+'; run 5 adds the scale (×'+D.meat.run5Grow+' growth in all) with its meat cut (×'+D.meat.run5Meat+' meat with research). Dragon-friend and the Kogoat are left out.';
 document.getElementById('n-found').textContent='The farmstead, hamlet and village are known from the start. Each later place turns up once the warren\'s raid power (the dragon and the idle kobolds, with boosts) reaches '+Math.round(D.findShare*100)+'% of its strength, or when a win at the place before it brings home a note pointing the way. Found places stay found for every later warren. Dragon sizes here are the dragon alone with no raid boosts, so idle kobolds and boosts find places sooner. The Depths\' places are unchanged.';
@@ -434,8 +456,18 @@ if(D.gifts){D.gifts.rows.forEach(c=>{const tr=document.createElement('tr');
 const rb=document.querySelector('#t-rooms tbody');
 if(D.slots){D.slots.newRooms.forEach(c=>{const tr=document.createElement('tr');
   [c.room,c.opens,c.each,c.full,c.vs].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});rb.appendChild(tr)});
-  document.getElementById('n-rooms').textContent='A warren starts with '+D.slots.start+' work-room slots (its starting rooms) and can reach '+D.slots.max+': Wide halls and the first dwarf hold win add one each, and the long tunnel grand work will add one more. Each kind of room is held once. Building into a free slot or swapping a room costs '+D.slots.refit.wood+' wood and '+D.slots.refit.stone+' stone and the room waits '+D.slots.hours+' hours. A swapped room keeps its size. The bonuses grow a little per worker up to a cap, so a room has to be dug big enough to hold the workers for the full bonus.';}
+  document.getElementById('n-rooms').textContent='A warren starts with '+D.slots.start+' work rooms near the surface and has no cap: Wide halls, the first dwarf hold win and the long tunnel each add one more shallow place, and every room past those is dug deeper (the chart above). Each kind of room is held once. A shallow new room or a swap costs '+D.slots.refit.wood+' wood and '+D.slots.refit.stone+' stone and the room waits '+D.slots.hours+' hour'+(D.slots.hours===1?'':'s')+'. A swapped room keeps its size. Most rooms that open later are subrooms (marked with where they sit): they take no slot and work in their parent\'s spots, so the parent has to be dug big enough to hold its own workers and the subroom\'s (next table). The bonuses grow a little per worker up to a cap.';}
+if(D.slots&&D.slots.subRows){const sb=document.querySelector('#t-subrooms tbody');
+  D.slots.subRows.forEach(c=>{const tr=document.createElement('tr');
+    [c.sub,c.parent,c.crew,c.paces,c.wood===''?'':n0(c.wood)].forEach((v,i)=>{const td=document.createElement('td');if(i<2)td.className='l';td.textContent=v;tr.appendChild(td)});sb.appendChild(tr)});
+  document.getElementById('n-subrooms').textContent='A subroom\'s kobolds take its parent\'s working spots first, so a full subroom is that many more spots to dig in the parent. Wood (stone is the same) to dig a shallow parent on from room for its own '+D.slots.ownSpots+' workers to room for them and a full subroom (its own first '+D.slots.ownSpots+' cost '+n0(D.slots.ownWood)+' from the start). The den\'s subrooms (the nursery, and the brood room in the Depths) use the den\'s size at the usual paces a worker but take no beds, so they cost no digging of their own. A deep parent costs ×'+D.slots.deepDig+' a step more (the deeper rooms chart). The training pit and the brood room have no cap: space is their only limit. A subroom costs the plain fit-out ('+D.slots.refit.wood+' wood and stone) however deep its parent sits.';}
 
+if(D.finds){const F=D.finds;
+  const fb=document.querySelector('#t-finds tbody');
+  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.beforeSize),c.beforeHours,n0(c.nowSize),n0(c.rate),c.nowHours].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  const cb=document.querySelector('#t-caches tbody');
+  F.caches.forEach(c=>{const tr=document.createElement('tr');[n0(c.size),n0(c.amount)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
+  document.getElementById('n-finds').textContent='A copper seam\'s middle roll at each find of a run, before research, the Prospector, deep exploring or the Depths. Before 9 Dec each find held ×'+F.growth+' the last and kobolds mined at a fixed rate, so late finds took ever longer (and cost ever more deaths) to work out. Now the ×'+F.growth+' also goes into how fast it\'s mined: a find still pays more as the run goes on, but takes the same hours to work out (and costs no more deaths), and nothing takes more than '+F.cap+' kobold-hours (10 kobolds for '+(F.cap/240)+' days) at its own rate; past that it is made richer instead. Each find is its own place now (no merging), and at most '+F.max+' are open at once. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
 if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
@@ -535,6 +567,7 @@ function build(){
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
   make('c-start',D.start.sets,{xtitle:'Room size (paces)',ytitle:'Digger-hours',xtip:x=>x+' paces',tip:v=>v.toFixed(1)+' h',y:{min:0}});
   make('c-workdig',D.workDig.sets,{log:true,xtitle:'Workers the room fits',xtip:x=>'space for '+x,tip:v=>n0(v)+' wood',y:{min:1,max:1e5}});
+  make('c-deep',D.deep.sets,{log:true,xtitle:'Work rooms the warren has',xtip:x=>'room '+x,tip:v=>n0(v)+' wood',y:{min:100,max:1e5}});
   make('c-crowd',D.crowding.sets,{xtitle:'Kobolds at home',ytitle:'× wait',xtip:x=>n0(x)+' kobolds',tip:v=>'×'+v.toFixed(2),y:{min:0}});
   make('c-meat',D.meat.sets,{xtitle:'Dragon size (paces)',ytitle:'Meat an hour',xtip:paces,tip:v=>n0(v)+' meat / h',y:{min:0}});
   {const cc=D.colonies,m=css('--muted');charts.push(new Chart(document.getElementById('c-colony'),{type:'bar',data:{labels:cc.sites,datasets:cc.sets.map((s,i)=>({label:s.label,data:s.pts.map(p=>p[1]),backgroundColor:css('--s'+(i+1))}))},

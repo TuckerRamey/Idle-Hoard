@@ -63,6 +63,14 @@ export function paintBand(ctx: CanvasRenderingContext2D, b: Band, tiles: Tiles) 
   ctx.font = '8px monospace';
   ctx.textBaseline = 'top';
   ctx.fillText(name, 68, CEIL + 4);
+  // its subroom's name, over the alcove at the far end
+  if (b.sub) {
+    const sub = roomDef(b.sub)?.name ?? b.sub;
+    ctx.fillStyle = 'rgba(143, 214, 204, 0.7)';
+    ctx.textAlign = 'right';
+    ctx.fillText(sub, b.wallX - 30, CEIL + 4);
+    ctx.textAlign = 'left';
+  }
 }
 
 /** Each band of the Depths: the rock's tint, and the lamps' colour (glowmoss green, cold sea-light, old brass, magma). */

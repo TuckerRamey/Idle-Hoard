@@ -260,3 +260,13 @@ li.named.news > details > summary b::after { content: ' •'; color: var(--accen
 .research-cat > .list { margin-top: 2px; }
 .research-cat > .folded { margin-top: 4px; padding-top: 6px; }
 .list li .run { font-size: 11.5px; }
+
+/* subrooms (T, 6 Dec): indented under their parent, their crew buttons in a second colour; dig crews marked with a pick */
+.list li.room.subroom { padding-left: 18px; border-left: 2px solid #4fb3a8; }
+.subroom .room-head b { color: #8fd6cc; }
+.room .job-buttons { flex-direction: column; align-items: flex-end; }
+.crew-buttons { display: flex; gap: 6px; }
+.subroom .crew-buttons button, button.sub-btn { border-color: #4fb3a8; color: #8fd6cc; }
+.dig-buttons button { border-color: var(--copper); color: var(--copper); font-size: 11.5px; min-width: 40px; }
+.sub-build:empty { display: none; }
+.sub-offer { font-size: 12px; }

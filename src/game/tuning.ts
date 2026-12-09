@@ -27,20 +27,25 @@ export const TUNING = {
   /** The lair starts bigger: the dragon and its hoard live there. */
   lairStart: 100,
   /**
-   * Work-room slots (plan 2b). The lair, den, lab and shaman circle don't take
-   * one. Each kind of room can be held once. A new room, or swapping one for
-   * another kind, costs a refit and doesn't work for `refitHours`.
+   * Work rooms (plan 2b; no cap since 9 Dec). The lair, den, lab and shaman
+   * circle don't count. Each kind of room can be held once. A new room, or
+   * swapping one for another kind, costs a refit and doesn't work for
+   * `refitHours`. The first `start` work rooms are shallow; each one past
+   * them is a step deeper, in harder stone: its fit-out costs `deepRefit`×
+   * the one before and digging it costs `deepDig`× per step. Wide halls, the
+   * dwarf masons and the long tunnel each take a step off.
    */
   slots: {
     start: 5,
-    max: 8,
     refit: { wood: 300, stone: 300 },
     refitHours: 1,
+    deepRefit: 1.5,
+    deepDig: 1.25,
   },
-  /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
+  /** The rooms that open later. "Up to" caps are reached at the size the plan names (15 cooks, 20 nurses, and so on). */
   newRooms: {
     /** Kobolds eat this much less per cook, up to the cap. */
-    kitchen: { per: 0.01, cap: 0.25 },
+    kitchen: { per: 0.02, cap: 0.3 },
     /** Arrivals faster by this much per nurse, up to the cap. */
     nursery: { per: 0.02, cap: 0.4 },
     /** Research faster by this much per scribe, up to the cap. */
@@ -291,8 +296,16 @@ export const TUNING = {
   discoveryRise: 1.05,
   /** ...and holds this much more, so exploring points stay worth the same all run. */
   discoveryGrowth: 1.05,
-  /** Most discoveries open at once. Finds of a kind already open merge into it. */
+  /** Most discoveries open at once. Each find is its own place (no merging since 9 Dec). */
   maxDiscoveries: 12,
+  /**
+   * A find holds at most this many kobold-hours of work at its own rate
+   * (10 kobolds for 2 days); anything past that makes it richer, so it's
+   * mined faster instead (balance list, 9 Dec).
+   */
+  findCapHours: 480,
+  /** A supply cache brings home enough wood (or stone) to dig the lair this many paces bigger at its size now. */
+  cachePaces: 20,
   /** Chance per exploring point of an oddity coming back. */
   oddityPerPoint: 0.04,
   /** A kit lowers a discovery's danger to this share. */
@@ -686,7 +699,7 @@ export const TUNING = {
     /** The sunless sea: without this many pumpers working, the other work rooms flood and work at `flooded`. */
     pumpers: 5,
     flooded: 0.75,
-    /** The buried city: the brood room starts this many times the usual size. */
+    /** The buried city: the brood room has this many times the den's usual space. */
     cityBrood: 2,
     /** The magma roots: oil burned ×this, and the heat forge's crafting ×this while worked. */
     magmaOil: 1.1,

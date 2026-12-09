@@ -26,7 +26,7 @@ export function roomOpen(state: GameState, roomId: string): boolean {
   const def = roomDef(roomId);
   if (!def) return false;
   // work rooms are open while the warren holds them (plan 2b)
-  if (def.slot) return !!state.rooms[roomId];
+  if (def.slot || def.parent) return !!state.rooms[roomId];
   return !def.requires || state.research.done.includes(def.requires);
 }
 

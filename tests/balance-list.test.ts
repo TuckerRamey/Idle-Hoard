@@ -53,7 +53,9 @@ describe('2. the gem cutters', () => {
 describe('3. the nursery', () => {
   it('takes at most 20 nurses (its cap ÷ each nurse)', () => {
     const s = game();
-    s.rooms.nursery = { size: 1000 };
+    // a subroom of the den: its space is the den's size at the usual paces a worker
+    s.rooms.nursery = { size: 0 };
+    s.rooms.den.size = 1000;
     s.idle = 30;
     expect(crewCap(s, 'nursery')).toBe(20);
     expect(assign(s, 'nursery', 30)).toBe(20);
@@ -61,7 +63,7 @@ describe('3. the nursery', () => {
     expect(assign(s, 'nursery', 1)).toBe(0);
     expect(s.idle).toBe(10);
     // so do the other rooms with a capped bonus; the rest have none
-    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([25, 30, 10, 10, 10]);
+    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([15, 30, 10, 10, 10]);
     expect(crewCap(s, 'pens')).toBe(Infinity);
     // an older save with too many: the extra go idle
     s.crews.nursery = 26;

@@ -104,11 +104,14 @@ export function moveDown(state: GameState, t: number): string[] {
   settle(state, 'depths');
   if (watch) state.rooms.watch = watch;
   digDepthRooms(state);
-  for (const [room, n] of Object.entries(crews))
+  for (const [key, n] of Object.entries(crews)) {
+    // a dig crew stays with its room, if the room is still there
+    const room = key.startsWith('dig:') ? key.slice(4) : key;
     if (!state.rooms[room] && !FIXED.has(room) && n > 0) {
       state.idle += n;
-      delete state.crews[room];
+      delete state.crews[key];
     }
+  }
   // named kobolds whose room stayed behind join the crowd for now
   for (const k of state.named) if (k.room !== 'idle' && !state.rooms[k.room] && !FIXED.has(k.room)) k.room = 'idle';
   // the stair takes a few
