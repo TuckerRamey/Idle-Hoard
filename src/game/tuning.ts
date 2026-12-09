@@ -42,7 +42,7 @@ export const TUNING = {
     deepRefit: 1.5,
     deepDig: 1.25,
   },
-  /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
+  /** The rooms that open later. "Up to" caps are reached at the size the plan names (15 cooks, 20 nurses, and so on). */
   newRooms: {
     /** Kobolds eat this much less per cook, up to the cap. */
     kitchen: { per: 0.02, cap: 0.3 },

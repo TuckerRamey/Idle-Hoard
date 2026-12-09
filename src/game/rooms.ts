@@ -4,7 +4,8 @@
 // can be held once. A free slot can take a new room, and any room can be
 // swapped for another kind in place: it keeps its size and its kobolds, costs
 // a refit, and doesn't work until the refit is done. The rooms that open
-// later are here too: what each one's workers do.
+// later are here too: what each one's workers do. Most of them are
+// subrooms now (T, 6 Dec): see the subrooms section below.
 
 import { kindOf, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
 import { capacity, crewCap, population, subSpace, working } from './economy';

@@ -14,6 +14,7 @@ import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
 import { DEEP_TARGETS, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { CREW_CAPS } from '../src/game/economy';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
@@ -509,19 +510,19 @@ export function balanceData() {
   const full = (b: { per: number; cap: number }) => Math.round(b.cap / b.per);
   const pct = (x: number) => `${round(x * 100, 1)}%`;
   const newRooms = [
-    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} greens saved`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
+    { room: 'Kitchen (in the moss fields)', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} greens saved`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
       vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)` },
-    { room: 'Nursery', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
+    { room: 'Nursery (in the den)', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
       vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only` },
-    { room: 'Archive', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
+    { room: 'Archive (in the lab)', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
       vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers` },
-    { room: 'Training pit', opens: 'War drums', each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`, full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
+    { room: 'Training pit (in the pens)', opens: 'War drums', each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`, full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
       vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might` },
     { room: 'Trading post', opens: 'a win at the market town', each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`, full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
       vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus` },
-    { room: 'Dwarf forge', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
+    { room: 'Dwarf forge (in the quarry)', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
       vs: 'the bench has one crafter, so this is the only way to speed it past the elder\'s tricks' },
-    { room: 'Scrying pool', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
+    { room: 'Scrying pool (in the shaman circle)', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
       vs: `as many finds as ${round(NR.scrying.cap * 100 / 10, 0)} more explorers per 10 already out (but no extra shinies)` },
     { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters, the most it takes`,
       vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours` },
@@ -542,7 +543,22 @@ export function balanceData() {
       { label: 'Digging it to fit 20, with all three', pts: deepRooms.map((n) => [n, round(to20 * SL.deepDig ** deepAt(n, 3))]) },
     ],
   };
-  const slots = { start: SL.start, refit: SL.refit, hours: SL.refitHours, deepRefit: SL.deepRefit, deepDig: SL.deepDig, newRooms };
+  // subrooms (T, 6 Dec; built 9 Dec): each takes its parent's working spots, so a full one is that many more spots to dig.
+  // Digging is costed from a parent already fit for 20 of its own (shallow), to 20 + the subroom's crew. The den's subrooms take no beds.
+  const ownSpots = 20;
+  const subRows = ROOMS.filter((r) => r.parent).map((r) => {
+    const b = CREW_CAPS[r.id];
+    const crew = b ? full(b) : null;
+    const den = r.parent === 'den';
+    const paces = crew === null ? null : crew * TUNING.pacesPerWorker;
+    const from = ownSpots * TUNING.pacesPerWorker;
+    return {
+      sub: r.name, parent: roomDef(r.parent!)!.name, crew: crew ?? 'no cap (space only)',
+      paces: paces === null ? '' : den ? `${paces} of the den's (no beds lost)` : paces,
+      wood: paces === null || den ? '' : round(workDug(from, from + paces)),
+    };
+  });
+  const slots = { start: SL.start, refit: SL.refit, hours: SL.refitHours, deepRefit: SL.deepRefit, deepDig: SL.deepDig, newRooms, subRows, ownSpots, ownWood: round(workDug(TUNING.roomStart, ownSpots * TUNING.pacesPerWorker)) };
 
   // sites: what a worker makes in each starting room, before research, and the rules beside it
   const ST = TUNING.sites;
