@@ -331,7 +331,7 @@ export class RoomsView {
       } else if (r.makes === 'effect') {
         const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
         const bonus: Record<string, [number, string]> = {
-          kitchen: [kitchenCut(s), 'less eaten'],
+          kitchen: [kitchenCut(s), 'greens saved'],
           nursery: [nurseryBoost(s), 'faster arrivals'],
           archive: [archiveBoost(s), 'faster research'],
           'dwarf-forge': [forgeSpeed(s), 'faster crafting'],

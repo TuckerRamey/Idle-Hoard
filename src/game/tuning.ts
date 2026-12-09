@@ -45,7 +45,7 @@ export const TUNING = {
   /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
   newRooms: {
     /** Kobolds eat this much less per cook, up to the cap. */
-    kitchen: { per: 0.01, cap: 0.25 },
+    kitchen: { per: 0.02, cap: 0.3 },
     /** Arrivals faster by this much per nurse, up to the cap. */
     nursery: { per: 0.02, cap: 0.4 },
     /** Research faster by this much per scribe, up to the cap. */

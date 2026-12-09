@@ -509,7 +509,7 @@ export function balanceData() {
   const full = (b: { per: number; cap: number }) => Math.round(b.cap / b.per);
   const pct = (x: number) => `${round(x * 100, 1)}%`;
   const newRooms = [
-    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} less eaten`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
+    { room: 'Kitchen', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} greens saved`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
       vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)` },
     { room: 'Nursery', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
       vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only` },
@@ -565,7 +565,7 @@ export function balanceData() {
   const AD = TUNING.adaptations;
   const adaptRows = [
     { name: 'Fire-hardened', what: 'seams mined faster / seam danger cut', ranks: AD['fire-hardened'].map((x, i) => `${pct(x)} / ${pct(AD.fireDanger[i])}`) },
-    { name: 'Webbed feet', what: 'kobolds eat less / colonies send more', ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`) },
+    { name: 'Webbed feet', what: 'greens saved / colonies send more', ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`) },
     { name: 'Rune-marked', what: 'research faster', ranks: AD['rune-marked'].map(pct) },
     { name: 'Lava-blooded', what: 'digging and crafting ×', ranks: AD['lava-blooded'].map((x) => `×${x}`) },
     { name: 'Storm-born', what: 'raids home sooner', ranks: AD['storm-born'].map(pct) },

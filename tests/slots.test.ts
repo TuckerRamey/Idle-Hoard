@@ -124,14 +124,14 @@ describe('room slots', () => {
 });
 
 describe('the rooms that open later', () => {
-  it('the kitchen: 1% less eaten per cook, up to 25%', () => {
+  it('the kitchen: 2% greens saved per cook, up to 30% at 15', () => {
     const s = game();
     const plain = eatPerKobold(s);
     withRoom(s, 'kitchen', 10);
-    expect(eatPerKobold(s)).toBeCloseTo(plain * 0.9);
+    expect(eatPerKobold(s)).toBeCloseTo(plain * 0.8);
     s.idle = 30;
     assign(s, 'kitchen', 30);
-    expect(eatPerKobold(s)).toBeCloseTo(plain * 0.75);
+    expect(eatPerKobold(s)).toBeCloseTo(plain * 0.7);
   });
 
   it('the nursery, the archive and the scrying pool', () => {

@@ -61,7 +61,7 @@ describe('3. the nursery', () => {
     expect(assign(s, 'nursery', 1)).toBe(0);
     expect(s.idle).toBe(10);
     // so do the other rooms with a capped bonus; the rest have none
-    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([25, 30, 10, 10, 10]);
+    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([15, 30, 10, 10, 10]);
     expect(crewCap(s, 'pens')).toBe(Infinity);
     // an older save with too many: the extra go idle
     s.crews.nursery = 26;
