@@ -1,16 +1,18 @@
 // Room slots, building and swapping, and the rooms that open later (plan 2b).
 import { describe, expect, it } from 'vitest';
-import { arrivalBoost, assign, eatPerKobold, roomMult, tick, working } from '../src/game/economy';
+import { arrivalBoost, assign, digCost, eatPerKobold, roomMult, tick, working } from '../src/game/economy';
 import { pointsForNext } from '../src/game/expeditions';
 import { craftCost } from '../src/game/craft';
 import { raidPower, sendRaid, tripHours } from '../src/game/raids';
-import { buildRoom, changeBlocked, freeSlots, roomChoices, setTrade, slotCount, slotRooms, swapRoom } from '../src/game/rooms';
+import { buildRoom, changeBlocked, freeSlots, refitCost, roomChoices, setTrade, slotCount, slotRooms, swapRoom } from '../src/game/rooms';
 import { deserialize, serialize } from '../src/game/save';
 import { targetDef } from '../src/game/data';
 import { roomOpen } from '../src/game/named';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
 import { game, H, hatched, T0 } from './helpers';
+
+const reload = (s: GameState) => deserialize(serialize(s, T0), T0);
 
 const rich = (s: GameState) => {
   s.res.wood = s.res.stone = 10_000;
@@ -40,16 +42,38 @@ describe('room slots', () => {
     expect(roomChoices(s)).toEqual([]);
   });
 
-  it('Wide halls and the dwarf masons each add a slot, up to 8', () => {
+  it('Wide halls and the dwarf masons each add a shallow room', () => {
     const s = game();
     s.research.done.push('wide-halls');
     expect(slotCount(s)).toBe(6);
     s.dragon.wins['dwarf-hold'] = 1;
     expect(slotCount(s)).toBe(7);
-    expect(slotCount(s)).toBeLessThanOrEqual(TUNING.slots.max);
   });
 
-  it('a free slot takes a new room, which costs a refit and waits 12 hours', () => {
+  it('there is no cap: each room past the shallow ones is a step deeper, dearer to fit out and to dig', () => {
+    const s = rich(game());
+    s.res.wood = s.res.stone = 1e6;
+    s.research.done.push('proper-kitchen', 'lab-notebooks', 'war-drums', 'bunk-beds', 'storytelling');
+    const S = TUNING.slots;
+    expect(refitCost(s)).toEqual({ wood: S.refit.wood * S.deepRefit, stone: S.refit.stone * S.deepRefit });
+    const plain = digCost(s, 200, 'grove').wood;
+    for (const id of ['kitchen', 'archive', 'training-pit', 'nursery']) expect(buildRoom(s, id, T0)).toBeTruthy();
+    expect(slotRooms(s)).toHaveLength(9);
+    expect(s.rooms.kitchen.deep).toBe(1);
+    expect(s.rooms.nursery.deep).toBe(4);
+    expect(digCost(s, 200, 'kitchen').wood).toBeCloseTo(plain * S.deepDig);
+    expect(digCost(s, 200, 'nursery').wood).toBeCloseTo(plain * S.deepDig ** 4);
+    expect(refitCost(s).wood).toBeCloseTo(S.refit.wood * S.deepRefit ** 5, 0);
+    // a swap reuses a room already dug: the plain refit, and it keeps the depth
+    expect(refitCost(s, true)).toEqual(S.refit);
+    // Wide halls takes a step off every deep room
+    s.research.done.push('wide-halls');
+    expect(digCost(s, 200, 'kitchen').wood).toBeCloseTo(plain);
+    expect(digCost(s, 200, 'nursery').wood).toBeCloseTo(plain * S.deepDig ** 3);
+    expect(reload(s).rooms.nursery.deep).toBe(4);
+  });
+
+  it('a shallow place takes a new room, which costs a refit and waits an hour', () => {
     const s = rich(game());
     s.research.done.push('wide-halls', 'proper-kitchen');
     expect(changeBlocked(s, 'kitchen')).toBeNull();

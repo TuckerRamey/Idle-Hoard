@@ -400,6 +400,7 @@ function normalizeRooms(v: unknown, start: Record<string, RoomState>): Record<st
     const o = obj(r);
     const room: RoomState = { size: num(o.size, base.size) };
     if (num(o.refit, 0) > 0) room.refit = num(o.refit, 0);
+    if (num(o.deep, 0) >= 1) room.deep = Math.floor(num(o.deep, 0));
     const tr = obj(o.trade);
     if (TRADE_GOODS.includes(tr.from) && TRADE_GOODS.includes(tr.to) && tr.from !== tr.to) room.trade = { from: tr.from, to: tr.to };
     rooms[def.id] = room;

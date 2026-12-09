@@ -42,12 +42,29 @@ export function slotSources(state: GameState): string[] {
   return out;
 }
 
+/** Work rooms the warren can hold before they go deeper: the starting ones, plus one for each source. There's no cap past it. */
 export function slotCount(state: GameState): number {
-  return Math.min(SLOTS.max, SLOTS.start + slotSources(state).length);
+  return SLOTS.start + slotSources(state).length;
 }
 
+/** Shallow places left before the next room goes deeper. */
 export function freeSlots(state: GameState): number {
   return Math.max(0, slotCount(state) - slotRooms(state).length);
+}
+
+/** Steps deeper a room sits: what it was dug as, less one for each source of shallow room. */
+export function roomDepth(state: GameState, id: string): number {
+  return Math.max(0, (state.rooms[id]?.deep ?? 0) - slotSources(state).length);
+}
+
+/** The steps deeper the next new room would be. */
+export function nextDepth(state: GameState): number {
+  return Math.max(0, slotRooms(state).length + 1 - slotCount(state));
+}
+
+/** Digging in a room costs this many times as much for how deep it sits (1 for a shallow room). */
+export function deepDigMult(state: GameState, id: string): number {
+  return SLOTS.deepDig ** roomDepth(state, id);
 }
 
 /**
@@ -101,12 +118,17 @@ export function refitWait(): string {
   return h === 1 ? 'an hour' : `${h} hours`;
 }
 
-export function refitCost(): { wood: number; stone: number } {
-  return { ...SLOTS.refit };
+/**
+ * What fitting out costs: a new room ×deepRefit for each step deeper it goes;
+ * a swap, which reuses a room already dug, the plain refit.
+ */
+export function refitCost(state?: GameState, swap = false): { wood: number; stone: number } {
+  const k = state && !swap ? SLOTS.deepRefit ** nextDepth(state) : 1;
+  return { wood: Math.round(SLOTS.refit.wood * k), stone: Math.round(SLOTS.refit.stone * k) };
 }
 
-function pay(state: GameState): boolean {
-  const c = refitCost();
+function pay(state: GameState, swap: boolean): boolean {
+  const c = refitCost(state, swap);
   if (state.res.wood < c.wood || state.res.stone < c.stone) return false;
   state.res.wood -= c.wood;
   state.res.stone -= c.stone;
@@ -129,16 +151,18 @@ export function changeBlocked(state: GameState, to: string, from?: string): stri
     if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
     if (refitting(state, from)) return 'That room is still being refitted.';
     if (kindOf(from) === 'fields' && state.legacy.committed > 0) return 'The kobolds committed to the grand work need these greens until the send-off.';
-  } else if (freeSlots(state) <= 0) return 'No free slot.';
-  const c = refitCost();
+  }
+  const c = refitCost(state, !!from);
   if (state.res.wood < c.wood || state.res.stone < c.stone) return `It takes ${c.wood} wood and ${c.stone} stone.`;
   return null;
 }
 
 /** Dig a new room into a free slot. It starts at the usual size and opens once refitted. Returns a chronicle line, or null. */
 export function buildRoom(state: GameState, id: string, t: number): string | null {
-  if (changeBlocked(state, id) || !pay(state)) return null;
-  state.rooms[id] = { size: TUNING.roomStart, refit: t + SLOTS.refitHours * HOUR * 1000 };
+  if (changeBlocked(state, id) || !pay(state, false)) return null;
+  // its place in line: past the starting rooms, a step deeper for each (sources take steps off when it's dug)
+  const deep = Math.max(0, slotRooms(state).length + 1 - SLOTS.start);
+  state.rooms[id] = { size: TUNING.roomStart, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
   shuffleSnails(state);
   const def = roomDef(id)!;
   return `The kobolds started fitting out a ${def.name.toLowerCase()}. It will be ready in ${refitWait()}.`;
@@ -150,10 +174,12 @@ export function buildRoom(state: GameState, id: string, t: number): string | nul
  * to the crowd: the seat they held is gone.
  */
 export function swapRoom(state: GameState, from: string, to: string, t: number): string | null {
-  if (changeBlocked(state, to, from) || !pay(state)) return null;
+  if (changeBlocked(state, to, from) || !pay(state, true)) return null;
   const old = roomDef(from)!;
   const def = roomDef(to)!;
-  state.rooms[to] = { size: state.rooms[from].size, refit: t + SLOTS.refitHours * HOUR * 1000 };
+  // it keeps the old room's place, and so its depth
+  const deep = state.rooms[from].deep;
+  state.rooms[to] = { size: state.rooms[from].size, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
   delete state.rooms[from];
   const crowd = state.crews[from] ?? 0;
   delete state.crews[from];

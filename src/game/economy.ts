@@ -18,7 +18,7 @@ import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
-import { archiveBoost, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
+import { archiveBoost, deepDigMult, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
@@ -384,7 +384,7 @@ export function food(state: GameState, dt = 0): FoodPicture {
 /** Wood and stone for one more cubic pace of a room this big. */
 export function digCost(state: GameState, size: number, room = ''): { wood: number; stone: number } {
   const work = room !== '' && room !== 'den' && room !== 'lair';
-  const k = (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
+  const k = (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) * (work ? deepDigMult(state, room) : 1) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 

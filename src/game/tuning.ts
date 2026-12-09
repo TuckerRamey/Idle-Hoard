@@ -27,15 +27,20 @@ export const TUNING = {
   /** The lair starts bigger: the dragon and its hoard live there. */
   lairStart: 100,
   /**
-   * Work-room slots (plan 2b). The lair, den, lab and shaman circle don't take
-   * one. Each kind of room can be held once. A new room, or swapping one for
-   * another kind, costs a refit and doesn't work for `refitHours`.
+   * Work rooms (plan 2b; no cap since 9 Dec). The lair, den, lab and shaman
+   * circle don't count. Each kind of room can be held once. A new room, or
+   * swapping one for another kind, costs a refit and doesn't work for
+   * `refitHours`. The first `start` work rooms are shallow; each one past
+   * them is a step deeper, in harder stone: its fit-out costs `deepRefit`×
+   * the one before and digging it costs `deepDig`× per step. Wide halls, the
+   * dwarf masons, the long tunnel and the Depths' brood room each take a step off.
    */
   slots: {
     start: 5,
-    max: 8,
     refit: { wood: 300, stone: 300 },
     refitHours: 1,
+    deepRefit: 1.5,
+    deepDig: 1.25,
   },
   /** The rooms that open later. "Up to" caps are reached at the size the plan names (25 cooks, 20 nurses, and so on). */
   newRooms: {

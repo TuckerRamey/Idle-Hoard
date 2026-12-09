@@ -405,6 +405,8 @@ export interface RoomState {
   size: number;
   /** Epoch ms a new or swapped room starts working. */
   refit?: number;
+  /** How many work rooms past the starting ones it was dug as (0 for the shallow ones): its steps deeper, before what takes steps off. */
+  deep?: number;
   /** The trading post's swap: what it sells and what it buys. */
   trade?: { from: ResourceId; to: ResourceId };
 }

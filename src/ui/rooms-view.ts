@@ -43,7 +43,7 @@ import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn, snailsOff } from '../game/snails';
 import { addChronicle } from '../game/state';
 import {
-  archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, freeSlots, kitchenCut, nurseryBoost, refitCost, refitWait, roomChoices,
+  archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, deepDigMult, freeSlots, kitchenCut, nextDepth, nurseryBoost, refitCost, refitWait, roomChoices,
   scryingBoost, eyrieCut, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
 } from '../game/rooms';
 import { kindOf, roomDef } from '../game/data';
@@ -210,14 +210,13 @@ export class RoomsView {
     setText(this.snailHeld, off ? 'They will not touch any wood or stone. Nobody told them. They just know.' : `They will not touch the last ${formatNumber(f.wood)} wood or ${formatNumber(f.stone)} stone. Nobody told them. They just know.`);
   }
 
-  /** The slot box: build into a free slot, or swap a room for another kind. Hidden until there's a choice to make. */
+  /** The room box: dig a new room, or swap a room for another kind. Hidden until there's a choice to make. */
   private slots(s: GameState) {
     const choices = roomChoices(s);
     const held = slotRooms(s);
-    const free = freeSlots(s);
     this.slotBox.hidden = choices.length === 0;
     if (this.slotBox.hidden) return;
-    const from: [string, string][] = [...(free > 0 ? [['free', 'A free slot'] as [string, string]] : []), ...held.map((r): [string, string] => [r.id, `The ${r.name.toLowerCase()}`])];
+    const from: [string, string][] = [['free', 'A new room'] as [string, string], ...held.map((r): [string, string] => [r.id, `The ${r.name.toLowerCase()}`])];
     const to: [string, string][] = choices.map((r) => [r.id, r.name]);
     const key = `${from.map((x) => x[0]).join()}|${to.map((x) => x[0]).join()}`;
     if (key !== this.slotKey) {
@@ -230,15 +229,18 @@ export class RoomsView {
       if (to.some((x) => x[0] === keepTo)) this.slotTo.value = keepTo;
     }
     const extra = slotSources(s);
+    const free = freeSlots(s);
+    const deep = nextDepth(s);
+    const shallow = `${slotCount(s)} sit near the surface${extra.length ? ` (${extra.join(' and ')} added ${extra.length === 1 ? 'one' : extra.length === 2 ? 'two' : extra.length})` : ''}`;
     setText(
       this.slotLine,
-      `Work rooms: ${held.length} of ${slotCount(s)} slots${extra.length ? ` (${extra.join(' and ')} added ${extra.length === 1 ? 'one' : 'two'})` : ''}. Each kind of room can be held once.`,
+      `Work rooms: ${held.length}. ${shallow}; ${free > 0 ? `${free} more can be dug there` : `the next is dug ${deep} step${deep === 1 ? '' : 's'} deeper, in harder stone: its fit-out costs ×${+(T.slots.deepRefit ** deep).toFixed(2)} and digging it bigger ×${+(T.slots.deepDig ** deep).toFixed(2)}`}. Each kind of room can be held once.`,
     );
     const isFree = this.slotFrom.value === 'free';
     this.slotGo.textContent = isFree ? 'Build' : 'Swap';
     const blocked = changeBlocked(s, this.slotTo.value, isFree ? undefined : this.slotFrom.value);
     setDisabled(this.slotGo, !!blocked);
-    const c = refitCost();
+    const c = refitCost(s, !isFree);
     const def = roomDef(this.slotTo.value);
     setText(
       this.slotNote,
@@ -378,7 +380,7 @@ export class RoomsView {
       const c = digCost(s, size, r.id);
       dig = blocked
         ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
-        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces/h · <span class="num">${formatNumber(c.wood)}${WOOD_ICON} ${formatNumber(c.stone)}${STONE_ICON}</span> per pace`;
+        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces/h · <span class="num">${formatNumber(c.wood)}${WOOD_ICON} ${formatNumber(c.stone)}${STONE_ICON}</span> per pace${deepDigMult(s, r.id) > 1 ? ` · deep, harder stone ×${+deepDigMult(s, r.id).toFixed(2)}` : ''}`;
     }
     const digEl = li.querySelector<HTMLElement>('.dig')!;
     if (digEl.dataset.html !== dig) {

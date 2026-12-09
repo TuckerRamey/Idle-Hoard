@@ -526,7 +526,23 @@ export function balanceData() {
     { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters, the most it takes`,
       vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours` },
   ];
-  const slots = { start: TUNING.slots.start, max: TUNING.slots.max, refit: TUNING.slots.refit, hours: TUNING.slots.refitHours, newRooms };
+  const SL = TUNING.slots;
+  // rooms past the shallow ones (balance list, 9 Dec): each a step deeper, fit-out ×deepRefit and digging ×deepDig a step.
+  // Wood (stone is the same) to fit out each room and to dig it from its start to room for 20 workers, by how many work rooms
+  // the warren has, with no source of shallow rooms and with all three on the surface (Wide halls, the dwarf masons, the long tunnel).
+  const to20 = workDug(TUNING.roomStart, 20 * TUNING.pacesPerWorker);
+  const deepRooms = range(SL.start, 14, 1);
+  const deepAt = (n: number, sources: number) => Math.max(0, n - SL.start - sources);
+  const deep = {
+    start: SL.start, refit: SL.refit.wood, deepRefit: SL.deepRefit, deepDig: SL.deepDig, to20: round(to20),
+    sets: [
+      { label: 'Fit-out, no extra shallow rooms', pts: deepRooms.map((n) => [n, round(SL.refit.wood * SL.deepRefit ** deepAt(n, 0))]) },
+      { label: 'Fit-out, with Wide halls, the masons and the tunnel', pts: deepRooms.map((n) => [n, round(SL.refit.wood * SL.deepRefit ** deepAt(n, 3))]) },
+      { label: 'Digging it to fit 20, no extra shallow rooms', pts: deepRooms.map((n) => [n, round(to20 * SL.deepDig ** deepAt(n, 0))]) },
+      { label: 'Digging it to fit 20, with all three', pts: deepRooms.map((n) => [n, round(to20 * SL.deepDig ** deepAt(n, 3))]) },
+    ],
+  };
+  const slots = { start: SL.start, refit: SL.refit, hours: SL.refitHours, deepRefit: SL.deepRefit, deepDig: SL.deepDig, newRooms };
 
   // sites: what a worker makes in each starting room, before research, and the rules beside it
   const ST = TUNING.sites;
@@ -633,7 +649,7 @@ export function balanceData() {
 
   return {
     made: new Date().toISOString().slice(0, 10),
-    crowding, meat, colonies, places, findShare: TUNING.raids.findShare,
+    crowding, meat, colonies, places, deep, findShare: TUNING.raids.findShare,
     chatter,
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
