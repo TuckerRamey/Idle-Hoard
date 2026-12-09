@@ -58,7 +58,7 @@ export function bandOf(depth: number): number {
 
 export const BANDS = ['The fungal deep', 'The sunless sea', 'The buried city', 'The magma roots'];
 
-/** Each band swaps two starting rooms for its own (the buried city's brood room starts bigger instead of a second). */
+/** Each band swaps two starting rooms for its own (the buried city's brood room has more space instead of a second). */
 const BAND_ROOMS: Record<string, string>[] = [
   { fields: 'mushroom-farm', grove: 'spore-cellar' },
   { pens: 'fish-weirs', quarry: 'pumps' },
@@ -80,7 +80,7 @@ export function enterDepths(state: GameState, depth = 1) {
   state.rooms.den.size = Math.max(state.rooms.den.size, D.foundingBand * TUNING.pacesPerBed);
 }
 
-/** Fresh Depths rooms after settling: the greens room big enough for the band, the pumps for their pumpers, the buried city's brood room bigger. */
+/** Fresh Depths rooms after settling: the greens room big enough for the band, the pumps for their pumpers. (The buried city's brood room gets twice the den's space: see subSpace.) */
 export function digDepthRooms(state: GameState) {
   for (const id of depthRooms(state.legacy.depth)) {
     const r = state.rooms[id];
@@ -88,7 +88,6 @@ export function digDepthRooms(state: GameState) {
     if (id === 'fields' || id === 'mushroom-farm') r.size = Math.max(r.size, D.fieldsStart);
     // the pumps start big enough for the pumpers that keep the sunless sea out
     if (id === 'pumps') r.size = Math.max(r.size, D.pumpers * TUNING.pacesPerWorker);
-    if (id === 'brood' && bandOf(state.legacy.depth) === 2) r.size = Math.round(r.size * D.cityBrood);
   }
 }
 

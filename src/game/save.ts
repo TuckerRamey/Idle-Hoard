@@ -12,7 +12,7 @@ import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS, type Focus } from './colonies';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
-import { TRADE_GOODS } from './rooms';
+import { loadSubrooms, TRADE_GOODS } from './rooms';
 import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
 import { isGift, maxGiftRank } from './forms';
 import { keepsakeDef } from './keepsakes';
@@ -504,11 +504,11 @@ export function normalize(raw: unknown, now: number): GameState {
   const crews = normalizeCounts(s.crews, true);
   let idle = Math.floor(num(s.idle, 0));
   for (const id of Object.keys(crews))
-    if (!roomDef(id)) {
+    if (!roomDef(id.startsWith('dig:') ? id.slice(4) : id)) {
       idle += crews[id];
       delete crews[id];
     }
-  // and any over a room's crew cap (the nursery's 20 nurses, the kitchen's 25 cooks...)
+  // and any over a room's crew cap (the nursery's 20 nurses, the kitchen's 15 cooks...)
   for (const [id, b] of Object.entries(CREW_CAPS)) {
     const most = Math.round(b.cap / b.per);
     if ((crews[id] ?? 0) > most) {
@@ -517,7 +517,7 @@ export function normalize(raw: unknown, now: number): GameState {
     }
   }
   const newcomer = typeof s.newcomer === 'string' && (s.newcomer === 'auto' || s.newcomer === 'idle' || roomDef(s.newcomer)) ? s.newcomer : 'auto';
-  return {
+  const out: GameState = {
     res,
     gems: normalizeCounts(s.gems),
     totalEarned: num(s.totalEarned, 0),
@@ -577,6 +577,8 @@ export function normalize(raw: unknown, now: number): GameState {
       .slice(-5)
       .map((e: any) => ({ title: String(e.title), gains: e.gains.filter((g: unknown) => typeof g === 'string').map(String) })),
   };
+  loadSubrooms(out);
+  return out;
 }
 
 export function serialize(state: GameState, now: number): string {

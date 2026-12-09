@@ -33,7 +33,7 @@ export const TUNING = {
    * `refitHours`. The first `start` work rooms are shallow; each one past
    * them is a step deeper, in harder stone: its fit-out costs `deepRefit`×
    * the one before and digging it costs `deepDig`× per step. Wide halls, the
-   * dwarf masons, the long tunnel and the Depths' brood room each take a step off.
+   * dwarf masons and the long tunnel each take a step off.
    */
   slots: {
     start: 5,
@@ -691,7 +691,7 @@ export const TUNING = {
     /** The sunless sea: without this many pumpers working, the other work rooms flood and work at `flooded`. */
     pumpers: 5,
     flooded: 0.75,
-    /** The buried city: the brood room starts this many times the usual size. */
+    /** The buried city: the brood room has this many times the den's usual space. */
     cityBrood: 2,
     /** The magma roots: oil burned ×this, and the heat forge's crafting ×this while worked. */
     magmaOil: 1.1,

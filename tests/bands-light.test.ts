@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bandOf, depthRooms, stairCost } from '../src/game/depths';
 import { moveDown } from '../src/game/descend';
-import { assign, roomMult } from '../src/game/economy';
+import { assign, roomMult, subSpace } from '../src/game/economy';
 import { newRunInDepths } from '../src/game/legacy';
 import { flooded, lightFactor, litShare, oilMade, oilNeed, oilStep } from '../src/game/light';
 import { effects, inTree, mult, researchDef, unlocked } from '../src/game/research';
@@ -41,8 +41,12 @@ describe('bands', () => {
     expect(roomUnlocked(game(), 'mushroom-farm')).toBe(false);
   });
 
-  it("the buried city's brood room starts bigger", () => {
-    expect(newRunInDepths(game(), T0, 7).rooms.brood.size).toBe(Math.round(TUNING.roomStart * D.cityBrood));
+  it("the buried city's brood room has twice the den's space", () => {
+    const city = newRunInDepths(game(), T0, 7);
+    const top = newRunInDepths(game(), T0, 1);
+    city.rooms.den.size = top.rooms.den.size = 200;
+    expect(subSpace(top, 'den')).toBe(20);
+    expect(subSpace(city, 'den')).toBe(20 * D.cityBrood);
   });
 
   it('moving down into a new band settles its rooms', () => {

@@ -18,11 +18,11 @@ import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
-import { archiveBoost, deepDigMult, kitchenCut, nurseryBoost, refitting, roomFor, roomsStep, slotRooms } from './rooms';
+import { archiveBoost, deepDigMult, digKey, hasDigCrew, kitchenCut, nurseryBoost, parentOf, refitting, roomFor, roomsStep, slotRooms, subroomIn, subRooms } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
-import { depthEat, depthOf, depthsStep } from './depths';
+import { bandOf, depthEat, depthOf, depthsStep } from './depths';
 import { lightFactor, litShare, oilStep } from './light';
 import { deepRaidStep } from './deep-raids';
 import { findPlaces } from './raids';
@@ -47,11 +47,36 @@ export function roomSize(state: GameState, room: string): number {
   return state.rooms[room]?.size ?? 0;
 }
 
-/** How many can work a room at once. The lair and den have no work: everyone there digs. */
+/** Working spots a room's size gives, before any subroom takes some. */
+function rawFits(state: GameState, room: string): number {
+  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
+}
+
+/**
+ * The spots a room has for a subroom: its working spots, or for the den
+ * (which has beds, not spots) its size at the usual paces a worker. The den's
+ * subroom takes no beds.
+ */
+export function subSpace(state: GameState, room: string): number {
+  if (!roomOpen(state, room)) return 0;
+  // the buried city's den has room for twice the brood
+  const city = room === 'den' && depthOf(state) > 0 && bandOf(state.legacy.depth) === 2 ? TUNING.depths.cityBrood : 1;
+  return Math.floor(rawFits(state, room) * city + 1e-9);
+}
+
+/** Spots a room's subroom is using (none while it's being fitted out). */
+function subUse(state: GameState, room: string): number {
+  const sub = subroomIn(state, room);
+  if (!sub || refitting(state, sub.id)) return 0;
+  return Math.min(inRoom(state, sub.id), subSpace(state, room));
+}
+
+/** How many can work a room at once. The lair and den have no work: everyone there digs. A subroom works in its parent's spots, and takes them first. */
 export function fits(state: GameState, room: string): number {
   const def = roomDef(room);
   if (!def?.makes) return 0;
-  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
+  if (def.parent) return subSpace(state, parentOf(state, room));
+  return Math.max(0, rawFits(state, room) - subUse(state, room));
 }
 
 /** The size a room must reach to fit one more worker (or, for the den, one more bed). Null for the lair. */
@@ -60,9 +85,10 @@ export function nextSpotAt(state: GameState, room: string): number | null {
     const per = TUNING.pacesPerBed / (mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) * coldDen(state));
     return (beds(state) + 1) * per;
   }
-  if (!roomDef(room)?.makes) return null;
+  const def = roomDef(room);
+  if (!def?.makes || def.parent) return null;
   const per = TUNING.pacesPerWorker / (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy'));
-  return (fits(state, room) + 1) * per;
+  return (rawFits(state, room) + 1) * per;
 }
 
 export function working(state: GameState, room: string): number {
@@ -71,13 +97,19 @@ export function working(state: GameState, room: string): number {
   return Math.min(inRoom(state, room), fits(state, room));
 }
 
-/** Kobolds in a room beyond what it fits. They dig it bigger. */
+/** Kobolds in a room beyond what it fits, and its dig crew. They dig it bigger. */
 export function spare(state: GameState, room: string): number {
-  // kobolds in a room being refitted wait for it rather than dig
-  if (refitting(state, room)) return 0;
+  // kobolds in a room being refitted wait for it rather than dig; a subroom is dug from its parent
+  if (refitting(state, room) || roomDef(room)?.parent) return 0;
   // the den's elder looks after the den rather than digging it
   const elder = room === 'den' && elderOf(state, 'den') ? 1 : 0;
-  return Math.max(0, inRoom(state, room) - elder - fits(state, room));
+  return Math.max(0, inRoom(state, room) - elder - fits(state, room)) + (state.crews[digKey(room)] ?? 0);
+}
+
+/** A subroom's kobolds beyond the spots its parent has: they wait. */
+export function waitingIn(state: GameState, room: string): number {
+  if (!roomDef(room)?.parent || refitting(state, room)) return 0;
+  return Math.max(0, inRoom(state, room) - fits(state, room));
 }
 
 export function beds(state: GameState): number {
@@ -122,7 +154,9 @@ export function crewFull(state: GameState, room: string): boolean {
 export function assign(state: GameState, room: string, k: number): number {
   if (Number.isNaN(k) || k === 0 || !roomOpen(state, room)) return 0;
   if (k > 0) {
-    const n = Math.min(Math.floor(k), state.idle, crewCap(state, room) - (state.crews[room] ?? 0));
+    // a subroom fills only as far as its parent has spots
+    const room_ = roomDef(room)?.parent ? Math.min(crewCap(state, room), subSpace(state, parentOf(state, room))) : crewCap(state, room);
+    const n = Math.min(Math.floor(k), state.idle, room_ - inRoom(state, room));
     if (n <= 0) return 0;
     state.idle -= n;
     state.crews[room] = (state.crews[room] ?? 0) + n;
@@ -135,6 +169,27 @@ export function assign(state: GameState, room: string, k: number): number {
   state.crews[room] -= n;
   state.idle += n;
   return -n;
+}
+
+/** Is a subroom out of space: as many put in as its parent has spots, short of its cap? */
+export function subOutOfRoom(state: GameState, room: string): boolean {
+  if (!roomDef(room)?.parent) return false;
+  return inRoom(state, room) >= subSpace(state, parentOf(state, room)) && !crewFull(state, room);
+}
+
+/**
+ * Move crowd kobolds between idle and a room's dig crew: k > 0 takes them
+ * from idle, k < 0 sends them back. Returns how many moved.
+ */
+export function assignDig(state: GameState, room: string, k: number): number {
+  if (Number.isNaN(k) || k === 0 || !hasDigCrew(state, room)) return 0;
+  const key = digKey(room);
+  const n = k > 0 ? Math.min(Math.floor(k), state.idle) : -Math.min(Math.floor(-k), state.crews[key] ?? 0);
+  if (n === 0) return 0;
+  state.idle -= n;
+  state.crews[key] = (state.crews[key] ?? 0) + n;
+  if (state.crews[key] <= 0) delete state.crews[key];
+  return n;
 }
 
 /**
@@ -582,7 +637,7 @@ export function autoRoom(state: GameState): string {
   }
   if (state.dragon.hatched && roomOutput(state, PENS) < meatGrowing(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
   // every basic room gets someone before any gets a second, then the rooms that open later
-  const later = slotRooms(state).filter((r) => r.needs).map((r) => r.id);
+  const later = [...slotRooms(state), ...subRooms(state)].filter((r) => r.needs).map((r) => r.id);
   for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0 && !crewFull(state, id)) return id;
   let best = '';
   let room = 0;

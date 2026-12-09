@@ -53,7 +53,9 @@ describe('2. the gem cutters', () => {
 describe('3. the nursery', () => {
   it('takes at most 20 nurses (its cap ÷ each nurse)', () => {
     const s = game();
-    s.rooms.nursery = { size: 1000 };
+    // a subroom of the den: its space is the den's size at the usual paces a worker
+    s.rooms.nursery = { size: 0 };
+    s.rooms.den.size = 1000;
     s.idle = 30;
     expect(crewCap(s, 'nursery')).toBe(20);
     expect(assign(s, 'nursery', 30)).toBe(20);
