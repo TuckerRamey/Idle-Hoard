@@ -13,7 +13,7 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
-import { DEEP_TARGETS, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { DEEP_TARGETS, DISCOVERY_KINDS, roomDef, ROOMS, TARGETS } from '../src/game/data';
 import { CREW_CAPS } from '../src/game/economy';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
@@ -558,6 +558,21 @@ export function balanceData() {
       wood: paces === null || den ? '' : round(workDug(from, from + paces)),
     };
   });
+  // finds (balance list, 9 Dec): richer, not bigger. A copper seam's middle roll at each find, and the hours 10 kobolds take
+  // to work it out at the base rate, before (the size grew ×discoveryGrowth a find) and now (the rate does, capped at findCapHours).
+  const cu = DISCOVERY_KINDS.find((k) => k.id === 'copper-seam')!;
+  const cuMid = (cu.amount[0] + cu.amount[1]) / 2;
+  const findRows = [1, 20, 40, 60, 80, 100].map((n) => {
+    const g = TUNING.discoveryGrowth ** (n - 1);
+    return { n, beforeSize: round(cuMid * g), beforeHours: round((cuMid * g) / (cu.rate * 10), 1), nowSize: round(cuMid * g), nowHours: round(Math.min(cuMid / cu.rate, TUNING.findCapHours) / 10, 1), rate: round(cu.rate * g) };
+  });
+  // supply caches: wood (or stone) for cachePaces of the lair at its size
+  const cacheRows = [200, 500, 1000, 1500, 2000].map((size) => {
+    let n = 0;
+    for (let i = 0; i < TUNING.cachePaces; i++) n += TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** ((size + i + 0.5) / TUNING.digCostStep);
+    return { size, amount: round(n) };
+  });
+  const finds = { rows: findRows, caches: cacheRows, cap: TUNING.findCapHours, paces: TUNING.cachePaces, growth: TUNING.discoveryGrowth, max: TUNING.maxDiscoveries };
   const slots = { start: SL.start, refit: SL.refit, hours: SL.refitHours, deepRefit: SL.deepRefit, deepDig: SL.deepDig, newRooms, subRows, ownSpots, ownWood: round(workDug(TUNING.roomStart, ownSpots * TUNING.pacesPerWorker)) };
 
   // sites: what a worker makes in each starting room, before research, and the rules beside it
@@ -670,7 +685,7 @@ export function balanceData() {
     shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
     gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
     warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, crusade, warren, research, lair, den, snails, elders, food, workDig, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, depths, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, crusade, warren, research, lair, den, snails, elders, food, workDig, finds, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, depths, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

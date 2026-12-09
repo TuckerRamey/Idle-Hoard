@@ -248,6 +248,13 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Finds: richer, not bigger, and supply caches</h2>
+  <div class="tbl"><table id="t-finds"><thead><tr><th>Find</th><th>Copper seam before</th><th>Hours for 10, before</th><th>Copper seam now</th><th>Copper a kobold an hour now</th><th>Hours for 10, now</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-caches"><thead><tr><th>Lair size</th><th>Wood (or stone) a cache brings</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-finds"></p>
+</section>
+
+<section>
   <h2>Subrooms: the spots they take and the digging that costs</h2>
   <div class="tbl"><table id="t-subrooms"><thead><tr><th class="l">Subroom</th><th class="l">Sits in</th><th>Most it takes</th><th>Paces it needs</th><th>Wood to dig that</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-subrooms"></p>
@@ -455,6 +462,12 @@ if(D.slots&&D.slots.subRows){const sb=document.querySelector('#t-subrooms tbody'
     [c.sub,c.parent,c.crew,c.paces,c.wood===''?'':n0(c.wood)].forEach((v,i)=>{const td=document.createElement('td');if(i<2)td.className='l';td.textContent=v;tr.appendChild(td)});sb.appendChild(tr)});
   document.getElementById('n-subrooms').textContent='A subroom\'s kobolds take its parent\'s working spots first, so a full subroom is that many more spots to dig in the parent. Wood (stone is the same) to dig a shallow parent on from room for its own '+D.slots.ownSpots+' workers to room for them and a full subroom (its own first '+D.slots.ownSpots+' cost '+n0(D.slots.ownWood)+' from the start). The den\'s subrooms (the nursery, and the brood room in the Depths) use the den\'s size at the usual paces a worker but take no beds, so they cost no digging of their own. A deep parent costs ×'+D.slots.deepDig+' a step more (the deeper rooms chart). The training pit and the brood room have no cap: space is their only limit. A subroom costs the plain fit-out ('+D.slots.refit.wood+' wood and stone) however deep its parent sits.';}
 
+if(D.finds){const F=D.finds;
+  const fb=document.querySelector('#t-finds tbody');
+  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.beforeSize),c.beforeHours,n0(c.nowSize),n0(c.rate),c.nowHours].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  const cb=document.querySelector('#t-caches tbody');
+  F.caches.forEach(c=>{const tr=document.createElement('tr');[n0(c.size),n0(c.amount)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
+  document.getElementById('n-finds').textContent='A copper seam\'s middle roll at each find of a run, before research, the Prospector, deep exploring or the Depths. Before 9 Dec each find held ×'+F.growth+' the last and kobolds mined at a fixed rate, so late finds took ever longer (and cost ever more deaths) to work out. Now the ×'+F.growth+' also goes into how fast it\'s mined: a find still pays more as the run goes on, but takes the same hours to work out (and costs no more deaths), and nothing takes more than '+F.cap+' kobold-hours (10 kobolds for '+(F.cap/240)+' days) at its own rate; past that it is made richer instead. Each find is its own place now (no merging), and at most '+F.max+' are open at once. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
 if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});

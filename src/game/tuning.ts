@@ -296,8 +296,16 @@ export const TUNING = {
   discoveryRise: 1.05,
   /** ...and holds this much more, so exploring points stay worth the same all run. */
   discoveryGrowth: 1.05,
-  /** Most discoveries open at once. Finds of a kind already open merge into it. */
+  /** Most discoveries open at once. Each find is its own place (no merging since 9 Dec). */
   maxDiscoveries: 12,
+  /**
+   * A find holds at most this many kobold-hours of work at its own rate
+   * (10 kobolds for 2 days); anything past that makes it richer, so it's
+   * mined faster instead (balance list, 9 Dec).
+   */
+  findCapHours: 480,
+  /** A supply cache brings home enough wood (or stone) to dig the lair this many paces bigger at its size now. */
+  cachePaces: 20,
   /** Chance per exploring point of an oddity coming back. */
   oddityPerPoint: 0.04,
   /** A kit lowers a discovery's danger to this share. */

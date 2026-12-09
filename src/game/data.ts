@@ -681,13 +681,16 @@ export interface DiscoveryKind {
   fears: string[];
   /** Gives gems (by kind, cheap ones commonest) instead of `gives`. */
   gems?: boolean;
+  /** A supply cache (balance list, 9 Dec): the explorers bring `gives` home at once, enough for `cachePaces` of digging the lair. No place to work. */
+  cache?: boolean;
 }
 
 export const DISCOVERY_KINDS: DiscoveryKind[] = [
   {
     id: 'mushroom-wood',
-    name: 'Mushroom wood field',
+    name: 'Cache of mushroom wood',
     gives: 'wood',
+    cache: true,
     rate: 25,
     amount: [1_500, 5_000],
     danger: [0.002, 0.01],
@@ -696,8 +699,9 @@ export const DISCOVERY_KINDS: DiscoveryKind[] = [
   },
   {
     id: 'stone-shelf',
-    name: 'Loose stone shelf',
+    name: 'Pile of cut stone',
     gives: 'stone',
+    cache: true,
     rate: 25,
     amount: [1_500, 5_000],
     danger: [0.003, 0.012],

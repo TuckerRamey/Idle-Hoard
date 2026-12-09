@@ -42,6 +42,8 @@ export interface Discovery {
   foundAt: number;
   /** Toward the next death here. */
   deathAcc: number;
+  /** How much faster than the kind's base rate each kobold takes from it (finds grow richer, not bigger; 1 if missing). */
+  rich?: number;
 }
 
 export interface ColonySite {

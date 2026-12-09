@@ -483,6 +483,7 @@ export function normalize(raw: unknown, now: number): GameState {
       n: Math.floor(num(x.n, 0)),
       foundAt: num(x.foundAt, now),
       deathAcc: num(x.deathAcc, 0),
+      ...(num(x.rich, 1) > 1 ? { rich: num(x.rich, 1) } : {}),
     }));
   const fears: GameState['fears'] = {};
   for (const [k, v] of Object.entries(obj(s.fears))) {

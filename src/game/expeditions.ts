@@ -6,9 +6,9 @@
 
 import { rollSite } from './colonies';
 import { perkCount } from './perks';
-import { DISCOVERY_KINDS, GEMS, discoveryKind, type ResourceId } from './data';
+import { DISCOVERY_KINDS, GEMS, discoveryKind, type DiscoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
-import { gemFits, generalMult } from './economy';
+import { digCost, gemFits, generalMult, store } from './economy';
 import { isJewelled } from './dragon';
 import { addHistory, elderBonus, fullName, holderOf } from './named';
 import { ODDITIES } from './oddities';
@@ -41,7 +41,7 @@ export function pointsForNext(state: GameState): number {
   return (TUNING.discoveryPoints * TUNING.discoveryRise ** state.explore.found) / (1 + scryingBoost(state));
 }
 
-/** How much bigger the next discovery is than a first one: finds grow as they get rarer, plus research and the Prospector. */
+/** How much richer the next discovery is than a first one: finds grow as they get rarer, plus research and the Prospector. Since 9 Dec this goes into how fast a find is mined, not how much it holds. */
 export function findSize(state: GameState): number {
   return TUNING.discoveryGrowth ** state.explore.found * mult(state, 'findSize') * (1 + TUNING.perk.prospector * perkCount(state, roomFor(state, 'expedition'), 'prospector'));
 }
@@ -65,7 +65,36 @@ function roll(lo: number, hi: number, rand: () => number) {
   return lo + (hi - lo) * rand();
 }
 
-/** Turn up a new discovery (or more of one already open). Returns a chronicle line. */
+/**
+ * What a new find holds and how rich it is (balance list, 9 Dec). The run's
+ * growth, research and the Prospector make it hold more and be mined that
+ * much faster too, so a find pays more as the run goes on but takes about as
+ * long to work out all run. A find that would take more than findCapHours of
+ * work at its own rate (deep exploring, the Depths' rich seams) is made
+ * richer still, so it holds just as much but empties in that time.
+ */
+export function rollFind(state: GameState, kind: DiscoveryKind, rand: () => number): { amount: number; rich: number } {
+  const rich = findSize(state);
+  const amount = roll(kind.amount[0], kind.amount[1], rand) * (unlocked(state, 'deep') ? 2 : 1) * (isSeam(kind.id) ? seamSize(state) : 1) * rich;
+  const hours = amount / (kind.rate * rich);
+  return { amount: Math.round(amount), rich: hours > TUNING.findCapHours ? amount / (kind.rate * TUNING.findCapHours) : rich };
+}
+
+/** Wood (or stone) to dig the lair cachePaces bigger at its size now: what a supply cache brings home. */
+export function cacheAmount(state: GameState): number {
+  const size = state.rooms.lair?.size ?? 0;
+  let n = 0;
+  for (let i = 0; i < TUNING.cachePaces; i++) n += digCost(state, size + i + 0.5, 'lair').wood;
+  return Math.round(n);
+}
+
+/** A supply cache: the explorers carry it home. Returns how much was kept (the store may be full). */
+function bringCache(state: GameState, kind: DiscoveryKind): { got: number; want: number } {
+  const want = cacheAmount(state);
+  return { got: store(state, kind.gives, want), want };
+}
+
+/** Turn up a new discovery. Returns a chronicle line. */
 export function discover(state: GameState, t: number, rand: () => number): { line: string; kind: string } | null {
   const kinds = kindsOpen(state);
   if (!kinds.length) return null;
@@ -81,7 +110,17 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     }
   }
   const deep = unlocked(state, 'deep');
-  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state) * (isSeam(kind.id) ? seamSize(state) : 1));
+  const who = finderOf(state);
+  const finder = who ? fullName(who.k) : 'the explorers';
+  if (kind.cache) {
+    // a supply cache: carried home at once, nobody sent, nothing to fear
+    state.explore.found += 1;
+    const { got, want } = bringCache(state, kind);
+    const what = resName(kind.gives);
+    if (who) addHistory(who.k, t, `Brought home a ${lc(kind.name)}.`);
+    return { line: `${cap(finder)} brought home ${aOrAn(lc(kind.name))}: ${Math.round(got).toLocaleString('en-US')} ${what}${got < want - 0.5 ? ` (the stores only had room for that much of the ${Math.round(want).toLocaleString('en-US')})` : ''}.`, kind: kind.id };
+  }
+  const { amount, rich } = rollFind(state, kind, rand);
   let dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   let kit = false;
   if (state.kits >= 1) {
@@ -90,22 +129,11 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     kit = true;
   }
   state.explore.found += 1;
-  const same = state.discoveries.find((d) => d.kind === kind.id);
-  const who = finderOf(state);
-  const finder = who ? fullName(who.k) : 'the explorers';
-  if (same) {
-    // merge: the amounts add up and the danger is averaged by amount
-    same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
-    same.left += amount;
-    same.total += amount;
-    if (who) addHistory(who.k, t, `Found more of the ${lc(same.name)}.`);
-    return { line: `${cap(finder)} found more of the ${lc(same.name)}: about ${amount.toLocaleString('en-US')} more to take.`, kind: kind.id };
-  }
   if (state.discoveries.length >= TUNING.maxDiscoveries) {
     return { line: `${cap(finder)} found ${aOrAn(kind.name.toLowerCase())}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
   }
   const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
-  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0 });
+  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0, ...(rich > 1 ? { rich } : {}) });
   if (who) addHistory(who.k, t, `Found the ${lc(name)}.`);
   return {
     line: `${cap(finder)} found ${aOrAn(lc(name))}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
@@ -120,19 +148,16 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
 export function plantDiscovery(state: GameState, kindId: string, t: number, rand: () => number): { name: string; amount: number } | null {
   const kind = discoveryKind(kindId);
   if (!kind) return null;
-  const deep = unlocked(state, 'deep');
-  const amount = Math.round(roll(kind.amount[0], kind.amount[1], rand) * (deep ? 2 : 1) * findSize(state) * (isSeam(kind.id) ? seamSize(state) : 1));
-  const dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
-  const same = state.discoveries.find((d) => d.kind === kind.id);
-  if (same) {
-    same.danger = (same.left * same.danger + amount * dpkh) / (same.left + amount);
-    same.left += amount;
-    same.total += amount;
-    return { name: same.name, amount };
+  if (kind.cache) {
+    const { got } = bringCache(state, kind);
+    return { name: kind.name, amount: Math.round(got) };
   }
+  const deep = unlocked(state, 'deep');
+  const { amount, rich } = rollFind(state, kind, rand);
+  const dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   if (state.discoveries.length >= TUNING.maxDiscoveries) return null;
   const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
-  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0 });
+  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0, ...(rich > 1 ? { rich } : {}) });
   return { name, amount };
 }
 
@@ -229,6 +254,7 @@ export function jewelledGems(state: GameState): number {
 /** What one kobold takes from a discovery per hour. */
 export function mineRate(state: GameState, d: Discovery): number {
   return (
+    (d.rich ?? 1) *
     (discoveryKind(d.kind)?.gems ? jewelledGems(state) : 1) *
     (discoveryKind(d.kind)?.rate ?? 0) *
     mult(state, 'mult', 'mining') *
