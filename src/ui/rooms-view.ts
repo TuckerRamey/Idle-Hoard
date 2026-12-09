@@ -24,6 +24,9 @@ import {
   arrivalSeconds,
   crewCap,
   crewFull,
+  assignDig,
+  subOutOfRoom,
+  waitingIn,
 } from '../game/economy';
 import { onDiscoveries } from '../game/expeditions';
 import { depthOf } from '../game/depths';
@@ -45,6 +48,7 @@ import { addChronicle } from '../game/state';
 import {
   archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, deepDigMult, freeSlots, kitchenCut, nextDepth, nurseryBoost, refitCost, refitWait, roomChoices,
   scryingBoost, eyrieCut, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
+  buildSubroom, digKey, hasDigCrew, parentOf, subBlocked, subChoices, subCost, subRooms,
 } from '../game/rooms';
 import { kindOf, roomDef } from '../game/data';
 import { TUNING as T } from '../game/tuning';
@@ -130,8 +134,8 @@ export class RoomsView {
 
   update() {
     const s = this.getState();
-    // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle
-    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'];
+    // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle; each subroom right under its parent
+    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'].flatMap((id) => [id, ...subRooms(s).filter((r) => parentOf(s, r.id) === id).map((r) => r.id)]);
     const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
     setText(
@@ -250,9 +254,32 @@ export class RoomsView {
 
   private row(r: RoomDef): HTMLElement {
     const li = html(
-      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></li>`,
+      `<li class="room${r.parent ? ' subroom' : ''}"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div><div class="sub-build"></div></div><div class="job-buttons"><div class="crew-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></div></li>`,
     );
-    li.querySelector('b')!.textContent = r.name;
+    li.querySelector('b')!.textContent = r.parent ? `↳ ${r.name}` : r.name;
+    if (!r.parent && r.makes) {
+      // the dig crew: kobolds who only dig, even with spots free
+      const dig = html(
+        `<div class="crew-buttons dig-buttons" title="Dig crew: kobolds here only dig the room bigger"><button type="button" class="small dig-minus" aria-label="Take diggers out">⛏−</button><button type="button" class="small dig-plus" aria-label="Put diggers in">⛏+</button></div>`,
+      );
+      li.querySelector('.job-buttons')!.appendChild(dig);
+      dig.querySelector('.dig-minus')!.addEventListener('click', () => {
+        if (assignDig(this.getState(), r.id, -stepSize())) this.onChange();
+      });
+      dig.querySelector('.dig-plus')!.addEventListener('click', () => {
+        if (assignDig(this.getState(), r.id, stepSize())) this.onChange();
+      });
+    }
+    li.querySelector('.sub-build')!.addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-sub]')?.dataset.sub;
+      if (!id) return;
+      const s = this.getState();
+      const line = buildSubroom(s, id, s.lastTick);
+      if (line) {
+        addChronicle(s, s.lastTick, line);
+        this.onChange();
+      }
+    });
     if (r.id === 'trading-post') {
       const row = html(`<div class="step-row trade"><select class="trade-from" aria-label="Sell"></select> <span class="desc">for</span> <select class="trade-to" aria-label="Buy"></select></div>`);
       const opts = () => TRADE_GOODS.map((g) => Object.assign(document.createElement('option'), { value: g, textContent: g === 'wood' ? 'mushroom wood' : g }));
@@ -279,10 +306,12 @@ export class RoomsView {
 
   private fill(li: HTMLElement, r: RoomDef) {
     const s = this.getState();
-    const f = fits(s, r.id);
+    // a subroom shows the most it can work: its spots, or its cap if that's lower
+    const f = r.parent ? Math.min(fits(s, r.id), crewCap(s, r.id)) : fits(s, r.id);
     const size = roomSize(s, r.id);
     const sp = spare(s, r.id);
-    setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}`);
+    const wait = waitingIn(s, r.id);
+    setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}${wait ? ` · ${formatNumber(wait)} waiting` : ''}`);
     const stats: [string, string][] = [];
     let note = '';
     const res = MAKES[kindOf(r.id)];
@@ -343,6 +372,7 @@ export class RoomsView {
         if (b) stats.push([pct(b[0]), b[1]]);
         const most = crewCap(s, r.id);
         if (Number.isFinite(most)) note = crewFull(s, r.id) ? `Full: ${formatNumber(most)} ${r.worker}s is the most the ${r.name.toLowerCase()} takes, and the bonus stops there.` : `Takes at most ${formatNumber(most)} ${r.worker}s.`;
+        if (subOutOfRoom(s, r.id)) note = `Out of room: the ${roomDef(parentOf(s, r.id))!.name.toLowerCase()} has no more spots. Dig it bigger to fit more ${r.worker}s.`;
         if (r.id === 'brood') {
           const every = arrivalSeconds(s);
           stats.push([Number.isFinite(every) ? formatNumber((24 * 3600) / every) : '0', 'hatching a day']);
@@ -369,8 +399,16 @@ export class RoomsView {
       } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
       const refit = s.rooms[r.id]?.refit;
       if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait.`;
-      const next = toNext(s, r.id, size);
-      stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);
+      if (r.parent) {
+        // a subroom has no size of its own: it works in its parent's spots, and takes them first
+        const p = roomDef(parentOf(s, r.id))!;
+        stats.push([formatNumber(fits(s, r.id)), `spots in the ${p.name.toLowerCase()}`]);
+        if (!note && r.makes === 'train') note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
+        if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait. Work in the ${p.name.toLowerCase()} goes on.`;
+      } else {
+        const next = toNext(s, r.id, size);
+        stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);
+      }
     }
     setStats(li.querySelector('.stats')!, stats);
     setText(li.querySelector('.note')!, note);
@@ -382,6 +420,8 @@ export class RoomsView {
         ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
         : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces/h · <span class="num">${formatNumber(c.wood)}${WOOD_ICON} ${formatNumber(c.stone)}${STONE_ICON}</span> per pace${deepDigMult(s, r.id) > 1 ? ` · deep, harder stone ×${+deepDigMult(s, r.id).toFixed(2)}` : ''}`;
     }
+    const crew = s.crews[digKey(r.id)] ?? 0;
+    if (crew && sp > 0) dig = `${dig} · ⛏ ${formatNumber(crew)} in the dig crew`;
     const digEl = li.querySelector<HTMLElement>('.dig')!;
     if (digEl.dataset.html !== dig) {
       digEl.dataset.html = dig;
@@ -390,7 +430,32 @@ export class RoomsView {
     const e = elderOf(s, r.id);
     setText(li.querySelector('.elder')!, e ? `Elder: ${fullName(e)}` : '');
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
-    setDisabled(li.querySelector('.plus')!, s.idle < 1 || crewFull(s, r.id));
+    setDisabled(li.querySelector('.plus')!, s.idle < 1 || crewFull(s, r.id) || subOutOfRoom(s, r.id));
+    const dm = li.querySelector<HTMLButtonElement>('.dig-minus');
+    if (dm) {
+      setDisabled(dm, crew < 1);
+      setDisabled(li.querySelector<HTMLButtonElement>('.dig-plus')!, s.idle < 1 || !hasDigCrew(s, r.id));
+    }
+    this.subBuild(li, r, s);
+  }
+
+  /** On a parent's card: the subrooms it could hold, each with a build button. */
+  private subBuild(li: HTMLElement, r: RoomDef, s: GameState) {
+    const el = li.querySelector<HTMLElement>('.sub-build')!;
+    const choices = r.parent ? [] : subChoices(s, r.id);
+    const c = subCost();
+    const key = choices.map((x) => `${x.id}${subBlocked(s, x.id) ? 0 : 1}`).join();
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.replaceChildren(
+      ...choices.map((x) => {
+        const why = subBlocked(s, x.id);
+        const b = html(`<div class="sub-offer note"><button type="button" class="small sub-btn" data-sub="${x.id}">Build ${/^[aeiou]/i.test(x.name) ? 'an' : 'a'} ${x.name.toLowerCase()}</button> <span></span></div>`);
+        b.querySelector('span')!.textContent = `${x.does ?? ''} Sits in this room, takes no slot, uses some of its spots. ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone, ready in ${refitWait()}.${why ? ` ${why}` : ''}`;
+        setDisabled(b.querySelector('button')!, !!why);
+        return b;
+      }),
+    );
   }
 }
 

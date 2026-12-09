@@ -5,7 +5,7 @@ import { roomSize } from '../game/economy';
 import { bandOf, depthOf } from '../game/depths';
 import { litShare } from '../game/light';
 import { roomOpen } from '../game/named';
-import { slotRooms } from '../game/rooms';
+import { slotRooms, subroomIn } from '../game/rooms';
 import type { GameState } from '../game/state';
 import { SCENE_W } from './manifest';
 
@@ -53,6 +53,8 @@ export interface Band {
   wallX: number;
   /** A fingerprint of everything the cached background depends on. */
   key: string;
+  /** The subroom it holds, named on the wall by its alcove. */
+  sub?: string;
   /** In the Depths: the band (0 to 3) and how much of the work is lit, to a quarter. Baked into the cached background. */
   look?: { band: number; lit: number };
 }
@@ -70,6 +72,7 @@ export function layout(state: GameState): Band[] {
   const lookKey = look ? `d${look.band}l${look.lit}` : '';
   const add = (room: string, top: number, height: number, min: number) => {
     const open = room === 'lair' || roomOpen(state, room);
+    const sub = open ? subroomIn(state, room)?.id : undefined;
     const paces = roomSize(state, room);
     const w = open ? floorWidth(paces, min) : 0;
     bands.push({
@@ -77,8 +80,9 @@ export function layout(state: GameState): Band[] {
       floorY: top + height - FLOOR_T,
       doorX: SHAFT_W,
       wallX: SHAFT_W + w,
-      key: `${room}${open ? 1 : 0}w${w}${lookKey}`,
+      key: `${room}${open ? 1 : 0}w${w}${lookKey}${sub ? `+${sub}` : ''}`,
       ...(look ? { look } : {}),
+      ...(sub ? { sub } : {}),
     });
   };
   add('lair', 0, LAIR_H, MIN_LAIR_FLOOR);
