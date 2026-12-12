@@ -18,7 +18,8 @@ import {
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { runInSlices } from './game/slices';
 import { idleMoment, idleMomentChance } from './game/idle-moments';
-import { exportSave, importSave, load, write } from './game/save';
+import { exportSave, importSave, load, SAVE_KEY } from './game/save';
+import { SaveSlot, type HoldReason } from './game/save-slot';
 import { platform } from './platform';
 import { addChronicle, newGame, type GameState } from './game/state';
 import { TUNING } from './game/tuning';
@@ -46,6 +47,7 @@ const AUTOSAVE_MS = 60_000;
 
 const store = platform.store;
 const loaded = load(store, Date.now());
+const slot = new SaveSlot(store, loaded);
 let state: GameState = loaded.state;
 const getState = () => state;
 
@@ -138,7 +140,9 @@ function refresh() {
 /** Whether the last save failed, shown in settings until one works again. */
 let saveFailed = false;
 function save() {
-  saveHealth(write(store, state, Date.now()));
+  const r = slot.write(state, Date.now());
+  if (r === 'saved' || r === 'failed') saveHealth(r === 'saved');
+  else showHold(r);
 }
 function saveHealth(ok: boolean, why = '') {
   if (ok === !saveFailed && !why) return;
@@ -151,6 +155,71 @@ function saveHealth(ok: boolean, why = '') {
     : `The game couldn't save${why ? ` (${why})` : ''}. Progress since the last good save could be lost: download a copy of your save to keep it safe.`;
 }
 platform.onSaveError((why) => saveHealth(false, why));
+
+// ---------- saving held back: an unreadable or newer save, or another tab ----------
+const holdEl = document.querySelector<HTMLElement>('#save-hold')!;
+const holdTitle = document.querySelector<HTMLElement>('#save-hold-title')!;
+const holdText = document.querySelector<HTMLElement>('#save-hold-text')!;
+const holdKeep = document.querySelector<HTMLButtonElement>('#save-hold-keep')!;
+const holdGo = document.querySelector<HTMLButtonElement>('#save-hold-go')!;
+const HOLD_TEXT: Record<HoldReason, { title: string; text: string; keep: string; go: string }> = {
+  unreadable: {
+    title: "Your save couldn't be read",
+    text: `${loaded.kind === 'error' ? `${loaded.error.replace(/\.$/, '')}. ` : ''}It hasn't been touched, and this new game won't save over it until you choose. Download it to keep a copy.`,
+    keep: 'Download it',
+    go: 'Start a new game anyway',
+  },
+  newer: {
+    title: 'This save is from a newer version of the game',
+    text: "Reload the page or get the newest app to keep playing it. This older version won't save over it.",
+    keep: 'Download it',
+    go: 'Start a new game anyway',
+  },
+  'other-tab': {
+    title: 'The game is open somewhere else',
+    text: 'Another tab or window saved the game after this one, so this one stopped saving to keep that progress.',
+    keep: 'Reload this tab',
+    go: "Use this tab's game",
+  },
+};
+function showHold(why: HoldReason) {
+  if (!holdEl.hidden && holdEl.dataset.why === why) return;
+  const t = HOLD_TEXT[why];
+  holdEl.dataset.why = why;
+  holdTitle.textContent = t.title;
+  holdText.textContent = t.text;
+  holdKeep.textContent = t.keep;
+  holdGo.textContent = t.go;
+  delete holdGo.dataset.armed;
+  holdEl.hidden = false;
+}
+/** Saving goes ahead again: the player chose to save over what's stored. */
+function releaseHold() {
+  slot.release();
+  holdEl.hidden = true;
+  delete holdEl.dataset.why;
+}
+holdKeep.addEventListener(
+  'click',
+  asyncHandler(async () => {
+    if (slot.holding === 'other-tab') {
+      location.reload();
+      return;
+    }
+    if (loaded.kind === 'error') await downloadText(loaded.text, `idle-hoard-unread-${new Date().toISOString().slice(0, 10)}.txt`);
+  }),
+);
+holdGo.addEventListener('click', () => {
+  const warning = slot.holding === 'other-tab' ? "Tap again: the other tab's progress is lost" : 'Tap again: the old save is replaced';
+  if (!confirmTap(holdGo, warning)) return;
+  releaseHold();
+  save();
+});
+// another tab saved: stop now, not at this tab's next autosave
+window.addEventListener('storage', (e) => {
+  if (e.key === SAVE_KEY && slot.noticeWrite(e.newValue)) showHold('other-tab');
+});
+if (slot.holding) showHold(slot.holding);
 
 function foundChief(chief: Chief) {
   const fresh = state.totalEarned === 0;
@@ -173,9 +242,7 @@ function foundChief(chief: Chief) {
 }
 
 // ---------- opening + offline progress ----------
-if (loaded.kind === 'error') {
-  tell(`Your old save couldn't be read (${loaded.error}). It was kept as a backup and a new game started.`);
-} else if (loaded.kind === 'loaded' && loaded.migratedFrom && loaded.migratedFrom < 4) {
+if (loaded.kind === 'loaded' && loaded.migratedFrom && loaded.migratedFrom < 4) {
   tell(
     'The warren has been rebuilt from scratch for a new version of the game, so this is a fresh start. Your old save was kept as a backup.',
   );
@@ -415,28 +482,30 @@ document.querySelector('#export')!.addEventListener(
   }),
 );
 
+/** Save `text` as a file: the native Save window in the desktop app, a download in a browser. */
+async function downloadText(text: string, name: string) {
+  if (platform.exportToFile) {
+    try {
+      saveStatus.textContent = (await platform.exportToFile(text, name)) ? 'Save written to the file.' : 'No file was written.';
+    } catch (e) {
+      saveStatus.textContent = `Couldn't write the file: ${errorText(e)}`;
+    }
+    return;
+  }
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saveStatus.textContent = 'Save downloaded.';
+}
+
 document.querySelector('#download')!.addEventListener(
   'click',
   asyncHandler(async () => {
     creditTime(false);
-    const name = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
-    if (platform.exportToFile) {
-      try {
-        saveStatus.textContent = (await platform.exportToFile(exportSave(state, Date.now()), name))
-          ? 'Save written to the file.'
-          : 'No file was written.';
-      } catch (e) {
-        saveStatus.textContent = `Couldn't write the file: ${errorText(e)}`;
-      }
-      return;
-    }
-    const blob = new Blob([exportSave(state, Date.now())], { type: 'text/plain' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    saveStatus.textContent = 'Save downloaded.';
+    await downloadText(exportSave(state, Date.now()), `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`);
   }),
 );
 
@@ -444,6 +513,8 @@ function applyImport(text: string) {
   try {
     const imported = importSave(text, Date.now());
     state = imported;
+    // loading a save is the player's choice to replace what's stored
+    releaseHold();
     save();
     showMotion();
     showGoalSetting();
@@ -464,12 +535,12 @@ importBtn.addEventListener('click', () => {
   }
   if (confirmTap(importBtn, 'Tap again to replace your game')) applyImport(saveText.value);
 });
-/** A save read from a file goes in the box and waits for the same confirming tap as a pasted one. */
-function stageFileSave(text: string) {
+/** A save read from a file (or a backup) goes in the box and waits for the same confirming tap as a pasted one. */
+function stageFileSave(text: string, from = 'The save from the file') {
   saveText.value = text.trim();
   delete importBtn.dataset.armed;
   confirmTap(importBtn, 'Tap to replace your game with it');
-  saveStatus.textContent = 'The save from the file is in the box above. Tap the load button to replace your game with it.';
+  saveStatus.textContent = `${from} is in the box above. Tap the load button to replace your game with it.`;
 }
 const importFile = document.querySelector('#import-file') as HTMLInputElement;
 importFile.addEventListener(
@@ -481,6 +552,15 @@ importFile.addEventListener(
     if (file) stageFileSave(await file.text());
   }),
 );
+
+// the browser keeps its own few backups (the desktop app keeps files, with its own folder button)
+const backupBtn = document.querySelector<HTMLButtonElement>('#load-backup')!;
+backupBtn.hidden = !!store.keepsBackups;
+backupBtn.addEventListener('click', () => {
+  const text = slot.newestBackup();
+  if (text) stageFileSave(text, 'The newest backup');
+  else saveStatus.textContent = 'There is no backup yet. The game keeps one about every 10 minutes of play.';
+});
 
 // ---------- desktop app only ----------
 if (platform.desktop) {
@@ -536,6 +616,8 @@ function startNewRun(challenge: string | null) {
 function startOver() {
   const motion = state.settings.motion;
   state = newGame(Date.now());
+  // starting over is the player's choice to replace what's stored
+  releaseHold();
   state.settings.motion = motion;
   // back to normal speed, and the settings buttons show the new game's settings
   speed = 1;

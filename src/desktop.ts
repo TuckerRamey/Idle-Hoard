@@ -46,6 +46,8 @@ export async function desktopPlatform(): Promise<Platform> {
   }
 
   const store: KeyValueStore = {
+    // the app's Rust side keeps rolling and daily backups of every save
+    keepsBackups: true,
     get: (key) => mem.get(key) ?? null,
     set(key, value) {
       mem.set(key, value);

@@ -17,6 +17,14 @@
       </section>
 
       <section class="panel">
+        <section id="save-hold" class="away save-hold" hidden role="alert">
+          <b id="save-hold-title"></b>
+          <p id="save-hold-text"></p>
+          <div class="buttons">
+            <button type="button" id="save-hold-keep" class="small"></button>
+            <button type="button" id="save-hold-go" class="small"></button>
+          </div>
+        </section>
         <section id="away" class="away" hidden aria-live="polite">
           <b id="away-title">While you were away</b>
           <ul id="away-list"></ul>
@@ -377,6 +385,7 @@
             <div class="buttons">
               <button id="import">Load pasted save</button>
               <label class="file">Load from file<input id="import-file" type="file" accept=".txt,.json,text/plain" /></label>
+              <button id="load-backup" hidden>Load the newest backup</button>
             </div>
             <p id="save-status" class="desc" aria-live="polite"></p>
             <div id="desktop-settings" hidden>

@@ -96,6 +96,10 @@ export const MIGRATIONS: Record<number, Migration> = {
 export interface KeyValueStore {
   get(key: string): string | null;
   set(key: string, value: string): boolean;
+  /** Drop a key. Optional: only needed for the browser's own backups. */
+  remove?(key: string): void;
+  /** True when the store keeps its own backups of the save (the desktop app's files do). */
+  keepsBackups?: boolean;
 }
 
 export const browserStore: KeyValueStore = {
@@ -114,6 +118,13 @@ export const browserStore: KeyValueStore = {
     } catch {
       // storage full or blocked: the caller tells the player
       return false;
+    }
+  },
+  remove(key) {
+    try {
+      globalThis.localStorage?.removeItem(key);
+    } catch {
+      // blocked storage: nothing to remove
     }
   },
 };
@@ -769,23 +780,36 @@ export function deserialize(text: string, now: number): GameState {
 
 export type LoadResult =
   | { kind: 'new'; state: GameState }
-  | { kind: 'loaded'; state: GameState; migratedFrom?: number }
-  | { kind: 'error'; state: GameState; error: string };
+  | { kind: 'loaded'; state: GameState; savedAt: number | null; migratedFrom?: number }
+  /** The stored save couldn't be read (or is from a newer version). It is still in the store, untouched. */
+  | { kind: 'error'; state: GameState; error: string; newer: boolean; text: string };
+
+/** When a stored save was written, read from its first few characters without parsing it all. Null if it doesn't say. */
+export function savedAtOf(text: string | null): number | null {
+  const m = text ? /^\{"version":\d+,"savedAt":(\d+)/.exec(text) : null;
+  return m ? Number(m[1]) : null;
+}
 
 export function load(store: KeyValueStore, now: number): LoadResult {
   const text = store.get(SAVE_KEY);
   if (!text) return { kind: 'new', state: newGame(now) };
+  let version: unknown;
   try {
-    const version = JSON.parse(text)?.version;
+    version = (JSON.parse(text) as { version?: unknown } | null)?.version;
+  } catch {
+    // not JSON at all: deserialize below says so
+  }
+  try {
     const state = deserialize(text, now);
     if (version !== SAVE_VERSION) {
       store.set(BACKUP_KEY, text);
-      return { kind: 'loaded', state, migratedFrom: version };
+      return { kind: 'loaded', state, savedAt: savedAtOf(text), ...(typeof version === 'number' ? { migratedFrom: version } : {}) };
     }
-    return { kind: 'loaded', state };
+    return { kind: 'loaded', state, savedAt: savedAtOf(text) };
   } catch (e) {
     store.set(UNREADABLE_KEY, text);
-    return { kind: 'error', state: newGame(now), error: (e as Error).message };
+    const newer = typeof version === 'number' && version > SAVE_VERSION;
+    return { kind: 'error', state: newGame(now), error: (e as Error).message, newer, text };
   }
 }
 

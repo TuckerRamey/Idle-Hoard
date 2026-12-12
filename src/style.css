@@ -518,6 +518,14 @@ select {
 .evolve {
   border-width: 2px;
 }
+.save-hold {
+  border-width: 2px;
+  border-color: var(--danger);
+}
+.save-hold p {
+  margin: 6px 0 8px;
+  font-size: 13px;
+}
 .goal {
   margin-top: 6px;
   font-size: 13px;
