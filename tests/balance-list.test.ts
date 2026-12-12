@@ -63,7 +63,13 @@ describe('3. the nursery', () => {
     expect(assign(s, 'nursery', 1)).toBe(0);
     expect(s.idle).toBe(10);
     // so do the other rooms with a capped bonus; the rest have none
-    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([15, 30, 10, 10, 10]);
+    expect([
+      crewCap(s, 'kitchen'),
+      crewCap(s, 'archive'),
+      crewCap(s, 'dwarf-forge'),
+      crewCap(s, 'scrying-pool'),
+      crewCap(s, 'war-camp'),
+    ]).toEqual([15, 30, 10, 10, 10]);
     expect(crewCap(s, 'pens')).toBe(Infinity);
     // an older save with too many: the extra go idle
     s.crews.nursery = 26;
@@ -91,7 +97,13 @@ describe('5. hidden raid places', () => {
     const s = newGame(T0);
     expect(TARGETS.filter((t) => placeFound(s, t.id)).map((t) => t.id)).toEqual(['farmstead', 'hamlet', 'village']);
     const h = hatched(s, 100);
-    expect(raidBlocked(h, TARGETS.find((t) => t.id === 'market-town')!, T0)).toMatch(/Nobody knows the way/);
+    expect(
+      raidBlocked(
+        h,
+        TARGETS.find((t) => t.id === 'market-town')!,
+        T0,
+      ),
+    ).toMatch(/Nobody knows the way/);
   });
 
   it('a place turns up once the dragon and the idle kobolds reach half its strength', () => {
@@ -131,7 +143,7 @@ describe('5. hidden raid places', () => {
 });
 
 describe('6. the snail reserve', () => {
-  it('has an off step at 100%: they never dig, and that isn\'t a shortage', () => {
+  it("has an off step at 100%: they never dig, and that isn't a shortage", () => {
     const s = hatched(game(), 100);
     noteRaidWin(s, 'wizard-tower', T0);
     const next = newRun(s, T0 + H);
@@ -159,7 +171,7 @@ describe('7. crowding', () => {
   });
 });
 
-describe('8. the dragon\'s meat', () => {
+describe("8. the dragon's meat", () => {
   function fed(size = 100) {
     const s = hatched(game(), size);
     s.rooms.lair.size = 10_000;
@@ -189,7 +201,7 @@ describe('8. the dragon\'s meat', () => {
     expect(1e6 - s.res.meat).toBeCloseTo(meatNeed(s));
   });
 
-  it('short of what growing takes, it goes hungry, eats the plain amount, and won\'t raid', () => {
+  it("short of what growing takes, it goes hungry, eats the plain amount, and won't raid", () => {
     const s = fed();
     s.legacy.ranks.friend = 5;
     s.res.meat = meatNeed(s) * 1.5;
@@ -210,7 +222,7 @@ describe('9. colonies', () => {
     return s;
   }
 
-  it('found on a site\'s best two, and send 75% of the primary and 25% of the secondary', () => {
+  it("found on a site's best two, and send 75% of the primary and 25% of the secondary", () => {
     const s = colony();
     s.idle = 31;
     s.res.wood = s.res.stone = s.res.greens = 1e5;
@@ -239,7 +251,10 @@ describe('9. colonies', () => {
 
   it('older saves map food, stone and wood, and metals to a primary and secondary', () => {
     const s = colony('fungal-forest');
-    s.colonies.sites.push({ id: 2, kind: 'dwarf-hall', foundAt: T0, colony: null }, { id: 3, kind: 'crystal-grotto', foundAt: T0, colony: null });
+    s.colonies.sites.push(
+      { id: 2, kind: 'dwarf-hall', foundAt: T0, colony: null },
+      { id: 3, kind: 'crystal-grotto', foundAt: T0, colony: null },
+    );
     const raw = JSON.parse(serialize(s, T0));
     raw.state.colonies.sites[0].colony = { focus: 'build', pop: 40, foundedAt: T0 };
     raw.state.colonies.sites[1].colony = { focus: 'food', pop: 40, foundedAt: T0 };
@@ -252,7 +267,7 @@ describe('9. colonies', () => {
     ]);
   });
 
-  it('kobolds sent home move in while there are beds, and research goes to the lab\'s project', () => {
+  it("kobolds sent home move in while there are beds, and research goes to the lab's project", () => {
     const s = colony();
     s.colonies.sites[0].colony = { focus: 'kobolds', second: 'research', pop: 120, foundedAt: T0 };
     s.res.greens = 1e6;

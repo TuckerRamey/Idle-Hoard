@@ -22,7 +22,17 @@ const on = (site: string, era = 3) => {
   settle(s, site);
   return s;
 };
-const seam = (kind = 'copper-seam'): Discovery => ({ id: 1, kind, name: 'x', left: 100, total: 100, danger: 0.01, n: 0, foundAt: T0, deathAcc: 0 });
+const seam = (kind = 'copper-seam'): Discovery => ({
+  id: 1,
+  kind,
+  name: 'x',
+  left: 100,
+  total: 100,
+  danger: 0.01,
+  n: 0,
+  foundAt: T0,
+  deathAcc: 0,
+});
 const always = () => 0;
 
 describe('which sites are open', () => {

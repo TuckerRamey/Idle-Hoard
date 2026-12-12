@@ -28,7 +28,11 @@ describe('saves', () => {
 
   it('an old game starts over, keeping its settings, with a backup', () => {
     const store = memStore();
-    const old = JSON.stringify({ version: 3, savedAt: T0, state: { chief: { name: 'Old' }, stage: 3, settings: { motion: 'low', goal: false }, res: { copper: 1e6 } } });
+    const old = JSON.stringify({
+      version: 3,
+      savedAt: T0,
+      state: { chief: { name: 'Old' }, stage: 3, settings: { motion: 'low', goal: false }, res: { copper: 1e6 } },
+    });
     store.set(SAVE_KEY, old);
     const r = load(store, T0);
     expect(r.kind).toBe('loaded');

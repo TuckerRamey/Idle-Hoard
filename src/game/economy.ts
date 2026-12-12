@@ -18,7 +18,21 @@ import { mishapStep } from './mishaps';
 import { refineStep } from './shaman';
 import { snailStep } from './snails';
 import { STORY_ROOMS, storyStep } from './stories';
-import { archiveBoost, deepDigMult, digKey, hasDigCrew, kitchenCut, nurseryBoost, parentOf, refitting, roomFor, roomsStep, slotRooms, subroomIn, subRooms } from './rooms';
+import {
+  archiveBoost,
+  deepDigMult,
+  digKey,
+  hasDigCrew,
+  kitchenCut,
+  nurseryBoost,
+  parentOf,
+  refitting,
+  roomFor,
+  roomsStep,
+  slotRooms,
+  subroomIn,
+  subRooms,
+} from './rooms';
 import { adaptBonus, hasTrueForm, siteIs, siteRes, sitesStep } from './sites';
 import { emptyRes, rng, type GameState } from './state';
 import { committedEaters, workActive } from './works';
@@ -113,7 +127,14 @@ export function waitingIn(state: GameState, room: string): number {
 }
 
 export function beds(state: GameState): number {
-  return Math.floor((roomSize(state, 'den') / TUNING.pacesPerBed) * mult(state, 'beds') * hatBeds(state) * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) * coldDen(state) + 1e-9);
+  return Math.floor(
+    (roomSize(state, 'den') / TUNING.pacesPerBed) *
+      mult(state, 'beds') *
+      hatBeds(state) *
+      (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) *
+      coldDen(state) +
+      1e-9,
+  );
 }
 
 /** The sky peak's den is cold: fewer beds fit. */
@@ -261,7 +282,10 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
 export function perWorker(state: GameState, id: string, now = state.lastTick): number {
   const room = kindOf(id);
   const rate = roomDef(id)?.rate;
-  const per = rate === undefined ? TUNING.perWorkerPerHour : { ...TUNING.perWorkerPerHour, greens: rate, meat: rate, wood: rate, stone: rate, explore: rate };
+  const per =
+    rate === undefined
+      ? TUNING.perWorkerPerHour
+      : { ...TUNING.perWorkerPerHour, greens: rate, meat: rate, wood: rate, stone: rate, explore: rate };
   const base: Record<string, number> = {
     fields: per.greens + flat(state, 'greens'),
     pens: per.meat + flat(state, 'meat'),
@@ -364,7 +388,9 @@ export function gemFits(state: GameState): boolean {
 /** Add a good, up to what its room can hold. Returns how much was kept. */
 export function store(state: GameState, res: ResourceId, amount: number): number {
   if (!(amount > 0)) return 0;
-  const room = (HOARD_METALS as readonly string[]).includes(res) ? lairFree(state) * TUNING.hoardSpace.piecesPerPace : capacity(state, res) - state.res[res];
+  const room = (HOARD_METALS as readonly string[]).includes(res)
+    ? lairFree(state) * TUNING.hoardSpace.piecesPerPace
+    : capacity(state, res) - state.res[res];
   const kept = Math.min(amount, Math.max(0, room));
   state.res[res] += kept;
   const v = RESOURCES.find((r) => r.id === res)?.value;
@@ -439,7 +465,12 @@ export function food(state: GameState, dt = 0): FoodPicture {
 /** Wood and stone for one more cubic pace of a room this big. */
 export function digCost(state: GameState, size: number, room = ''): { wood: number; stone: number } {
   const work = room !== '' && room !== 'den' && room !== 'lair';
-  const k = (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) * (work ? deepDigMult(state, room) : 1) * mult(state, 'digCost') * (room === 'lair' ? mult(state, 'lairDig') : 1) * (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
+  const k =
+    (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) *
+    (work ? deepDigMult(state, room) : 1) *
+    mult(state, 'digCost') *
+    (room === 'lair' ? mult(state, 'lairDig') : 1) *
+    (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 
@@ -451,7 +482,18 @@ export function easyDig(state: GameState, room: string): number {
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
-  return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) * (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) * (adaptBonus(state, 'lava-blooded') || 1);
+  return (
+    spare(state, room) *
+    TUNING.digPacesPerHour *
+    easyDig(state, room) *
+    mult(state, 'mult', 'dig') *
+    generalMult(state) *
+    keepsakeMult(state, 'dig') *
+    (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) *
+    chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) *
+    (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) *
+    (adaptBonus(state, 'lava-blooded') || 1)
+  );
 }
 
 /** Why a room's diggers are stuck, or null. */
@@ -514,7 +556,14 @@ const STOCK_HOURS = 12;
 
 /** Greens one kobold eats an hour, after research. */
 export function eatPerKobold(state: GameState): number {
-  return TUNING.greensPerKobold * mult(state, 'eat') * (1 - kitchenCut(state)) * (1 - adaptBonus(state, 'webbed-feet')) * (workActive(state, 'larder') ? TUNING.works.larderEat : 1) * depthEat(state);
+  return (
+    TUNING.greensPerKobold *
+    mult(state, 'eat') *
+    (1 - kitchenCut(state)) *
+    (1 - adaptBonus(state, 'webbed-feet')) *
+    (workActive(state, 'larder') ? TUNING.works.larderEat : 1) *
+    depthEat(state)
+  );
 }
 
 /** Spare greens an hour that bring kobolds at full speed: arrivalFoodKobolds kobolds' worth of eating. */
@@ -546,12 +595,25 @@ export function arrivalSeconds(state: GameState): number {
   }
   const pop = population(state);
   const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
-  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd / (hatBeds(state) * arrivalBoost(state))) / f;
+  return (
+    Math.max(
+      TUNING.minArrivalSeconds,
+      ((TUNING.secondsPerAppeal / Math.max(1, appeal(state))) * crowd) / (hatBeds(state) * arrivalBoost(state)),
+    ) / f
+  );
 }
 
 /** Kobolds come faster for the town bell, and while the Kogoat is in the den. */
 export function arrivalBoost(state: GameState): number {
-  return keepsakeMult(state, 'arrivals') * (1 + kogoatRoomBonus(state, 'den')) * chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) * (1 + giftBonus(state, 'silver-tongued')) * (1 + nurseryBoost(state)) * (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1) * mult(state, 'arrivals');
+  return (
+    keepsakeMult(state, 'arrivals') *
+    (1 + kogoatRoomBonus(state, 'den')) *
+    chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) *
+    (1 + giftBonus(state, 'silver-tongued')) *
+    (1 + nurseryBoost(state)) *
+    (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1) *
+    mult(state, 'arrivals')
+  );
 }
 
 /** Each step of the arrival formula, for showing the player how it adds up. */
@@ -623,7 +685,9 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
 /** Where the next newcomer goes when newcomers are set to "where needed". */
 export function autoRoom(state: GameState): string {
   // the warren's room of each starting kind (a site room stands in for its starting room)
-  const [FIELDS, PENS, GROVE, QUARRY, EXPEDITION] = (['fields', 'pens', 'grove', 'quarry', 'expedition'] as const).map((k) => roomFor(state, k));
+  const [FIELDS, PENS, GROVE, QUARRY, EXPEDITION] = (['fields', 'pens', 'grove', 'quarry', 'expedition'] as const).map((k) =>
+    roomFor(state, k),
+  );
   const fd = food(state);
   if (fd.made < fd.wanted + eatPerKobold(state) + arrivalFoodSpare(state) / 2) {
     // short on food: the fields, or once they're full, dig them bigger (fetching what digging needs first)
@@ -638,7 +702,8 @@ export function autoRoom(state: GameState): string {
   if (state.dragon.hatched && roomOutput(state, PENS) < meatGrowing(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
   // every basic room gets someone before any gets a second, then the rooms that open later
   const later = [...slotRooms(state), ...subRooms(state)].filter((r) => r.needs).map((r) => r.id);
-  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later]) if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0 && !crewFull(state, id)) return id;
+  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later])
+    if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0 && !crewFull(state, id)) return id;
   let best = '';
   let room = 0;
   for (const id of [EXPEDITION, QUARRY, GROVE, 'lab', 'shrine', PENS, FIELDS, ...later]) {
@@ -710,7 +775,19 @@ export interface TickResult {
 }
 
 export function emptyResult(): TickResult {
-  return { gained: emptyRes(), lost: emptyRes(), dug: [], learned: [], events: [], died: 0, found: [], hatched: false, hungry: 1, gems: 0, gemsLost: 0 };
+  return {
+    gained: emptyRes(),
+    lost: emptyRes(),
+    dug: [],
+    learned: [],
+    events: [],
+    died: 0,
+    found: [],
+    hatched: false,
+    hungry: 1,
+    gems: 0,
+    gemsLost: 0,
+  };
 }
 
 const SUBSTEP = 30;
@@ -817,7 +894,8 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   keep(state, r, 'wood', roomOutput(state, roomFor(state, 'grove'), at) * f * h);
   keep(state, r, 'stone', roomOutput(state, roomFor(state, 'quarry'), at) * f * h);
   // a second good from some site rooms (the reed beds' wood, the dwarf mine's iron)
-  for (const def of slotRooms(state)) if (def.also) keep(state, r, def.also.res, working(state, def.id) * def.also.rate * roomMult(state, def.id, at) * f * h);
+  for (const def of slotRooms(state))
+    if (def.also) keep(state, r, def.also.res, working(state, def.id) * def.also.rate * roomMult(state, def.id, at) * f * h);
   keep(state, r, 'copper', chiefRate(state) * h);
   bring(state, keep(state, r, 'copper', shinyRate(state, at) * f * h), 'copper');
   // research
@@ -952,4 +1030,3 @@ export function mergeResult(out: AdvanceResult | TickResult, r: TickResult & { a
 export function roomName(id: string): string {
   return id === CRAFTER ? 'Crafting bench' : id === 'idle' ? 'Idle' : (roomDef(id)?.name ?? id);
 }
-

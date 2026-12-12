@@ -21,7 +21,23 @@ import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
 import { CREW_CAPS, inRoom } from './economy';
-import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState, type WorkProgress } from './state';
+import {
+  CHRONICLE_MAX,
+  emptyRes,
+  newGame,
+  newKogoatRun,
+  newLegacy,
+  type DragonState,
+  type GameState,
+  type Legacy,
+  type NamedKobold,
+  type ColonySite,
+  type Seasoning,
+  type LineEntry,
+  type LoreFind,
+  type RoomState,
+  type WorkProgress,
+} from './state';
 import { workDef } from './works';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
@@ -104,9 +120,15 @@ export const browserStore: KeyValueStore = {
 
 export class SaveError extends Error {}
 
-export function migrate(state: unknown, fromVersion: number, toVersion = SAVE_VERSION, migrations: Record<number, Migration> = MIGRATIONS): unknown {
+export function migrate(
+  state: unknown,
+  fromVersion: number,
+  toVersion = SAVE_VERSION,
+  migrations: Record<number, Migration> = MIGRATIONS,
+): unknown {
   if (!Number.isInteger(fromVersion) || fromVersion < 1) throw new SaveError(`Bad save version: ${fromVersion}`);
-  if (fromVersion > toVersion) throw new SaveError(`This save is from a newer version of the game (v${fromVersion}). Update the game to load it.`);
+  if (fromVersion > toVersion)
+    throw new SaveError(`This save is from a newer version of the game (v${fromVersion}). Update the game to load it.`);
   let s = state;
   for (let v = fromVersion; v < toVersion; v++) {
     const m = migrations[v];
@@ -180,18 +202,40 @@ function normalizeColonies(v: unknown): GameState['colonies'] {
         id,
         kind: x.kind,
         foundAt: num(x.foundAt, 0),
-        colony: col ? { ...colonyFocus(x.kind, col.focus, col.second), pop: Math.max(0, num(col.pop, 0)), foundedAt: num(col.foundedAt, 0), sent: Math.min(1, num(col.sent, 0)) } : null,
+        colony: col
+          ? {
+              ...colonyFocus(x.kind, col.focus, col.second),
+              pop: Math.max(0, num(col.pop, 0)),
+              foundedAt: num(col.foundedAt, 0),
+              sent: Math.min(1, num(col.sent, 0)),
+            }
+          : null,
       };
     });
-  return { sites, misses: Math.max(0, Math.floor(num(c.misses, 0))), nextId: Math.max(Math.floor(num(c.nextId, 1)), ...sites.map((x: ColonySite) => x.id + 1), 1) };
+  return {
+    sites,
+    misses: Math.max(0, Math.floor(num(c.misses, 0))),
+    nextId: Math.max(Math.floor(num(c.nextId, 1)), ...sites.map((x: ColonySite) => x.id + 1), 1),
+  };
 }
 
 /** A Line entry's storied kobold and archived stories. */
 function normalizeStoried(e: any): Pick<LineEntry, 'storied' | 'stories'> {
   const out: Pick<LineEntry, 'storied' | 'stories'> = {};
   const k = e.storied;
-  if (k && typeof k.name === 'string') out.storied = { name: k.name.slice(0, 24), title: typeof k.title === 'string' ? k.title.slice(0, 40) : '', look: Math.floor(num(k.look, 0)) % 6, room: typeof k.room === 'string' ? k.room : '', line: typeof k.line === 'string' ? k.line.slice(0, 24) : k.name.slice(0, 24), depth: Math.max(0, Math.floor(num(k.depth, 0))) };
-  if (Array.isArray(e.stories)) out.stories = e.stories.filter((x: any) => x && typeof x.name === 'string').map((x: any) => ({ name: x.name.slice(0, 60), lines: strs(x.lines).slice(-TUNING.legacy.archiveStories) }));
+  if (k && typeof k.name === 'string')
+    out.storied = {
+      name: k.name.slice(0, 24),
+      title: typeof k.title === 'string' ? k.title.slice(0, 40) : '',
+      look: Math.floor(num(k.look, 0)) % 6,
+      room: typeof k.room === 'string' ? k.room : '',
+      line: typeof k.line === 'string' ? k.line.slice(0, 24) : k.name.slice(0, 24),
+      depth: Math.max(0, Math.floor(num(k.depth, 0))),
+    };
+  if (Array.isArray(e.stories))
+    out.stories = e.stories
+      .filter((x: any) => x && typeof x.name === 'string')
+      .map((x: any) => ({ name: x.name.slice(0, 60), lines: strs(x.lines).slice(-TUNING.legacy.archiveStories) }));
   return out;
 }
 
@@ -215,13 +259,21 @@ function normalizeNamed(v: unknown): NamedKobold[] {
         traits: Array.isArray(k.traits) ? k.traits.filter((x: unknown) => typeof x === 'string') : [],
         perks: Array.isArray(k.perks) ? k.perks.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
         offer: Array.isArray(k.offer) ? k.offer.filter((x: unknown) => typeof x === 'string' && perkDef(x)) : [],
-        ...(k.kin && typeof k.kin.line === 'string' ? { kin: { line: k.kin.line.slice(0, 24), depth: Math.max(0, Math.floor(num(k.kin.depth, 0))) } } : {}),
-        history: Array.isArray(k.history) ? k.history.filter((h: any) => h && typeof h.text === 'string').map((h: any) => ({ t: num(h.t, 0), text: h.text })).slice(-30) : [],
+        ...(k.kin && typeof k.kin.line === 'string'
+          ? { kin: { line: k.kin.line.slice(0, 24), depth: Math.max(0, Math.floor(num(k.kin.depth, 0))) } }
+          : {}),
+        history: Array.isArray(k.history)
+          ? k.history
+              .filter((h: any) => h && typeof h.text === 'string')
+              .map((h: any) => ({ t: num(h.t, 0), text: h.text }))
+              .slice(-30)
+          : [],
       };
     });
 }
 
-const strs = (v: unknown, ok: (x: string) => boolean = () => true): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && ok(x)) : []);
+const strs = (v: unknown, ok: (x: string) => boolean = () => true): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && ok(x)) : [];
 
 function normalizeLegacy(v: unknown): Legacy {
   const l = obj(v);
@@ -234,7 +286,32 @@ function normalizeLegacy(v: unknown): Legacy {
   const c = obj(l.challenge);
   const line: LineEntry[] = (Array.isArray(l.line) ? l.line : [])
     .filter((e: any) => e && typeof e === 'object')
-    .map((e: any) => ({ run: Math.floor(num(e.run, 1)), chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief', size: num(e.size, 0), days: num(e.days, 0), milestones: strs(e.milestones, known), points: num(e.points, 0), ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}), ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}), ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}), ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}), ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}), ...(typeof e.era === 'number' ? { era: Math.max(0, Math.floor(e.era)), gen: Math.max(0, Math.floor(num(e.gen, 1))), parent: Math.max(0, Math.floor(num(e.parent, 0))) } : {}), ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}), ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}), ...(e.work && typeof e.work.id === 'string' && workDef(e.work.id) ? { work: { id: e.work.id, n: Math.max(0, Math.floor(num(e.work.n, 0))) } } : {}), ...normalizeStoried(e) }))
+    .map((e: any) => ({
+      run: Math.floor(num(e.run, 1)),
+      chief: typeof e.chief === 'string' ? e.chief.slice(0, 24) : 'The Chief',
+      size: num(e.size, 0),
+      days: num(e.days, 0),
+      milestones: strs(e.milestones, known),
+      points: num(e.points, 0),
+      ...(typeof e.form === 'string' ? { form: e.form.slice(0, 40) } : {}),
+      ...(Array.isArray(e.gifts) ? { gifts: strs(e.gifts) } : {}),
+      ...(e.blood && typeof e.blood === 'object' ? { blood: gifts(e.blood) } : {}),
+      ...(e.pass && typeof e.pass === 'object' ? { pass: gifts(e.pass) } : {}),
+      ...(typeof e.site === 'string' && SITES.some((x) => x.id === e.site) ? { site: e.site } : {}),
+      ...(typeof e.era === 'number'
+        ? {
+            era: Math.max(0, Math.floor(e.era)),
+            gen: Math.max(0, Math.floor(num(e.gen, 1))),
+            parent: Math.max(0, Math.floor(num(e.parent, 0))),
+          }
+        : {}),
+      ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}),
+      ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}),
+      ...(e.work && typeof e.work.id === 'string' && workDef(e.work.id)
+        ? { work: { id: e.work.id, n: Math.max(0, Math.floor(num(e.work.n, 0))) } }
+        : {}),
+      ...normalizeStoried(e),
+    }))
     .slice(-TUNING.legacy.lineMax);
   // saves from before eras: every past warren and this one are era 1, one generation after another (up to the last), each from the one before
   let g = 0;
@@ -249,7 +326,16 @@ function normalizeLegacy(v: unknown): Legacy {
     prev = e.run;
   }
   const last = line[line.length - 1];
-  const here = typeof l.era === 'number' ? { era: Math.max(0, Math.floor(l.era)), gen: Math.max(0, Math.floor(num(l.gen, 0))), parent: Math.max(0, Math.floor(num(l.parent, 0))) } : last ? { era: 1, gen: Math.min(TUNING.legacy.generationsPerEra, (last.gen ?? 0) + 1), parent: last.run } : { era: 0, gen: 0, parent: 0 };
+  const here =
+    typeof l.era === 'number'
+      ? {
+          era: Math.max(0, Math.floor(l.era)),
+          gen: Math.max(0, Math.floor(num(l.gen, 0))),
+          parent: Math.max(0, Math.floor(num(l.parent, 0))),
+        }
+      : last
+        ? { era: 1, gen: Math.min(TUNING.legacy.generationsPerEra, (last.gen ?? 0) + 1), parent: last.run }
+        : { era: 0, gen: 0, parent: 0 };
   return {
     ...here,
     hourglass: l.hourglass === true,
@@ -266,7 +352,10 @@ function normalizeLegacy(v: unknown): Legacy {
     bought,
     points: num(l.points, 0),
     line,
-    challenge: typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id) ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' } : null,
+    challenge:
+      typeof c.id === 'string' && CHALLENGES.some((x) => x.id === c.id)
+        ? { id: c.id, status: c.status === 'done' || c.status === 'failed' ? c.status : 'on' }
+        : null,
     // older saves: one gate per run already started
     gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
     peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
@@ -274,7 +363,17 @@ function normalizeLegacy(v: unknown): Legacy {
     stair: Math.floor(num(l.stair, 0)),
     beaten: strs(l.beaten),
     // older saves: the first three, and every place already beaten or won a milestone at
-    found: Array.isArray(l.found) ? [...new Set(strs(l.found))] : [...new Set([...base.found, ...strs(l.beaten), ...strs(l.milestones).filter((m) => m.startsWith('raid:')).map((m) => m.slice(5))])],
+    found: Array.isArray(l.found)
+      ? [...new Set(strs(l.found))]
+      : [
+          ...new Set([
+            ...base.found,
+            ...strs(l.beaten),
+            ...strs(l.milestones)
+              .filter((m) => m.startsWith('raid:'))
+              .map((m) => m.slice(5)),
+          ]),
+        ],
     reached: strs(l.reached, known),
     heirTiers: normalizeHeirTiers(l, known),
     kogoat: normalizeKogoatLegacy(l.kogoat),
@@ -299,7 +398,9 @@ function normalizeLegacy(v: unknown): Legacy {
     stairPts: Math.max(0, num(l.stairPts, 0)),
     stairFound: l.stairFound === true,
     carryStores: Math.max(0, Math.min(0.5, num(l.carryStores, base.carryStores))),
-    relics: [...new Set((Array.isArray(l.relics) ? l.relics : []).map((x: unknown) => Math.floor(num(x, 0))).filter((x: number) => x > 0))].sort((a, b) => a - b),
+    relics: [
+      ...new Set((Array.isArray(l.relics) ? l.relics : []).map((x: unknown) => Math.floor(num(x, 0))).filter((x: number) => x > 0)),
+    ].sort((a, b) => a - b),
   };
 }
 
@@ -309,7 +410,13 @@ function normalizeWorks(v: unknown): Record<string, WorkProgress> {
   for (const [id, r] of Object.entries(obj(v))) {
     if (!workDef(id)) continue;
     const w = obj(r);
-    const shares = (Array.isArray(w.shares) ? w.shares : []).filter((x: any) => x && typeof x === 'object').map((x: any) => ({ run: Math.max(1, Math.floor(num(x.run, 1))), chief: typeof x.chief === 'string' ? x.chief.slice(0, 24) : 'The Chief', n: Math.max(0, Math.floor(num(x.n, 0))) }));
+    const shares = (Array.isArray(w.shares) ? w.shares : [])
+      .filter((x: any) => x && typeof x === 'object')
+      .map((x: any) => ({
+        run: Math.max(1, Math.floor(num(x.run, 1))),
+        chief: typeof x.chief === 'string' ? x.chief.slice(0, 24) : 'The Chief',
+        n: Math.max(0, Math.floor(num(x.n, 0))),
+      }));
     out[id] = { era: Math.max(1, Math.floor(num(w.era, 1))), shares, doneRun: Math.max(0, Math.floor(num(w.doneRun, 0))) };
   }
   return out;
@@ -321,7 +428,12 @@ function normalizeLore(v: unknown): Record<string, LoreFind> {
   for (const [id, r] of Object.entries(obj(v))) {
     if (!lorePage(id)) continue;
     const x = obj(r);
-    out[id] = { run: Math.max(1, Math.floor(num(x.run, 1))), era: Math.max(0, Math.floor(num(x.era, 0))), dragons: Math.max(1, Math.floor(num(x.dragons, 1))), at: num(x.at, 0) };
+    out[id] = {
+      run: Math.max(1, Math.floor(num(x.run, 1))),
+      era: Math.max(0, Math.floor(num(x.era, 0))),
+      dragons: Math.max(1, Math.floor(num(x.dragons, 1))),
+      at: num(x.at, 0),
+    };
   }
   return out;
 }
@@ -338,7 +450,10 @@ function normalizeHeirTiers(l: Record<string, any>, known: (x: string) => boolea
   }
   const reached = new Set(strs(l.reached, known));
   for (const h of HEIRLOOMS) {
-    const n = Math.min(4, strs(l.milestones, known).filter((m) => !reached.has(m) && MILESTONES.find((x) => x.id === m)?.track === h.track).length);
+    const n = Math.min(
+      4,
+      strs(l.milestones, known).filter((m) => !reached.has(m) && MILESTONES.find((x) => x.id === m)?.track === h.track).length,
+    );
     if (n) out[h.id] = n;
   }
   return out;
@@ -350,16 +465,29 @@ function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {
   return {
     foundRun: Math.max(0, Math.floor(num(k.foundRun, 0))),
     evolution: Math.max(0, Math.min(6, Math.floor(num(k.evolution, 0)))),
-    agesUsed: [...new Set((Array.isArray(k.agesUsed) ? k.agesUsed : []).filter((x: unknown): x is number => typeof x === 'number' && x >= 1).map((x: number) => Math.floor(x)))],
+    agesUsed: [
+      ...new Set(
+        (Array.isArray(k.agesUsed) ? k.agesUsed : [])
+          .filter((x: unknown): x is number => typeof x === 'number' && x >= 1)
+          .map((x: number) => Math.floor(x)),
+      ),
+    ],
     secretRun: Math.max(0, Math.floor(num(k.secretRun, 0))),
-    pile: { copper: Math.max(0, num(p.copper, 0)), silver: Math.max(0, num(p.silver, 0)), gold: Math.max(0, num(p.gold, 0)), platinum: Math.max(0, num(p.platinum, 0)), gems: normalizeCounts(p.gems) },
+    pile: {
+      copper: Math.max(0, num(p.copper, 0)),
+      silver: Math.max(0, num(p.silver, 0)),
+      gold: Math.max(0, num(p.gold, 0)),
+      platinum: Math.max(0, num(p.platinum, 0)),
+      gems: normalizeCounts(p.gems),
+    },
   };
 }
 
 function normalizeKeepsakes(v: unknown): Legacy['keepsakes'] {
   const k = obj(v);
   const levels: Record<string, number> = {};
-  for (const [id, n] of Object.entries(obj(k.levels))) if (keepsakeDef(id)) levels[id] = Math.max(0, Math.min(TUNING.keepsakes.maxLevel, Math.floor(num(n, 0))));
+  for (const [id, n] of Object.entries(obj(k.levels)))
+    if (keepsakeDef(id)) levels[id] = Math.max(0, Math.min(TUNING.keepsakes.maxLevel, Math.floor(num(n, 0))));
   const ok = (x: string) => !!keepsakeDef(x);
   return { packed: [...new Set(strs(k.packed, ok))], came: [...new Set(strs(k.came, ok))], levels, humAt: num(k.humAt, 0) };
 }
@@ -374,8 +502,17 @@ function normalizeSnailLegacy(v: unknown): Legacy['snails'] {
 function normalizeSnailRun(v: unknown): GameState['snails'] {
   const k = obj(v);
   const rooms: Record<string, number> = {};
-  for (const [id, n] of Object.entries(obj(k.rooms))) if (ROOMS.some((r) => r.id === id) && Math.floor(num(n, 0)) > 0) rooms[id] = Math.floor(num(n, 0));
-  return { n: Math.floor(num(k.n, 0)), rooms, breedAt: num(k.breedAt, 0), shuffleAt: num(k.shuffleAt, 0), lineAt: num(k.lineAt, 0), heldAt: num(k.heldAt, 0), full: k.full === true };
+  for (const [id, n] of Object.entries(obj(k.rooms)))
+    if (ROOMS.some((r) => r.id === id) && Math.floor(num(n, 0)) > 0) rooms[id] = Math.floor(num(n, 0));
+  return {
+    n: Math.floor(num(k.n, 0)),
+    rooms,
+    breedAt: num(k.breedAt, 0),
+    shuffleAt: num(k.shuffleAt, 0),
+    lineAt: num(k.lineAt, 0),
+    heldAt: num(k.heldAt, 0),
+    full: k.full === true,
+  };
 }
 
 function normalizeKogoatRun(v: unknown): GameState['kogoat'] {
@@ -477,7 +614,10 @@ export function normalize(raw: unknown, now: number): GameState {
   const cur = obj(rs.current);
   const research: GameState['research'] = {
     done: Array.isArray(rs.done) ? rs.done.filter((x: unknown) => typeof x === 'string' && RESEARCH.some((p) => p.id === x)) : [],
-    current: typeof cur.id === 'string' && RESEARCH.some((p) => p.id === cur.id) ? { id: cur.id, need: num(cur.need, 1), have: num(cur.have, 0) } : null,
+    current:
+      typeof cur.id === 'string' && RESEARCH.some((p) => p.id === cur.id)
+        ? { id: cur.id, need: num(cur.need, 1), have: num(cur.have, 0) }
+        : null,
     banked: num(rs.banked, 0),
   };
   const usedIds = new Set<number>();
@@ -489,16 +629,16 @@ export function normalize(raw: unknown, now: number): GameState {
       while (usedIds.has(id)) id++;
       usedIds.add(id);
       return {
-      id,
-      kind: x.kind,
-      name: typeof x.name === 'string' ? x.name : x.kind,
-      left: num(x.left, 0),
-      total: num(x.total, num(x.left, 0)),
-      danger: num(x.danger, 0.005),
-      n: Math.floor(num(x.n, 0)),
-      foundAt: num(x.foundAt, now),
-      deathAcc: num(x.deathAcc, 0),
-      ...(num(x.rich, 1) > 1 ? { rich: num(x.rich, 1) } : {}),
+        id,
+        kind: x.kind,
+        name: typeof x.name === 'string' ? x.name : x.kind,
+        left: num(x.left, 0),
+        total: num(x.total, num(x.left, 0)),
+        danger: num(x.danger, 0.005),
+        n: Math.floor(num(x.n, 0)),
+        foundAt: num(x.foundAt, now),
+        deathAcc: num(x.deathAcc, 0),
+        ...(num(x.rich, 1) > 1 ? { rich: num(x.rich, 1) } : {}),
       };
     });
   const fears: GameState['fears'] = {};
@@ -533,7 +673,8 @@ export function normalize(raw: unknown, now: number): GameState {
       crews[id] = most;
     }
   }
-  const newcomer = typeof s.newcomer === 'string' && (s.newcomer === 'auto' || s.newcomer === 'idle' || roomDef(s.newcomer)) ? s.newcomer : 'auto';
+  const newcomer =
+    typeof s.newcomer === 'string' && (s.newcomer === 'auto' || s.newcomer === 'idle' || roomDef(s.newcomer)) ? s.newcomer : 'auto';
   const out: GameState = {
     res,
     gems: normalizeCounts(s.gems),
@@ -544,7 +685,11 @@ export function normalize(raw: unknown, now: number): GameState {
     rooms,
     discoveries,
     nextDiscoveryId: Math.max(Math.floor(num(s.nextDiscoveryId, 1)), ...discoveries.map((x: { id: number }) => x.id + 1), 1),
-    explore: { points: num(obj(s.explore).points, 0), found: Math.floor(num(obj(s.explore).found, 0)), brought: normalizeAmounts(obj(s.explore).brought) },
+    explore: {
+      points: num(obj(s.explore).points, 0),
+      found: Math.floor(num(obj(s.explore).found, 0)),
+      brought: normalizeAmounts(obj(s.explore).brought),
+    },
     named,
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
     craft: { mode: craft.mode === 'gear' || craft.mode === 'runed' ? craft.mode : 'kits', progress: Math.min(1, num(craft.progress, 0)) },
@@ -578,7 +723,10 @@ export function normalize(raw: unknown, now: number): GameState {
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),
     createdAt: num(s.createdAt, now),
-    settings: { motion: settings.motion === 'low' ? 'low' : 'normal', goal: settings.goal !== false, skew: Math.max(0, num(settings.skew, 0)),
+    settings: {
+      motion: settings.motion === 'low' ? 'low' : 'normal',
+      goal: settings.goal !== false,
+      skew: Math.max(0, num(settings.skew, 0)),
       debugTime: {
         sped: Math.max(0, num(obj(settings.debugTime).sped, 0)),
         skipped: Math.max(0, num(obj(settings.debugTime).skipped, 0)),
@@ -619,7 +767,10 @@ export function deserialize(text: string, now: number): GameState {
   return normalize(migrate(file.state, version), now);
 }
 
-export type LoadResult = { kind: 'new'; state: GameState } | { kind: 'loaded'; state: GameState; migratedFrom?: number } | { kind: 'error'; state: GameState; error: string };
+export type LoadResult =
+  | { kind: 'new'; state: GameState }
+  | { kind: 'loaded'; state: GameState; migratedFrom?: number }
+  | { kind: 'error'; state: GameState; error: string };
 
 export function load(store: KeyValueStore, now: number): LoadResult {
   const text = store.get(SAVE_KEY);

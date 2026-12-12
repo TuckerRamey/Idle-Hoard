@@ -165,7 +165,8 @@ export function changeBlocked(state: GameState, to: string, from?: string): stri
   if (from) {
     if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
     if (refitting(state, from)) return 'That room is still being refitted.';
-    if (kindOf(from) === 'fields' && state.legacy.committed > 0) return 'The kobolds committed to the grand work need these greens until the send-off.';
+    if (kindOf(from) === 'fields' && state.legacy.committed > 0)
+      return 'The kobolds committed to the grand work need these greens until the send-off.';
   }
   const c = refitCost(state, !!from);
   if (state.res.wood < c.wood || state.res.stone < c.stone) return costText(c);
@@ -228,9 +229,11 @@ export function settle(state: GameState, site: string) {
   state.legacy.site = site;
   for (const def of ROOMS) if (def.slot) delete state.rooms[def.id];
   // subrooms go with the work rooms they sat in; the Depths' den holds the brood room, so its nursery goes too
-  for (const def of ROOMS) if (def.parent && (!FIXED_PARENTS.has(def.parent) || (site === 'depths' && def.parent === 'den'))) delete state.rooms[def.id];
+  for (const def of ROOMS)
+    if (def.parent && (!FIXED_PARENTS.has(def.parent) || (site === 'depths' && def.parent === 'den'))) delete state.rooms[def.id];
   const ids = site === 'depths' ? depthRooms(state.legacy.depth) : siteDef(site).rooms;
-  for (const id of ids) state.rooms[id] = roomDef(id)?.parent ? { size: 0 } : { size: kindOf(id) === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
+  for (const id of ids)
+    state.rooms[id] = roomDef(id)?.parent ? { size: 0 } : { size: kindOf(id) === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
 }
 
 /** Rooms that are always there: their subrooms stay when the work rooms are dug fresh. */

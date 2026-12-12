@@ -22,12 +22,45 @@ interface Mishap {
 }
 
 export const MISHAPS: Mishap[] = [
-  { title: 'the Singed', text: '{kobold} mixed two things that should not be mixed. The lab has a new window.', trait: 'Eyebrows never grew back', cause: 'mixing things' },
-  { title: 'Sparkfinger', text: '{kobold} licked a strange rock to see what it was. It was lightning.', trait: 'Hair stands on end', research: 0.1, cause: 'licking rocks' },
-  { title: 'the Bubbling', text: '{kobold} drank the experiment. It was not lemonade.', trait: 'Burps in colours', cause: 'the experiment' },
-  { title: 'Boomtail', text: "{kobold} found out what happens when you heat dragon dung. Everyone found out.", trait: 'Smells faintly of smoke', research: 0.15, cause: 'heated dung' },
-  { title: 'the Upside-down', text: '{kobold} tested a theory about falling. The theory held.', trait: 'Afraid of ladders', cause: 'testing gravity' },
-  { title: 'Notetaker', text: '{kobold} wrote down everything that went wrong today. It took all day.', trait: 'Writes everything down', research: 0.2, cause: 'paper cuts' },
+  {
+    title: 'the Singed',
+    text: '{kobold} mixed two things that should not be mixed. The lab has a new window.',
+    trait: 'Eyebrows never grew back',
+    cause: 'mixing things',
+  },
+  {
+    title: 'Sparkfinger',
+    text: '{kobold} licked a strange rock to see what it was. It was lightning.',
+    trait: 'Hair stands on end',
+    research: 0.1,
+    cause: 'licking rocks',
+  },
+  {
+    title: 'the Bubbling',
+    text: '{kobold} drank the experiment. It was not lemonade.',
+    trait: 'Burps in colours',
+    cause: 'the experiment',
+  },
+  {
+    title: 'Boomtail',
+    text: '{kobold} found out what happens when you heat dragon dung. Everyone found out.',
+    trait: 'Smells faintly of smoke',
+    research: 0.15,
+    cause: 'heated dung',
+  },
+  {
+    title: 'the Upside-down',
+    text: '{kobold} tested a theory about falling. The theory held.',
+    trait: 'Afraid of ladders',
+    cause: 'testing gravity',
+  },
+  {
+    title: 'Notetaker',
+    text: '{kobold} wrote down everything that went wrong today. It took all day.',
+    trait: 'Writes everything down',
+    research: 0.2,
+    cause: 'paper cuts',
+  },
 ];
 
 /**
@@ -39,7 +72,9 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
   if (!(hours > 0)) return out;
   // the dwarf ruin's haunting doubles them
   const haunt = (siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinMishaps : 1) * depthDanger(state);
-  state.losses.mishapAcc += (hours / (TUNING.mishapHours / (mult(state, 'mishap') * notebookMishap(state) * haunt))) * Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
+  state.losses.mishapAcc +=
+    (hours / (TUNING.mishapHours / (mult(state, 'mishap') * notebookMishap(state) * haunt))) *
+    Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
   while (state.losses.mishapAcc >= 1) {
     state.losses.mishapAcc -= 1;
     const m = MISHAPS[Math.floor(rand() * MISHAPS.length) % MISHAPS.length];
@@ -47,7 +82,9 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
     if ((state.crews.lab ?? 0) > 0 && !hasTrueForm(state, 'rune-king') && rand() < TUNING.mishapDeathShare) {
       state.crews.lab -= 1;
       out.died++;
-      out.lines.push(recordDeath(state, m.cause, 'Laboratory', t) ?? `${m.text.replaceAll('{kobold}', 'A researcher')} They did not survive it.`);
+      out.lines.push(
+        recordDeath(state, m.cause, 'Laboratory', t) ?? `${m.text.replaceAll('{kobold}', 'A researcher')} They did not survive it.`,
+      );
       continue;
     }
     const k = holderOf(state, 'lab');

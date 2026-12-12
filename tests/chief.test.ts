@@ -105,7 +105,10 @@ describe('old saves', () => {
   it('a Chief from before perks starts the clock at the last tick, and unknown perks are dropped', () => {
     const s = normalize({ chief: { name: 'Old' }, lastTick: T0 + H }, T0 + 2 * H);
     expect(s.chief).toEqual({ name: 'Old', since: T0 + H, perks: [], offer: [] });
-    const t = normalize({ chief: { name: 'Old', since: T0, perks: ['haggler', 'nonsense', 'haggler'], offer: ['haggler', 'rallying'] } }, T0);
+    const t = normalize(
+      { chief: { name: 'Old', since: T0, perks: ['haggler', 'nonsense', 'haggler'], offer: ['haggler', 'rallying'] } },
+      T0,
+    );
     expect(t.chief).toEqual({ name: 'Old', since: T0, perks: ['haggler'], offer: ['rallying'] });
   });
 });

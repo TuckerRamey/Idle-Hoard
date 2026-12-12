@@ -4,7 +4,17 @@ import './style.css';
 import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
 import { findNextLore } from './game/lore';
-import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, population, roomName, type AdvanceResult } from './game/economy';
+import {
+  advanceTo,
+  beds,
+  foundWarren,
+  emptyAdvance,
+  mergeResult,
+  offlineCap,
+  population,
+  roomName,
+  type AdvanceResult,
+} from './game/economy';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { runInSlices } from './game/slices';
 import { idleMoment, idleMomentChance } from './game/idle-moments';
@@ -97,7 +107,11 @@ const chronicle = new ChronicleView(getState);
 const oddities = new OdditiesView(getState);
 const tabs = new TabsView(getState);
 document.querySelector('#settings-open')!.addEventListener('click', () => tabs.toggleSettings());
-const renderer = new Renderer(document.querySelector('#scene') as HTMLCanvasElement, getState, document.querySelector<HTMLElement>('#scene-view'));
+const renderer = new Renderer(
+  document.querySelector('#scene') as HTMLCanvasElement,
+  getState,
+  document.querySelector<HTMLElement>('#scene-view'),
+);
 
 function updatePanels() {
   showEvolution();
@@ -132,7 +146,9 @@ function saveHealth(ok: boolean, why = '') {
   const el = document.querySelector<HTMLElement>('#save-warning');
   if (!el) return;
   el.hidden = ok;
-  el.textContent = ok ? '' : `The game couldn't save${why ? ` (${why})` : ''}. Progress since the last good save could be lost: download a copy of your save to keep it safe.`;
+  el.textContent = ok
+    ? ''
+    : `The game couldn't save${why ? ` (${why})` : ''}. Progress since the last good save could be lost: download a copy of your save to keep it safe.`;
 }
 platform.onSaveError((why) => saveHealth(false, why));
 
@@ -143,10 +159,14 @@ function foundChief(chief: Chief) {
   const friends = population(state) - before;
   if (fresh && state.legacy.run > 1) {
     state.lastTick = now();
-    tell(`{chief} carried the egg a long way from the old warren, found a quiet cave, and began piling copper around it. ${friends} friends came along to help.`);
+    tell(
+      `{chief} carried the egg a long way from the old warren, found a quiet cave, and began piling copper around it. ${friends} friends came along to help.`,
+    );
   } else if (fresh) {
     state.lastTick = now();
-    tell(`{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${friends} friends came along to help.`);
+    tell(
+      `{chief} found a warm egg in the dark and began piling copper around it, hoping to hatch it and raise it. ${friends} friends came along to help.`,
+    );
   } else tell('{chief} took charge of the warren.');
   save();
   refresh();
@@ -156,7 +176,9 @@ function foundChief(chief: Chief) {
 if (loaded.kind === 'error') {
   tell(`Your old save couldn't be read (${loaded.error}). It was kept as a backup and a new game started.`);
 } else if (loaded.kind === 'loaded' && loaded.migratedFrom && loaded.migratedFrom < 4) {
-  tell('The warren has been rebuilt from scratch for a new version of the game, so this is a fresh start. Your old save was kept as a backup.');
+  tell(
+    'The warren has been rebuilt from scratch for a new version of the game, so this is a fresh start. Your old save was kept as a backup.',
+  );
 } else if (loaded.kind === 'loaded' && loaded.migratedFrom) {
   tell(`Save updated from version ${loaded.migratedFrom}. A backup of the old one was kept.`);
 }
@@ -228,7 +250,8 @@ function report(r: AdvanceResult, before: number, isReturn: boolean) {
   const after = population(state);
   if (after > before) firstInRooms();
   for (let m = Math.floor(before / 10) * 10 + 10; m <= after; m += 10) tell(`The warren has grown to ${m} kobolds.`);
-  if (before < beds(state) && after >= beds(state) && after > 0) tell('Every bed in the den is taken. Put a few kobolds in the den to dig it bigger.');
+  if (before < beds(state) && after >= beds(state) && after > 0)
+    tell('Every bed in the den is taken. Put a few kobolds in the den to dig it bigger.');
   const dug = new Map<string, number>();
   for (const d of r.dug) dug.set(d.room, d.size);
   for (const [room, size] of dug) tell(`The ${bareRoom(roomName(room))} was dug out to ${formatNumber(size)} cubic paces.`);
@@ -259,12 +282,16 @@ function showAway(r: AdvanceResult, happened: number) {
   if (made.length) items.push(`Gathered ${made.join(', ')}.`);
   const lost = GOODS.filter((x) => r.lost[x] >= 1).map((x) => `${formatNumber(r.lost[x])} ${x === 'wood' ? 'mushroom wood' : x}`);
   if (lost.length) items.push(`Lost for want of room: ${lost.join(', ')}. Dig those rooms bigger.`);
-  if (r.gemsLost > 0) items.push(`${gems(r.gemsLost)} from the gem vein ${r.gemsLost === 1 ? 'was' : 'were'} left behind: the hoard had no room. Dig the lair bigger.`);
+  if (r.gemsLost > 0)
+    items.push(
+      `${gems(r.gemsLost)} from the gem vein ${r.gemsLost === 1 ? 'was' : 'were'} left behind: the hoard had no room. Dig the lair bigger.`,
+    );
   if (r.arrived > 0) items.push(`${r.arrived} new kobold${r.arrived === 1 ? '' : 's'} moved in.`);
   if (r.hatched) items.push('The egg hatched!');
   if (r.found.length) items.push(`The explorers made ${r.found.length} discover${r.found.length === 1 ? 'y' : 'ies'}.`);
   if (r.died > 0) items.push(`${r.died} kobold${r.died === 1 ? ' was' : 's were'} lost. The fear wall has the details.`);
-  if (r.hungry < 0.99) items.push(`Greens ran short, and work slowed to ${Math.round(r.hungry * 100)}% at worst. Put more kobolds in the moss fields.`);
+  if (r.hungry < 0.99)
+    items.push(`Greens ran short, and work slowed to ${Math.round(r.hungry * 100)}% at worst. Put more kobolds in the moss fields.`);
   const learned = r.learned.map((id) => researchDef(id)?.name).filter(Boolean);
   if (learned.length) items.push(`Learned ${learned.join(', ')}.`);
   const other = r.events.length + happened - r.learned.length;
@@ -370,41 +397,48 @@ motionBtn.addEventListener('click', () => {
 
 const saveText = document.querySelector('#save-text') as HTMLTextAreaElement;
 
-
 const saveStatus = document.querySelector('#save-status') as HTMLElement;
 
-document.querySelector('#export')!.addEventListener('click', asyncHandler(async () => {
-  creditTime(false);
-  const text = exportSave(state, Date.now());
-  saveText.value = text;
-  saveText.select();
-  try {
-    await navigator.clipboard.writeText(text);
-    saveStatus.textContent = 'Save copied to the clipboard and shown above.';
-  } catch {
-    saveStatus.textContent = 'Save shown above. Copy it somewhere safe.';
-  }
-}));
-
-document.querySelector('#download')!.addEventListener('click', asyncHandler(async () => {
-  creditTime(false);
-  const name = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
-  if (platform.exportToFile) {
+document.querySelector('#export')!.addEventListener(
+  'click',
+  asyncHandler(async () => {
+    creditTime(false);
+    const text = exportSave(state, Date.now());
+    saveText.value = text;
+    saveText.select();
     try {
-      saveStatus.textContent = (await platform.exportToFile(exportSave(state, Date.now()), name)) ? 'Save written to the file.' : 'No file was written.';
-    } catch (e) {
-      saveStatus.textContent = `Couldn't write the file: ${errorText(e)}`;
+      await navigator.clipboard.writeText(text);
+      saveStatus.textContent = 'Save copied to the clipboard and shown above.';
+    } catch {
+      saveStatus.textContent = 'Save shown above. Copy it somewhere safe.';
     }
-    return;
-  }
-  const blob = new Blob([exportSave(state, Date.now())], { type: 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  saveStatus.textContent = 'Save downloaded.';
-}));
+  }),
+);
+
+document.querySelector('#download')!.addEventListener(
+  'click',
+  asyncHandler(async () => {
+    creditTime(false);
+    const name = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
+    if (platform.exportToFile) {
+      try {
+        saveStatus.textContent = (await platform.exportToFile(exportSave(state, Date.now()), name))
+          ? 'Save written to the file.'
+          : 'No file was written.';
+      } catch (e) {
+        saveStatus.textContent = `Couldn't write the file: ${errorText(e)}`;
+      }
+      return;
+    }
+    const blob = new Blob([exportSave(state, Date.now())], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    saveStatus.textContent = 'Save downloaded.';
+  }),
+);
 
 function applyImport(text: string) {
   try {
@@ -438,12 +472,15 @@ function stageFileSave(text: string) {
   saveStatus.textContent = 'The save from the file is in the box above. Tap the load button to replace your game with it.';
 }
 const importFile = document.querySelector('#import-file') as HTMLInputElement;
-importFile.addEventListener('change', asyncHandler(async () => {
-  const file = importFile.files?.[0];
-  // cleared, so picking the same file again still works
-  importFile.value = '';
-  if (file) stageFileSave(await file.text());
-}));
+importFile.addEventListener(
+  'change',
+  asyncHandler(async () => {
+    const file = importFile.files?.[0];
+    // cleared, so picking the same file again still works
+    importFile.value = '';
+    if (file) stageFileSave(await file.text());
+  }),
+);
 
 // ---------- desktop app only ----------
 if (platform.desktop) {
@@ -454,14 +491,17 @@ if (platform.desktop) {
   if (platform.importFromFile && fileLabel) {
     const pick = document.createElement('button');
     pick.textContent = 'Load from file';
-    pick.addEventListener('click', asyncHandler(async () => {
-      try {
-        const text = await platform.importFromFile!();
-        if (text !== null) stageFileSave(text);
-      } catch (e) {
-        saveStatus.textContent = `Couldn't read the file: ${errorText(e)}`;
-      }
-    }));
+    pick.addEventListener(
+      'click',
+      asyncHandler(async () => {
+        try {
+          const text = await platform.importFromFile!();
+          if (text !== null) stageFileSave(text);
+        } catch (e) {
+          saveStatus.textContent = `Couldn't read the file: ${errorText(e)}`;
+        }
+      }),
+    );
     fileLabel.replaceWith(pick);
   }
   document.querySelector('#open-save-folder')!.addEventListener('click', () => {
@@ -470,10 +510,13 @@ if (platform.desktop) {
   const onTop = document.querySelector('#on-top') as HTMLButtonElement;
   const showOnTop = () => (onTop.textContent = platform.alwaysOnTop?.get() ? 'Keep on top: on' : 'Keep on top: off');
   showOnTop();
-  onTop.addEventListener('click', asyncHandler(async () => {
-    await platform.alwaysOnTop?.set(!platform.alwaysOnTop.get());
-    showOnTop();
-  }));
+  onTop.addEventListener(
+    'click',
+    asyncHandler(async () => {
+      await platform.alwaysOnTop?.set(!platform.alwaysOnTop.get());
+      showOnTop();
+    }),
+  );
   platform.beforeClose?.(() => {
     if (!catching) creditTime(false);
     save();
@@ -548,19 +591,22 @@ for (const b of speedBtns)
     showSpeed();
   });
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
-  b.addEventListener('click', asyncHandler(async () => {
-    if (catching || !state.chief) return;
-    const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
-    creditTime(false);
-    state.settings.skew += secs * 1000;
-    state.settings.debugTime.skipped += secs;
-    showDebugTime();
-    debugStatus.textContent = `Skipping ${formatDuration(secs)}…`;
-    await catchUp();
-    refresh();
-    save();
-    debugStatus.textContent = `Skipped ${formatDuration(secs)}.`;
-  }));
+  b.addEventListener(
+    'click',
+    asyncHandler(async () => {
+      if (catching || !state.chief) return;
+      const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
+      creditTime(false);
+      state.settings.skew += secs * 1000;
+      state.settings.debugTime.skipped += secs;
+      showDebugTime();
+      debugStatus.textContent = `Skipping ${formatDuration(secs)}…`;
+      await catchUp();
+      refresh();
+      save();
+      debugStatus.textContent = `Skipped ${formatDuration(secs)}.`;
+    }),
+  );
 document.querySelector('#debug-lore')!.addEventListener('click', () => {
   const lines = findNextLore(state, now());
   for (const l of lines) tell(l);
@@ -595,5 +641,17 @@ if (new URLSearchParams(location.search).has('debug')) {
     last = renderer.draws;
   }, 5000);
   // handy in the console: hoard.state, hoard.save()
-  Object.assign(window, { hoard: { get state() { return state; }, save, skip: (s: number) => { state.lastTick -= s * 1000; void catchUp(); refresh(); } } });
+  Object.assign(window, {
+    hoard: {
+      get state() {
+        return state;
+      },
+      save,
+      skip: (s: number) => {
+        state.lastTick -= s * 1000;
+        void catchUp();
+        refresh();
+      },
+    },
+  });
 }

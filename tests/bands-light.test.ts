@@ -28,7 +28,7 @@ describe('bands', () => {
     expect([1, 3, 4, 6, 7, 9, 10, 12, 13].map(bandOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 0]);
   });
 
-  it("each band swaps in its own rooms, and only there", () => {
+  it('each band swaps in its own rooms, and only there', () => {
     expect(depthRooms(1)).toEqual(['mushroom-farm', 'pens', 'spore-cellar', 'quarry', 'expedition', 'brood']);
     expect(depthRooms(4)).toEqual(['fields', 'fish-weirs', 'grove', 'pumps', 'expedition', 'brood']);
     expect(depthRooms(7)).toEqual(['fields', 'pens', 'grove', 'salvage-pits', 'expedition', 'brood']);

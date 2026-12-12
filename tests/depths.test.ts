@@ -55,7 +55,7 @@ describe('the Depths', () => {
     expect(depthsOpen(s, 3, LINE)).toBe(false);
   });
 
-  it('a Depths warren holds its parent\'s era and generation; its child counts on from there', () => {
+  it("a Depths warren holds its parent's era and generation; its child counts on from there", () => {
     let s = ready(3);
     expect(nextLineage(s)).toMatchObject({ era: 3, gen: 3, deep: true });
     s = newRun(s, T0 + DAY);

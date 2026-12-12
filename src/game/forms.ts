@@ -21,10 +21,20 @@ export interface FormDef {
 const F = TUNING.forms;
 
 export const DRAGON_FORMS: Record<MetalId, FormDef> = {
-  copper: { id: 'copper', name: 'Copper dragon', text: `The Chief's habits are ${Math.round(F.copperChief * 100)}% stronger.`, gift: 'magpie-eyed' },
+  copper: {
+    id: 'copper',
+    name: 'Copper dragon',
+    text: `The Chief's habits are ${Math.round(F.copperChief * 100)}% stronger.`,
+    gift: 'magpie-eyed',
+  },
   silver: { id: 'silver', name: 'Silver dragon', text: `The shamans refine ×${F.silverRefine} as fast.`, gift: 'silver-tongued' },
   gold: { id: 'gold', name: 'Gold dragon', text: `Appeal +${F.goldAppeal}.`, gift: 'gold-hungry' },
-  platinum: { id: 'platinum', name: 'Platinum dragon', text: 'The Chief and every elder can earn one more habit or trick.', gift: 'platinum-throated' },
+  platinum: {
+    id: 'platinum',
+    name: 'Platinum dragon',
+    text: 'The Chief and every elder can earn one more habit or trick.',
+    gift: 'platinum-throated',
+  },
 };
 
 export const JEWELLED: FormDef = { id: 'jewelled', name: 'Jewelled', text: `Gems turn up ×${TUNING.jewelledGems}.`, gift: 'sharp-eyed' };
@@ -89,7 +99,9 @@ export function needsDrop(state: GameState, keep: string | null): boolean {
 /** Adaptations earned this run that the line could keep: not already at their top rank. */
 export function keepableAdapt(state: GameState): AdaptationId[] {
   // an adaptation that can't share the line with one it already carries can't be kept
-  return state.legacy.earned.filter(isAdaptation).filter((a) => adaptRank(state, a) < maxAdaptRank(a) && !clashes(state.legacy.bloodline, a));
+  return state.legacy.earned
+    .filter(isAdaptation)
+    .filter((a) => adaptRank(state, a) < maxAdaptRank(a) && !clashes(state.legacy.bloodline, a));
 }
 
 /** Does keeping adaptation `keep` need another let go? */
@@ -164,7 +176,11 @@ export function noteEvolution(state: GameState, title: string, gains: string[]) 
 
 /** The Elder form's window. */
 export function noteElder(state: GameState, def: FormDef, first: boolean) {
-  noteEvolution(state, `The dragon is a ${def.name.toLowerCase()}`, [def.text, giftGain(state, def.gift as GiftId), ...(first ? [BESTIARY] : [])]);
+  noteEvolution(state, `The dragon is a ${def.name.toLowerCase()}`, [
+    def.text,
+    giftGain(state, def.gift as GiftId),
+    ...(first ? [BESTIARY] : []),
+  ]);
 }
 
 /** The jewelled hide's window. */

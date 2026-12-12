@@ -11,7 +11,18 @@ import { placeName, TARGETS } from '../src/game/data';
 import { game, H, hatched, T0 } from './helpers';
 
 function place(over: Partial<Discovery> = {}): Discovery {
-  return { id: 1, kind: 'copper-seam', name: 'Copper seam under the Drip', left: 1000, total: 1000, danger: 0, n: 0, foundAt: T0, deathAcc: 0, ...over };
+  return {
+    id: 1,
+    kind: 'copper-seam',
+    name: 'Copper seam under the Drip',
+    left: 1000,
+    total: 1000,
+    danger: 0,
+    n: 0,
+    foundAt: T0,
+    deathAcc: 0,
+    ...over,
+  };
 }
 
 describe('review fixes', () => {
@@ -92,7 +103,19 @@ describe('review fixes', () => {
     expect(aRoom('The watch')).toBe('the watch');
     expect(aRoom('Archive')).toBe('an archive');
     expect(bareRoom('The watch')).toBe('watch');
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '111th']);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 111].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '111th',
+    ]);
     expect(TARGETS.map(placeName).filter((n) => /^(the|a|an) /i.test(n))).toEqual([]);
-      });
+  });
 });

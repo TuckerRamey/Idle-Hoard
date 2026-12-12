@@ -110,10 +110,29 @@ function still(file: string, w: number, h: number, feet = h - 1): SpriteDef {
 
 // ---------- kobolds ----------
 const KOBOLD_STRIPS = [
-  'kobold_stand', 'kobold_walk', 'kobold_walk_carry_front', 'kobold_walk_carry_basket', 'kobold_sit_wait', 'kobold_dig_claws',
-  'kobold_den_sleep', 'kobold_den_eat', 'kobold_moss_pluck', 'kobold_pens_toss_greens', 'kobold_grub_pat', 'kobold_mushroom_chop',
-  'kobold_deephole_pick', 'kobold_prop_ceiling', 'kobold_expedition_pack', 'kobold_expedition_return', 'kobold_lab_pour',
-  'kobold_lab_explosion', 'chief_point_orders', 'chief_pickup_copper', 'chief_pat_dragon', 'shaman_chant_with_staff', 'shaman_scream_with_staff',
+  'kobold_stand',
+  'kobold_walk',
+  'kobold_walk_carry_front',
+  'kobold_walk_carry_basket',
+  'kobold_sit_wait',
+  'kobold_dig_claws',
+  'kobold_den_sleep',
+  'kobold_den_eat',
+  'kobold_moss_pluck',
+  'kobold_pens_toss_greens',
+  'kobold_grub_pat',
+  'kobold_mushroom_chop',
+  'kobold_deephole_pick',
+  'kobold_prop_ceiling',
+  'kobold_expedition_pack',
+  'kobold_expedition_return',
+  'kobold_lab_pour',
+  'kobold_lab_explosion',
+  'chief_point_orders',
+  'chief_pickup_copper',
+  'chief_pat_dragon',
+  'shaman_chant_with_staff',
+  'shaman_scream_with_staff',
 ] as const;
 export type KoboldStrip = (typeof KOBOLD_STRIPS)[number];
 
@@ -142,8 +161,13 @@ export interface HatDef {
 }
 /** Hat sizes, which the art notes don't give. */
 const HAT_SIZE: Record<string, Point> = {
-  'chief_tophat.png': [16, 15], 'hat_miner.png': [14, 15], 'hat_pot.png': [16, 9], 'hat_mushroom.png': [18, 9],
-  'hat_bones.png': [14, 8], 'hat_knit.png': [14, 10], 'hat_wizard.png': [17, 12],
+  'chief_tophat.png': [16, 15],
+  'hat_miner.png': [14, 15],
+  'hat_pot.png': [16, 9],
+  'hat_mushroom.png': [18, 9],
+  'hat_bones.png': [14, 8],
+  'hat_knit.png': [14, 10],
+  'hat_wizard.png': [17, 12],
 };
 /** The six named-kobold looks, in the game's look order (0 to 5). */
 export const HAT_ORDER = ['miner', 'pot', 'mushroom', 'bones', 'knit', 'wizard'] as const;
@@ -168,7 +192,13 @@ export const LOADS = {
 // ---------- the Kogoat ----------
 export const GOAT_FORMS = ['basic', 'copper', 'silver', 'gold', 'platinum', 'gem'] as const;
 /** Each form buried in the next metal up (the last form isn't buried again). */
-export const GOAT_BURIED = ['kogoat_basic_buried_in_copper', 'kogoat_copper_buried_in_silver', 'kogoat_silver_buried_in_gold', 'kogoat_gold_buried_in_platinum', 'kogoat_platinum_buried_in_gems'];
+export const GOAT_BURIED = [
+  'kogoat_basic_buried_in_copper',
+  'kogoat_copper_buried_in_silver',
+  'kogoat_silver_buried_in_gold',
+  'kogoat_gold_buried_in_platinum',
+  'kogoat_platinum_buried_in_gems',
+];
 export const PILE_MATERIALS = ['copper', 'silver', 'gold', 'platinum', 'gems'] as const;
 export const PILE_SIZES = ['small', 'medium', 'large', 'huge'] as const;
 /** How high the goat stands on each pile size (the pile's visible height, less a little sink). */
@@ -197,11 +227,17 @@ function hoardSprites(): Record<string, SpriteDef> {
     const { frame, bottom_row } = HOARD[s];
     const one = (file: string) => still(file, frame, frame, bottom_row);
     for (const m of ['copper', 'silver', 'gold', 'platinum']) out[`hoard_${s}_base_${m}`] = one(`hoard/base/hoard_${s}_base_${m}.png`);
-    for (const m of HOARD_LAYERS) for (let l = 1; l <= hoardInfo.levels; l++) out[`hoard_${s}_${m}_${l}`] = one(`hoard/layers/hoard_${s}_${m}_${l}.png`);
+    for (const m of HOARD_LAYERS)
+      for (let l = 1; l <= hoardInfo.levels; l++) out[`hoard_${s}_${m}_${l}`] = one(`hoard/layers/hoard_${s}_${m}_${l}.png`);
     for (let k = 1; k <= 3; k++) {
       out[`hoard_${s}_sparkle_${k}`] = {
-        src: art(`hoard/sparkle/hoard_${s}_sparkle_${k}.png`), frameW: frame, frameH: frame, feet: bottom_row,
-        animations: { main: { row: 0, frames: hoardInfo.sparkle_durations_ms.length, fps: 0, durations: hoardInfo.sparkle_durations_ms, loop: true } },
+        src: art(`hoard/sparkle/hoard_${s}_sparkle_${k}.png`),
+        frameW: frame,
+        frameH: frame,
+        feet: bottom_row,
+        animations: {
+          main: { row: 0, frames: hoardInfo.sparkle_durations_ms.length, fps: 0, durations: hoardInfo.sparkle_durations_ms, loop: true },
+        },
       };
     }
   }
@@ -249,8 +285,20 @@ function bubbleSprites(): Record<string, SpriteDef> {
     const [noise, , side] = key.split('_');
     const id = `bubble-${noise}-${side[0]}`;
     const anchor = b.anchor_px as Point;
-    out[id] = { src: art(`noises/${b.file}`), frameW: b.frame_width, frameH: b.frame_height, anchor, animations: { pop: { row: 0, frames: b.frames, fps: 0, durations: b.durations_ms, loop: false } } };
-    out[`${id}-still`] = { src: art(`noises/${b.static}`), frameW: b.frame_width, frameH: b.frame_height, anchor, animations: { pop: { row: 0, frames: 1, fps: 0 } } };
+    out[id] = {
+      src: art(`noises/${b.file}`),
+      frameW: b.frame_width,
+      frameH: b.frame_height,
+      anchor,
+      animations: { pop: { row: 0, frames: b.frames, fps: 0, durations: b.durations_ms, loop: false } },
+    };
+    out[`${id}-still`] = {
+      src: art(`noises/${b.static}`),
+      frameW: b.frame_width,
+      frameH: b.frame_height,
+      anchor,
+      animations: { pop: { row: 0, frames: 1, fps: 0 } },
+    };
   }
   return out;
 }

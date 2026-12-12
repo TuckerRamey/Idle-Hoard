@@ -43,7 +43,7 @@ describe('metal forms at Elder', () => {
     expect(s.dragon.form).toBe('gold');
   });
 
-  it('Copper: the Chief\'s perks are stronger', () => {
+  it("Copper: the Chief's perks are stronger", () => {
     const s = game();
     s.chief!.perks = ['scavenger'];
     const plain = chiefRate(s);
@@ -71,7 +71,19 @@ describe('metal forms at Elder', () => {
     s.dragon.form = 'platinum';
     expect(perkCap(s)).toBe(TUNING.elderPerks + 1);
     expect(chiefPerksEarned(s, T0 + 100 * DAY)).toBe(TUNING.elderPerks + 1);
-    const k = { id: 1, name: 'Vix', title: '', room: 'fields', hours: 0, elderSince: T0, look: 0, traits: [], history: [], perks: [], offer: [] };
+    const k = {
+      id: 1,
+      name: 'Vix',
+      title: '',
+      room: 'fields',
+      hours: 0,
+      elderSince: T0,
+      look: 0,
+      traits: [],
+      history: [],
+      perks: [],
+      offer: [],
+    };
     expect(perksEarned(k, T0 + 100 * DAY, perkCap(s))).toBe(TUNING.elderPerks + 1);
   });
 

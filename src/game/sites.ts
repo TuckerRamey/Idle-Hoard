@@ -151,8 +151,18 @@ export function siteOpen(state: GameState, id: string, era: number, bloodline?: 
 const A = TUNING.adaptations;
 
 export const ADAPTATIONS: { id: AdaptationId; name: string; site: string; text: (r: number) => string }[] = [
-  { id: 'fire-hardened', name: 'Fire-hardened', site: 'fire-vent', text: (r) => `seams mined ${pct(A['fire-hardened'][r - 1])} faster and ${pct(A.fireDanger[r - 1])} safer` },
-  { id: 'webbed-feet', name: 'Webbed feet', site: 'drowned-bog', text: (r) => `${pct(A['webbed-feet'][r - 1])} greens saved and colonies send ${pct(A.webbedColonies[r - 1])} more` },
+  {
+    id: 'fire-hardened',
+    name: 'Fire-hardened',
+    site: 'fire-vent',
+    text: (r) => `seams mined ${pct(A['fire-hardened'][r - 1])} faster and ${pct(A.fireDanger[r - 1])} safer`,
+  },
+  {
+    id: 'webbed-feet',
+    name: 'Webbed feet',
+    site: 'drowned-bog',
+    text: (r) => `${pct(A['webbed-feet'][r - 1])} greens saved and colonies send ${pct(A.webbedColonies[r - 1])} more`,
+  },
   { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(A['rune-marked'][r - 1])} faster` },
   { id: 'lava-blooded', name: 'Lava-blooded', site: 'volcano', text: (r) => `digging and crafting ×${A['lava-blooded'][r - 1]} as fast` },
   { id: 'darksight', name: 'Darksight', site: 'depths', text: (r) => `the Depths ${pct(A.darksight[r - 1])} less dangerous` },
@@ -232,16 +242,96 @@ export interface TrueFormDef {
 const TF = TUNING.trueForms;
 
 export const TRUE_FORMS: TrueFormDef[] = [
-  { id: 'sun', name: 'Sun dragon', site: 'fire-vent', from: 'gold', text: `The hoard shines ×${TF.sunShine}.`, gift: 'gold-hungry', adaptation: 'fire-hardened' },
-  { id: 'forge', name: 'Forge dragon', site: 'fire-vent', from: 'copper', text: 'Raid gear lasts twice as long.', gift: 'tough-hides', adaptation: 'fire-hardened' },
-  { id: 'jade', name: 'Jade dragon', site: 'drowned-bog', from: 'jewelled', text: `Colonies send home ×${TF.jadeColonies}.`, gift: 'sharp-eyed', adaptation: 'webbed-feet' },
-  { id: 'moss', name: 'Moss dragon', site: 'drowned-bog', from: 'copper', text: `Greens ×${TF.mossGreens}.`, gift: 'magpie-eyed', adaptation: 'webbed-feet' },
-  { id: 'rune-king', name: 'Rune king', site: 'dwarf-ruin', from: 'silver', text: 'Lab mishaps never kill anyone.', gift: 'silver-tongued', adaptation: 'rune-marked' },
-  { id: 'hoard', name: 'Hoard dragon', site: 'dwarf-ruin', from: 'gold', text: `The lair holds ${Math.round((TF.hoardLair - 1) * 100)}% more.`, gift: 'gold-hungry', adaptation: 'rune-marked' },
-  { id: 'magma', name: 'Magma dragon', site: 'volcano', from: 'platinum', text: `Seams are mined ×${TF.magmaSeams} as fast.`, gift: 'platinum-throated', adaptation: 'lava-blooded' },
-  { id: 'ember-king', name: 'Ember king', site: 'volcano', from: 'gold', text: `Discoveries are ${Math.round((1 - TF.emberDanger) * 100)}% safer.`, gift: 'gold-hungry', adaptation: 'lava-blooded' },
-  { id: 'storm', name: 'Storm dragon', site: 'sky-peak', from: 'silver', text: `Raids come home ${Math.round((1 - TF.stormTrips) * 100)}% sooner.`, gift: 'silver-tongued', adaptation: 'storm-born' },
-  { id: 'cloud', name: 'Cloud dragon', site: 'sky-peak', from: 'any', text: `Oddities turn up ×${TF.cloudOddities} as often.`, gift: 'magpie-eyed', adaptation: 'storm-born' },
+  {
+    id: 'sun',
+    name: 'Sun dragon',
+    site: 'fire-vent',
+    from: 'gold',
+    text: `The hoard shines ×${TF.sunShine}.`,
+    gift: 'gold-hungry',
+    adaptation: 'fire-hardened',
+  },
+  {
+    id: 'forge',
+    name: 'Forge dragon',
+    site: 'fire-vent',
+    from: 'copper',
+    text: 'Raid gear lasts twice as long.',
+    gift: 'tough-hides',
+    adaptation: 'fire-hardened',
+  },
+  {
+    id: 'jade',
+    name: 'Jade dragon',
+    site: 'drowned-bog',
+    from: 'jewelled',
+    text: `Colonies send home ×${TF.jadeColonies}.`,
+    gift: 'sharp-eyed',
+    adaptation: 'webbed-feet',
+  },
+  {
+    id: 'moss',
+    name: 'Moss dragon',
+    site: 'drowned-bog',
+    from: 'copper',
+    text: `Greens ×${TF.mossGreens}.`,
+    gift: 'magpie-eyed',
+    adaptation: 'webbed-feet',
+  },
+  {
+    id: 'rune-king',
+    name: 'Rune king',
+    site: 'dwarf-ruin',
+    from: 'silver',
+    text: 'Lab mishaps never kill anyone.',
+    gift: 'silver-tongued',
+    adaptation: 'rune-marked',
+  },
+  {
+    id: 'hoard',
+    name: 'Hoard dragon',
+    site: 'dwarf-ruin',
+    from: 'gold',
+    text: `The lair holds ${Math.round((TF.hoardLair - 1) * 100)}% more.`,
+    gift: 'gold-hungry',
+    adaptation: 'rune-marked',
+  },
+  {
+    id: 'magma',
+    name: 'Magma dragon',
+    site: 'volcano',
+    from: 'platinum',
+    text: `Seams are mined ×${TF.magmaSeams} as fast.`,
+    gift: 'platinum-throated',
+    adaptation: 'lava-blooded',
+  },
+  {
+    id: 'ember-king',
+    name: 'Ember king',
+    site: 'volcano',
+    from: 'gold',
+    text: `Discoveries are ${Math.round((1 - TF.emberDanger) * 100)}% safer.`,
+    gift: 'gold-hungry',
+    adaptation: 'lava-blooded',
+  },
+  {
+    id: 'storm',
+    name: 'Storm dragon',
+    site: 'sky-peak',
+    from: 'silver',
+    text: `Raids come home ${Math.round((1 - TF.stormTrips) * 100)}% sooner.`,
+    gift: 'silver-tongued',
+    adaptation: 'storm-born',
+  },
+  {
+    id: 'cloud',
+    name: 'Cloud dragon',
+    site: 'sky-peak',
+    from: 'any',
+    text: `Oddities turn up ×${TF.cloudOddities} as often.`,
+    gift: 'magpie-eyed',
+    adaptation: 'storm-born',
+  },
 ];
 
 /** Raids this run that went badly (the Cloud dragon needs none). */
@@ -281,7 +371,9 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
   const site = siteDef(leg.site);
   if (site.adaptation && !leg.earned.includes(site.adaptation) && goalMet(state)) {
     leg.earned.push(site.adaptation);
-    out.push(`${site.name} has been tamed. The kobolds born here will carry a little of it: ${adaptName(site.adaptation)}, if the line keeps it.`);
+    out.push(
+      `${site.name} has been tamed. The kobolds born here will carry a little of it: ${adaptName(site.adaptation)}, if the line keeps it.`,
+    );
   }
   const d = state.dragon;
   if (d.form && !d.trueForm && d.size >= TUNING.ancientSize - 1e-9) {
@@ -292,7 +384,9 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
       const first = !leg.bestiary.includes(tf.id);
       if (first) leg.bestiary.push(tf.id);
       noteTrueForm(state, tf.name, tf.text, tf.gift, tf.adaptation, first);
-      out.push(`The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is ${aOrAn(tf.name.toLowerCase())} now. ${tf.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`);
+      out.push(
+        `The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is ${aOrAn(tf.name.toLowerCase())} now. ${tf.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`,
+      );
     }
   }
   if (leg.site === 'dwarf-ruin' && rand() < (h / S.spookHours) * mult(state, 'haunt')) {
@@ -305,7 +399,11 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
       let n = 0;
       for (let k = lo + Math.floor(rand() * (hi - lo + 1)); k > 0; k--) if (spook(state)) n++;
       state.losses.died += n;
-      out.push(n ? `The volcano shook. The kobolds held on to the walls, and ${n === 1 ? 'one of them was' : `${n} of them were`} buried before anyone could dig them out.` : 'The volcano shook. Everyone held on to the walls, and the walls held on to everyone.');
+      out.push(
+        n
+          ? `The volcano shook. The kobolds held on to the walls, and ${n === 1 ? 'one of them was' : `${n} of them were`} buried before anyone could dig them out.`
+          : 'The volcano shook. Everyone held on to the walls, and the walls held on to everyone.',
+      );
     }
     // the obsidian quarry turns up quartz now and then
     const q = state.rooms['obsidian-quarry'];
@@ -331,7 +429,5 @@ function spook(state: GameState): string | null {
     if (!best) return null;
     state.crews[best] -= 1;
   }
-  return 'Something in the old ruin breathed on a kobold\'s neck. They ran for the surface and have not come back.';
+  return "Something in the old ruin breathed on a kobold's neck. They ran for the surface and have not come back.";
 }
-
-

@@ -30,7 +30,9 @@ export function ratio(state: GameState): number {
   if (raw < RATIO_FLOOR && floorWarnedRun !== state.legacy.run) {
     floorWarnedRun = state.legacy.run;
     // for playtesting: past the floor, further cuts do nothing, so the cuts need retuning
-    console.warn(`Refine ratio cuts reach ${raw.toFixed(2)} to 1, past the floor of ${RATIO_FLOOR}. Further cuts do nothing until it's retuned.`);
+    console.warn(
+      `Refine ratio cuts reach ${raw.toFixed(2)} to 1, past the floor of ${RATIO_FLOOR}. Further cuts do nothing until it's retuned.`,
+    );
   }
   return Math.max(RATIO_FLOOR, raw);
 }
@@ -70,4 +72,3 @@ export function refineStep(state: GameState, work: number): string[] {
   }
   return [];
 }
-

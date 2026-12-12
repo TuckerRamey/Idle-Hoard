@@ -2,7 +2,9 @@
 
 const px = (rows: string[], colors: Record<string, string>, label: string) => {
   const rects: string[] = [];
-  rows.forEach((row, y) => [...row].forEach((c, x) => colors[c] && rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)));
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => colors[c] && rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)),
+  );
   return `<svg class="icon" viewBox="0 0 8 8" width="12" height="12" role="img" aria-label="${label}" shape-rendering="crispEdges"><title>${label}</title>${rects.join('')}</svg>`;
 };
 

@@ -148,8 +148,11 @@ export function depthsStep(state: GameState): string[] {
   const d = depthOf(state);
   if (!d || !depthDone(state) || state.legacy.relics.includes(d)) return [];
   state.legacy.relics.push(d);
-  const runed = d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
-  return [`The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`];
+  const runed =
+    d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
+  return [
+    `The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`,
+  ];
 }
 
 // ---------- deep places to raid ----------

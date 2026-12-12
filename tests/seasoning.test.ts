@@ -34,7 +34,7 @@ describe('growing past Adult', () => {
     }
   });
 
-  it("falls back to the next metal down, then plain meat, and does nothing without Spiced meat", () => {
+  it('falls back to the next metal down, then plain meat, and does nothing without Spiced meat', () => {
     const s = adult();
     s.dragon.seasoning = 'gold';
     s.res.silver = 1e9;

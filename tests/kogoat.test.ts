@@ -48,7 +48,10 @@ describe('keepsakes', () => {
 
   it('cost 10 points and twice as much for each slot after', () => {
     const s = game();
-    const cost = () => Math.ceil(TUNING.boosts.keepsake.cost * TUNING.boosts.keepsake.rise ** ((s.legacy.ranks.keepsake ?? 0) + (s.legacy.bought.keepsake ?? 0)));
+    const cost = () =>
+      Math.ceil(
+        TUNING.boosts.keepsake.cost * TUNING.boosts.keepsake.rise ** ((s.legacy.ranks.keepsake ?? 0) + (s.legacy.bought.keepsake ?? 0)),
+      );
     expect(cost()).toBe(10);
     s.legacy.ranks.keepsake = 2;
     expect(cost()).toBe(40);
@@ -122,7 +125,17 @@ describe('the Kogoat', () => {
     const s = oddGoat();
     s.legacy.kogoat.evolution = 2;
     s.kogoat.stare = 1;
-    s.discoveries.push({ id: 1, kind: 'copper-seam', name: 'Copper seam by the Black Pool', left: 1e6, total: 1e6, danger: 10, n: 2, foundAt: T0, deathAcc: 1.5 });
+    s.discoveries.push({
+      id: 1,
+      kind: 'copper-seam',
+      name: 'Copper seam by the Black Pool',
+      left: 1e6,
+      total: 1e6,
+      danger: 10,
+      n: 2,
+      foundAt: T0,
+      deathAcc: 1.5,
+    });
     const r = discoveryStep(s, 0.0001, T0, () => 0);
     expect(r.died).toBe(0);
     expect(r.lines.join(' ')).toMatch(/Kogoat/);

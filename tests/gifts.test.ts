@@ -12,7 +12,13 @@ describe('gifts in the line', () => {
     const s = game();
     s.idle = 0;
     s.crews.expedition = 10;
-    const plain = { shiny: shinyRate(s), arrive: arrivalBoost(s), shrine: roomMult(s, 'shrine'), explore: roomMult(s, 'expedition'), ratio: ratio(s) };
+    const plain = {
+      shiny: shinyRate(s),
+      arrive: arrivalBoost(s),
+      shrine: roomMult(s, 'shrine'),
+      explore: roomMult(s, 'expedition'),
+      ratio: ratio(s),
+    };
     s.legacy.bloodline = { 'magpie-eyed': 3, 'silver-tongued': 2, 'gold-hungry': 1, 'platinum-throated': 3, 'sharp-eyed': 2 };
     const G = TUNING.gifts;
     expect(shinyRate(s) / plain.shiny).toBeCloseTo(1 + G['magpie-eyed'][2], 5);

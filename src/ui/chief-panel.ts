@@ -46,7 +46,10 @@ export class ChiefPanel {
     this.card.hidden = s.chief === null;
     if (!s.chief) return;
     setText(this.title, `Chief ${s.chief.name}`);
-    setText(this.line, `${s.legacy.run > 1 ? 'Carried the egg here from the old warren' : 'Found the egg'}, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`);
+    setText(
+      this.line,
+      `${s.legacy.run > 1 ? 'Carried the egg here from the old warren' : 'Found the egg'}, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`,
+    );
     this.showPerks(s);
   }
 
@@ -56,7 +59,10 @@ export class ChiefPanel {
     const offer = c.offer ?? [];
     const now = s.lastTick;
     const earned = chiefPerksEarned(s, now);
-    const next = !offer.length && c.since !== undefined && earned < perkCap(s) ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
+    const next =
+      !offer.length && c.since !== undefined && earned < perkCap(s)
+        ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.`
+        : '';
     const list = taken.map((p) => {
       const d = chiefPerkDef(p);
       return d ? `${d.name} (${d.text[0].toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;

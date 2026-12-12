@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { targetDef } from '../src/game/data';
-import { bandMight, carryWeight, dragonMight, fightResult, hardiness, lootShare, marginLoss, raidOdds, raidReturn, sendRaid, takeLoot, winChance } from '../src/game/raids';
+import {
+  bandMight,
+  carryWeight,
+  dragonMight,
+  fightResult,
+  hardiness,
+  lootShare,
+  marginLoss,
+  raidOdds,
+  raidReturn,
+  sendRaid,
+  takeLoot,
+  winChance,
+} from '../src/game/raids';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';
 

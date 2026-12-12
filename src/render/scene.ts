@@ -17,8 +17,29 @@ import { ratio, tiers } from '../game/shaman';
 import type { GameState, MotionSetting, NamedKobold } from '../game/state';
 import { type Band, layout } from './layout';
 import {
-  BENCH_OFFSET, CHIEF_HAT, CHOP_POINT, DIG_WALL_X, drawnSize, GOAT_BURIED, GOAT_FORMS, GRUB_OFFSET, HOARD, HOARD_LAYERS, HOARD_SIZES,
-  type HatDef, type KoboldStrip, LOADS, NAMED_HATS, PAT_CONTACT, PILE_LIFT, PILE_SIZES, type Point, QUARRY_HOLE_OFFSET, SHRINE_GLOW_AT, SPRITES, TREE_STEM_X,
+  BENCH_OFFSET,
+  CHIEF_HAT,
+  CHOP_POINT,
+  DIG_WALL_X,
+  drawnSize,
+  GOAT_BURIED,
+  GOAT_FORMS,
+  GRUB_OFFSET,
+  HOARD,
+  HOARD_LAYERS,
+  HOARD_SIZES,
+  type HatDef,
+  type KoboldStrip,
+  LOADS,
+  NAMED_HATS,
+  PAT_CONTACT,
+  PILE_LIFT,
+  PILE_SIZES,
+  type Point,
+  QUARRY_HOLE_OFFSET,
+  SHRINE_GLOW_AT,
+  SPRITES,
+  TREE_STEM_X,
 } from './manifest';
 
 export interface DrawOp {
@@ -222,11 +243,22 @@ function digZone(n: number): number {
 function hoardPieces(state: GameState): Record<string, number> {
   let gems = 0;
   for (const g of GEMS) gems += state.gems[g.id] ?? 0;
-  return { copper: state.res.copper ?? 0, silver: state.res.silver ?? 0, gold: state.res.gold ?? 0, platinum: state.res.platinum ?? 0, gems };
+  return {
+    copper: state.res.copper ?? 0,
+    silver: state.res.silver ?? 0,
+    gold: state.res.gold ?? 0,
+    platinum: state.res.platinum ?? 0,
+    gems,
+  };
 }
 
 /** What the hoard looks like: its size, the metal underneath, each kind's coverage (0 to 5) and its sparkle (1 to 3). */
-export function hoardLook(state: GameState): { size: (typeof HOARD_SIZES)[number]; base: string; levels: Record<string, number>; sparkle: number } {
+export function hoardLook(state: GameState): {
+  size: (typeof HOARD_SIZES)[number];
+  base: string;
+  levels: Record<string, number>;
+  sparkle: number;
+} {
   const size = HOARD_SIZES[Math.min(hoardSize(hoardValue(state)), HOARD_SIZES.length - 1)];
   const pieces = hoardPieces(state);
   const total = Object.values(pieces).reduce((s, v) => s + v, 0);
@@ -264,7 +296,15 @@ class SceneBuilder {
     if (o.load) {
       const hand = handOf(op);
       const arm = `${op.sprite}_arm`;
-      if (hand) this.ops.push({ sprite: o.load.sprite, anim: 'main', frame: 0, x: Math.round(hand.x - o.load.w / 2), y: Math.round(hand.y - o.load.h / 2), flip: op.flip });
+      if (hand)
+        this.ops.push({
+          sprite: o.load.sprite,
+          anim: 'main',
+          frame: 0,
+          x: Math.round(hand.x - o.load.w / 2),
+          y: Math.round(hand.y - o.load.h / 2),
+          flip: op.flip,
+        });
       if (SPRITES[arm]) this.ops.push({ ...op, sprite: arm });
     }
     if (o.hat) {
@@ -350,7 +390,9 @@ class SceneBuilder {
     const xs = this.slots(band, n, 44, 64, 56);
     xs.forEach((x, i) => {
       this.ops.push(stand('moss_patch', x + 13, band.floorY, 0));
-      this.kobold(`${band.room}:w${i}`, stand('kobold_moss_pluck', x, band.floorY, this.frame('kobold_moss_pluck', this.t + i * 230)), { hat: this.hatOf(stars[i]) });
+      this.kobold(`${band.room}:w${i}`, stand('kobold_moss_pluck', x, band.floorY, this.frame('kobold_moss_pluck', this.t + i * 230)), {
+        hat: this.hatOf(stars[i]),
+      });
     });
   }
 
@@ -378,7 +420,11 @@ class SceneBuilder {
         this.ops.push(stand('grub_wiggle', x + GRUB_OFFSET[0], band.floorY, this.frame('grub_wiggle', this.t)));
         this.kobold(`${band.room}:w${i}`, stand('kobold_grub_pat', x, band.floorY, this.frame('kobold_grub_pat', pat)), { hat });
       } else {
-        this.kobold(`${band.room}:w${i}`, stand('kobold_pens_toss_greens', x, band.floorY, this.frame('kobold_pens_toss_greens', this.t + i * 210)), { hat });
+        this.kobold(
+          `${band.room}:w${i}`,
+          stand('kobold_pens_toss_greens', x, band.floorY, this.frame('kobold_pens_toss_greens', this.t + i * 210)),
+          { hat },
+        );
       }
     });
   }
@@ -396,9 +442,10 @@ class SceneBuilder {
       const k = Math.floor(tt / pour);
       let boom = -1;
       for (let j = k - Math.ceil(blast / pour); j <= k; j++) if (hash(i, j, 7) < EXPLODE_CHANCE && tt - j * pour < blast) boom = j;
-      const op = boom >= 0
-        ? stand('kobold_lab_explosion', x, band.floorY, frameAt('kobold_lab_explosion', 'main', tt - boom * pour, this.low))
-        : stand('kobold_lab_pour', x, band.floorY, this.frame('kobold_lab_pour', tt));
+      const op =
+        boom >= 0
+          ? stand('kobold_lab_explosion', x, band.floorY, frameAt('kobold_lab_explosion', 'main', tt - boom * pour, this.low))
+          : stand('kobold_lab_pour', x, band.floorY, this.frame('kobold_lab_pour', tt));
       this.kobold(`${band.room}:w${i}`, op, { hat: this.hatOf(stars[i]) });
     });
   }
@@ -413,7 +460,13 @@ class SceneBuilder {
     this.ops.push(circle);
     if (metal && SPRITES[`shrine_glow_${metal}`]) {
       const g = `shrine_glow_${metal}`;
-      this.ops.push({ sprite: g, anim: 'main', frame: this.frame(g, this.t), x: circle.x + SHRINE_GLOW_AT[0], y: circle.y + SHRINE_GLOW_AT[1] });
+      this.ops.push({
+        sprite: g,
+        anim: 'main',
+        frame: this.frame(g, this.t),
+        x: circle.x + SHRINE_GLOW_AT[0],
+        y: circle.y + SHRINE_GLOW_AT[1],
+      });
     }
     const scream = animLength('shaman_scream_with_staff');
     xs.forEach((x, i) => {
@@ -421,8 +474,18 @@ class SceneBuilder {
       // A scream is the shaman's own: it never sets off a noise, and a screaming shaman can't echo one.
       const phase = (this.t + i * 1700 + (i * SCREAM_EVERY_MS) / Math.max(1, n)) % SCREAM_EVERY_MS;
       const hat = this.hatOf(stars[i]);
-      if (metal && phase < scream) this.kobold(`${band.room}:w${i}`, stand('shaman_scream_with_staff', x, band.floorY, this.frame('shaman_scream_with_staff', phase)), { hat, speaks: false });
-      else if (metal) this.kobold(`${band.room}:w${i}`, stand('shaman_chant_with_staff', x, band.floorY, this.frame('shaman_chant_with_staff', this.t + i * 370)), { hat });
+      if (metal && phase < scream)
+        this.kobold(
+          `${band.room}:w${i}`,
+          stand('shaman_scream_with_staff', x, band.floorY, this.frame('shaman_scream_with_staff', phase)),
+          { hat, speaks: false },
+        );
+      else if (metal)
+        this.kobold(
+          `${band.room}:w${i}`,
+          stand('shaman_chant_with_staff', x, band.floorY, this.frame('shaman_chant_with_staff', this.t + i * 370)),
+          { hat },
+        );
       else this.kobold(`${band.room}:w${i}`, stand('shaman_chant_with_staff', x, band.floorY, 0), { hat });
     });
   }
@@ -442,17 +505,21 @@ class SceneBuilder {
     if (kind === 'grove') {
       // the felled tree lies to the right of its stump, so keep it clear of the dig face
       const stem = Math.max(from + 90, end - 120);
-      const standing = (this.t % TREE_CYCLE_MS) < TREE_STANDS_MS;
+      const standing = this.t % TREE_CYCLE_MS < TREE_STANDS_MS;
       this.ops.push(stand(standing ? 'mushroom_tree_standing' : 'mushroom_tree_felled', stem - TREE_STEM_X, band.floorY, 0));
       spots = Array.from({ length: n }, (_, i) => stem - CHOP_POINT[0] - (i % 3) * 14);
     } else {
       const last = end - (kind === 'quarry' ? 64 + QUARRY_HOLE_OFFSET : 64);
       spots = Array.from({ length: n }, (_, i) => Math.max(from + 16, last - (i % 4) * 40));
-      if (kind === 'quarry') for (const s of new Set(spots)) this.ops.push({ sprite: 'quarry_hole', anim: 'main', frame: 0, x: s + QUARRY_HOLE_OFFSET, y: band.floorY - 60 });
+      if (kind === 'quarry')
+        for (const s of new Set(spots))
+          this.ops.push({ sprite: 'quarry_hole', anim: 'main', frame: 0, x: s + QUARRY_HOLE_OFFSET, y: band.floorY - 60 });
     }
     const inStrip: KoboldStrip = kind === 'expedition' ? 'kobold_expedition_return' : 'kobold_walk';
-    const workStrip: KoboldStrip = kind === 'grove' ? 'kobold_mushroom_chop' : kind === 'quarry' ? 'kobold_deephole_pick' : 'kobold_expedition_pack';
-    const outStrip: KoboldStrip = kind === 'grove' ? 'kobold_walk_carry_front' : kind === 'quarry' ? 'kobold_walk_carry_basket' : 'kobold_walk';
+    const workStrip: KoboldStrip =
+      kind === 'grove' ? 'kobold_mushroom_chop' : kind === 'quarry' ? 'kobold_deephole_pick' : 'kobold_expedition_pack';
+    const outStrip: KoboldStrip =
+      kind === 'grove' ? 'kobold_walk_carry_front' : kind === 'quarry' ? 'kobold_walk_carry_basket' : 'kobold_walk';
     const load = kind === 'grove' ? LOADS.sack : kind === 'quarry' ? LOADS.basket : undefined;
     const workMs = kind === 'expedition' ? animLength(workStrip) : HAUL_WORK_MS;
     for (let i = 0; i < n; i++) {
@@ -529,7 +596,9 @@ class SceneBuilder {
     const hx = HOARD_X - info.frame / 2;
     const hy = floor - (info.bottom_row + 1);
     this.ops.push({ sprite: `hoard_${h.size}_base_${h.base}`, anim: 'main', frame: 0, x: hx, y: hy, group: 'hoard' });
-    for (const m of HOARD_LAYERS) if (h.levels[m] > 0) this.ops.push({ sprite: `hoard_${h.size}_${m}_${h.levels[m]}`, anim: 'main', frame: 0, x: hx, y: hy, group: 'hoard' });
+    for (const m of HOARD_LAYERS)
+      if (h.levels[m] > 0)
+        this.ops.push({ sprite: `hoard_${h.size}_${m}_${h.levels[m]}`, anim: 'main', frame: 0, x: hx, y: hy, group: 'hoard' });
     const sp = `hoard_${h.size}_sparkle_${h.sparkle}`;
     this.ops.push({ sprite: sp, anim: 'main', frame: this.frame(sp, t), x: hx, y: hy });
     const pileTop = floor - info.pile_height;
@@ -584,7 +653,10 @@ class SceneBuilder {
         const walk = walkMs('kobold_walk', dist);
         const patLen = animLength('chief_pat_dragon') * PAT_TIMES;
         const p = t % DRAGON_CYCLE_MS;
-        const s0 = PAT_AT_MS, s1 = s0 + walk, s2 = s1 + patLen, s3 = s2 + walk;
+        const s0 = PAT_AT_MS,
+          s1 = s0 + walk,
+          s2 = s1 + patLen,
+          s3 = s2 + walk;
         if (p < s0 || p >= s3) this.kobold('chief', stand('chief_point_orders', standX, floor, this.frame('chief_point_orders', t)), opts);
         else if (p < s1) {
           const w = walkAt('kobold_walk', p - s0, dist, this.low);
@@ -628,7 +700,12 @@ class SceneBuilder {
   waiting(band: Band) {
     const n = Math.min(inRoom(this.state, band.room), MAX_VISIBLE_PER_WORKER);
     const xs = this.slots(band, n, 36, 64, 40);
-    xs.forEach((x, i) => this.kobold(`${band.room}:w${i}`, stand('kobold_sit_wait', x, band.floorY, this.frame('kobold_sit_wait', this.t + i * 310), i % 2 === 1)));
+    xs.forEach((x, i) =>
+      this.kobold(
+        `${band.room}:w${i}`,
+        stand('kobold_sit_wait', x, band.floorY, this.frame('kobold_sit_wait', this.t + i * 310), i % 2 === 1),
+      ),
+    );
   }
 
   /** The Kogoat wandering a room other than the lair. */

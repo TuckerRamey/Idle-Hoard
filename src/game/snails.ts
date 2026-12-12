@@ -124,7 +124,12 @@ function pick<T>(xs: readonly T[], rand: () => number): T {
 }
 
 /** Their own business, every step: multiply, shuffle, and grow the rooms they're in. Returns chronicle lines and rooms grown. */
-export function snailStep(state: GameState, h: number, at: number, rand: () => number): { lines: string[]; grown: { room: string; before: number }[] } {
+export function snailStep(
+  state: GameState,
+  h: number,
+  at: number,
+  rand: () => number,
+): { lines: string[]; grown: { room: string; before: number }[] } {
   const out = { lines: [] as string[], grown: [] as { room: string; before: number }[] };
   if (!snailsActive(state)) return out;
   const sn = state.snails;
@@ -206,7 +211,7 @@ export function findJar(state: GameState, at: number): string | null {
   if (leg.jarRun) return null;
   leg.jarRun = state.legacy.run;
   state.oddities[JAR_ID] = { count: 1, firstAt: at };
-  return 'Among the wizard\'s things was a jar of snails labelled DO NOT. The kobolds took the jar. The jar was mostly what they took.';
+  return "Among the wizard's things was a jar of snails labelled DO NOT. The kobolds took the jar. The jar was mostly what they took.";
 }
 
 /** They're waiting in every new warren after the jar was found. Nobody packs them. */
@@ -216,7 +221,15 @@ export function snailsComeAlong(old: GameState, next: GameState, now: number) {
   next.oddities[JAR_ID] = { count: 1, firstAt: old.oddities[JAR_ID]?.firstAt ?? now };
   next.snails.n = Math.min(S.start, snailCap(next));
   shuffleSnails(next);
-  addChronicle(next, now, `${next.snails.n === 2 ? 'Two snails were' : `${next.snails.n} snails were`} already in the new warren when the egg arrived. Nobody packed them.`);
-  if ((next.legacy.ranks.snails ?? 0) > (old.legacy.ranks.snails ?? 0)) addChronicle(next, now, 'The snails were given a damp corner of their own. They did not say thank you. There will be more of them this time.');
+  addChronicle(
+    next,
+    now,
+    `${next.snails.n === 2 ? 'Two snails were' : `${next.snails.n} snails were`} already in the new warren when the egg arrived. Nobody packed them.`,
+  );
+  if ((next.legacy.ranks.snails ?? 0) > (old.legacy.ranks.snails ?? 0))
+    addChronicle(
+      next,
+      now,
+      'The snails were given a damp corner of their own. They did not say thank you. There will be more of them this time.',
+    );
 }
-

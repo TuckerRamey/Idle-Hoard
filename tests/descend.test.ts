@@ -53,7 +53,7 @@ describe('going down', () => {
     expect(hardiness(n)).toBeGreaterThan(1);
   });
 
-  it('finishing a depth earns a Darksight rank; Darksight cuts the Depths\' danger', () => {
+  it("finishing a depth earns a Darksight rank; Darksight cuts the Depths' danger", () => {
     const s = deep(1);
     finish(s);
     sitesStep(s, 0, rand);
@@ -82,7 +82,7 @@ describe('going down', () => {
     expect(moveDown(s, T0)).toEqual([]);
   });
 
-  it('carrying: best worth for its weight first, with a share of the kobolds\' loads for stores', () => {
+  it("carrying: best worth for its weight first, with a share of the kobolds' loads for stores", () => {
     const s = deep(1);
     s.idle = 0;
     s.dragon.size = 10; // carries 10 × 40 × 2 = 800 weight

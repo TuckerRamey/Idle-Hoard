@@ -22,12 +22,14 @@ export function nextGoal(state: GameState, _now: number): string | null {
     return 'Next: put more kobolds in the moss fields. Greens are running short, so everyone else is slowing down.';
   if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the animal pens.';
   if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardNeed(d.size))} before it grows again (${n(worth)} now).`;
-  if (d.why === 'lair') return `Next: dig the dragon lair bigger, or refine copper. The dragon and the hoard have filled it (the hoard takes ${n(hoardPaces(state))} paces).`;
+  if (d.why === 'lair')
+    return `Next: dig the dragon lair bigger, or refine copper. The dragon and the hoard have filled it (the hoard takes ${n(hoardPaces(state))} paces).`;
   const r = researchPacesLeft(state);
-  if (r !== null && r > 0) return `Next: keep the dragon fed and growing. At ${TUNING.researchSize} paces it will teach the kobolds about science (${Math.floor(d.size)} now).`;
+  if (r !== null && r > 0)
+    return `Next: keep the dragon fed and growing. At ${TUNING.researchSize} paces it will teach the kobolds about science (${Math.floor(d.size)} now).`;
   if (researchOpen(state) && !state.research.current) return 'Next: pick something to research in the Research tab.';
   if (isAdult(state) && !unlocked(state, 'seasoning') && researchOpen(state))
-    return 'Next: the dragon grows slowly now it\'s an adult. Research Spiced meat to season its meat with metal and keep it growing.';
+    return "Next: the dragon grows slowly now it's an adult. Research Spiced meat to season its meat with metal and keep it growing.";
   if (population(state) >= beds(state)) return 'Next: every bed is taken. Put a few kobolds in the den to dig it bigger.';
   if (!raidsOpen(state)) return `Next: once the dragon reaches ${TUNING.raidSize} paces it can go raiding (${Math.floor(d.size)} now).`;
   if (!newRunsOpen(state)) {

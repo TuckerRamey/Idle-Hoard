@@ -189,7 +189,10 @@ export class Renderer {
       const img = this.image(o.sprite);
       if (!img?.complete || img.naturalWidth === 0) return null; // not loaded yet: draw the layers one by one meanwhile
     }
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const o of ops) {
       const d = SPRITES[o.sprite];
       const k = d?.scale ?? 1;

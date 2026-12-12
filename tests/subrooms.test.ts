@@ -2,7 +2,19 @@
 // parent, takes no slot and works in the parent's spots; a dig crew only digs.
 import { describe, expect, it } from 'vitest';
 import { assign, assignDig, digRate, fits, population, spare, subOutOfRoom, tick, working } from '../src/game/economy';
-import { buildSubroom, digKey, freeSlots, parentOf, slotRooms, subBlocked, subChoices, subCost, subroomIn, subRooms, swapRoom } from '../src/game/rooms';
+import {
+  buildSubroom,
+  digKey,
+  freeSlots,
+  parentOf,
+  slotRooms,
+  subBlocked,
+  subChoices,
+  subCost,
+  subroomIn,
+  subRooms,
+  swapRoom,
+} from '../src/game/rooms';
 import { deserialize, serialize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
@@ -87,7 +99,7 @@ describe('subrooms', () => {
     expect(s.idle).toBe(3);
   });
 
-  it("a subroom needs its parent: the archive waits for the lab", () => {
+  it('a subroom needs its parent: the archive waits for the lab', () => {
     const s = rich(game());
     s.research.done.push('lab-notebooks');
     expect(subBlocked(s, 'archive')).toMatch(/needs a lab/);

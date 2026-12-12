@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { advanceTo, tick } from '../src/game/economy';
-import { colonyRoom, foundBlocked, foundColony, foundingCost, rollSite, setFocus, siteChance, siteKind, siteSeat, SITE_KINDS } from '../src/game/colonies';
+import {
+  colonyRoom,
+  foundBlocked,
+  foundColony,
+  foundingCost,
+  rollSite,
+  setFocus,
+  siteChance,
+  siteKind,
+  siteSeat,
+  SITE_KINDS,
+} from '../src/game/colonies';
 import { appoint, seats } from '../src/game/named';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';

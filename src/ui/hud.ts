@@ -5,7 +5,21 @@ import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
 import { GEMS, METALS, resourceDef } from '../game/data';
 import { growRate, hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
-import { arrivalSteps, arrivalSeconds, chiefRate, food, greensEaten, hoardPaces, hoardValue, lairFree, lairUsable, nextArrival, pensGreens, shine, shinyRate } from '../game/economy';
+import {
+  arrivalSteps,
+  arrivalSeconds,
+  chiefRate,
+  food,
+  greensEaten,
+  hoardPaces,
+  hoardValue,
+  lairFree,
+  lairUsable,
+  nextArrival,
+  pensGreens,
+  shine,
+  shinyRate,
+} from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { placeName, targetDef } from '../game/data';
@@ -54,14 +68,20 @@ export class Hud {
     const parts = METALS.filter((m) => s.res[m] >= 1).map((m) => `${formatNumber(s.res[m])} ${resourceDef(m).name.toLowerCase()}`);
     const gems = GEMS.reduce((a, g) => a + (s.gems[g.id] ?? 0), 0);
     if (gems) parts.push(`${formatNumber(gems)} gem${gems === 1 ? '' : 's'}`);
-    if (s.res.copper + s.res.silver + s.res.gold + s.res.platinum >= 1) parts.push(`hoard ${formatNumber(hoardPaces(s))} paces${lairFree(s) < 1 ? ' (lair full)' : ''}`);
+    if (s.res.copper + s.res.silver + s.res.gold + s.res.platinum >= 1)
+      parts.push(`hoard ${formatNumber(hoardPaces(s))} paces${lairFree(s) < 1 ? ' (lair full)' : ''}`);
     const sh = shine(s);
     if (sh > 1.001) parts.push(`✦ ×${sh >= 10 ? sh.toFixed(0) : sh.toFixed(2).replace(/0$/, '')} shine`);
     setText(this.metals, parts.join(' · '));
-    const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const).filter((g) => s.res[g] >= 1 || g !== 'iron').map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
+    const goods = (['greens', 'meat', 'wood', 'stone', 'iron'] as const)
+      .filter((g) => s.res[g] >= 1 || g !== 'iron')
+      .map((g) => `${formatNumber(s.res[g])} ${g === 'wood' ? 'wood' : g}`);
     setText(this.goods, s.chief ? goods.join(' · ') : '');
     const full = lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1;
-    setText(this.rate, full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s) + (colonyIncome(s).copper ?? 0))} copper / h`);
+    setText(
+      this.rate,
+      full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s) + (colonyIncome(s).copper ?? 0))} copper / h`,
+    );
     this.rate.classList.toggle('warn', full);
     const d = s.dragon;
     if (!d.hatched) {
@@ -81,14 +101,24 @@ export class Hud {
     setHidden(this.math, !s.chief || !this.showMath);
     if (s.chief && this.showMath) {
       const lines = arrivalMath(s);
-      syncList(this.math, lines, (l) => String(lines.indexOf(l)), () => document.createElement('li'), (el, l) => setText(el, l));
+      syncList(
+        this.math,
+        lines,
+        (l) => String(lines.indexOf(l)),
+        () => document.createElement('li'),
+        (el, l) => setText(el, l),
+      );
     }
     const fd = food(s);
     setHidden(this.foodLine, !s.chief);
     if (s.chief) setText(this.foodLine, foodLine(s));
     const short = s.chief && fd.wanted > 0 && (fd.factor < 1 || (fd.made < fd.wanted && s.res.greens < 1));
     setHidden(this.foodWarn, !short);
-    if (short) setText(this.foodWarn, `Short on greens: everyone but the field kobolds works at ${Math.round(Math.min(1, fd.made / fd.wanted) * 100)}%.`);
+    if (short)
+      setText(
+        this.foodWarn,
+        `Short on greens: everyone but the field kobolds works at ${Math.round(Math.min(1, fd.made / fd.wanted) * 100)}%.`,
+      );
     const g = s.settings.goal ? nextGoal(s, now) : null;
     setHidden(this.goal, !g);
     if (g) setText(this.goal, g);
@@ -128,7 +158,11 @@ export function arrivalMath(s: GameState): string[] {
         ? `Food ÷${(Math.round(a.food * 100) / 100).toLocaleString('en-US')}: greens are only a little ahead of what's eaten. ${spareText(TUNING.arrivalFoodKobolds)} spare brings them at full speed.`
         : `Food: plenty of spare greens, so no slowdown.`,
   );
-  out.push(Number.isFinite(a.every) ? `One every ${formatHours(a.every)} (never faster than ${formatHours(TUNING.minArrivalSeconds)}), while there are free beds (${n(Math.max(0, a.free))} now).` : 'No one can come until there are more spare greens.');
+  out.push(
+    Number.isFinite(a.every)
+      ? `One every ${formatHours(a.every)} (never faster than ${formatHours(TUNING.minArrivalSeconds)}), while there are free beds (${n(Math.max(0, a.free))} now).`
+      : 'No one can come until there are more spare greens.',
+  );
   return out;
 }
 
@@ -140,7 +174,11 @@ export function arrivalLine(s: GameState): string {
 
 export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
-  if (d.raid) return `Away raiding the ${(() => { const x = targetDef(d.raid.target); return x ? placeName(x) : 'neighbours'; })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
+  if (d.raid)
+    return `Away raiding the ${(() => {
+      const x = targetDef(d.raid.target);
+      return x ? placeName(x) : 'neighbours';
+    })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNow(s))} meat an hour`;
   const r = researchPacesLeft(s);
   const lesson = r !== null && r > 0 ? ` Teaches science at ${TUNING.researchSize} paces.` : '';

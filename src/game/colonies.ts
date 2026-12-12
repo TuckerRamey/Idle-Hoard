@@ -25,7 +25,7 @@ export const FOCUSES: { id: Focus; name: string; text: string }[] = [
   {
     id: 'research',
     name: 'Research',
-    text: 'Out here, with nobody to stop them, the kobolds poke at things they shouldn\'t and lick whatever they find. Whoever is still standing writes down what happened.',
+    text: "Out here, with nobody to stop them, the kobolds poke at things they shouldn't and lick whatever they find. Whoever is still standing writes down what happened.",
   },
 ];
 
@@ -130,7 +130,12 @@ export function siteChance(state: GameState): number {
   if (!unlocked(state, 'colonies')) return 0;
   const n = state.colonies.sites.length;
   const slow = TUNING.colony.siteRarity ** n;
-  return Math.min(1, ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) * mult(state, 'colonySites') * (siteIs(state, 'drowned-bog') ? TUNING.sites.bogColonySites : 1));
+  return Math.min(
+    1,
+    ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) *
+      mult(state, 'colonySites') *
+      (siteIs(state, 'drowned-bog') ? TUNING.sites.bogColonySites : 1),
+  );
 }
 
 /** Roll for a colony site after a discovery. Returns the chronicle line, or null. */
@@ -154,7 +159,12 @@ export function foundingCost(state: GameState): { kobolds: number; wood: number;
   const founded = state.colonies.sites.filter((s) => s.colony).length;
   const k = TUNING.colony.costRise ** founded;
   const c = TUNING.colony.cost;
-  return { kobolds: Math.round(c.kobolds * k), wood: Math.round(c.wood * k), stone: Math.round(c.stone * k), greens: Math.round(c.greens * k) };
+  return {
+    kobolds: Math.round(c.kobolds * k),
+    wood: Math.round(c.wood * k),
+    stone: Math.round(c.stone * k),
+    greens: Math.round(c.greens * k),
+  };
 }
 
 /** Why a site can't be founded yet, or null. */
@@ -214,7 +224,9 @@ export function hoursToFill(state: GameState, kind: SiteKind, from = foundingCos
 export function colonyRoom(state: GameState, siteId: number): number {
   const s = state.colonies.sites.find((x) => x.id === siteId);
   if (!s) return 0;
-  return Math.round(TUNING.colony.room * siteKind(s.kind).room * (1 + TUNING.colony.sprawling * perkCountAt(state, siteSeat(s.id), 'sprawling')));
+  return Math.round(
+    TUNING.colony.room * siteKind(s.kind).room * (1 + TUNING.colony.sprawling * perkCountAt(state, siteSeat(s.id), 'sprawling')),
+  );
 }
 
 function perkCountAt(state: GameState, seat: string, perk: string): number {
@@ -225,7 +237,11 @@ function perkCountAt(state: GameState, seat: string, perk: string): number {
 /** What a colony sends home per hour right now. */
 /** Colonies send home more for a Jade dragon, Webbed feet and Jade terraces. */
 export function lineColonies(state: GameState): number {
-  return (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) * (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies)) * mult(state, 'colonies');
+  return (
+    (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) *
+    (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies)) *
+    mult(state, 'colonies')
+  );
 }
 
 /** What a colony sends home: the warren's goods, plus research points and kobolds. */
@@ -247,7 +263,10 @@ export function colonyOutput(state: GameState, siteId: number, now = state.lastT
   const m = s.colony.pop * elderBonus(state, siteSeat(s.id), now) * lineColonies(state);
   const P = TUNING.colony.primaryShare;
   const out: Partial<Record<ColonyGood, number>> = {};
-  for (const [focus, share] of [[s.colony.focus, P], [s.colony.second, 1 - P]] as const)
+  for (const [focus, share] of [
+    [s.colony.focus, P],
+    [s.colony.second, 1 - P],
+  ] as const)
     for (const [k, n] of Object.entries(focusOutput(kind, focus, m * share))) out[k as ColonyGood] = (out[k as ColonyGood] ?? 0) + (n ?? 0);
   return out;
 }
@@ -257,7 +276,8 @@ export function colonyIncome(state: GameState, now = state.lastTick): Partial<Re
   const out: Partial<Record<ColonyGood, number>> = {};
   for (const s of state.colonies.sites) {
     if (!s.colony) continue;
-    for (const [res, n] of Object.entries(colonyOutput(state, s.id, now))) out[res as ColonyGood] = (out[res as ColonyGood] ?? 0) + (n ?? 0);
+    for (const [res, n] of Object.entries(colonyOutput(state, s.id, now)))
+      out[res as ColonyGood] = (out[res as ColonyGood] ?? 0) + (n ?? 0);
   }
   return out;
 }
@@ -305,11 +325,15 @@ export function colonyStep(
     }
     const room = colonyRoom(state, s.id);
     // bigger than the site allows (its warden's Sprawling went with the warden): the extra kobolds move on
-    if (s.colony.pop >= room + 1) lines.push(`${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its warden it only has room for ${room}.`);
+    if (s.colony.pop >= room + 1)
+      lines.push(
+        `${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its warden it only has room for ${room}.`,
+      );
     if (s.colony.pop > room) s.colony.pop = room;
     const before = Math.floor(s.colony.pop);
     s.colony.pop = Math.min(room, s.colony.pop + colonyGrowth(state, s.id) * hours);
-    if (before < room && Math.floor(s.colony.pop) >= room) lines.push(`The colony at the ${siteKind(s.kind).name.toLowerCase()} has grown as big as the site allows: ${room} kobolds.`);
+    if (before < room && Math.floor(s.colony.pop) >= room)
+      lines.push(`The colony at the ${siteKind(s.kind).name.toLowerCase()} has grown as big as the site allows: ${room} kobolds.`);
   }
   return lines;
 }

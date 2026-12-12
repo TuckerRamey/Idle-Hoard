@@ -47,9 +47,38 @@ import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn, snailsOff } from '../game/snails';
 import { addChronicle } from '../game/state';
 import {
-  archiveBoost, buildRoom, changeBlocked, forgeIronCut, forgeSpeed, deepDigMult, freeSlots, kitchenCut, nextDepth, nurseryBoost, refitCost, refitWait, roomChoices,
-  scryingBoost, eyrieCut, setTrade, slotCount, slotRooms, slotSources, swapRoom, TRADE_GOODS, tradeOf, tradeRate, warCampCut,
-  buildSubroom, digKey, hasDigCrew, parentOf, subBlocked, subChoices, subCost, subRooms,
+  archiveBoost,
+  buildRoom,
+  changeBlocked,
+  forgeIronCut,
+  forgeSpeed,
+  deepDigMult,
+  freeSlots,
+  kitchenCut,
+  nextDepth,
+  nurseryBoost,
+  refitCost,
+  refitWait,
+  roomChoices,
+  scryingBoost,
+  eyrieCut,
+  setTrade,
+  slotCount,
+  slotRooms,
+  slotSources,
+  swapRoom,
+  TRADE_GOODS,
+  tradeOf,
+  tradeRate,
+  warCampCut,
+  buildSubroom,
+  digKey,
+  hasDigCrew,
+  parentOf,
+  subBlocked,
+  subChoices,
+  subCost,
+  subRooms,
 } from '../game/rooms';
 import { kindOf, roomDef } from '../game/data';
 import { TUNING as T } from '../game/tuning';
@@ -97,7 +126,9 @@ export class RoomsView {
     const S = TUNING.snails;
     for (let i = 0; i * S.reserveStep <= S.reserveMax + 1e-9; i++) {
       const v = Math.round(i * S.reserveStep * 100);
-      this.snailReserve.appendChild(Object.assign(document.createElement('option'), { value: String(v), textContent: v >= 100 ? 'off (100%)' : `${v}%` }));
+      this.snailReserve.appendChild(
+        Object.assign(document.createElement('option'), { value: String(v), textContent: v >= 100 ? 'off (100%)' : `${v}%` }),
+      );
     }
     try {
       this.snailFolded = localStorage.getItem(SNAIL_FOLD_KEY) === '1';
@@ -136,7 +167,12 @@ export class RoomsView {
   update() {
     const s = this.getState();
     // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle; each subroom right under its parent
-    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'].flatMap((id) => [id, ...subRooms(s).filter((r) => parentOf(s, r.id) === id).map((r) => r.id)]);
+    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'].flatMap((id) => [
+      id,
+      ...subRooms(s)
+        .filter((r) => parentOf(s, r.id) === id)
+        .map((r) => r.id),
+    ]);
     const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
     setText(
@@ -153,7 +189,13 @@ export class RoomsView {
     if (this.newcomer.value !== s.newcomer) this.newcomer.value = s.newcomer;
     this.snails(s, open);
     this.slots(s);
-    syncList(this.list, open, (r) => r.id, (r) => this.row(r), (el, r) => this.fill(el, r));
+    syncList(
+      this.list,
+      open,
+      (r) => r.id,
+      (r) => this.row(r),
+      (el, r) => this.fill(el, r),
+    );
   }
 
   /** The Depths: lantern oil, how much of the work is lit, and the sunless sea. */
@@ -168,7 +210,8 @@ export class RoomsView {
     let t = `Lantern oil: ${formatNumber(s.oil)}/${formatNumber(TUNING.depths.oilCap)}, ${formatNumber(made)} rendered and ${formatNumber(need)} burned an hour.`;
     if (s.oil > 1e-6 && net < 0) t += ` It runs out in ${formatNumber(Math.ceil(s.oil / -net))} h.`;
     if (lit < 1) t += ` Only ${Math.round(lit * 100)}% of the work is lit; the rest goes at half pace. Put more herders on the grubs.`;
-    if (flooded(s)) t += ` The sunless sea is getting in: every room but the pumps works at ${Math.round(TUNING.depths.flooded * 100)}% until ${TUNING.depths.pumpers} pumpers work the pumps.`;
+    if (flooded(s))
+      t += ` The sunless sea is getting in: every room but the pumps works at ${Math.round(TUNING.depths.flooded * 100)}% until ${TUNING.depths.pumpers} pumpers work the pumps.`;
     const n = noise(s);
     t += ` The warren is ${noiseWord(n)} (noise ${n.toFixed(2)}): something comes up out of the dark about every ${formatNumber(raidEvery(s))} h, about ${formatNumber(deepRaidStrength(s))} strong.`;
     if (s.deepRaid.at > 0) {
@@ -207,12 +250,23 @@ export class RoomsView {
     const where = rooms.map((r, i) => {
       const k = snailsIn(s, r.id);
       const grow = off || held ? '' : `, +${formatNumber(k * per)} pace${k * per === 1 ? '' : 's'} an hour`;
-      return i === 0 ? `the ${r.name.toLowerCase()} (${k} snail${k === 1 ? '' : 's'}${grow})` : `the ${r.name.toLowerCase()} (${k}${grow ? `, +${formatNumber(k * per)}` : ''})`;
+      return i === 0
+        ? `the ${r.name.toLowerCase()} (${k} snail${k === 1 ? '' : 's'}${grow})`
+        : `the ${r.name.toLowerCase()} (${k}${grow ? `, +${formatNumber(k * per)}` : ''})`;
     });
-    const stopped = off ? ' They have stopped: the reserve is off, so they never dig.' : held ? ' They have stopped: the warren is under the line.' : '';
+    const stopped = off
+      ? ' They have stopped: the reserve is off, so they never dig.'
+      : held
+        ? ' They have stopped: the warren is under the line.'
+        : '';
     setText(this.snailWhere, `${where.length ? `In ${joinList(where)}.` : 'In no room right now.'}${stopped}`);
     const f = snailFloor(s);
-    setText(this.snailHeld, off ? 'They will not touch any wood or stone. Nobody told them. They just know.' : `They will not touch the last ${formatNumber(f.wood)} wood or ${formatNumber(f.stone)} stone. Nobody told them. They just know.`);
+    setText(
+      this.snailHeld,
+      off
+        ? 'They will not touch any wood or stone. Nobody told them. They just know.'
+        : `They will not touch the last ${formatNumber(f.wood)} wood or ${formatNumber(f.stone)} stone. Nobody told them. They just know.`,
+    );
   }
 
   /** The room box: dig a new room, or swap a room for another kind. Hidden until there's a choice to make. */
@@ -221,7 +275,10 @@ export class RoomsView {
     const held = slotRooms(s);
     this.slotBox.hidden = choices.length === 0;
     if (this.slotBox.hidden) return;
-    const from: [string, string][] = [['free', 'A new room'] as [string, string], ...held.map((r): [string, string] => [r.id, `The ${r.name.toLowerCase()}`])];
+    const from: [string, string][] = [
+      ['free', 'A new room'] as [string, string],
+      ...held.map((r): [string, string] => [r.id, `The ${r.name.toLowerCase()}`]),
+    ];
     const to: [string, string][] = choices.map((r) => [r.id, r.name]);
     const key = `${from.map((x) => x[0]).join()}|${to.map((x) => x[0]).join()}`;
     if (key !== this.slotKey) {
@@ -282,8 +339,13 @@ export class RoomsView {
       }
     });
     if (r.id === 'trading-post') {
-      const row = html(`<div class="step-row trade"><select class="trade-from" aria-label="Sell"></select> <span class="desc">for</span> <select class="trade-to" aria-label="Buy"></select></div>`);
-      const opts = () => TRADE_GOODS.map((g) => Object.assign(document.createElement('option'), { value: g, textContent: g === 'wood' ? 'mushroom wood' : g }));
+      const row = html(
+        `<div class="step-row trade"><select class="trade-from" aria-label="Sell"></select> <span class="desc">for</span> <select class="trade-to" aria-label="Buy"></select></div>`,
+      );
+      const opts = () =>
+        TRADE_GOODS.map((g) =>
+          Object.assign(document.createElement('option'), { value: g, textContent: g === 'wood' ? 'mushroom wood' : g }),
+        );
       const from = row.querySelector<HTMLSelectElement>('.trade-from')!;
       const to = row.querySelector<HTMLSelectElement>('.trade-to')!;
       from.replaceChildren(...opts());
@@ -312,7 +374,10 @@ export class RoomsView {
     const size = roomSize(s, r.id);
     const sp = spare(s, r.id);
     const wait = waitingIn(s, r.id);
-    setText(li.querySelector('.count')!, `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}${wait ? ` · ${formatNumber(wait)} waiting` : ''}`);
+    setText(
+      li.querySelector('.count')!,
+      `${r.makes ? `${formatNumber(working(s, r.id))} / ${formatNumber(f)} working` : `${formatNumber(size)} paces`}${sp ? ` · ${formatNumber(sp)} digging` : ''}${wait ? ` · ${formatNumber(wait)} waiting` : ''}`,
+    );
     const stats: [string, string][] = [];
     let note = '';
     const res = MAKES[kindOf(r.id)];
@@ -324,7 +389,12 @@ export class RoomsView {
       goat.dataset.on = String(goatHere);
       goat.innerHTML = goatHere ? KOGOAT_ICON : '';
     }
-    goat.title = bonus > 0 ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.` : goatHere ? 'The Kogoat is buried in its pile.' : '';
+    goat.title =
+      bonus > 0
+        ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.`
+        : goatHere
+          ? 'The Kogoat is buried in its pile.'
+          : '';
     const sn = snailsIn(s, r.id);
     const snail = li.querySelector('.snail') as HTMLElement;
     if (snail.dataset.n !== String(sn)) {
@@ -342,13 +412,21 @@ export class RoomsView {
       if (next !== null) stats.push([formatNumber(next), 'paces to next bed']);
     } else {
       if (res) {
-        stats.push([formatNumber(roomOutput(s, r.id) * fed), `${res} / h`], [`${formatNumber(s.res[res])}/${formatNumber(capacity(s, res))}`, 'stored']);
+        stats.push(
+          [formatNumber(roomOutput(s, r.id) * fed), `${res} / h`],
+          [`${formatNumber(s.res[res])}/${formatNumber(capacity(s, res))}`, 'stored'],
+        );
         if (kindOf(r.id) === 'fields' && s.legacy.committed > 0) {
           const stay = (s.crews[r.id] ?? 0) - fieldsFree(s, r.id);
           note = `${formatNumber(s.legacy.committed)} kobolds committed to the grand work eat from these fields until the send-off. ${stay > 0 ? `${formatNumber(stay)} of the crowd here must stay to feed everyone, and the room can't be swapped.` : "The room can't be swapped until the send-off."}`;
         }
-        if (kindOf(r.id) === 'pens' && working(s, r.id)) note = r.noGreens ? 'The frogs catch their own flies: they eat no greens.' : `The grubs eat ${formatNumber(working(s, r.id) * TUNING.pensGreensPerHerder)} greens an hour.`;
-        if (r.also && working(s, r.id)) note = `${note} Also ${formatNumber(working(s, r.id) * r.also.rate * roomMult(s, r.id) * fed)} ${r.also.res === 'wood' ? 'mushroom wood' : r.also.res} an hour.`.trim();
+        if (kindOf(r.id) === 'pens' && working(s, r.id))
+          note = r.noGreens
+            ? 'The frogs catch their own flies: they eat no greens.'
+            : `The grubs eat ${formatNumber(working(s, r.id) * TUNING.pensGreensPerHerder)} greens an hour.`;
+        if (r.also && working(s, r.id))
+          note =
+            `${note} Also ${formatNumber(working(s, r.id) * r.also.rate * roomMult(s, r.id) * fed)} ${r.also.res === 'wood' ? 'mushroom wood' : r.also.res} an hour.`.trim();
       } else if (r.id === 'shrine') {
         const steps = tiers(s);
         const work = roomOutput(s, r.id) * fed;
@@ -372,18 +450,27 @@ export class RoomsView {
         const b = bonus[r.id];
         if (b) stats.push([pct(b[0]), b[1]]);
         const most = crewCap(s, r.id);
-        if (Number.isFinite(most)) note = crewFull(s, r.id) ? `Full: ${formatNumber(most)} ${r.worker}s is the most the ${r.name.toLowerCase()} takes, and the bonus stops there.` : `Takes at most ${formatNumber(most)} ${r.worker}s.`;
-        if (subOutOfRoom(s, r.id)) note = `Out of room: the ${bareRoom(roomDef(parentOf(s, r.id))!.name)} has no more spots. Dig it bigger to fit more ${r.worker}s.`;
+        if (Number.isFinite(most))
+          note = crewFull(s, r.id)
+            ? `Full: ${formatNumber(most)} ${r.worker}s is the most the ${r.name.toLowerCase()} takes, and the bonus stops there.`
+            : `Takes at most ${formatNumber(most)} ${r.worker}s.`;
+        if (subOutOfRoom(s, r.id))
+          note = `Out of room: the ${bareRoom(roomDef(parentOf(s, r.id))!.name)} has no more spots. Dig it bigger to fit more ${r.worker}s.`;
         if (r.id === 'brood') {
           const every = arrivalSeconds(s);
           stats.push([Number.isFinite(every) ? formatNumber((24 * 3600) / every) : '0', 'hatching a day']);
-          if (!Number.isFinite(every)) note = working(s, r.id) ? 'Nothing hatches while the food only just covers everyone.' : 'Put brood-keepers here: nobody wanders into the Depths.';
+          if (!Number.isFinite(every))
+            note = working(s, r.id)
+              ? 'Nothing hatches while the food only just covers everyone.'
+              : 'Put brood-keepers here: nobody wanders into the Depths.';
         }
         if (r.id === 'dwarf-forge') stats.push([pct(forgeIronCut(s)), 'less iron for gear']);
         if (r.id === 'watch') {
           const home = homeDefence(s, s.lastTick);
           stats.push([formatNumber(home.watch), 'might at home']);
-          note = home.guards ? `${formatNumber(home.guardKit)} of ${formatNumber(home.guards)} guards in kit${home.guardRuned ? ` (${formatNumber(home.guardRuned)} runed)` : ''}.${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}` : 'Put guards here: they hold the warren while the dragon is out.';
+          note = home.guards
+            ? `${formatNumber(home.guardKit)} of ${formatNumber(home.guards)} guards in kit${home.guardRuned ? ` (${formatNumber(home.guardRuned)} runed)` : ''}.${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}`
+            : 'Put guards here: they hold the warren while the dragon is out.';
         }
       } else if (r.makes === 'trade') {
         const { from, to } = tradeOf(s);
@@ -399,13 +486,16 @@ export class RoomsView {
         note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
       } else if (r.makes) stats.push([formatNumber(roomOutput(s, r.id) * fed), `${UNIT[r.makes] ?? ''} / h`]);
       const refit = s.rooms[r.id]?.refit;
-      if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait.`;
+      if (refit)
+        note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait.`;
       if (r.parent) {
         // a subroom has no size of its own: it works in its parent's spots, and takes them first
         const p = roomDef(parentOf(s, r.id))!;
         stats.push([formatNumber(fits(s, r.id)), `spots in the ${bareRoom(p.name)}`]);
-        if (!note && r.makes === 'train') note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
-        if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait. Work in the ${bareRoom(p.name)} goes on.`;
+        if (!note && r.makes === 'train')
+          note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
+        if (refit)
+          note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait. Work in the ${bareRoom(p.name)} goes on.`;
       } else {
         const next = toNext(s, r.id, size);
         stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);
@@ -451,8 +541,11 @@ export class RoomsView {
     el.replaceChildren(
       ...choices.map((x) => {
         const why = subBlocked(s, x.id);
-        const b = html(`<div class="sub-offer note"><button type="button" class="small sub-btn" data-sub="${x.id}">Build ${/^[aeiou]/i.test(x.name) ? 'an' : 'a'} ${x.name.toLowerCase()}</button> <span></span></div>`);
-        b.querySelector('span')!.textContent = `${x.does ?? ''} Sits in this room, takes no slot, uses some of its spots. ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone, ready in ${refitWait()}.${why ? ` ${why}` : ''}`;
+        const b = html(
+          `<div class="sub-offer note"><button type="button" class="small sub-btn" data-sub="${x.id}">Build ${/^[aeiou]/i.test(x.name) ? 'an' : 'a'} ${x.name.toLowerCase()}</button> <span></span></div>`,
+        );
+        b.querySelector('span')!.textContent =
+          `${x.does ?? ''} Sits in this room, takes no slot, uses some of its spots. ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone, ready in ${refitWait()}.${why ? ` ${why}` : ''}`;
         setDisabled(b.querySelector('button')!, !!why);
         return b;
       }),
@@ -463,7 +556,8 @@ export class RoomsView {
 /** Value-and-label pairs in fixed cells, reusing the spans so nothing jumps. */
 function setStats(el: Element, stats: [string, string][]) {
   while (el.children.length > stats.length) el.lastElementChild!.remove();
-  while (el.children.length < stats.length) el.appendChild(html('<span class="stat"><span class="v num"></span><span class="k"></span></span>'));
+  while (el.children.length < stats.length)
+    el.appendChild(html('<span class="stat"><span class="v num"></span><span class="k"></span></span>'));
   stats.forEach(([v, k], i) => {
     const cell = el.children[i];
     setText(cell.querySelector('.v')!, v);

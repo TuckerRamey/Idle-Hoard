@@ -15,7 +15,14 @@ import { TUNING } from './tuning';
 export function mostStoried(state: GameState): StoriedKobold | undefined {
   const best = [...state.named].sort((a, b) => b.history.length - a.history.length || b.hours - a.hours)[0];
   if (!best) return undefined;
-  return { name: best.name, title: best.title, look: best.look, room: best.room, line: best.kin?.line ?? best.name, depth: best.kin?.depth ?? 0 };
+  return {
+    name: best.name,
+    title: best.title,
+    look: best.look,
+    room: best.room,
+    line: best.kin?.line ?? best.name,
+    depth: best.kin?.depth ?? 0,
+  };
 }
 
 /** With an Archive: each named kobold's last few stories. */
@@ -61,7 +68,11 @@ export function kinArrive(next: GameState, ancestors: { k: StoriedKobold; run: n
     kin.kin = { line: k.line, depth };
     const was = k.title ? `${k.name} ${k.title}` : k.name;
     addHistory(kin, t, `Descended from ${was}, of run ${run}. Came with the egg.`);
-    addChronicle(next, t, `${kin.name} came with the egg, of ${k.line}'s line. ${kin.name} has heard a great deal about ${was} and would like everyone else to hear it too.`);
+    addChronicle(
+      next,
+      t,
+      `${kin.name} came with the egg, of ${k.line}'s line. ${kin.name} has heard a great deal about ${was} and would like everyone else to hear it too.`,
+    );
     out.push(kin);
   }
   return out;

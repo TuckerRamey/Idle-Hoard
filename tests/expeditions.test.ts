@@ -11,7 +11,18 @@ import { game, H, T0 } from './helpers';
 import { discoveryKind } from '../src/game/data';
 
 function place(over: Partial<Discovery> = {}): Discovery {
-  return { id: 1, kind: 'copper-seam', name: 'Copper seam under the Drip', left: 1000, total: 1000, danger: 0, n: 0, foundAt: T0, deathAcc: 0, ...over };
+  return {
+    id: 1,
+    kind: 'copper-seam',
+    name: 'Copper seam under the Drip',
+    left: 1000,
+    total: 1000,
+    danger: 0,
+    n: 0,
+    foundAt: T0,
+    deathAcc: 0,
+    ...over,
+  };
 }
 
 describe('discoveries', () => {
@@ -228,7 +239,8 @@ describe('mining that keeps up', () => {
   it('finds grow as fast as they get dearer', async () => {
     const { findSize } = await import('../src/game/expeditions');
     const s = game();
-    const p0 = pointsForNext(s), f0 = findSize(s);
+    const p0 = pointsForNext(s),
+      f0 = findSize(s);
     s.explore.found = 40;
     expect(pointsForNext(s) / p0).toBeCloseTo(findSize(s) / f0, 6);
   });
@@ -251,7 +263,8 @@ describe('mining that keeps up', () => {
     const s = game();
     const def = researchDef('charting')!;
     const other = researchDef('seam-reading')!;
-    const c0 = projectCost(s, def).points, o0 = projectCost(s, other).points;
+    const c0 = projectCost(s, def).points,
+      o0 = projectCost(s, other).points;
     s.research.done.push('charting', 'charting');
     expect(projectCost(s, def).points / c0).toBeCloseTo(TUNING.legacy.loreRise ** 2, 6);
     expect(projectCost(s, other).points).toBeCloseTo(o0, 6);

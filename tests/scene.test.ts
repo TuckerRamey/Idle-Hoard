@@ -72,11 +72,33 @@ describe('cutaway', () => {
     const seen = new Set<string>();
     for (let t = 0; t < 45_000; t += 250) for (const o of buildScene(s, T0 + t).ops) seen.add(o.sprite);
     for (const sprite of [
-      'kobold_moss_pluck', 'moss_patch', 'kobold_pens_toss_greens', 'pen_fence', 'grub_wiggle', 'kobold_grub_pat', 'kobold_mushroom_chop',
-      'mushroom_tree_standing', 'mushroom_tree_felled', 'kobold_walk_carry_front', 'load_sack', 'kobold_deephole_pick', 'quarry_hole',
-      'kobold_expedition_return', 'kobold_expedition_pack', 'kobold_lab_pour', 'lab_bench', 'shaman_chant_with_staff', 'shaman_scream_with_staff',
-      'shrine_circle', 'shrine_glow_copper', 'bed_den', 'kobold_den_sleep', 'kobold_den_eat', 'kobold_stand',
-    ]) expect(seen, sprite).toContain(sprite);
+      'kobold_moss_pluck',
+      'moss_patch',
+      'kobold_pens_toss_greens',
+      'pen_fence',
+      'grub_wiggle',
+      'kobold_grub_pat',
+      'kobold_mushroom_chop',
+      'mushroom_tree_standing',
+      'mushroom_tree_felled',
+      'kobold_walk_carry_front',
+      'load_sack',
+      'kobold_deephole_pick',
+      'quarry_hole',
+      'kobold_expedition_return',
+      'kobold_expedition_pack',
+      'kobold_lab_pour',
+      'lab_bench',
+      'shaman_chant_with_staff',
+      'shaman_scream_with_staff',
+      'shrine_circle',
+      'shrine_glow_copper',
+      'bed_den',
+      'kobold_den_sleep',
+      'kobold_den_eat',
+      'kobold_stand',
+    ])
+      expect(seen, sprite).toContain(sprite);
   });
 
   it('a lab pour now and then goes up in smoke', () => {
@@ -96,7 +118,8 @@ describe('cutaway', () => {
     assign(s, 'shrine', 3);
     s.res.copper = 0;
     let screams = 0;
-    for (let t = 0; t < 12_000; t += 125) screams += buildScene(s, T0 + t).ops.filter((o) => o.sprite === 'shaman_scream_with_staff').length;
+    for (let t = 0; t < 12_000; t += 125)
+      screams += buildScene(s, T0 + t).ops.filter((o) => o.sprite === 'shaman_scream_with_staff').length;
     expect(screams).toBe(0);
     s.res.copper = 1e6;
     for (let t = 0; t < 12_000; t += 125) {
@@ -169,7 +192,7 @@ describe('cutaway', () => {
     expect(ops[0].sprite).toBe('hoard_s5_base_copper');
   });
 
-  it('uses each strip\'s own frame timings, and holds the first frame on low motion', () => {
+  it("uses each strip's own frame timings, and holds the first frame on low motion", () => {
     const dig = SPRITES.kobold_dig_claws.animations.main;
     expect(dig.durations).toEqual([110, 110, 110, 110]);
     expect(animLength('kobold_dig_claws')).toBe(440);
@@ -231,7 +254,8 @@ describe('kobold noises', () => {
     const crowd = row(20, 10);
     let t = 0;
     const said = new Map<string, number>();
-    for (; t < 39_000; t += 125) for (const b of c.update(t, crowd)) if (b.age === 0) said.set(b.speaker.id, (said.get(b.speaker.id) ?? 0) + 1);
+    for (; t < 39_000; t += 125)
+      for (const b of c.update(t, crowd)) if (b.age === 0) said.set(b.speaker.id, (said.get(b.speaker.id) ?? 0) + 1);
     expect([...said.values()].every((n) => n === 1)).toBe(true);
     expect(c.spoken).toBe(crowd.length);
   });
@@ -265,6 +289,8 @@ describe('kobold noises', () => {
 
   it('every noise, mlem included, has a bubble with its tail either side, popping and still', () => {
     expect(NOISES).toContain('mlem');
-    for (const n of NOISES) for (const side of ['l', 'r']) for (const v of ['', '-still']) expect(SPRITES[`bubble-${n}-${side}${v}`], `${n} ${side}${v}`).toBeDefined();
+    for (const n of NOISES)
+      for (const side of ['l', 'r'])
+        for (const v of ['', '-still']) expect(SPRITES[`bubble-${n}-${side}${v}`], `${n} ${side}${v}`).toBeDefined();
   });
 });

@@ -27,12 +27,28 @@ export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems', 'sand'] 
 
 /** What it comes out as after each burial. */
 export const FORMS: { name: string; looks: string; now: string }[] = [
-  { name: 'The copper-flecked Kogoat', looks: 'Its coat shines like a new penny.', now: 'Its pupils vibrate when it is annoyed, and the dragon will not look at it.' },
-  { name: 'The silver-eyed Kogoat', looks: 'Its eyes have gone the colour of old coins.', now: 'It has started staring at things until they stop.' },
+  {
+    name: 'The copper-flecked Kogoat',
+    looks: 'Its coat shines like a new penny.',
+    now: 'Its pupils vibrate when it is annoyed, and the dragon will not look at it.',
+  },
+  {
+    name: 'The silver-eyed Kogoat',
+    looks: 'Its eyes have gone the colour of old coins.',
+    now: 'It has started staring at things until they stop.',
+  },
   { name: 'The gold-horned Kogoat', looks: 'Its horns have turned to gold.', now: 'The dragon pays it rent.' },
   { name: 'The platinum Kogoat', looks: 'It rings faintly when it walks.', now: 'The deep stair is afraid of it.' },
-  { name: 'The Hoard-Goat', looks: 'Gems are set in its horns. It is, arguably, a small dragon.', now: 'It sleeps on the big hoard now, and the dragon sleeps beside it.' },
-  { name: 'The Kogoat of Ages', looks: 'Sand runs out of its fleece in both directions.', now: 'It has met your great-grandmother. It did not like her. Once an era it can lead a new warren, with no gifts, into any era a line has reached.' },
+  {
+    name: 'The Hoard-Goat',
+    looks: 'Gems are set in its horns. It is, arguably, a small dragon.',
+    now: 'It sleeps on the big hoard now, and the dragon sleeps beside it.',
+  },
+  {
+    name: 'The Kogoat of Ages',
+    looks: 'Sand runs out of its fleece in both directions.',
+    now: 'It has met your great-grandmother. It did not like her. Once an era it can lead a new warren, with no gifts, into any era a line has reached.',
+  },
 ];
 
 /** The rooms it wanders into, and what it does there. */
@@ -63,47 +79,50 @@ const DRAGON_LINES = [
 
 const STARE_FALLBACK = 'Something tried to kill a kobold. The Kogoat stared at it until it stopped.';
 const STARE: Record<string, string> = {
-  "falling mushrooms": "A mushroom the size of a house began to fall, met the Kogoat's eyes, and thought better of it.",
-  "spore clouds": "A spore cloud rolled toward a kobold, saw the Kogoat, and rolled back the way it came.",
-  "a mushroom that was a toad": "The mushroom turned out to be a toad. The toad turned out to be very afraid of goats.",
-  "rockfalls": "Rocks began to fall. The Kogoat looked up. The rocks stopped, embarrassed.",
-  "the floor": "The floor started to give way under a kobold, felt the Kogoat's stare, and decided to stay a floor.",
-  "very heavy stones": "A very heavy stone tipped toward a kobold. The Kogoat stared at it until it tipped back.",
-  "cave-ins": "The cave-in stopped halfway, under the Kogoat's stare. Nobody has dared to finish it.",
-  "copper snakes": "A copper snake reared up, met the Kogoat's vibrating pupils, and went to live somewhere else.",
-  "the dark bit of the seam": "Something in the dark bit of the seam reached for a kobold. The Kogoat stared into the dark. The dark looked away first.",
-  "bad air": "The air went bad. The Kogoat breathed it all in, coughed once, and the air was fine.",
-  "silver spiders": "The silver spiders came down on their threads, saw the Kogoat, and went back up.",
-  "echoes": "The echoes started saying things they shouldn't. The Kogoat said \"baa\" once, and they stopped.",
-  "the gold-eating worm": "The gold-eating worm went for a kobold by mistake. The Kogoat ate the worm, also by mistake, probably.",
-  "greed": "A kobold reached too far for one more nugget. The Kogoat headbutted them back from the edge, then took the nugget.",
-  "a very deep drop": "A kobold slipped toward a very deep drop. The Kogoat was somehow already at the bottom, staring up, and the kobold decided not to fall.",
-  "rust monsters": "A rust monster crept up. It tried to eat the Kogoat's horns, thought better of it, and left.",
-  "magnetism": "Magnetism dragged a kobold's pick toward the rock. The Kogoat stared at the pick until it let go.",
-  "the iron golem that was asleep": "The iron golem woke up. The Kogoat looked at it. The golem went back to sleep, very quietly.",
-  "the deep things": "Something deep reached up. The Kogoat reached down. Nobody knows what happened, but the kobold came home.",
-  "hot rock": "The rock got hot enough to cook a kobold. The Kogoat lay on it until it cooled.",
-  "something that whispers": "Something whispered a kobold's name. The Kogoat whispered back. The whispering has stopped.",
-  "angry farmers": "An angry farmer raised a pitchfork over a raider, then noticed the Kogoat in the hayloft, staring.",
-  "pitchforks": "A pitchfork came flying. It stopped in mid-air and fell, as if it had been told off.",
-  "a goose": "A goose attacked a raider. The Kogoat attacked the goose. The raider came home; the goose did not come out of it well.",
-  "the hamlet dog": "The hamlet dog went for a raider, saw the Kogoat on the roof, and hid under a cart.",
-  "a rolling cart": "A cart rolled at a raider. The Kogoat stood in its way. The cart stopped. The Kogoat did not move.",
-  "the village militia": "The village militia charged, met the Kogoat's eyes, and remembered they had somewhere else to be.",
-  "church bells": "The church bell came loose. The Kogoat headbutted the raider out of the way and the bell rang off its horns.",
-  "town guards": "A town guard had a raider cornered, until the Kogoat's pupils began to vibrate at him from the alley.",
-  "merchants with crossbows": "The bolt flew true. The Kogoat ate it.",
-  "dwarf crossbows": "A dwarf took aim, then lowered the crossbow and said, \"Not with that goat watching.\"",
-  "dwarf axes": "A dwarf axe came down. The Kogoat caught it in its horns and gave the dwarf a long look.",
-  "dwarf grudges": "A dwarf swore a grudge against a raider. The Kogoat swore one back. The dwarf withdrew the grudge.",
-  "fireballs": "A fireball came for a raider. The Kogoat sneezed and blew it out.",
-  "being turned into a newt": "The wizard turned a raider into a newt. The Kogoat stared at the wizard until he turned them back.",
-  "siege engines": "A boulder from the walls came down on a raider and stopped a hand's width above them, held up by the Kogoat's disapproval.",
-  "boiling oil": "The oil was boiling. The Kogoat looked at it and it went lukewarm.",
-  "heroes": "A hero raised a sword over a raider, met the Kogoat's eyes, and decided to be a hero somewhere else.",
-  "knights": "A knight levelled his lance at a raider. His horse saw the Kogoat and went home.",
-  "the king himself": "The king himself drew his sword, saw the Kogoat, and made an urgent speech about peace.",
-  "dragonslayers": "The dragonslayer had trained for dragons. Nobody had trained them for the goat.",
+  'falling mushrooms': "A mushroom the size of a house began to fall, met the Kogoat's eyes, and thought better of it.",
+  'spore clouds': 'A spore cloud rolled toward a kobold, saw the Kogoat, and rolled back the way it came.',
+  'a mushroom that was a toad': 'The mushroom turned out to be a toad. The toad turned out to be very afraid of goats.',
+  rockfalls: 'Rocks began to fall. The Kogoat looked up. The rocks stopped, embarrassed.',
+  'the floor': "The floor started to give way under a kobold, felt the Kogoat's stare, and decided to stay a floor.",
+  'very heavy stones': 'A very heavy stone tipped toward a kobold. The Kogoat stared at it until it tipped back.',
+  'cave-ins': "The cave-in stopped halfway, under the Kogoat's stare. Nobody has dared to finish it.",
+  'copper snakes': "A copper snake reared up, met the Kogoat's vibrating pupils, and went to live somewhere else.",
+  'the dark bit of the seam':
+    'Something in the dark bit of the seam reached for a kobold. The Kogoat stared into the dark. The dark looked away first.',
+  'bad air': 'The air went bad. The Kogoat breathed it all in, coughed once, and the air was fine.',
+  'silver spiders': 'The silver spiders came down on their threads, saw the Kogoat, and went back up.',
+  echoes: 'The echoes started saying things they shouldn\'t. The Kogoat said "baa" once, and they stopped.',
+  'the gold-eating worm': 'The gold-eating worm went for a kobold by mistake. The Kogoat ate the worm, also by mistake, probably.',
+  greed: 'A kobold reached too far for one more nugget. The Kogoat headbutted them back from the edge, then took the nugget.',
+  'a very deep drop':
+    'A kobold slipped toward a very deep drop. The Kogoat was somehow already at the bottom, staring up, and the kobold decided not to fall.',
+  'rust monsters': "A rust monster crept up. It tried to eat the Kogoat's horns, thought better of it, and left.",
+  magnetism: "Magnetism dragged a kobold's pick toward the rock. The Kogoat stared at the pick until it let go.",
+  'the iron golem that was asleep': 'The iron golem woke up. The Kogoat looked at it. The golem went back to sleep, very quietly.',
+  'the deep things': 'Something deep reached up. The Kogoat reached down. Nobody knows what happened, but the kobold came home.',
+  'hot rock': 'The rock got hot enough to cook a kobold. The Kogoat lay on it until it cooled.',
+  'something that whispers': "Something whispered a kobold's name. The Kogoat whispered back. The whispering has stopped.",
+  'angry farmers': 'An angry farmer raised a pitchfork over a raider, then noticed the Kogoat in the hayloft, staring.',
+  pitchforks: 'A pitchfork came flying. It stopped in mid-air and fell, as if it had been told off.',
+  'a goose': 'A goose attacked a raider. The Kogoat attacked the goose. The raider came home; the goose did not come out of it well.',
+  'the hamlet dog': 'The hamlet dog went for a raider, saw the Kogoat on the roof, and hid under a cart.',
+  'a rolling cart': 'A cart rolled at a raider. The Kogoat stood in its way. The cart stopped. The Kogoat did not move.',
+  'the village militia': "The village militia charged, met the Kogoat's eyes, and remembered they had somewhere else to be.",
+  'church bells': 'The church bell came loose. The Kogoat headbutted the raider out of the way and the bell rang off its horns.',
+  'town guards': "A town guard had a raider cornered, until the Kogoat's pupils began to vibrate at him from the alley.",
+  'merchants with crossbows': 'The bolt flew true. The Kogoat ate it.',
+  'dwarf crossbows': 'A dwarf took aim, then lowered the crossbow and said, "Not with that goat watching."',
+  'dwarf axes': 'A dwarf axe came down. The Kogoat caught it in its horns and gave the dwarf a long look.',
+  'dwarf grudges': 'A dwarf swore a grudge against a raider. The Kogoat swore one back. The dwarf withdrew the grudge.',
+  fireballs: 'A fireball came for a raider. The Kogoat sneezed and blew it out.',
+  'being turned into a newt': 'The wizard turned a raider into a newt. The Kogoat stared at the wizard until he turned them back.',
+  'siege engines':
+    "A boulder from the walls came down on a raider and stopped a hand's width above them, held up by the Kogoat's disapproval.",
+  'boiling oil': 'The oil was boiling. The Kogoat looked at it and it went lukewarm.',
+  heroes: "A hero raised a sword over a raider, met the Kogoat's eyes, and decided to be a hero somewhere else.",
+  knights: 'A knight levelled his lance at a raider. His horse saw the Kogoat and went home.',
+  'the king himself': 'The king himself drew his sword, saw the Kogoat, and made an urgent speech about peace.',
+  dragonslayers: 'The dragonslayer had trained for dragons. Nobody had trained them for the goat.',
 };
 
 // ---------- what it is ----------
@@ -241,7 +260,9 @@ function encounter(state: GameState, i: number, at: number, rand: () => number):
   switch (i) {
     case 0: {
       const f = plantDiscovery(state, 'copper-seam', at, rand);
-      return f ? `The Kogoat headbutted an explorer through a wall. The other side happened to hold a copper seam nobody had noticed: the ${lc(f.name)}, about ${f.amount.toLocaleString('en-US')} copper to take.` : null;
+      return f
+        ? `The Kogoat headbutted an explorer through a wall. The other side happened to hold a copper seam nobody had noticed: the ${lc(f.name)}, about ${f.amount.toLocaleString('en-US')} copper to take.`
+        : null;
     }
     case 1:
       state.kogoat.stare = 1;
@@ -261,7 +282,9 @@ function encounter(state: GameState, i: number, at: number, rand: () => number):
       return collect(state, at, rand);
     case 4: {
       const f = plantDiscovery(state, 'gem-vein', at, rand);
-      return f ? `The Kogoat licked a wall until it sparkled. Behind it was the ${lc(f.name)}: about ${f.amount.toLocaleString('en-US')} gems to take.` : null;
+      return f
+        ? `The Kogoat licked a wall until it sparkled. Behind it was the ${lc(f.name)}: about ${f.amount.toLocaleString('en-US')} gems to take.`
+        : null;
     }
   }
   return null;
@@ -269,7 +292,9 @@ function encounter(state: GameState, i: number, at: number, rand: () => number):
 
 /** The platinum Kogoat collects from a place the dragon already beat this run, once it's rebuilt. Full loot, and it counts as a win there. */
 function collect(state: GameState, at: number, rand: () => number): string | null {
-  const ready = TARGETS.filter((x: TargetDef) => state.legacy.beaten.includes(x.id) && at >= (state.dragon.cooldowns[x.id] ?? 0) && state.dragon.raid?.target !== x.id);
+  const ready = TARGETS.filter(
+    (x: TargetDef) => state.legacy.beaten.includes(x.id) && at >= (state.dragon.cooldowns[x.id] ?? 0) && state.dragon.raid?.target !== x.id,
+  );
   if (!ready.length) return null;
   const target = pick(ready, rand);
   const loot = takeLoot(state, target, rand);
@@ -346,7 +371,12 @@ function emerge(state: GameState): string[] {
   leg.evolution += 1;
   const f = FORMS[leg.evolution - 1];
   if (leg.evolution >= 2) state.kogoat.stare = 1;
-  const next = leg.evolution < METALS.length + 1 ? (leg.evolution < METALS.length ? ` Its pile collects ${METALS[leg.evolution]} now.` : ' Its pile collects gems now.') : '';
+  const next =
+    leg.evolution < METALS.length + 1
+      ? leg.evolution < METALS.length
+        ? ` Its pile collects ${METALS[leg.evolution]} now.`
+        : ' Its pile collects gems now.'
+      : '';
   return [`The Kogoat came out of its pile changed: ${f.name.charAt(0).toLowerCase() + f.name.slice(1)}. ${f.looks} ${f.now}${next}`];
 }
 

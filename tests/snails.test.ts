@@ -24,7 +24,7 @@ function snailHours(s: GameState, hours: number, from = T0 + H): string[] {
 }
 
 describe('the snails', () => {
-  it('come from the first win at the wizard\'s tower, and only do anything from the next warren', () => {
+  it("come from the first win at the wizard's tower, and only do anything from the next warren", () => {
     const s = hatched(game(), 100);
     expect(noteRaidWin(s, 'wizard-tower', T0).some((l) => l.includes('jar of snails'))).toBe(true);
     expect(s.legacy.snails.jarRun).toBe(1);

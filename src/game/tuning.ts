@@ -470,7 +470,6 @@ export const TUNING = {
     findShare: 0.5,
   },
 
-
   // ---------- new runs: milestones, heirlooms and the Chieftain's legacy ----------
   legacy: {
     /**
@@ -514,7 +513,17 @@ export const TUNING = {
     /** ...and per project done. */
     pointsPerProject: 0.5,
     /** First win against each place, each run. */
-    raidPoints: { farmstead: 1, hamlet: 2, village: 3, 'market-town': 5, 'dwarf-hold': 8, 'wizard-tower': 12, 'walled-city': 18, 'ancient-keep': 21, 'kings-castle': 25 } as Record<string, number>,
+    raidPoints: {
+      farmstead: 1,
+      hamlet: 2,
+      village: 3,
+      'market-town': 5,
+      'dwarf-hold': 8,
+      'wizard-tower': 12,
+      'walled-city': 18,
+      'ancient-keep': 21,
+      'kings-castle': 25,
+    } as Record<string, number>,
     /** The Chief's tomb: worth poured per point (before shine). */
     tombWorthPerPoint: 100_000,
     /** The deep stair: points per kobold sent down. */

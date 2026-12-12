@@ -9,7 +9,9 @@
   <body>
     <main class="layout">
       <section class="stage">
-        <div id="scene-view" class="scene-view"><canvas id="scene" aria-label="The warren in cutaway: the dragon on its hoard, and kobolds at work in each room beneath"></canvas></div>
+        <div id="scene-view" class="scene-view">
+          <canvas id="scene" aria-label="The warren in cutaway: the dragon on its hoard, and kobolds at work in each room beneath"></canvas>
+        </div>
         <h2 class="chronicle-head">Chronicle</h2>
         <ul id="chronicle" class="chronicle" aria-live="polite"></ul>
       </section>
@@ -26,33 +28,46 @@
           <button type="button" id="evolve-close" class="small">Got it</button>
         </section>
         <header class="totals">
-          <div><span id="worth" class="big">0</span> <span class="unit">worth</span><div id="metals" class="desc metals"></div><div id="goods" class="desc metals"></div></div>
-          <div class="totals-right"><span id="rate" class="rate" title="Copper coming in per hour">+0 / h</span> <span id="speed-badge" class="speed-badge" hidden></span> <button type="button" id="settings-open" class="small gear" aria-label="Settings and save" title="Settings and save">⚙</button></div>
+          <div>
+            <span id="worth" class="big">0</span> <span class="unit">worth</span>
+            <div id="metals" class="desc metals"></div>
+            <div id="goods" class="desc metals"></div>
+          </div>
+          <div class="totals-right">
+            <span id="rate" class="rate" title="Copper coming in per hour">+0 / h</span>
+            <span id="speed-badge" class="speed-badge" hidden></span>
+            <button type="button" id="settings-open" class="small gear" aria-label="Settings and save" title="Settings and save">⚙</button>
+          </div>
         </header>
 
         <div class="growth">
           <div class="growth-head"><b id="dragon-name">Egg</b> <span id="dragon-size" class="desc"></span></div>
           <div id="dragon-bar" class="bar"><div></div></div>
           <div id="dragon-status" class="desc"></div>
-          <div id="arrival-row" class="desc" hidden><span id="arrival"></span> <button type="button" id="arrival-why" class="link-btn" aria-expanded="false" aria-controls="arrival-math">How?</button></div>
+          <div id="arrival-row" class="desc" hidden>
+            <span id="arrival"></span>
+            <button type="button" id="arrival-why" class="link-btn" aria-expanded="false" aria-controls="arrival-math">How?</button>
+          </div>
           <ul id="arrival-math" class="facts arrival-math" hidden></ul>
           <div id="food-line" class="desc" hidden></div>
           <div id="food-warn" class="hint" hidden></div>
           <div id="goal" class="goal" hidden></div>
         </div>
 
-        <form id="chief-form"><div id="chief-create" class="chief-create" hidden>
-          <h2 id="chief-ask">Who found the egg?</h2>
-          <p class="desc">Name the kobold who will become Chief.</p>
-          <label for="chief-name" class="field-label">Name</label>
-          <div class="name-row">
-            <input id="chief-name" maxlength="24" autocomplete="off" spellcheck="false" />
-            <button type="button" id="random-name">Random name</button>
+        <form id="chief-form">
+          <div id="chief-create" class="chief-create" hidden>
+            <h2 id="chief-ask">Who found the egg?</h2>
+            <p class="desc">Name the kobold who will become Chief.</p>
+            <label for="chief-name" class="field-label">Name</label>
+            <div class="name-row">
+              <input id="chief-name" maxlength="24" autocomplete="off" spellcheck="false" />
+              <button type="button" id="random-name">Random name</button>
+            </div>
+            <div class="buttons">
+              <button type="submit" id="begin" class="primary">Begin</button>
+            </div>
           </div>
-          <div class="buttons">
-            <button type="submit" id="begin" class="primary">Begin</button>
-          </div>
-        </div></form>
+        </form>
 
         <div id="tabs" class="tab-rows" hidden><nav class="tabs" role="tablist" aria-label="The warren"></nav></div>
 
@@ -60,18 +75,45 @@
           <p id="rooms-info" class="info-panel desc">When a room is full, put more kobolds in and the extra will dig it bigger.</p>
           <p id="pop-line" class="desc"></p>
           <p id="light-line" class="desc" hidden></p>
-          <div class="step-row"><span class="desc">Move</span> <div class="step" role="group" aria-label="How many to move at once"></div></div>
-          <div class="step-row"><label for="newcomer" class="desc">Newcomers go to</label> <select id="newcomer"></select></div>
+          <div class="step-row">
+            <span class="desc">Move</span>
+            <div class="step" role="group" aria-label="How many to move at once"></div>
+          </div>
+          <div class="step-row">
+            <label for="newcomer" class="desc">Newcomers go to</label>
+            <select id="newcomer"></select>
+          </div>
           <div id="snail-box" class="request" hidden>
-            <div class="snail-top"><p id="snail-line"></p><button type="button" id="snail-fold" class="small snail-fold" aria-expanded="true" aria-controls="snail-more" title="Hide the snails">−</button></div>
+            <div class="snail-top">
+              <p id="snail-line"></p>
+              <button
+                type="button"
+                id="snail-fold"
+                class="small snail-fold"
+                aria-expanded="true"
+                aria-controls="snail-more"
+                title="Hide the snails"
+              >
+                −
+              </button>
+            </div>
             <p id="snail-where" class="desc"></p>
-            <div class="step-row"><label for="snail-reserve" class="desc">Snails' reserve</label> <select id="snail-reserve"></select> <span class="desc">of storage, wood and stone</span></div>
+            <div class="step-row">
+              <label for="snail-reserve" class="desc">Snails' reserve</label>
+              <select id="snail-reserve"></select>
+              <span class="desc">of storage, wood and stone</span>
+            </div>
             <p id="snail-held" class="desc"></p>
           </div>
           <ul id="rooms" class="list"></ul>
           <div id="slot-box" class="request" hidden>
             <p id="slot-line"></p>
-            <div class="step-row"><select id="slot-from" aria-label="Which slot"></select> <span class="desc">becomes</span> <select id="slot-to" aria-label="Which room"></select> <button type="button" id="slot-go" class="small">Refit</button></div>
+            <div class="step-row">
+              <select id="slot-from" aria-label="Which slot"></select>
+              <span class="desc">becomes</span>
+              <select id="slot-to" aria-label="Which room"></select>
+              <button type="button" id="slot-go" class="small">Refit</button>
+            </div>
             <p id="slot-note" class="desc"></p>
           </div>
         </div>
@@ -82,35 +124,66 @@
             <h2 id="down-title">The way down</h2>
             <p id="down-line" class="desc"></p>
             <div class="bar"><div id="down-bar"></div></div>
-            <div class="step-row"><span class="desc">Kobolds' loads for stores</span><div id="down-stores" class="step" role="group" aria-label="Share of the kobolds' loads for stores"><button type="button" class="small" data-carry="0">None</button><button type="button" class="small" data-carry="0.25">A quarter</button><button type="button" class="small" data-carry="0.5">Half</button></div></div>
+            <div class="step-row">
+              <span class="desc">Kobolds' loads for stores</span>
+              <div id="down-stores" class="step" role="group" aria-label="Share of the kobolds' loads for stores">
+                <button type="button" class="small" data-carry="0">None</button
+                ><button type="button" class="small" data-carry="0.25">A quarter</button
+                ><button type="button" class="small" data-carry="0.5">Half</button>
+              </div>
+            </div>
             <p id="down-carry" class="desc"></p>
             <button type="button" id="down-go" class="small">Go down</button>
           </section>
           <div id="craft-box" class="craft" hidden>
             <div id="craft-line" class="desc"></div>
-            <div class="step-row"><span class="desc">Make</span> <div id="craft-mode" class="step" role="group" aria-label="What the crafter makes"><button type="button" class="small" data-mode="kits">Kits</button><button type="button" class="small" data-mode="gear">Raid gear</button><button type="button" class="small" data-mode="runed">Runed kit</button></div></div>
+            <div class="step-row">
+              <span class="desc">Make</span>
+              <div id="craft-mode" class="step" role="group" aria-label="What the crafter makes">
+                <button type="button" class="small" data-mode="kits">Kits</button
+                ><button type="button" class="small" data-mode="gear">Raid gear</button
+                ><button type="button" class="small" data-mode="runed">Runed kit</button>
+              </div>
+            </div>
           </div>
           <section id="colonies-box" hidden>
             <h2>Colony sites</h2>
             <p id="colonies-line" class="desc"></p>
             <ul id="colonies" class="list"></ul>
           </section>
-          <details id="brought-box" class="folded" hidden><summary>Brought back</summary><ul id="brought" class="facts"></ul></details>
+          <details id="brought-box" class="folded" hidden>
+            <summary>Brought back</summary>
+            <ul id="brought" class="facts"></ul>
+          </details>
           <h2>Discoveries</h2>
           <p id="disc-empty" class="desc">Nothing found yet. Put kobolds in the expedition room and they'll turn things up.</p>
-          <div class="step-row"><span class="desc">Move</span> <div id="disc-step" class="step" role="group" aria-label="How many to move at once"></div></div>
+          <div class="step-row">
+            <span class="desc">Move</span>
+            <div id="disc-step" class="step" role="group" aria-label="How many to move at once"></div>
+          </div>
           <ul id="discoveries" class="list"></ul>
         </div>
 
         <div class="tab-panel" data-tab="dragon">
           <ul id="dragon-facts" class="facts"></ul>
-          <div id="season-row" class="step-row" hidden><label for="seasoning" class="desc">Season its meat with</label> <select id="seasoning"></select></div>
-          <div id="garnish-row" class="step-row" hidden><label class="desc"><input type="checkbox" id="garnish" /> Gem garnish on its meat</label> <span id="garnish-cost" class="desc"></span></div>
+          <div id="season-row" class="step-row" hidden>
+            <label for="seasoning" class="desc">Season its meat with</label>
+            <select id="seasoning"></select>
+          </div>
+          <div id="garnish-row" class="step-row" hidden>
+            <label class="desc"><input type="checkbox" id="garnish" /> Gem garnish on its meat</label>
+            <span id="garnish-cost" class="desc"></span>
+          </div>
           <h2>Raids</h2>
           <div id="last-raid" class="current" hidden></div>
           <p id="raid-line" class="desc"></p>
-          <div id="raid-send" class="step-row" hidden><span class="desc">Kobolds going along</span>
-            <div class="step"><button type="button" class="small" data-raid="-5">−5</button><button type="button" class="small" data-raid="-1">−1</button><span id="raid-n" class="count num">0</span><button type="button" class="small" data-raid="1">+1</button><button type="button" class="small" data-raid="5">+5</button></div>
+          <div id="raid-send" class="step-row" hidden>
+            <span class="desc">Kobolds going along</span>
+            <div class="step">
+              <button type="button" class="small" data-raid="-5">−5</button><button type="button" class="small" data-raid="-1">−1</button
+              ><span id="raid-n" class="count num">0</span><button type="button" class="small" data-raid="1">+1</button
+              ><button type="button" class="small" data-raid="5">+5</button>
+            </div>
           </div>
           <ul id="targets" class="list"></ul>
         </div>
@@ -130,7 +203,10 @@
             <h2 id="chief-title">Chief</h2>
             <p id="chief-line" class="desc"></p>
             <p id="chief-perks" class="desc"></p>
-            <div id="chief-offer" class="perk-offer" hidden><p class="desc">Pick the Chief's new habit:</p><div class="perk-buttons"></div></div>
+            <div id="chief-offer" class="perk-offer" hidden>
+              <p class="desc">Pick the Chief's new habit:</p>
+              <div class="perk-buttons"></div>
+            </div>
           </section>
           <h2>Elders and named kobolds</h2>
           <p id="named-line" class="desc"></p>
@@ -142,7 +218,13 @@
           </details>
           <details id="oddities-section" class="oddities folded" open hidden>
             <summary>Oddities · <span id="oddities-count">0</span></summary>
-            <div id="oddities-switch" class="step oddities-switch" role="group" aria-label="Oddities" hidden><button type="button" class="small" data-view="shelf"><span>Shelf · <span id="shelf-count">0</span></span></button><button type="button" class="small" data-view="lore"><span>Lore · <span id="lore-count">0</span></span></button></div>
+            <div id="oddities-switch" class="step oddities-switch" role="group" aria-label="Oddities" hidden>
+              <button type="button" class="small" data-view="shelf">
+                <span>Shelf · <span id="shelf-count">0</span></span></button
+              ><button type="button" class="small" data-view="lore">
+                <span>Lore · <span id="lore-count">0</span></span>
+              </button>
+            </div>
             <ul id="oddities" class="list"></ul>
             <div id="lore" class="lore" hidden></div>
           </details>
@@ -157,7 +239,10 @@
             <div id="challenge-text" class="desc"></div>
             <button type="button" id="challenge-quit" class="small">Give up the challenge</button>
           </section>
-          <details id="milestones-box" class="folded"><summary id="milestones-summary">Milestones</summary><ul id="milestones" class="list compact"></ul></details>
+          <details id="milestones-box" class="folded">
+            <summary id="milestones-summary">Milestones</summary>
+            <ul id="milestones" class="list compact"></ul>
+          </details>
           <h2>The Chieftain's legacy</h2>
           <p id="points-line" class="desc"></p>
           <ul id="boosts" class="list"></ul>
@@ -165,25 +250,47 @@
           <section id="rooms-end" hidden>
             <h2>The Chief's tomb</h2>
             <p id="tomb-line" class="desc"></p>
-            <div class="buttons"><button type="button" class="small" data-pour="0.1">Pour in a tenth of the hoard</button><button type="button" class="small" data-pour="0.5">Pour in half</button></div>
+            <div class="buttons">
+              <button type="button" class="small" data-pour="0.1">Pour in a tenth of the hoard</button
+              ><button type="button" class="small" data-pour="0.5">Pour in half</button>
+            </div>
             <h2>The deep stair</h2>
             <p id="stair-line" class="desc"></p>
-            <div class="step-row"><span class="desc">Kobolds going down</span>
-              <div class="step"><button type="button" class="small" data-stair="-10">−10</button><button type="button" class="small" data-stair="-1">−1</button><span id="stair-n" class="count num">0</span><button type="button" class="small" data-stair="1">+1</button><button type="button" class="small" data-stair="10">+10</button></div>
+            <div class="step-row">
+              <span class="desc">Kobolds going down</span>
+              <div class="step">
+                <button type="button" class="small" data-stair="-10">−10</button
+                ><button type="button" class="small" data-stair="-1">−1</button><span id="stair-n" class="count num">0</span
+                ><button type="button" class="small" data-stair="1">+1</button
+                ><button type="button" class="small" data-stair="10">+10</button>
+              </div>
             </div>
             <button type="button" id="stair-send" class="small">Send them down</button>
             <div id="work-box" hidden>
               <h2 id="work-title">The grand work</h2>
               <p id="work-line" class="desc"></p>
-              <div id="work-pick-row" class="step-row" hidden><span class="desc">This era builds</span><select id="work-pick"></select></div>
+              <div id="work-pick-row" class="step-row" hidden>
+                <span class="desc">This era builds</span
+                ><select id="work-pick"></select>
+              </div>
               <ul id="work-banners" class="facts"></ul>
-              <div class="step-row"><span class="desc">Kobolds committing</span>
-                <div class="step"><button type="button" class="small" data-work="-10">−10</button><button type="button" class="small" data-work="-1">−1</button><span id="work-n" class="count num">0</span><button type="button" class="small" data-work="1">+1</button><button type="button" class="small" data-work="10">+10</button></div>
+              <div class="step-row">
+                <span class="desc">Kobolds committing</span>
+                <div class="step">
+                  <button type="button" class="small" data-work="-10">−10</button
+                  ><button type="button" class="small" data-work="-1">−1</button><span id="work-n" class="count num">0</span
+                  ><button type="button" class="small" data-work="1">+1</button
+                  ><button type="button" class="small" data-work="10">+10</button>
+                </div>
               </div>
               <button type="button" id="work-send" class="small">Commit them</button>
             </div>
             <h2>A new warren</h2>
-            <p class="desc">A kobold can leave with an egg to raise it somewhere new, and become the next Chief. The old Chief stays behind with the old dragon and passes on what they learned. Heirlooms, milestones, the legacy and the fear wall carry over; everything else starts again.</p>
+            <p class="desc">
+              A kobold can leave with an egg to raise it somewhere new, and become the next Chief. The old Chief stays behind with the old
+              dragon and passes on what they learned. Heirlooms, milestones, the legacy and the fear wall carry over; everything else starts
+              again.
+            </p>
             <ul id="legacy-card" class="facts"></ul>
             <div id="keepsake-box" hidden>
               <h2>Keepsakes</h2>
@@ -192,34 +299,67 @@
             </div>
             <div id="ancestor-box" hidden>
               <h2>The cracked hourglass</h2>
-              <p class="desc">The new warren can descend from this one, from any warren before it, or start a fresh line. It starts with the bloodline its ancestor passed down.</p>
-              <div class="step-row"><label for="ancestor-pick" class="desc">Descend from</label> <select id="ancestor-pick"></select></div>
-              <div id="join-row" class="step-row" hidden><label for="join-pick" class="desc">Join with the line of</label> <select id="join-pick"></select></div>
+              <p class="desc">
+                The new warren can descend from this one, from any warren before it, or start a fresh line. It starts with the bloodline its
+                ancestor passed down.
+              </p>
+              <div class="step-row">
+                <label for="ancestor-pick" class="desc">Descend from</label>
+                <select id="ancestor-pick"></select>
+              </div>
+              <div id="join-row" class="step-row" hidden>
+                <label for="join-pick" class="desc">Join with the line of</label>
+                <select id="join-pick"></select>
+              </div>
               <div id="join-slots" hidden>
                 <p id="join-slots-text" class="desc"></p>
                 <ul id="join-traits" class="list compact"></ul>
               </div>
-              <div id="ages-row" class="step-row" hidden><label for="ages-pick" class="desc">Or the Kogoat of Ages leads a fresh line into</label> <select id="ages-pick"></select></div>
+              <div id="ages-row" class="step-row" hidden>
+                <label for="ages-pick" class="desc">Or the Kogoat of Ages leads a fresh line into</label>
+                <select id="ages-pick"></select>
+              </div>
               <p id="ancestor-text" class="desc"></p>
             </div>
             <div id="blood-box" hidden>
               <h2>The bloodline</h2>
               <p id="blood-pass" class="desc"></p>
-              <div class="step-row"><label for="gift-keep" class="desc">The line keeps</label> <select id="gift-keep"></select></div>
-              <div id="gift-drop-row" class="step-row" hidden><label for="gift-drop" class="desc">and lets go of</label> <select id="gift-drop"></select></div>
-              <div id="adapt-row" class="step-row" hidden><label for="adapt-keep" class="desc">Of its adaptations, it keeps</label> <select id="adapt-keep"></select></div>
-              <div id="adapt-drop-row" class="step-row" hidden><label for="adapt-drop" class="desc">and lets go of</label> <select id="adapt-drop"></select></div>
+              <div class="step-row">
+                <label for="gift-keep" class="desc">The line keeps</label>
+                <select id="gift-keep"></select>
+              </div>
+              <div id="gift-drop-row" class="step-row" hidden>
+                <label for="gift-drop" class="desc">and lets go of</label>
+                <select id="gift-drop"></select>
+              </div>
+              <div id="adapt-row" class="step-row" hidden>
+                <label for="adapt-keep" class="desc">Of its adaptations, it keeps</label>
+                <select id="adapt-keep"></select>
+              </div>
+              <div id="adapt-drop-row" class="step-row" hidden>
+                <label for="adapt-drop" class="desc">and lets go of</label>
+                <select id="adapt-drop"></select>
+              </div>
             </div>
             <div id="site-box" hidden>
               <h2>Where the egg settles</h2>
-              <div class="step-row"><label for="site-pick" class="desc">The next warren settles in</label> <select id="site-pick"></select></div>
+              <div class="step-row">
+                <label for="site-pick" class="desc">The next warren settles in</label>
+                <select id="site-pick"></select>
+              </div>
               <p id="site-text" class="desc"></p>
             </div>
-            <div class="step-row"><label for="challenge-pick" class="desc">Challenge for the next run</label> <select id="challenge-pick"></select></div>
+            <div class="step-row">
+              <label for="challenge-pick" class="desc">Challenge for the next run</label>
+              <select id="challenge-pick"></select>
+            </div>
             <p id="challenge-pick-text" class="desc"></p>
             <button type="button" id="new-run" class="primary">Leave with the egg</button>
           </section>
-          <details id="line-box" class="folded" hidden><summary id="line-summary">The Line</summary><ul id="line" class="list compact"></ul></details>
+          <details id="line-box" class="folded" hidden>
+            <summary id="line-summary">The Line</summary>
+            <ul id="line" class="list compact"></ul>
+          </details>
         </div>
 
         <div class="tab-panel" data-tab="settings">
@@ -240,7 +380,9 @@
             </div>
             <p id="save-status" class="desc" aria-live="polite"></p>
             <div id="desktop-settings" hidden>
-              <p id="save-folder-text" class="desc">Saves are files in the game's save folder, with backups of recent saves and one a day for a week.</p>
+              <p id="save-folder-text" class="desc">
+                Saves are files in the game's save folder, with backups of recent saves and one a day for a week.
+              </p>
               <div class="buttons">
                 <button id="open-save-folder">Open save folder</button>
                 <button id="on-top"></button>
@@ -251,19 +393,40 @@
           <details id="debug-tools" class="settings debug-tools">
             <summary>Debug tools</summary>
             <p class="desc">For testing. Skipping ahead works time through like being away (up to a day at a time).</p>
-            <div class="step-row"><span class="desc">Game time passed</span>
+            <div class="step-row">
+              <span class="desc">Game time passed</span>
               <strong id="debug-time-total"></strong>
               <button type="button" id="debug-time-clear" class="small">Clear</button>
             </div>
             <p id="debug-time" class="desc"></p>
-            <div class="step-row"><span class="desc">Skip ahead</span>
-              <div class="step"><button type="button" class="small" data-skip="3600">1h</button><button type="button" class="small" data-skip="28800">8h</button><button type="button" class="small" data-skip="86400">24h</button></div>
+            <div class="step-row">
+              <span class="desc">Skip ahead</span>
+              <div class="step">
+                <button type="button" class="small" data-skip="3600">1h</button
+                ><button type="button" class="small" data-skip="28800">8h</button
+                ><button type="button" class="small" data-skip="86400">24h</button>
+              </div>
             </div>
-            <div class="step-row"><span class="desc">Speed</span>
-              <div id="debug-speed" class="step" role="group" aria-label="Game speed"><button type="button" class="small" data-speed="1">1×</button><button type="button" class="small" data-speed="10">10×</button><button type="button" class="small" data-speed="100">100×</button></div>
+            <div class="step-row">
+              <span class="desc">Speed</span>
+              <div id="debug-speed" class="step" role="group" aria-label="Game speed">
+                <button type="button" class="small" data-speed="1">1×</button
+                ><button type="button" class="small" data-speed="10">10×</button
+                ><button type="button" class="small" data-speed="100">100×</button>
+              </div>
             </div>
-            <div class="step-row"><span class="desc">Lore</span><button type="button" id="debug-lore" class="small">Find the next page</button></div>
-            <div class="step-row"><span class="desc">The Depths</span><select id="debug-depth"><option value="1">Depth 1</option><option value="3">Depth 3</option><option value="6">Depth 6</option><option value="10">Depth 10</option></select><button type="button" id="debug-depths" class="small">Start a warren there</button></div>
+            <div class="step-row">
+              <span class="desc">Lore</span><button type="button" id="debug-lore" class="small">Find the next page</button>
+            </div>
+            <div class="step-row">
+              <span class="desc">The Depths</span
+              ><select id="debug-depth">
+                <option value="1">Depth 1</option>
+                <option value="3">Depth 3</option>
+                <option value="6">Depth 6</option>
+                <option value="10">Depth 10</option></select
+              ><button type="button" id="debug-depths" class="small">Start a warren there</button>
+            </div>
             <button type="button" id="debug-reset" class="danger">Reset progress</button>
             <p id="debug-status" class="desc" aria-live="polite"></p>
           </details>

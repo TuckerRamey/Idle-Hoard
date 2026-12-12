@@ -4,7 +4,19 @@ import { arrivalBoost, assign, digCost, eatPerKobold, roomMult, tick, working } 
 import { pointsForNext } from '../src/game/expeditions';
 import { craftCost } from '../src/game/craft';
 import { raidPower, sendRaid, tripHours } from '../src/game/raids';
-import { buildRoom, buildSubroom, changeBlocked, freeSlots, parentOf, refitCost, roomChoices, setTrade, slotCount, slotRooms, swapRoom } from '../src/game/rooms';
+import {
+  buildRoom,
+  buildSubroom,
+  changeBlocked,
+  freeSlots,
+  parentOf,
+  refitCost,
+  roomChoices,
+  setTrade,
+  slotCount,
+  slotRooms,
+  swapRoom,
+} from '../src/game/rooms';
 import { deserialize, serialize } from '../src/game/save';
 import { roomDef, targetDef } from '../src/game/data';
 import { roomOpen } from '../src/game/named';
@@ -22,7 +34,8 @@ const rich = (s: GameState) => {
 
 /** Put a room in place, already refitted, with `n` kobolds working it. A subroom goes in its parent, dug to 1,000 paces. */
 function withRoom(s: GameState, id: string, n: number, from = 'expedition') {
-  if (!s.research.done.includes('proper-kitchen')) s.research.done.push('proper-kitchen', 'lab-notebooks', 'bunk-beds', 'storytelling', 'seam-reading', 'war-drums');
+  if (!s.research.done.includes('proper-kitchen'))
+    s.research.done.push('proper-kitchen', 'lab-notebooks', 'bunk-beds', 'storytelling', 'seam-reading', 'war-drums');
   for (const w of ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city']) s.dragon.wins[w] = 1;
   rich(s);
   const def = roomDef(id)!;

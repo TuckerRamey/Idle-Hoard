@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { tick, assign, perWorker } from '../src/game/economy';
-import { addPoints, available, BRANCHES, cancelResearch, inTree, mult, openResearch, projectCost, RESEARCH, researchDef, STARTING_TREE, startResearch, tierOf } from '../src/game/research';
+import {
+  addPoints,
+  available,
+  BRANCHES,
+  cancelResearch,
+  inTree,
+  mult,
+  openResearch,
+  projectCost,
+  RESEARCH,
+  researchDef,
+  STARTING_TREE,
+  startResearch,
+  tierOf,
+} from '../src/game/research';
 import { legacyStep } from '../src/game/legacy';
 import { refineStep, ratio } from '../src/game/shaman';
 import { hoardValue } from '../src/game/economy';
@@ -18,7 +32,11 @@ describe('the tech tree', () => {
   it('every project but the root sits in one of the Research tab categories', () => {
     const ids = new Set(BRANCHES.map((b) => b.id as string));
     for (const p of RESEARCH) if (p.id !== 'scientific-method') expect(ids.has(p.branch), `${p.id} is in ${p.branch}`).toBe(true);
-    for (const b of BRANCHES) expect(RESEARCH.some((p) => p.branch === b.id), `${b.id} has projects`).toBe(true);
+    for (const b of BRANCHES)
+      expect(
+        RESEARCH.some((p) => p.branch === b.id),
+        `${b.id} has projects`,
+      ).toBe(true);
   });
 
   it('only projects whose needs are done can be picked', () => {
@@ -40,7 +58,7 @@ describe('the tech tree', () => {
     expect(s.res.stone).toBe(850);
   });
 
-  it("points made with nothing picked are saved for the next project", () => {
+  it('points made with nothing picked are saved for the next project', () => {
     const s = game();
     openResearch(s);
     addPoints(s, 3);

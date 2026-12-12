@@ -119,7 +119,8 @@ export const ROOMS: RoomDef[] = [
     id: 'den',
     name: 'Kobold den',
     worker: 'digger',
-    description: 'Where kobolds sleep, eat, and do everything kobolds do when not working. Beds set how many can stay. Kobolds here dig it bigger.',
+    description:
+      'Where kobolds sleep, eat, and do everything kobolds do when not working. Beds set how many can stay. Kobolds here dig it bigger.',
     seat: true,
     sprite: 'kobold-digger',
     motion: { kind: 'station', x: 236, y: 112, spacing: 5 },
@@ -178,7 +179,8 @@ export const ROOMS: RoomDef[] = [
     slot: true,
     name: 'Expedition room',
     worker: 'explorer',
-    description: 'Kobolds grab what they need here and go exploring. They bring back shiny things for the hoard, oddities, and now and then a discovery.',
+    description:
+      'Kobolds grab what they need here and go exploring. They bring back shiny things for the hoard, oddities, and now and then a discovery.',
     makes: 'explore',
     seat: true,
     sprite: 'kobold-scout',
@@ -214,7 +216,8 @@ export const ROOMS: RoomDef[] = [
     id: 'kitchen',
     name: 'Kitchen',
     worker: 'cook',
-    description: 'The cooks have learned what can and can\'t be eaten around the cave, and they make the greens go further by getting creative with "additives" they find lying around.',
+    description:
+      'The cooks have learned what can and can\'t be eaten around the cave, and they make the greens go further by getting creative with "additives" they find lying around.',
     does: `${TUNING.newRooms.kitchen.per * 100}% greens saved per cook, up to ${TUNING.newRooms.kitchen.cap * 100}% at ${Math.round(TUNING.newRooms.kitchen.cap / TUNING.newRooms.kitchen.per)} cooks, the most it takes.`,
     makes: 'effect',
     parent: 'fields',
@@ -263,7 +266,8 @@ export const ROOMS: RoomDef[] = [
     id: 'fish-weirs',
     name: 'Fish weirs',
     worker: 'herder',
-    description: 'Stake fences across the black water, where blind white fish swim in and cannot work out how to swim out. They eat no greens.',
+    description:
+      'Stake fences across the black water, where blind white fish swim in and cannot work out how to swim out. They eat no greens.',
     does: '14 meat a herder, and the fish eat no greens.',
     makes: 'meat',
     kind: 'pens',
@@ -326,7 +330,8 @@ export const ROOMS: RoomDef[] = [
     seat: true,
     sprite: 'kobold-woodcutter',
     motion: { kind: 'haul', lane: 1, speed: 13 },
-    firstText: 'The first stoker leaned too close to the magma and lost their eyebrows. Kobolds do not have eyebrows. Nobody knows what they lost.',
+    firstText:
+      'The first stoker leaned too close to the magma and lost their eyebrows. Kobolds do not have eyebrows. Nobody knows what they lost.',
   },
   {
     id: 'ash-pits',
@@ -343,7 +348,7 @@ export const ROOMS: RoomDef[] = [
     seat: true,
     sprite: 'kobold-miner',
     motion: { kind: 'haul', lane: 2, speed: 11 },
-    firstText: 'The first ash-pit cutter found a footprint in the rock, much bigger than a kobold\'s. They filled it in.',
+    firstText: "The first ash-pit cutter found a footprint in the rock, much bigger than a kobold's. They filled it in.",
   },
   {
     id: 'brood',
@@ -371,13 +376,15 @@ export const ROOMS: RoomDef[] = [
     seat: false,
     sprite: 'kobold-scout',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
-    firstText: 'The first guard stood at the tunnel mouth all night, spear ready. Nothing came. The guard is now convinced this is because of the spear.',
+    firstText:
+      'The first guard stood at the tunnel mouth all night, spear ready. Nothing came. The guard is now convinced this is because of the spear.',
   },
   {
     id: 'nursery',
     name: 'Nursery',
     worker: 'nurse',
-    description: 'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
+    description:
+      'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
     does: 'Arrivals 2% faster per nurse, up to 40% at 20 nurses, the most it takes.',
     makes: 'effect',
     parent: 'den',
@@ -399,7 +406,7 @@ export const ROOMS: RoomDef[] = [
     seat: false,
     sprite: 'kobold-researcher',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
-    firstText: 'The first scribe filed the lab\'s notes in order. Nobody can find anything now, but it looks very tidy.',
+    firstText: "The first scribe filed the lab's notes in order. Nobody can find anything now, but it looks very tidy.",
   },
   {
     id: 'training-pit',
@@ -419,7 +426,8 @@ export const ROOMS: RoomDef[] = [
     id: 'trading-post',
     name: 'Trading post',
     worker: 'trader',
-    description: 'Since the market town learned to fear the dragon, it trades with the warren rather than lose everything. Traders swap what the warren has too much of.',
+    description:
+      'Since the market town learned to fear the dragon, it trades with the warren rather than lose everything. Traders swap what the warren has too much of.',
     does: 'Each trader swaps a surplus good for another, 3 for 1, 30 an hour.',
     makes: 'trade',
     slot: true,
@@ -433,7 +441,7 @@ export const ROOMS: RoomDef[] = [
     id: 'dwarf-forge',
     name: 'Dwarf forge',
     worker: 'smith',
-    description: 'The dwarf hold\'s forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.',
+    description: "The dwarf hold's forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.",
     does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
     makes: 'effect',
     parent: 'quarry',
@@ -447,7 +455,7 @@ export const ROOMS: RoomDef[] = [
     id: 'scrying-pool',
     name: 'Scrying pool',
     worker: 'seer',
-    description: 'A still pool from the wizard\'s tower. Seers stare into it and tell the explorers where to look.',
+    description: "A still pool from the wizard's tower. Seers stare into it and tell the explorers where to look.",
     does: 'Discoveries turn up 5% more often per seer, up to 50% at 10 seers, the most it takes.',
     makes: 'effect',
     parent: 'shrine',
@@ -632,7 +640,8 @@ export const ROOMS: RoomDef[] = [
     seat: true,
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 6 },
-    firstText: 'The first field kobold tied a rope round their middle and went over the edge to tend the moss. They came back. The rope is a big part of the plan.',
+    firstText:
+      'The first field kobold tied a rope round their middle and went over the edge to tend the moss. They came back. The rope is a big part of the plan.',
   },
   {
     id: 'eyrie',
@@ -794,15 +803,71 @@ export interface TargetDef {
 }
 
 export const TARGETS: TargetDef[] = [
-  { id: 'farmstead', name: 'Lonely farmstead', power: 30, loot: { copper: 2_000 }, hours: 1, fears: ['angry farmers', 'pitchforks', 'a goose'] },
+  {
+    id: 'farmstead',
+    name: 'Lonely farmstead',
+    power: 30,
+    loot: { copper: 2_000 },
+    hours: 1,
+    fears: ['angry farmers', 'pitchforks', 'a goose'],
+  },
   { id: 'hamlet', name: 'Hamlet', power: 80, loot: { copper: 5_000, silver: 300 }, hours: 2, fears: ['the hamlet dog', 'a rolling cart'] },
-  { id: 'village', name: 'Village', power: 200, loot: { copper: 15_000, silver: 2_000 }, hours: 3, fears: ['the village militia', 'church bells'] },
-  { id: 'market-town', name: 'Market town', power: 500, loot: { silver: 10_000, gold: 500 }, hours: 4, fears: ['town guards', 'merchants with crossbows'] },
-  { id: 'dwarf-hold', name: 'Dwarf hold', power: 1_200, loot: { gold: 4_000, iron: 2_000, gems: 20_000 }, hours: 6, fears: ['dwarf crossbows', 'dwarf axes', 'dwarf grudges'] },
-  { id: 'wizard-tower', name: "Wizard's tower", power: 3_000, loot: { gold: 10_000, platinum: 200, gems: 100_000 }, hours: 6, fears: ['fireballs', 'being turned into a newt'] },
-  { id: 'walled-city', name: 'Walled city', power: 8_000, loot: { gold: 60_000, platinum: 3_000 }, hours: 8, fears: ['siege engines', 'boiling oil', 'heroes'] },
-  { id: 'ancient-keep', name: 'The ancient keep', power: 12_000, loot: { gold: 80_000, platinum: 8_000, gems: 400_000 }, hours: 10, fears: ['the keep\'s old guardians', 'stairs that go the wrong way', 'yesterday'] },
-  { id: 'kings-castle', name: "The king's castle", power: 20_000, loot: { platinum: 40_000, gems: 2_000_000 }, hours: 12, fears: ['knights', 'the king himself', 'dragonslayers'] },
+  {
+    id: 'village',
+    name: 'Village',
+    power: 200,
+    loot: { copper: 15_000, silver: 2_000 },
+    hours: 3,
+    fears: ['the village militia', 'church bells'],
+  },
+  {
+    id: 'market-town',
+    name: 'Market town',
+    power: 500,
+    loot: { silver: 10_000, gold: 500 },
+    hours: 4,
+    fears: ['town guards', 'merchants with crossbows'],
+  },
+  {
+    id: 'dwarf-hold',
+    name: 'Dwarf hold',
+    power: 1_200,
+    loot: { gold: 4_000, iron: 2_000, gems: 20_000 },
+    hours: 6,
+    fears: ['dwarf crossbows', 'dwarf axes', 'dwarf grudges'],
+  },
+  {
+    id: 'wizard-tower',
+    name: "Wizard's tower",
+    power: 3_000,
+    loot: { gold: 10_000, platinum: 200, gems: 100_000 },
+    hours: 6,
+    fears: ['fireballs', 'being turned into a newt'],
+  },
+  {
+    id: 'walled-city',
+    name: 'Walled city',
+    power: 8_000,
+    loot: { gold: 60_000, platinum: 3_000 },
+    hours: 8,
+    fears: ['siege engines', 'boiling oil', 'heroes'],
+  },
+  {
+    id: 'ancient-keep',
+    name: 'The ancient keep',
+    power: 12_000,
+    loot: { gold: 80_000, platinum: 8_000, gems: 400_000 },
+    hours: 10,
+    fears: ["the keep's old guardians", 'stairs that go the wrong way', 'yesterday'],
+  },
+  {
+    id: 'kings-castle',
+    name: "The king's castle",
+    power: 20_000,
+    loot: { platinum: 40_000, gems: 2_000_000 },
+    hours: 12,
+    fears: ['knights', 'the king himself', 'dragonslayers'],
+  },
 ];
 
 /**
@@ -812,32 +877,59 @@ export const TARGETS: TargetDef[] = [
  */
 const DEEP_BANDS: { names: [string, string][]; loot: TargetDef['loot']; fears: string[] }[] = [
   {
-    names: [["Spore-gatherers' camp", 'The puffball hall'], ["A hermit's hollow", 'The fungus court'], ["The rot-farmers' terraces", 'The mushroom kingdom']],
+    names: [
+      ["Spore-gatherers' camp", 'The puffball hall'],
+      ["A hermit's hollow", 'The fungus court'],
+      ["The rot-farmers' terraces", 'The mushroom kingdom'],
+    ],
     loot: { greens: 1_500, wood: 1_200, oil: 150 },
-    fears: ['spore clouds', 'the fungus court\'s spearmen', 'a mushroom that was not a mushroom'],
+    fears: ['spore clouds', "the fungus court's spearmen", 'a mushroom that was not a mushroom'],
   },
   {
-    names: [["A blind fishers' raft", 'The drowned chapel'], ["A pearl-diver's grotto", 'The black lighthouse'], ['The eel-folk weirs', 'The sunless harbour']],
+    names: [
+      ["A blind fishers' raft", 'The drowned chapel'],
+      ["A pearl-diver's grotto", 'The black lighthouse'],
+      ['The eel-folk weirs', 'The sunless harbour'],
+    ],
     loot: { gems: 15_000, silver: 1_000, oil: 300 },
     fears: ['the black water', 'eel-folk harpoons', 'something under the boat'],
   },
   {
-    names: [["A scavengers' den", 'The sunken market'], ['The collapsed library', 'The old mint'], ["A ghoul-warden's post", 'The buried palace']],
+    names: [
+      ["A scavengers' den", 'The sunken market'],
+      ['The collapsed library', 'The old mint'],
+      ["A ghoul-warden's post", 'The buried palace'],
+    ],
     loot: { platinum: 150, eggs: 3 },
     fears: ['falling masonry', 'ghouls', 'a street that ended'],
   },
   {
-    names: [['A salamander nest', 'The cinder foundry'], ['The obsidian quarry', "The fire-giants' gate"], ["An ash-wyrm's wallow", "The giants' forge"]],
+    names: [
+      ['A salamander nest', 'The cinder foundry'],
+      ['The obsidian quarry', "The fire-giants' gate"],
+      ["An ash-wyrm's wallow", "The giants' forge"],
+    ],
     loot: { iron: 800, arms: 1 },
     fears: ['the heat', 'fire-giants', 'the floor being lava'],
   },
 ];
 
-const slug = (n: string) => n.toLowerCase().replace(/'/g, '').replace(/^the |^an? /, '').replace(/[^a-z]+/g, '-').replace(/-$/, '');
+const slug = (n: string) =>
+  n
+    .toLowerCase()
+    .replace(/'/g, '')
+    .replace(/^the |^an? /, '')
+    .replace(/[^a-z]+/g, '-')
+    .replace(/-$/, '');
 
 export const DEEP_TARGETS: TargetDef[] = DEEP_BANDS.flatMap((b, band) =>
   b.names.flatMap(([quick, big], slot) =>
-    ([[quick, false], [big, true]] as const).map(([name, isBig]) => ({
+    (
+      [
+        [quick, false],
+        [big, true],
+      ] as const
+    ).map(([name, isBig]) => ({
       id: `deep-${slug(name)}`,
       name,
       power: isBig ? TUNING.depths.bigPower : TUNING.depths.quickPower,

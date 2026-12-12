@@ -80,7 +80,9 @@ export class Chatter {
     // who it might pass to: near enough, quiet, and not already in this ripple
     const r = rippleRadius(ripple.echoes);
     const r2 = r * r;
-    const pool = near.filter((o) => !ripple.members.has(o.id) && (this.cooldown.get(o.id) ?? 0) <= now && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 <= r2);
+    const pool = near.filter(
+      (o) => !ripple.members.has(o.id) && (this.cooldown.get(o.id) ?? 0) <= now && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 <= r2,
+    );
     for (let k = 0; k < CHATTER.picks && pool.length; k++) {
       const o = pool.splice(Math.floor(this.rand() * pool.length), 1)[0];
       if (this.rand() >= CHATTER.echoChance) continue;

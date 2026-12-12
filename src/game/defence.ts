@@ -94,7 +94,15 @@ export interface DefenceOutcome {
  * Watch casualties (the caller owns the Watch) and trophies (each attacker
  * leaves different ones).
  */
-export function defendHome(state: GameState, attack: number, foe: string, causes: string[], t: number, rand: () => number, guards = watchGuards(state)): DefenceOutcome {
+export function defendHome(
+  state: GameState,
+  attack: number,
+  foe: string,
+  causes: string[],
+  t: number,
+  rand: () => number,
+  guards = watchGuards(state),
+): DefenceOutcome {
   const def = homeDefence(state, t, guards);
   const ratio = def.total / Math.max(1e-9, attack);
   const q = rand();
@@ -102,7 +110,18 @@ export function defendHome(state: GameState, attack: number, foe: string, causes
   const margin = ratio * (1 + C.luck - q * 2 * C.luck);
   const lossK = TUNING.raidLossBase * mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides'));
   const share = marginLoss(lossK, margin, won);
-  const out: DefenceOutcome = { won, margin, result: fightResult(margin), trophies: won ? lootShare(margin) : 0, guardsLost: 0, idleLost: 0, taken: {}, gemsTaken: 0, hurt: false, lines: [] };
+  const out: DefenceOutcome = {
+    won,
+    margin,
+    result: fightResult(margin),
+    trophies: won ? lootShare(margin) : 0,
+    guardsLost: 0,
+    idleLost: 0,
+    taken: {},
+    gemsTaken: 0,
+    hurt: false,
+    lines: [],
+  };
   // defenders fall at the raid rate; kit halves it
   let lostRuned = 0;
   const fall = (n: number, kitted: number, runed: number) => {
@@ -152,7 +171,10 @@ export function defendHome(state: GameState, attack: number, foe: string, causes
     }
     if (def.dragon > 0 && margin < C.hurtBelow) {
       out.hurt = true;
-      state.dragon.restUntil = Math.max(state.dragon.restUntil, t + TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) * HOUR * 1000);
+      state.dragon.restUntil = Math.max(
+        state.dragon.restUntil,
+        t + TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) * HOUR * 1000,
+      );
     }
   }
   return out;

@@ -140,7 +140,9 @@ function garnishStep(state: GameState, hours: number): string[] {
         d.jewelled = true;
         const first = recordForm(state, JEWELLED);
         noteJewelled(state, jewels(state).length, first);
-        lines.push(`The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
+        lines.push(
+          `The dragon's hide is so full of jewels it glitters in the dark. The explorers say they can find gems by the light of it.${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`,
+        );
       }
     }
   }
@@ -151,7 +153,11 @@ function garnishStep(state: GameState, hours: number): string[] {
 export function hoardNeed(size: number): number {
   const steep = Math.min(Math.max(0, size - TUNING.hatchSize), TUNING.adultSize - TUNING.hatchSize);
   const gentle = Math.max(0, size - TUNING.adultSize);
-  return TUNING.hoardNeedBase * TUNING.hoardNeedGrowth ** (steep / TUNING.hoardNeedStep) * TUNING.adultNeedGrowth ** (gentle / TUNING.hoardNeedStep);
+  return (
+    TUNING.hoardNeedBase *
+    TUNING.hoardNeedGrowth ** (steep / TUNING.hoardNeedStep) *
+    TUNING.adultNeedGrowth ** (gentle / TUNING.hoardNeedStep)
+  );
 }
 
 /** The biggest the lair lets it be, with the hoard taking its share first. */
@@ -163,7 +169,8 @@ export function lairRoom(state: GameState): number {
 export function sizeForHoard(worth: number): number {
   if (worth < TUNING.hoardNeedBase) return TUNING.hatchSize;
   const atAdult = hoardNeed(TUNING.adultSize);
-  if (worth <= atAdult) return TUNING.hatchSize + (TUNING.hoardNeedStep * Math.log(worth / TUNING.hoardNeedBase)) / Math.log(TUNING.hoardNeedGrowth);
+  if (worth <= atAdult)
+    return TUNING.hatchSize + (TUNING.hoardNeedStep * Math.log(worth / TUNING.hoardNeedBase)) / Math.log(TUNING.hoardNeedGrowth);
   return TUNING.adultSize + (TUNING.hoardNeedStep * Math.log(worth / atAdult)) / Math.log(TUNING.adultNeedGrowth);
 }
 
@@ -183,9 +190,9 @@ export function researchPacesLeft(state: GameState): number | null {
 
 /** Said the first time each seasoning goes into its meat in a run. */
 const SEASON_LINES: Record<MetalId, string> = {
-  copper: 'The kobolds started mixing copper into the dragon\'s meat. It crunches. The dragon grows like it used to.',
+  copper: "The kobolds started mixing copper into the dragon's meat. It crunches. The dragon grows like it used to.",
   silver: 'The silver has made the meat look fancy. The kobolds have started calling it a roast.',
-  gold: 'The kobolds have started adding gold to the dragon\'s meat. It hasn\'t seemed to notice, apart from growing faster.',
+  gold: "The kobolds have started adding gold to the dragon's meat. It hasn't seemed to notice, apart from growing faster.",
   platinum: 'The dragon is eating platinum now. The kobolds serve it very carefully, on the good plate.',
 };
 
@@ -246,7 +253,8 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
     const after = look(d.size);
     if (after !== before) {
       out.lines.push(`The dragon has grown into ${/^[AEIOU]/.test(after.name) ? 'an' : 'a'} ${after.name.toLowerCase()}.`);
-      if (before.from < TUNING.adultSize && after.from >= TUNING.adultSize) out.lines.push('The dragon has stopped growing out and started growing opinions. It grows much slower now.');
+      if (before.from < TUNING.adultSize && after.from >= TUNING.adultSize)
+        out.lines.push('The dragon has stopped growing out and started growing opinions. It grows much slower now.');
     }
     // Elder: the first evolution, into the form of what it ate most
     if (!d.form && d.size >= TUNING.elderSize - 1e-9) {
@@ -255,7 +263,9 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       const def = DRAGON_FORMS[m];
       const first = recordForm(state, def);
       noteElder(state, def, first);
-      out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
+      out.lines.push(
+        `The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`,
+      );
     }
   }
   if (!researchOpen(state) && d.size >= TUNING.researchSize - 1e-9 && openResearch(state)) {

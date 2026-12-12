@@ -249,7 +249,7 @@ describe('challenges and other milestones', () => {
   });
 });
 
-describe('spending this run\'s points', () => {
+describe("spending this run's points", () => {
   it('counts what the run has earned so far, and balances out when it ends', async () => {
     const { spendablePoints } = await import('../src/game/legacy');
     const s = hatched(game(), 300);

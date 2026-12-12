@@ -30,7 +30,17 @@ export interface SimReport {
   /** Hour the market town first fell in this run. */
   marketHours: number | null;
   /** By day: kobolds, dragon size, research done, hoard worth, deaths. */
-  days: { colonists: number; day: number; kobolds: number; size: number; research: number; worth: number; died: number; discoveries: number; named: number }[];
+  days: {
+    colonists: number;
+    day: number;
+    kobolds: number;
+    size: number;
+    research: number;
+    worth: number;
+    died: number;
+    discoveries: number;
+    named: number;
+  }[];
   researchTimes: { id: string; hours: number }[];
   colonies: { hours: number; kind: string }[];
   sitesFound: number[];
@@ -90,7 +100,9 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   // research: the cheapest project it can afford
   if (!s.research.current) {
     // Wayfinding first once it's in reach, then the cheapest
-    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort((a, b) => (b.id === 'wayfinding' ? 1 : 0) - (a.id === 'wayfinding' ? 1 : 0) || projectCost(s, a).points - projectCost(s, b).points);
+    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort(
+      (a, b) => (b.id === 'wayfinding' ? 1 : 0) - (a.id === 'wayfinding' ? 1 : 0) || projectCost(s, a).points - projectCost(s, b).points,
+    );
     if (open[0] && startResearch(s, open[0].id)) log.researchTimes.push({ id: open[0].id, hours });
   }
   if (unlocked(s, 'gear') && s.kits > 5) setCraft(s, 'gear');
@@ -118,7 +130,17 @@ export function simulate(days: number, every = 1800, seed = 7, from?: GameState,
   foundWarren(s, { name: 'Snik' });
   if (!from) s.seed = seed;
   s.lastTick = T0;
-  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, marketHours: null, days: [], researchTimes: [], colonies: [], sitesFound: [], state: s };
+  const log: SimReport = {
+    hatchHours: null,
+    researchHours: null,
+    firstRaidHours: null,
+    marketHours: null,
+    days: [],
+    researchTimes: [],
+    colonies: [],
+    sitesFound: [],
+    state: s,
+  };
   let now = T0;
   const end = T0 + days * 86_400_000;
   while (now < end) {
@@ -199,7 +221,9 @@ export function simulateRuns(runs: number, days: number, every = 1800, seed = 7)
     s = newRun(s, end);
     // spend: the cheapest affordable rank, again and again
     for (;;) {
-      const next = BOOSTS.map((b) => ({ id: b.id, c: rankCost(s, b.id) })).filter((x) => x.c !== null && x.c <= s.legacy.points).sort((a, b) => a.c! - b.c!)[0];
+      const next = BOOSTS.map((b) => ({ id: b.id, c: rankCost(s, b.id) }))
+        .filter((x) => x.c !== null && x.c <= s.legacy.points)
+        .sort((a, b) => a.c! - b.c!)[0];
       if (!next || !buyRank(s, next.id)) break;
     }
     start = end;

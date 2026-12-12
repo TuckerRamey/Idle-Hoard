@@ -21,7 +21,17 @@ const on = (site: string, era = 2) => {
   settle(s, site);
   return s;
 };
-const seam = (): Discovery => ({ id: 1, kind: 'copper-seam', name: 'x', left: 100, total: 100, danger: 0.01, n: 0, foundAt: T0, deathAcc: 0 });
+const seam = (): Discovery => ({
+  id: 1,
+  kind: 'copper-seam',
+  name: 'x',
+  left: 100,
+  total: 100,
+  danger: 0.01,
+  n: 0,
+  foundAt: T0,
+  deathAcc: 0,
+});
 
 describe('locked sites open only to a line carrying their trait at rank 2', () => {
   it('the volcano needs Fire-hardened 2, the sky peak Silver-tongued 2', () => {
@@ -50,8 +60,8 @@ describe('the volcano', () => {
   it('fewer greens, more meat, charcoal, richer and deadlier seams', () => {
     const v = on('volcano');
     const c = game();
-    expect(perWorker(v, 'ash-garden') / (roomMult(c, 'fields'))).toBeCloseTo(18 * S.volcanoGreens);
-    expect(perWorker(v, 'lava-grubs') / (roomMult(c, 'pens'))).toBeCloseTo(16 * S.volcanoMeat);
+    expect(perWorker(v, 'ash-garden') / roomMult(c, 'fields')).toBeCloseTo(18 * S.volcanoGreens);
+    expect(perWorker(v, 'lava-grubs') / roomMult(c, 'pens')).toBeCloseTo(16 * S.volcanoMeat);
     expect(perWorker(v, 'charcoal-pits') / roomMult(v, 'charcoal-pits')).toBe(15);
     expect(mineRate(v, seam())).toBeCloseTo(mineRate(c, seam()) * S.volcanoSeams);
     expect(danger(v, seam())).toBeCloseTo(danger(c, seam()) * S.volcanoSeamDanger);

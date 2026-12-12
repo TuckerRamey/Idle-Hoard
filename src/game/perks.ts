@@ -23,22 +23,91 @@ const WORK = ['fields', 'pens', 'grove', 'quarry', 'expedition', 'lab', 'shrine'
 const DUG = ['den', ...WORK];
 
 export const PERKS: PerkDef[] = [
-  { id: 'taskmaster', name: 'Taskmaster', text: `Their room or colony works ${Math.round(TUNING.perk.taskmaster * 100)}% better.`, seats: [...WORK, 'site'], stacks: true },
-  { id: 'sprawling', name: 'Sprawling', text: `The colony can grow ${Math.round(TUNING.colony.sprawling * 100)}% bigger.`, seats: ['site'], stacks: true },
+  {
+    id: 'taskmaster',
+    name: 'Taskmaster',
+    text: `Their room or colony works ${Math.round(TUNING.perk.taskmaster * 100)}% better.`,
+    seats: [...WORK, 'site'],
+    stacks: true,
+  },
+  {
+    id: 'sprawling',
+    name: 'Sprawling',
+    text: `The colony can grow ${Math.round(TUNING.colony.sprawling * 100)}% bigger.`,
+    seats: ['site'],
+    stacks: true,
+  },
   { id: 'roomy', name: 'Roomy', text: `The room fits ${Math.round(TUNING.perk.roomy * 100)}% more workers.`, seats: WORK },
   { id: 'tunneler', name: 'Tunneler', text: `Diggers in this room dig ${Math.round(TUNING.perk.tunneler * 100)}% faster.`, seats: DUG },
-  { id: 'thrifty', name: 'Thrifty', text: `Digging this room costs ${Math.round(TUNING.perk.thrifty * 100)}% less wood and stone.`, seats: DUG },
+  {
+    id: 'thrifty',
+    name: 'Thrifty',
+    text: `Digging this room costs ${Math.round(TUNING.perk.thrifty * 100)}% less wood and stone.`,
+    seats: DUG,
+  },
   { id: 'snug', name: 'Snug', text: `The den sleeps ${Math.round(TUNING.perk.snug * 100)}% more.`, seats: ['den'], stacks: true },
-  { id: 'light-eaters', name: 'Light eaters', text: `${Math.round(TUNING.perk.lightEaters * 100)}% greens saved on the kobolds working the fields.`, seats: ['fields'] },
-  { id: 'careful-feeder', name: 'Careful feeder', text: `Knows just how much the grubs need, so they're fed ${Math.round(TUNING.perk.carefulFeeder * 100)}% fewer greens.`, seats: ['pens'] },
-  { id: 'packer', name: 'Packer', text: `This room's store holds ${Math.round(TUNING.perk.packer * 100)}% more.`, seats: ['fields', 'pens', 'grove', 'quarry'] },
-  { id: 'lucky', name: 'Lucky', text: `Explorers turn up oddities and gems ${Math.round(TUNING.perk.lucky * 100)}% more often.`, seats: ['expedition'] },
-  { id: 'magpie', name: 'Magpie', text: `Explorers bring back ${Math.round(TUNING.perk.magpie * 100)}% more shinies.`, seats: ['expedition'] },
-  { id: 'foreman', name: 'Foreman', text: `Kobolds on the discoveries mine ${Math.round(TUNING.perk.foreman * 100)}% faster.`, seats: ['expedition'], stacks: true },
-  { id: 'prospector', name: 'Prospector', text: `New discoveries hold ${Math.round(TUNING.perk.prospector * 100)}% more.`, seats: ['expedition'] },
-  { id: 'steady-hands', name: 'Steady hands', text: `Lab mishaps happen ${Math.round(TUNING.perk.steadyHands * 100)}% less often.`, seats: ['lab'] },
-  { id: 'quick-hands', name: 'Quick hands', text: `Crafts ${Math.round(TUNING.perk.quickHands * 100)}% faster.`, seats: ['crafter'], stacks: true },
-  { id: 'scrap-saver', name: 'Scrap saver', text: `Kits and gear take ${Math.round(TUNING.perk.scrapSaver * 100)}% less iron.`, seats: ['crafter'] },
+  {
+    id: 'light-eaters',
+    name: 'Light eaters',
+    text: `${Math.round(TUNING.perk.lightEaters * 100)}% greens saved on the kobolds working the fields.`,
+    seats: ['fields'],
+  },
+  {
+    id: 'careful-feeder',
+    name: 'Careful feeder',
+    text: `Knows just how much the grubs need, so they're fed ${Math.round(TUNING.perk.carefulFeeder * 100)}% fewer greens.`,
+    seats: ['pens'],
+  },
+  {
+    id: 'packer',
+    name: 'Packer',
+    text: `This room's store holds ${Math.round(TUNING.perk.packer * 100)}% more.`,
+    seats: ['fields', 'pens', 'grove', 'quarry'],
+  },
+  {
+    id: 'lucky',
+    name: 'Lucky',
+    text: `Explorers turn up oddities and gems ${Math.round(TUNING.perk.lucky * 100)}% more often.`,
+    seats: ['expedition'],
+  },
+  {
+    id: 'magpie',
+    name: 'Magpie',
+    text: `Explorers bring back ${Math.round(TUNING.perk.magpie * 100)}% more shinies.`,
+    seats: ['expedition'],
+  },
+  {
+    id: 'foreman',
+    name: 'Foreman',
+    text: `Kobolds on the discoveries mine ${Math.round(TUNING.perk.foreman * 100)}% faster.`,
+    seats: ['expedition'],
+    stacks: true,
+  },
+  {
+    id: 'prospector',
+    name: 'Prospector',
+    text: `New discoveries hold ${Math.round(TUNING.perk.prospector * 100)}% more.`,
+    seats: ['expedition'],
+  },
+  {
+    id: 'steady-hands',
+    name: 'Steady hands',
+    text: `Lab mishaps happen ${Math.round(TUNING.perk.steadyHands * 100)}% less often.`,
+    seats: ['lab'],
+  },
+  {
+    id: 'quick-hands',
+    name: 'Quick hands',
+    text: `Crafts ${Math.round(TUNING.perk.quickHands * 100)}% faster.`,
+    seats: ['crafter'],
+    stacks: true,
+  },
+  {
+    id: 'scrap-saver',
+    name: 'Scrap saver',
+    text: `Kits and gear take ${Math.round(TUNING.perk.scrapSaver * 100)}% less iron.`,
+    seats: ['crafter'],
+  },
 ];
 
 export function perkDef(id: string): PerkDef | undefined {
@@ -141,11 +210,12 @@ export function offerChiefPerk(state: GameState, now: number, rand: () => number
   const pool = CHIEF_PERKS.filter((p) => !taken.includes(p.id));
   if (!pool.length) return null;
   const offer: string[] = [];
-  while (offer.length < TUNING.chiefPerkChoices && pool.length) offer.push(pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0].id);
+  while (offer.length < TUNING.chiefPerkChoices && pool.length)
+    offer.push(pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0].id);
   c.offer = offer;
   return taken.length
-    ? '{chief} has picked up a new habit. Pick one on the Chief\'s card in the Kobolds tab.'
-    : '{chief} is settling in as Chief. Pick their first habit on the Chief\'s card in the Kobolds tab.';
+    ? "{chief} has picked up a new habit. Pick one on the Chief's card in the Kobolds tab."
+    : "{chief} is settling in as Chief. Pick their first habit on the Chief's card in the Kobolds tab.";
 }
 
 /** The player picks one of the Chief's offered perks. */

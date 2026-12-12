@@ -95,7 +95,13 @@ function pick<T>(xs: T[], rand: () => number): T {
 }
 
 function usedNames(state: GameState): Set<string | undefined> {
-  return new Set([state.chief?.name, ...state.named.map((k) => k.name), ...Object.values(state.candidates).flat().map((c) => c.name)]);
+  return new Set([
+    state.chief?.name,
+    ...state.named.map((k) => k.name),
+    ...Object.values(state.candidates)
+      .flat()
+      .map((c) => c.name),
+  ]);
 }
 
 function newName(state: GameState, rand: () => number): string {
@@ -105,7 +111,19 @@ function newName(state: GameState, rand: () => number): string {
 }
 
 export function newKobold(state: GameState, name: string, title: string, room: string, look: number): NamedKobold {
-  const k: NamedKobold = { id: state.nextNamedId++, name, title, room, hours: 0, elderSince: null, look, traits: [], history: [], perks: [], offer: [] };
+  const k: NamedKobold = {
+    id: state.nextNamedId++,
+    name,
+    title,
+    room,
+    hours: 0,
+    elderSince: null,
+    look,
+    traits: [],
+    history: [],
+    perks: [],
+    offer: [],
+  };
   state.named.push(k);
   return k;
 }
@@ -115,7 +133,14 @@ export function newKobold(state: GameState, name: string, title: string, room: s
  * the same room. Null unless the room has a seat nobody holds, and someone
  * there to name.
  */
-export function nameKobold(state: GameState, room: string, title: string, story: string, t: number, rand: () => number): NamedKobold | null {
+export function nameKobold(
+  state: GameState,
+  room: string,
+  title: string,
+  story: string,
+  t: number,
+  rand: () => number,
+): NamedKobold | null {
   if (!canName(state) || !roomDef(room)?.seat || !roomOpen(state, room) || holderOf(state, room)) return null;
   if ((state.crews[room] ?? 0) < 1) return null;
   state.crews[room] -= 1;
@@ -205,6 +230,8 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
   }
   lines.push(...candidateStep(state, dt, rand));
   const cap = perkCap(state);
-  for (const k of state.named) if (offerPerk(k, t, rand, cap)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
+  for (const k of state.named)
+    if (offerPerk(k, t, rand, cap))
+      lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }

@@ -2,8 +2,29 @@
 // legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
 // stair), starting a new warren, and the Line of past runs.
 
-import { canJoin, childOf, lineageFor, eraName, fillSlots, furthestEra, joinNeedsPick, nextLineage, pastAncestors } from '../game/bloodline';
-import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../game/forms';
+import {
+  canJoin,
+  childOf,
+  lineageFor,
+  eraName,
+  fillSlots,
+  furthestEra,
+  joinNeedsPick,
+  nextLineage,
+  pastAncestors,
+} from '../game/bloodline';
+import {
+  DRAGON_FORMS,
+  JEWELLED,
+  giftLine,
+  giftName,
+  giftRank,
+  isGift,
+  keepable,
+  keepableAdapt,
+  needsDrop,
+  needsDropAdapt,
+} from '../game/forms';
 import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
 import type { MetalId } from '../game/data';
 import { aOrAn } from '../game/words';
@@ -31,7 +52,20 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import { commitCap, commitCost, commitToWork, failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spareGreens, spendablePoints, buyRank } from '../game/legacy';
+import {
+  commitCap,
+  commitCost,
+  commitToWork,
+  failChallenge,
+  legacyCard,
+  newRunsOpen,
+  runGateText,
+  pourTomb,
+  sendDownStair,
+  spareGreens,
+  spendablePoints,
+  buyRank,
+} from '../game/legacy';
 import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered } from '../game/works';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
 import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
@@ -59,7 +93,13 @@ function heirloomBonus(s: GameState, id: string): string {
   }
 }
 
-const TRACK_NAME: Record<string, string> = { raids: 'Raids (the egg)', research: 'Research (the notebook)', size: 'Dragon size (the scale)', challenges: 'Challenges (the hat)', crown: 'The crown' };
+const TRACK_NAME: Record<string, string> = {
+  raids: 'Raids (the egg)',
+  research: 'Research (the notebook)',
+  size: 'Dragon size (the scale)',
+  challenges: 'Challenges (the hat)',
+  crown: 'The crown',
+};
 
 export class LineageView {
   private line = $('#lineage-line');
@@ -126,7 +166,12 @@ export class LineageView {
         const s = this.getState();
         if (!confirmTap(b, 'Tap again to pour it in')) return;
         const poured = pourTomb(s, Number(b.dataset.pour));
-        if (poured > 0) addChronicle(s, gameNow(this.getState()), `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`);
+        if (poured > 0)
+          addChronicle(
+            s,
+            gameNow(this.getState()),
+            `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`,
+          );
         this.onChange();
       });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stair]'))
@@ -144,7 +189,10 @@ export class LineageView {
     });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-work]'))
       b.addEventListener('click', () => {
-        this.workN = Math.max(0, Math.min(commitCap(this.getState(), this.chosenWork(this.getState())?.id), this.workN + Number(b.dataset.work)));
+        this.workN = Math.max(
+          0,
+          Math.min(commitCap(this.getState(), this.chosenWork(this.getState())?.id), this.workN + Number(b.dataset.work)),
+        );
         this.update();
       });
     this.workPick.addEventListener('change', () => this.update());
@@ -208,30 +256,70 @@ export class LineageView {
   update() {
     const s = this.getState();
     const leg = s.legacy;
-    const beasts = leg.bestiary.map((id) => (id === 'jewelled' ? JEWELLED.name : (DRAGON_FORMS[id as MetalId]?.name ?? trueFormDef(id)?.name ?? id)));
+    const beasts = leg.bestiary.map((id) =>
+      id === 'jewelled' ? JEWELLED.name : (DRAGON_FORMS[id as MetalId]?.name ?? trueFormDef(id)?.name ?? id),
+    );
     const earned = leg.earned.map(traitName);
-    const blood = Object.entries(leg.bloodline).map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : '')).filter(Boolean);
+    const blood = Object.entries(leg.bloodline)
+      .map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : ''))
+      .filter(Boolean);
     const site = siteDef(leg.site);
     setText(
       this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${WORKS.some((w) => workDone(s, w.id)) ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id)).map((w) => w.name.toLowerCase()).join(', ')}.` : ''}${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
+      `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${
+        WORKS.some((w) => workDone(s, w.id))
+          ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id))
+              .map((w) => w.name.toLowerCase())
+              .join(', ')}.`
+          : ''
+      }${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
     );
     // heirlooms
     const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
-    const rows: { id: string; name: string; text: string }[] = held.map((h) => ({ id: h.id, name: heirloomName(s, h.id), text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}` }));
-    if (hasCrown(s)) rows.push({ id: 'crown', name: "The old king's crown", text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.` });
+    const rows: { id: string; name: string; text: string }[] = held.map((h) => ({
+      id: h.id,
+      name: heirloomName(s, h.id),
+      text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}`,
+    }));
+    if (hasCrown(s))
+      rows.push({
+        id: 'crown',
+        name: "The old king's crown",
+        text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.`,
+      });
     // won this run: they go with the kobold who carries the egg to the next warren
     for (const h of HEIRLOOMS)
       if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
-        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new colour when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
-    if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
+        rows.push({
+          id: `${h.id}-next`,
+          name: `${heirloomName(s, h.id, true)}, from the next warren`,
+          text: heirloomTier(s, h.id)
+            ? 'Won this run. It takes its new colour when the egg goes to a new warren.'
+            : 'Won this run. It works from the next warren on.',
+        });
+    if (hasCrown(s, true) && !hasCrown(s))
+      rows.push({
+        id: 'crown-next',
+        name: "The old king's crown, from the next warren",
+        text: 'Won this run. It works from the next warren on.',
+      });
     if (leg.relics.length)
-      rows.push({ id: 'relics', name: `Deep relics, ${leg.relics.length}`, text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}` });
+      rows.push({
+        id: 'relics',
+        name: `Deep relics, ${leg.relics.length}`,
+        text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}`,
+      });
     if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the village to bring back the egg the villagers stole.' });
-    syncList(this.heirlooms, rows, (r) => r.id, () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'), (el, r) => {
-      setText(el.querySelector('b')!, r.name);
-      setText(el.querySelector('.desc')!, r.text);
-    });
+    syncList(
+      this.heirlooms,
+      rows,
+      (r) => r.id,
+      () => html('<li><div class="row-main"><b></b><div class="desc"></div></div></li>'),
+      (el, r) => {
+        setText(el.querySelector('b')!, r.name);
+        setText(el.querySelector('.desc')!, r.text);
+      },
+    );
     // challenge
     const c = leg.challenge;
     setHidden(this.chBox, !c);
@@ -244,25 +332,48 @@ export class LineageView {
     }
     // milestones
     const evo = leg.kogoat.evolution;
-    const secrets = leg.kogoat.foundRun ? BURIALS.map((b, i) => ({ id: `kogoat:${b}`, done: i < evo, text: i < evo ? `✓ ${FORMS[i].name}` : '· ???' })) : [];
-    setText(this.msSummary, `Milestones · ${leg.milestones.length + Math.min(evo, secrets.length)} of ${MILESTONES.length + secrets.length}`);
-    const rowsMs = [...MILESTONES.map((m) => ({ id: m.id, text: `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})` })), ...secrets];
-    syncList(this.milestones, rowsMs, (m) => m.id, () => document.createElement('li'), (el, m) => setText(el, m.text));
+    const secrets = leg.kogoat.foundRun
+      ? BURIALS.map((b, i) => ({ id: `kogoat:${b}`, done: i < evo, text: i < evo ? `✓ ${FORMS[i].name}` : '· ???' }))
+      : [];
+    setText(
+      this.msSummary,
+      `Milestones · ${leg.milestones.length + Math.min(evo, secrets.length)} of ${MILESTONES.length + secrets.length}`,
+    );
+    const rowsMs = [
+      ...MILESTONES.map((m) => ({ id: m.id, text: `${hasMilestone(s, m.id) ? '✓' : '·'} ${m.name} (${TRACK_NAME[m.track]})` })),
+      ...secrets,
+    ];
+    syncList(
+      this.milestones,
+      rowsMs,
+      (m) => m.id,
+      () => document.createElement('li'),
+      (el, m) => setText(el, m.text),
+    );
     // legacy
     const spend = spendablePoints(s);
-    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
-    syncList(this.boosts, BOOSTS.filter((b) => b.id !== 'snails' || s.legacy.snails.jarRun > 0), (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
-      const r = rank(s, b.id);
-      const p = pendingRank(s, b.id);
-      const cost = rankCost(s, b.id);
-      const max = TUNING.boosts[b.id].max;
-      setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}${p ? ` · +${p} next warren` : ''}`);
-      setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
-      setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
-      const go = el.querySelector('.go') as HTMLButtonElement;
-      setHidden(go, cost === null);
-      setDisabled(go, cost === null || spend < cost);
-    });
+    setText(
+      this.points,
+      `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`,
+    );
+    syncList(
+      this.boosts,
+      BOOSTS.filter((b) => b.id !== 'snails' || s.legacy.snails.jarRun > 0),
+      (b) => b.id,
+      (b) => this.boostRow(b.id),
+      (el, b) => {
+        const r = rank(s, b.id);
+        const p = pendingRank(s, b.id);
+        const cost = rankCost(s, b.id);
+        const max = TUNING.boosts[b.id].max;
+        setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}${p ? ` · +${p} next warren` : ''}`);
+        setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
+        setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
+        const go = el.querySelector('.go') as HTMLButtonElement;
+        setHidden(go, cost === null);
+        setDisabled(go, cost === null || spend < cost);
+      },
+    );
     // the end-of-run rooms and a new warren
     const open = newRunsOpen(s);
     setHidden(this.end, !open);
@@ -270,18 +381,36 @@ export class LineageView {
     setHidden(this.gate, open || !need);
     if (!open && need) setText(this.gate, `Next warren: ${need}.`);
     if (open) {
-      setText(this.tomb, `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`);
+      setText(
+        this.tomb,
+        `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`,
+      );
       this.n = Math.min(this.n, s.idle);
       setText(this.stairN, String(this.n));
-      setText(this.stair, `A stair that goes down forever. Kobolds who go down never come back; each is worth ${TUNING.legacy.stairPoints} points. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`);
+      setText(
+        this.stair,
+        `A stair that goes down forever. Kobolds who go down never come back; each is worth ${TUNING.legacy.stairPoints} points. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`,
+      );
       const card = legacyCard(s);
-      const lines = [...card.rows.map((r) => `${r.what}: ${formatNumber(r.points)}`), `Ending the run now gives ${formatNumber(card.total)} points.`];
-      syncList(this.card, lines, (l) => String(lines.indexOf(l)), () => document.createElement('li'), (el, l) => setText(el, l));
+      const lines = [
+        ...card.rows.map((r) => `${r.what}: ${formatNumber(r.points)}`),
+        `Ending the run now gives ${formatNumber(card.total)} points.`,
+      ];
+      syncList(
+        this.card,
+        lines,
+        (l) => String(lines.indexOf(l)),
+        () => document.createElement('li'),
+        (el, l) => setText(el, l),
+      );
       const key = CHALLENGES.map((x) => hasMilestone(s, `challenge:${x.id}`)).join();
       if (key !== this.pickKey) {
         this.pickKey = key;
         const was = this.pick.value;
-        this.pick.replaceChildren(new Option('None', ''), ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)));
+        this.pick.replaceChildren(
+          new Option('None', ''),
+          ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)),
+        );
         this.pick.value = was;
       }
       this.grandWork(s);
@@ -299,38 +428,60 @@ export class LineageView {
           ? `${packed.length} of ${slots} keepsake slot${slots === 1 ? '' : 's'} packed. Each one that comes along goes up a level (up to ${TUNING.keepsakes.maxLevel}), and its perk with it.${kogoatActive(s) || s.legacy.kogoat.foundRun ? ' The Kogoat needs no slot: it comes along by itself.' : ''}`
           : `Buy a Keepsake slot above to bring a special oddity along to the next warren.${s.legacy.kogoat.foundRun ? ' The Kogoat needs no slot: it comes along by itself.' : ''}`,
       );
-      syncList(this.keepPick, slots ? can : [], (k) => k.id, (k) => this.keepRow(k.id), (el, k) => {
-        const name = ODDITIES.find((o) => o.id === k.id)?.name ?? k.id;
-        const on = packed.includes(k.id);
-        const lv = leg.keepsakes.levels[k.id] ?? 0;
-        setText(el.querySelector('b')!, `${on ? '✓ ' : ''}${name}`);
-        setText(el.querySelector('.desc')!, `Level ${lv}${on ? ` → ${Math.min(TUNING.keepsakes.maxLevel, lv + 1)}` : ''}. Makes ${k.says} better as it levels.`);
-        const go = el.querySelector('.go') as HTMLButtonElement;
-        setText(go, on ? 'Leave' : 'Pack');
-        setDisabled(go, !on && packed.length >= slots);
-      });
+      syncList(
+        this.keepPick,
+        slots ? can : [],
+        (k) => k.id,
+        (k) => this.keepRow(k.id),
+        (el, k) => {
+          const name = ODDITIES.find((o) => o.id === k.id)?.name ?? k.id;
+          const on = packed.includes(k.id);
+          const lv = leg.keepsakes.levels[k.id] ?? 0;
+          setText(el.querySelector('b')!, `${on ? '✓ ' : ''}${name}`);
+          setText(
+            el.querySelector('.desc')!,
+            `Level ${lv}${on ? ` → ${Math.min(TUNING.keepsakes.maxLevel, lv + 1)}` : ''}. Makes ${k.says} better as it levels.`,
+          );
+          const go = el.querySelector('.go') as HTMLButtonElement;
+          setText(go, on ? 'Leave' : 'Pack');
+          setDisabled(go, !on && packed.length >= slots);
+        },
+      );
       const ch = CHALLENGES.find((x) => x.id === this.pick.value);
-      setText(this.pickText, ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.');
+      setText(
+        this.pickText,
+        ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.',
+      );
     }
     // the Line
     setHidden(this.lineBox, !leg.line.length);
     setText($('#line-summary'), `The Line · ${leg.line.length} past warren${leg.line.length === 1 ? '' : 's'}`);
     const past = [...leg.line].reverse();
-    syncList(this.lineList, past, (e) => String(e.run), () => document.createElement('li'), (el, e) => {
-      // past warrens never change, so each entry is built once (keeping its stories open or shut)
-      if (el.dataset.built) return;
-      el.dataset.built = '1';
-      const text = `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` + (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
-      if (!e.stories?.length) return setText(el, text);
-      const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
-      setText(d.querySelector('summary')!, text);
-      d.querySelector('ul')!.replaceChildren(...e.stories.map((k) => {
-        const li = document.createElement('li');
-        li.textContent = `${k.name}: ${k.lines.join(' ') || 'no stories yet.'}`;
-        return li;
-      }));
-      el.replaceChildren(d);
-    });
+    syncList(
+      this.lineList,
+      past,
+      (e) => String(e.run),
+      () => document.createElement('li'),
+      (el, e) => {
+        // past warrens never change, so each entry is built once (keeping its stories open or shut)
+        if (el.dataset.built) return;
+        el.dataset.built = '1';
+        const text =
+          `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` +
+          (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
+        if (!e.stories?.length) return setText(el, text);
+        const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
+        setText(d.querySelector('summary')!, text);
+        d.querySelector('ul')!.replaceChildren(
+          ...e.stories.map((k) => {
+            const li = document.createElement('li');
+            li.textContent = `${k.name}: ${k.lines.join(' ') || 'no stories yet.'}`;
+            return li;
+          }),
+        );
+        el.replaceChildren(d);
+      },
+    );
   }
 
   /** The work this warren would commit to: its era's, or the one picked in the box. */
@@ -368,13 +519,23 @@ export class LineageView {
       ? 'Finished.'
       : `It needs ${need.total} kobolds from warrens of era ${prog?.era ?? leg.era}, with at least ${need.warrens} warrens committing ${need.each} or more: ${formatNumber(p.total)} of ${need.total} so far, ${p.atMin} of ${need.warrens} warrens at ${need.each}+.`;
     const pick = own ? '' : " The first kobolds committed pick this era's work for good; the other stays on offer in later eras.";
-    const here = leg.committed ? `${formatNumber(leg.committed)} committed from this warren; while they're here, the fields keep enough workers to feed everyone. ` : '';
+    const here = leg.committed
+      ? `${formatNumber(leg.committed)} committed from this warren; while they're here, the fields keep enough workers to feed everyone. `
+      : '';
     setText(
       this.workLine,
       `${w.does} It works for every line from the warren after it's finished. ${status}${pick} Committed kobolds leave the warren for good and eat ${TUNING.works.upkeep}× a kobold's greens until the send-off, ${formatNumber(commitCost(s))} more an hour each than they eat now. ${here}Spare greens: ${formatNumber(Math.max(0, spareGreens(s)))} an hour, enough for ${formatNumber(cap)} more (${formatNumber(s.idle)} idle).`,
     );
-    const banners = (prog?.shares ?? []).map((x) => `${x.chief}'s warren (run ${x.run}): ${formatNumber(x.n)} kobold${x.n === 1 ? '' : 's'}`);
-    syncList(this.workBanners, banners, (b) => b, () => document.createElement('li'), (el, b) => setText(el, b));
+    const banners = (prog?.shares ?? []).map(
+      (x) => `${x.chief}'s warren (run ${x.run}): ${formatNumber(x.n)} kobold${x.n === 1 ? '' : 's'}`,
+    );
+    syncList(
+      this.workBanners,
+      banners,
+      (b) => b,
+      () => document.createElement('li'),
+      (el, b) => setText(el, b),
+    );
     setText(this.workNEl, String(this.workN));
     setDisabled(this.workSend, !this.workN);
   }
@@ -386,15 +547,33 @@ export class LineageView {
     if (!leg.hourglass) return;
     const here = childOf(leg.era, leg.gen);
     const opts: [string, string][] = [['0', `This warren (the next is ${eraName(here.era, here.gen).toLowerCase()})`]];
-    for (const e of pastAncestors(s)) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    for (const e of pastAncestors(s))
+      opts.push([
+        String(e.run),
+        `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
+      ]);
     opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
     fillSelect(this.ancestorPick, opts, String(leg.ancestor));
     this.sendOffJoin(s);
     const ages = agesEras(s, furthestEra(s));
     setHidden(this.agesRow, !ages.length);
-    if (ages.length) fillSelect(this.agesPick, [['0', 'No'], ...ages.map((e): [string, string] => [String(e), `Era ${e}, generation 1 (once this era)`])], String(leg.agesEra));
+    if (ages.length)
+      fillSelect(
+        this.agesPick,
+        [['0', 'No'], ...ages.map((e): [string, string] => [String(e), `Era ${e}, generation 1 (once this era)`])],
+        String(leg.agesEra),
+      );
     const next = nextLineage(s);
-    setText(this.ancestorText, `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}${next.parent2 ? `It joins ${next.parent === leg.run ? 'this warren\'s line' : `the line of run ${next.parent}`} with ${next.parent2 === leg.run ? 'this warren\'s' : `run ${next.parent2}'s`}. ` : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${Object.keys(next.bloodline).length ? Object.entries(next.bloodline).map(([g, r]) => `${traitName(g)} ${r}`).join(', ') : 'no gifts'}.`);
+    setText(
+      this.ancestorText,
+      `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}${next.parent2 ? `It joins ${next.parent === leg.run ? "this warren's line" : `the line of run ${next.parent}`} with ${next.parent2 === leg.run ? "this warren's" : `run ${next.parent2}'s`}. ` : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${
+        Object.keys(next.bloodline).length
+          ? Object.entries(next.bloodline)
+              .map(([g, r]) => `${traitName(g)} ${r}`)
+              .join(', ')
+          : 'no gifts'
+      }.`,
+    );
   }
 
   /** With the hourglass, from era 2: a second line to join, and which traits fill the slots if both lines carry too many. */
@@ -410,20 +589,34 @@ export class LineageView {
     const first = leg.ancestor > 0 && leg.line.some((e) => e.run === leg.ancestor) ? leg.ancestor : leg.run;
     const opts: [string, string][] = [['0', 'No: one line']];
     if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen, leg.site).toLowerCase()})`]);
-    for (const e of pastAncestors(s)) if (e.run !== first) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
+    for (const e of pastAncestors(s))
+      if (e.run !== first)
+        opts.push([
+          String(e.run),
+          `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
+        ]);
     fillSelect(this.joinPick, opts, opts.some((o) => o[0] === String(leg.join)) ? String(leg.join) : '0');
     if (!joined || !pick) return;
     const kept = next.bloodline;
-    setText(this.joinSlotsText, `Together the two lines carry more than a line holds (${TUNING.gifts.slots} gifts and ${TUNING.adaptations.slots} adaptations), or two that can't share a line. Tick which ones fill the slots.`);
+    setText(
+      this.joinSlotsText,
+      `Together the two lines carry more than a line holds (${TUNING.gifts.slots} gifts and ${TUNING.adaptations.slots} adaptations), or two that can't share a line. Tick which ones fill the slots.`,
+    );
     const ids = Object.keys(joined).sort((a, b) => Number(isAdaptation(a)) - Number(isAdaptation(b)) || joined[b] - joined[a]);
-    syncList(this.joinTraits, ids, (id) => id, () => this.joinTraitRow(), (el, id) => {
-      const box = el.querySelector('input')!;
-      box.dataset.id = id;
-      box.checked = id in kept;
-      // a trait can be ticked if its kind has a free slot and it doesn't clash with one already in
-      box.disabled = !(id in kept) && fillSlots(joined, [...Object.keys(kept), id])[id] === undefined;
-      setText(el.querySelector('span')!, `${traitName(id)} ${joined[id]}${isAdaptation(id) ? ' (adaptation)' : ''}`);
-    });
+    syncList(
+      this.joinTraits,
+      ids,
+      (id) => id,
+      () => this.joinTraitRow(),
+      (el, id) => {
+        const box = el.querySelector('input')!;
+        box.dataset.id = id;
+        box.checked = id in kept;
+        // a trait can be ticked if its kind has a free slot and it doesn't clash with one already in
+        box.disabled = !(id in kept) && fillSlots(joined, [...Object.keys(kept), id])[id] === undefined;
+        setText(el.querySelector('span')!, `${traitName(id)} ${joined[id]}${isAdaptation(id) ? ' (adaptation)' : ''}`);
+      },
+    );
   }
 
   private joinTraitRow(): HTMLElement {
@@ -450,17 +643,52 @@ export class LineageView {
     const dropA = needsDropAdapt(s, leg.keepAdapt);
     const parts = [
       can.length ? `one gift rank (this run earned ${can.map(giftName).join(', ')}; a line holds ${TUNING.gifts.slots} gifts)` : '',
-      canA.length ? `one adaptation rank (this run earned ${canA.map(adaptName).join(', ')}; a line holds ${TUNING.adaptations.slots})` : '',
+      canA.length
+        ? `one adaptation rank (this run earned ${canA.map(adaptName).join(', ')}; a line holds ${TUNING.adaptations.slots})`
+        : '',
     ].filter(Boolean);
-    setText(this.bloodPass, `The line keeps ${parts.join(' and ')}, or none.${drop || dropA ? ' The line is full, so pick one to let go, or the new one is lost.' : ''}`);
+    setText(
+      this.bloodPass,
+      `The line keeps ${parts.join(' and ')}, or none.${drop || dropA ? ' The line is full, so pick one to let go, or the new one is lost.' : ''}`,
+    );
     setHidden(this.giftKeep.parentElement!, !can.length);
-    if (can.length) fillSelect(this.giftKeep, [['', 'None'], ...can.map((g): [string, string] => [g, `${giftLine(g, giftRank(s, g) + 1)}`])], leg.keep ?? '');
+    if (can.length)
+      fillSelect(
+        this.giftKeep,
+        [['', 'None'], ...can.map((g): [string, string] => [g, `${giftLine(g, giftRank(s, g) + 1)}`])],
+        leg.keep ?? '',
+      );
     setHidden(this.giftDropRow, !drop);
-    if (drop) fillSelect(this.giftDrop, [['', 'Pick one'], ...Object.keys(leg.bloodline).filter(isGift).map((g): [string, string] => [g, `${giftName(g)} ${leg.bloodline[g]}`])], leg.drop ?? '');
+    if (drop)
+      fillSelect(
+        this.giftDrop,
+        [
+          ['', 'Pick one'],
+          ...Object.keys(leg.bloodline)
+            .filter(isGift)
+            .map((g): [string, string] => [g, `${giftName(g)} ${leg.bloodline[g]}`]),
+        ],
+        leg.drop ?? '',
+      );
     setHidden(this.adaptRow, !canA.length);
-    if (canA.length) fillSelect(this.adaptKeep, [['', 'None'], ...canA.map((a): [string, string] => [a, adaptLine(a, adaptRank(s, a) + 1)])], leg.keepAdapt ?? '');
+    if (canA.length)
+      fillSelect(
+        this.adaptKeep,
+        [['', 'None'], ...canA.map((a): [string, string] => [a, adaptLine(a, adaptRank(s, a) + 1)])],
+        leg.keepAdapt ?? '',
+      );
     setHidden(this.adaptDropRow, !dropA);
-    if (dropA) fillSelect(this.adaptDrop, [['', 'Pick one'], ...Object.keys(leg.bloodline).filter(isAdaptation).map((a): [string, string] => [a, `${adaptName(a)} ${leg.bloodline[a]}`])], leg.dropAdapt ?? '');
+    if (dropA)
+      fillSelect(
+        this.adaptDrop,
+        [
+          ['', 'Pick one'],
+          ...Object.keys(leg.bloodline)
+            .filter(isAdaptation)
+            .map((a): [string, string] => [a, `${adaptName(a)} ${leg.bloodline[a]}`]),
+        ],
+        leg.dropAdapt ?? '',
+      );
   }
 
   /** At the send-off: where the next egg settles, among the sites the next warren's era has open. */
@@ -471,14 +699,23 @@ export class LineageView {
     setHidden(this.siteBox, open.length < 2);
     if (open.length < 2) return;
     const pick = open.some((x) => x.id === s.legacy.nextSite) ? s.legacy.nextSite : 'old-cave';
-    fillSelect(this.sitePick, open.map((x): [string, string] => [x.id, x.name]), pick);
+    fillSelect(
+      this.sitePick,
+      open.map((x): [string, string] => [x.id, x.name]),
+      pick,
+    );
     const d = siteDef(pick);
     const forms = TRUE_FORMS.filter((f) => f.site === pick).map((f) => f.name);
-    setText(this.siteText, `${d.rules}${d.goal ? ` Goal: ${d.goal} It earns ${adaptName(d.adaptation!)}.` : ''}${forms.length ? ` From era ${TUNING.trueFormsFromEra}, an Ancient dragon here can become ${forms.map((f) => aOrAn(f)).join(' or ')}.` : ''}`);
+    setText(
+      this.siteText,
+      `${d.rules}${d.goal ? ` Goal: ${d.goal} It earns ${adaptName(d.adaptation!)}.` : ''}${forms.length ? ` From era ${TUNING.trueFormsFromEra}, an Ancient dragon here can become ${forms.map((f) => aOrAn(f)).join(' or ')}.` : ''}`,
+    );
   }
 
   private keepRow(id: string): HTMLElement {
-    const li = html('<li><div class="row-main"><b></b><div class="desc"></div></div><button type="button" class="small go">Pack</button></li>');
+    const li = html(
+      '<li><div class="row-main"><b></b><div class="desc"></div></div><button type="button" class="small go">Pack</button></li>',
+    );
     li.querySelector('.go')!.addEventListener('click', () => {
       if (togglePack(this.getState(), id)) this.onChange();
     });
@@ -486,7 +723,9 @@ export class LineageView {
   }
 
   private boostRow(id: BoostId): HTMLElement {
-    const li = html('<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy</button></li>');
+    const li = html(
+      '<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy</button></li>',
+    );
     li.querySelector('.go')!.addEventListener('click', () => {
       if (buyRank(this.getState(), id)) this.onChange();
     });

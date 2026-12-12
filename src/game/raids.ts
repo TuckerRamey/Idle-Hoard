@@ -32,12 +32,12 @@ import { deepScale, reachBlocked, relicMight } from './depths';
 const NOTES: Record<string, string> = {
   hamlet: 'a cart track nobody had noticed before',
   village: 'a signpost, pulled up whole',
-  'market-town': 'a merchant\'s ledger full of prices at the market town',
-  'dwarf-hold': 'a dwarf\'s bill for iron, with the hold\'s seal on it',
-  'wizard-tower': 'a letter addressed to the wizard\'s tower, unopened and humming',
+  'market-town': "a merchant's ledger full of prices at the market town",
+  'dwarf-hold': "a dwarf's bill for iron, with the hold's seal on it",
+  'wizard-tower': "a letter addressed to the wizard's tower, unopened and humming",
   'walled-city': 'a map to the walled city',
-  'ancient-keep': 'an old key, and a guard\'s drawing of the keep it opens',
-  'kings-castle': 'a royal summons to the king\'s castle, for a dragonslayer',
+  'ancient-keep': "an old key, and a guard's drawing of the keep it opens",
+  'kings-castle': "a royal summons to the king's castle, for a dragonslayer",
 };
 
 /** Does the warren know the way to this place? The Depths' places are always known. */
@@ -69,7 +69,9 @@ export function findPlaces(state: GameState): string[] {
   for (const t of hidden)
     if (power >= TUNING.raids.findShare * targetPower(state, t)) {
       find(state, t.id);
-      out.push(`Word reached the warren of ${aOrAn(placeName(t))} further off. The dragon listened, and thinks it could take it. It is on the raid list now.`);
+      out.push(
+        `Word reached the warren of ${aOrAn(placeName(t))} further off. The dragon listened, and thinks it could take it. It is on the raid list now.`,
+      );
     }
   return out;
 }
@@ -80,7 +82,9 @@ function findNext(state: GameState, won: string): string[] {
   const next = i >= 0 ? TARGETS[i + 1] : undefined;
   if (!next || placeFound(state, next.id)) return [];
   find(state, next.id);
-  return [`Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${placeName(next)}`}. The ${placeName(next)} is on the raid list now.`];
+  return [
+    `Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${placeName(next)}`}. The ${placeName(next)} is on the raid list now.`,
+  ];
 }
 
 export function raidsOpen(state: GameState): boolean {
@@ -129,7 +133,11 @@ export function bandMight(state: GameState, sent: number, geared: number, traine
   const r = Math.max(0, Math.min(g, runed));
   let t = Math.max(0, Math.min(sent, trained));
   let might = 0;
-  for (const [n, kit] of [[r, C.kit.runed], [g - r, C.kit.iron], [sent - g, C.kit.none]] as const) {
+  for (const [n, kit] of [
+    [r, C.kit.runed],
+    [g - r, C.kit.iron],
+    [sent - g, C.kit.none],
+  ] as const) {
     const tn = Math.min(n, t);
     t -= tn;
     might += tn * kit * C.trained + (n - tn) * kit;
@@ -149,10 +157,22 @@ export function allKit(state: GameState): number {
 
 /** Raid boosts: research, gifts, the egg, the war chief, keepsakes. */
 export function raidBoost(state: GameState): number {
-  return (1 + giftBonus(state, 'tough-hides', TUNING.gifts.toughPower)) * mult(state, 'raidPower') * eggRaid(state) * warRaid(state) * keepsakeMult(state, 'raid');
+  return (
+    (1 + giftBonus(state, 'tough-hides', TUNING.gifts.toughPower)) *
+    mult(state, 'raidPower') *
+    eggRaid(state) *
+    warRaid(state) *
+    keepsakeMult(state, 'raid')
+  );
 }
 
-export function raidPower(state: GameState, sent: number, geared = Math.min(sent, allKit(state)), trained = trainedSent(state, sent), runed = runedSent(state, geared)): number {
+export function raidPower(
+  state: GameState,
+  sent: number,
+  geared = Math.min(sent, allKit(state)),
+  trained = trainedSent(state, sent),
+  runed = runedSent(state, geared),
+): number {
   return (dragonPower(state) + bandMight(state, sent, geared, trained, runed)) * raidBoost(state);
 }
 
@@ -262,7 +282,16 @@ export function tripHours(state: GameState, target: TargetDef): number {
   // the sky peak reaches twice as far; the eyrie, Storm-born and a Storm dragon bring raids home sooner
   const sky = siteIs(state, 'sky-peak') ? TUNING.sites.skyTrips : 1;
   const storm = hasTrueForm(state, 'storm') ? TUNING.trueForms.stormTrips : 1;
-  return target.hours * f * (1 - warCampCut(state)) * (1 - eyrieCut(state)) * (1 - adaptBonus(state, 'storm-born')) * sky * storm * mult(state, 'raidTrip');
+  return (
+    target.hours *
+    f *
+    (1 - warCampCut(state)) *
+    (1 - eyrieCut(state)) *
+    (1 - adaptBonus(state, 'storm-born')) *
+    sky *
+    storm *
+    mult(state, 'raidTrip')
+  );
 }
 
 /** Hours before a place can be raided again: longer the more it has to rebuild. */
@@ -280,7 +309,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   if (reach) return reach;
   if (d.raid) return 'The dragon is away raiding.';
   if (t < d.restUntil) return 'The dragon is resting.';
-  if (d.why === 'hungry') return 'The dragon is hungry: it won\'t raid until there is meat for it. Put more herders in the animal pens.';
+  if (d.why === 'hungry') return "The dragon is hungry: it won't raid until there is meat for it. Put more herders in the animal pens.";
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';
   return null;
 }
@@ -297,7 +326,18 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
   state.runed -= runed;
   state.gear -= o.geared - runed;
   state.trained -= trained;
-  state.dragon.raid = { target: id, until: t + tripHours(state, target) * HOUR * 1000, sent: n, geared: o.geared, runed, trained, chance: o.chance, lossShare: o.lossShare, lossK: o.lossK, odds: o.odds };
+  state.dragon.raid = {
+    target: id,
+    until: t + tripHours(state, target) * HOUR * 1000,
+    sent: n,
+    geared: o.geared,
+    runed,
+    trained,
+    chance: o.chance,
+    lossShare: o.lossShare,
+    lossK: o.lossK,
+    odds: o.odds,
+  };
   state.dragon.why = 'away';
   return true;
 }
@@ -347,7 +387,11 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
-  const losses = lost ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.` : raid.sent ? ` All ${raid.sent} kobolds came home.` : '';
+  const losses = lost
+    ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.`
+    : raid.sent
+      ? ` All ${raid.sent} kobolds came home.`
+      : '';
   if (won) {
     const loot = takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
     state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
@@ -363,14 +407,16 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   } else {
     const hurt = margin < C.hurtBelow;
     state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };
-    state.dragon.restUntil = t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
+    state.dragon.restUntil =
+      t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
       `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
     );
   }
   // they rebuild: longer the more often they've been hit
   state.dragon.cooldowns[target.id] = t + rebuildHours(state, target) * HOUR * 1000;
-  if (won && winsAt(state, target.id) > 1) out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', placeName(target)));
+  if (won && winsAt(state, target.id) > 1)
+    out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', placeName(target)));
   return out;
 }
 
@@ -464,7 +510,11 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
     if (got < lift) full = true;
     if (got > 0) parts.push(`${got.toLocaleString('en-US')} ${k}`);
   }
-  return (parts.join(', ') || 'nothing much') + (heavy ? ' (all it could carry; the rest was too heavy)' : '') + (full ? ' (the lair was too full for the rest, so it was left behind)' : '');
+  return (
+    (parts.join(', ') || 'nothing much') +
+    (heavy ? ' (all it could carry; the rest was too heavy)' : '') +
+    (full ? ' (the lair was too full for the rest, so it was left behind)' : '')
+  );
 }
 
 const formatAmount = (n: number) => Math.floor(n).toLocaleString('en-US');

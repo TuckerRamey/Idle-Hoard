@@ -76,7 +76,10 @@ export function layout(state: GameState): Band[] {
     const paces = roomSize(state, room);
     const w = open ? floorWidth(paces, min) : 0;
     bands.push({
-      room, open, top, height,
+      room,
+      open,
+      top,
+      height,
       floorY: top + height - FLOOR_T,
       doorX: SHAFT_W,
       wallX: SHAFT_W + w,

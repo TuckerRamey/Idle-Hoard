@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival, foundWarren, nextSpotAt } from '../src/game/economy';
+import {
+  advanceTo,
+  assign,
+  capacity,
+  digCost,
+  fits,
+  food,
+  inRoom,
+  population,
+  spare,
+  tick,
+  working,
+  arrivalFood,
+  arrive,
+  beds,
+  arrivalSeconds,
+  nextArrival,
+  foundWarren,
+  nextSpotAt,
+} from '../src/game/economy';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
@@ -69,7 +88,7 @@ describe('rooms', () => {
     expect(digCost(s, 100, 'lair').wood).toBeCloseTo(digCost(s, 100).wood);
   });
 
-  it("diggers stop without wood or stone", () => {
+  it('diggers stop without wood or stone', () => {
     const s = game();
     s.idle = 3;
     assign(s, 'den', 3);
@@ -135,7 +154,7 @@ describe('food', () => {
     expect(arrivalFood(s)).toBe(1);
   });
 
-  it('arrivals reach full speed with a few kobolds\' worth of greens to spare, scaling evenly below that', async () => {
+  it("arrivals reach full speed with a few kobolds' worth of greens to spare, scaling evenly below that", async () => {
     const { greensEaten, pensGreens, roomOutput, eatPerKobold } = await import('../src/game/economy');
     const s = game();
     s.idle = 3;

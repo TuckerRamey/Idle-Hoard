@@ -51,7 +51,7 @@ describe('grand works', () => {
     expect(commitCap(s)).toBe(0);
   });
 
-  it('the first commit picks the era\'s work; the other stays on offer later', () => {
+  it("the first commit picks the era's work; the other stays on offer later", () => {
     const s = warren();
     expect(worksOffered(s).map((w) => w.id)).toEqual(['larder', 'tunnel']);
     commitToWork(s, 'tunnel', 5);
@@ -90,7 +90,14 @@ describe('grand works', () => {
 
   it('a warren short of the minimum adds to the total but not to the warren count', () => {
     const s = warren(200, 300);
-    s.legacy.works.larder = { era: 1, shares: [{ run: 1, chief: 'A', n: 100 }, { run: 2, chief: 'B', n: 30 }], doneRun: 0 };
+    s.legacy.works.larder = {
+      era: 1,
+      shares: [
+        { run: 1, chief: 'A', n: 100 },
+        { run: 2, chief: 'B', n: 30 },
+      ],
+      doneRun: 0,
+    };
     s.legacy.run = 3;
     commitToWork(s, 'larder', 29);
     expect(s.legacy.works.larder.doneRun).toBe(0);
@@ -98,7 +105,7 @@ describe('grand works', () => {
     expect(s.legacy.works.larder.doneRun).toBe(3);
   });
 
-  it('the fields keep enough workers while kobolds are committed, and can\'t be swapped', () => {
+  it("the fields keep enough workers while kobolds are committed, and can't be swapped", () => {
     const s = warren(60, 100);
     expect(fieldsFree(s)).toBe(60);
     commitToWork(s, 'larder', 20);

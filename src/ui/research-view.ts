@@ -8,7 +8,22 @@ import { resourceDef, type ResourceId } from '../game/data';
 import { researchPacesLeft } from '../game/dragon';
 import { food, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { available, BRANCHES, type Branch, cancelResearch, inTree, isDone, timesDone, projectCost, RESEARCH, researchDef, researchOpen, shortOf, startResearch, type ResearchDef } from '../game/research';
+import {
+  available,
+  BRANCHES,
+  type Branch,
+  cancelResearch,
+  inTree,
+  isDone,
+  timesDone,
+  projectCost,
+  RESEARCH,
+  researchDef,
+  researchOpen,
+  shortOf,
+  startResearch,
+  type ResearchDef,
+} from '../game/research';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
@@ -83,7 +98,12 @@ export class ResearchView {
     const rate = roomOutput(s, 'lab') * food(s).factor;
     if (!researchOpen(s)) {
       const r = researchPacesLeft(s);
-      setText(this.line, r === null ? 'Once the egg hatches and grows a little, the dragon will teach the kobolds how to find things out.' : `When the dragon reaches ${TUNING.researchSize} paces (${formatNumber(s.dragon.size)} now) it will teach the kobolds the scientific method.`);
+      setText(
+        this.line,
+        r === null
+          ? 'Once the egg hatches and grows a little, the dragon will teach the kobolds how to find things out.'
+          : `When the dragon reaches ${TUNING.researchSize} paces (${formatNumber(s.dragon.size)} now) it will teach the kobolds the scientific method.`,
+      );
     } else
       setText(
         this.line,
@@ -110,15 +130,29 @@ export class ResearchView {
       setHidden(sec.box, !open.length && !next.length && !done.length);
       sec.head.classList.toggle('ready', ready > 0 && !c);
       setText(sec.count, `· ${ready ? `${ready} ready · ` : ''}${done.length} of ${all.length} done`);
-      syncList(sec.list, [...open, ...next], (p) => p.id, (p) => this.row(p), (el, p) => this.fill(el, p, rate));
+      syncList(
+        sec.list,
+        [...open, ...next],
+        (p) => p.id,
+        (p) => this.row(p),
+        (el, p) => this.fill(el, p, rate),
+      );
       setHidden(sec.doneBox, !done.length);
       setText(sec.doneSummary, `Done · ${done.length}`);
-      syncList(sec.doneList, done, (p) => p.id, () => document.createElement('li'), (el, p) => setText(el, `${p.name}${p.repeats && timesDone(s, p.id) > 1 ? ` ×${timesDone(s, p.id)}` : ''}: ${p.description}`));
+      syncList(
+        sec.doneList,
+        done,
+        (p) => p.id,
+        () => document.createElement('li'),
+        (el, p) => setText(el, `${p.name}${p.repeats && timesDone(s, p.id) > 1 ? ` ×${timesDone(s, p.id)}` : ''}: ${p.description}`),
+      );
     }
   }
 
   private row(p: ResearchDef): HTMLElement {
-    const li = html(`<li><div class="row-main"><div><b></b> <span class="desc run"></span></div><div class="desc what"></div><div class="sub cost"></div></div><button type="button" class="small go">Start</button></li>`);
+    const li = html(
+      `<li><div class="row-main"><div><b></b> <span class="desc run"></span></div><div class="desc what"></div><div class="sub cost"></div></div><button type="button" class="small go">Start</button></li>`,
+    );
     li.querySelector('b')!.textContent = p.name;
     li.querySelector('.run')!.textContent = p.fromRun ? `from run ${p.fromRun}` : '';
     li.querySelector('.what')!.textContent = p.description;
@@ -137,10 +171,17 @@ export class ResearchView {
     const ok = available(s, p);
     li.classList.toggle('locked', !ok);
     const { points, cost } = projectCost(s, p);
-    const res = (Object.entries(cost) as [ResourceId, number][]).map(([r, n]) => `${formatNumber(n)} ${resourceDef(r).name.toLowerCase()}`).join(', ');
-    const time = rate > 0 ? `about ${formatHours((Math.max(0, points - s.research.banked) / rate) * 3600)}` : `${formatNumber(points)} research`;
+    const res = (Object.entries(cost) as [ResourceId, number][])
+      .map(([r, n]) => `${formatNumber(n)} ${resourceDef(r).name.toLowerCase()}`)
+      .join(', ');
+    const time =
+      rate > 0 ? `about ${formatHours((Math.max(0, points - s.research.banked) / rate) * 3600)}` : `${formatNumber(points)} research`;
     let text: string;
-    if (!ok) text = `Needs ${p.requires.filter((r) => !isDone(s, r)).map((r) => researchDef(r)?.name ?? r).join(' and ')} first.`;
+    if (!ok)
+      text = `Needs ${p.requires
+        .filter((r) => !isDone(s, r))
+        .map((r) => researchDef(r)?.name ?? r)
+        .join(' and ')} first.`;
     else {
       const short = shortOf(s, p);
       text = `${time}${res ? `, and ${res} up front` : ''}.${short.length ? ` Short of ${short.map((r) => resourceDef(r).name.toLowerCase()).join(' and ')}.` : ''}`;

@@ -23,7 +23,7 @@ import { bestFocuses, FOCUSES, focusOutput, SITE_KINDS } from '../src/game/colon
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
-const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {});
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const L = TUNING.legacy;
 
 /** Product of every research multiplier of a kind (projects that repeat are left out). */
@@ -45,7 +45,10 @@ const METAL_VALUE: Record<string, number> = { copper: 1, silver: 10, gold: 100, 
 const lootWorth = (L: Record<string, number>) => Object.entries(L).reduce((a, [k, n]) => a + (METAL_VALUE[k] ?? 0) * n, 0);
 const LOOT_NAME: Record<string, string> = { gems: 'worth of gems', wood: 'wood', oil: 'oil', eggs: 'eggs', arms: 'giant-forged arms' };
 const lootWords = (L: Record<string, number>, otherOnly = false) =>
-  Object.entries(L).filter(([k]) => !otherOnly || !(k in METAL_VALUE)).map(([k, n]) => `${n.toLocaleString('en-US')} ${LOOT_NAME[k] ?? k}`).join(', ') || '-';
+  Object.entries(L)
+    .filter(([k]) => !otherOnly || !(k in METAL_VALUE))
+    .map(([k, n]) => `${n.toLocaleString('en-US')} ${LOOT_NAME[k] ?? k}`)
+    .join(', ') || '-';
 
 /** The dragon's own might at a size. */
 function dragonPowerAt(size: number) {
@@ -55,7 +58,7 @@ function dragonPowerAt(size: number) {
 /** Seconds between arrivals with a full larder and no den elder, at an appeal and warren size. */
 function arrivalSeconds(appeal: number, pop: number, hat: number) {
   const crowd = (1 + (pop / TUNING.crowdScale) ** TUNING.crowdPower) * Math.min(1, ((pop + 1) / TUNING.earlyKobolds) ** 2);
-  return Math.max(TUNING.minArrivalSeconds, (TUNING.secondsPerAppeal / Math.max(1, appeal)) * crowd / hat);
+  return Math.max(TUNING.minArrivalSeconds, ((TUNING.secondsPerAppeal / Math.max(1, appeal)) * crowd) / hat);
 }
 
 /** ln(n!) */
@@ -72,7 +75,15 @@ function lnFact(n: number): number {
  * enough quiet kobolds in reach, so it's the most a ripple can do; a small or spread-out warren cuts it short sooner.
  */
 export function rippleAtLeast(p: number, picks: number, max: number): number[][] {
-  const exact = (n: number) => Math.exp(lnFact(picks * n) - lnFact(n - 1) - lnFact(picks * n - n + 1) - Math.log(n) + (n - 1) * Math.log(p) + (picks * n - n + 1) * Math.log(1 - p));
+  const exact = (n: number) =>
+    Math.exp(
+      lnFact(picks * n) -
+        lnFact(n - 1) -
+        lnFact(picks * n - n + 1) -
+        Math.log(n) +
+        (n - 1) * Math.log(p) +
+        (picks * n - n + 1) * Math.log(1 - p),
+    );
   const pts: number[][] = [];
   let below = 0;
   for (let n = 1; n <= max; n++) {
@@ -101,7 +112,10 @@ export function balanceData() {
     const run = i + 1;
     const mult = raidResearch * L.egg.raid[tierIn(run)];
     return {
-      label: t.name, run, power: t.power, mult: round(mult, 3),
+      label: t.name,
+      run,
+      power: t.power,
+      mult: round(mult, 3),
       pts: range(TUNING.raidSize, 1200, 10).map((s) => [s, Math.max(0, Math.ceil((t.power / mult - dragonPowerAt(s)) / ironTrained))]),
     };
   });
@@ -111,13 +125,21 @@ export function balanceData() {
   const lossK = TUNING.raidLossBase;
   const fight = [
     { label: 'Win chance', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(winChance(x) * 100, 1)]) },
-    { label: 'Loot brought home, on a win', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), x < 1 ? 0 : round(lootShare(x) * 100, 1)]) },
-    { label: 'Kobolds lost (without kit)', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(marginLoss(lossK, x, x >= 1) * 100, 1)]) },
+    {
+      label: 'Loot brought home, on a win',
+      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), x < 1 ? 0 : round(lootShare(x) * 100, 1)]),
+    },
+    {
+      label: 'Kobolds lost (without kit)',
+      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(marginLoss(lossK, x, x >= 1) * 100, 1)]),
+    },
   ];
   const mt = TARGETS.find((x) => x.id === 'market-town')!;
   const worthOf: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1000 };
   const carried = (m: number, cap: number) => {
-    let left = cap, got = 0, all = 0;
+    let left = cap,
+      got = 0,
+      all = 0;
     for (const k of ['platinum', 'gold', 'silver', 'copper']) {
       const n = (mt.loot[k as keyof typeof mt.loot] ?? 0) * m;
       const take = Math.min(n, Math.floor(left / CB.weight.coin));
@@ -129,20 +151,55 @@ export function balanceData() {
   };
   const carry300 = [0, 20, 50, 100].map((p) => ({
     label: p ? `Dragon + ${p} porters` : 'Dragon alone',
-    pts: range(0, 12, 1).map((w) => [w, round(carried(Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** w), 300 * CB.dragonCarry + p * CB.koboldCarry) * 100, 1)]),
+    pts: range(0, 12, 1).map((w) => [
+      w,
+      round(carried(Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** w), 300 * CB.dragonCarry + p * CB.koboldCarry) * 100, 1),
+    ]),
   }));
 
   // 2c. the first crusade (era 4): Watch guards in iron kit, trained, needed to hold, with the dragon home on the hoard it needs, a full line and run-5 boosts
   const lineFull = (TUNING.gifts.slots + TUNING.adaptations.slots) * 3;
   const hardy = CB.hardiness ** lineFull;
   const boost5 = raidResearch * L.egg.raid[tierIn(5)];
-  const crusade = { army: Math.round(crusadeArmy(4)), ranks: lineFull, hardy: round(hardy, 2), sets: [
-    { label: 'Full line, iron kit', pts: range(400, 1200, 20).map((s) => [s, Math.max(0, Math.ceil((crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) / (ironTrained * hardy * CB.watch)))]) },
-    { label: 'No gifts or adaptations, iron kit', pts: range(400, 1200, 20).map((s) => [s, Math.max(0, Math.ceil((crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) / (ironTrained * CB.watch)))]) },
-  ] };
+  const crusade = {
+    army: Math.round(crusadeArmy(4)),
+    ranks: lineFull,
+    hardy: round(hardy, 2),
+    sets: [
+      {
+        label: 'Full line, iron kit',
+        pts: range(400, 1200, 20).map((s) => [
+          s,
+          Math.max(
+            0,
+            Math.ceil(
+              (crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) /
+                (ironTrained * hardy * CB.watch),
+            ),
+          ),
+        ]),
+      },
+      {
+        label: 'No gifts or adaptations, iron kit',
+        pts: range(400, 1200, 20).map((s) => [
+          s,
+          Math.max(
+            0,
+            Math.ceil(
+              (crusadeArmy(4) / boost5 - dragonMight(s) * (1 + CB.hoardFury * Math.log10(1 + hoardNeed(s)))) / (ironTrained * CB.watch),
+            ),
+          ),
+        ]),
+      },
+    ],
+  };
 
   // 3. days to grow the warren, at a 300-pace dragon on the hoard it needs and 10 kinds of oddity
-  const appeal = TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) + TUNING.appealPerDragonPace * 300 + TUNING.appealPerOddity * 10;
+  const appeal =
+    TUNING.baseAppeal +
+    TUNING.appealPerWorthDecade * Math.log10(1 + hoardNeed(300)) +
+    TUNING.appealPerDragonPace * 300 +
+    TUNING.appealPerOddity * 10;
   // The Kogoat case: three burials (copper, silver, gold), so its lost-kobold encounter is on,
   // with a pile of 50,000 copper and 50,000 silver, and the town bell at its top level.
   const K = TUNING.kogoat;
@@ -153,7 +210,13 @@ export function balanceData() {
   const warrenCases = [
     { label: 'Run 1, no bonuses', hat: L.hat.beds[0], appeal, boost: 1, lost: 0 },
     { label: 'Run 3, hat tier 2', hat: L.hat.beds[tierIn(3)], appeal, boost: 1, lost: 0 },
-    { label: 'Run 3, plus the Kogoat and town bell', hat: L.hat.beds[tierIn(3)], appeal: appeal + pileAppeal, boost: bell, lost: lostPerHour },
+    {
+      label: 'Run 3, plus the Kogoat and town bell',
+      hat: L.hat.beds[tierIn(3)],
+      appeal: appeal + pileAppeal,
+      boost: bell,
+      lost: lostPerHour,
+    },
   ];
   const warren = warrenCases.map((c) => {
     let t = 0;
@@ -168,11 +231,16 @@ export function balanceData() {
   });
 
   // 4. lab-worker hours for a median project at each tier (cost by tier: base × tierCostRise per tier past the first)
-  const pts = STARTING_TREE.filter((p) => !p.repeats).map((p) => p.points).sort((a, b) => a - b);
+  const pts = STARTING_TREE.filter((p) => !p.repeats)
+    .map((p) => p.points)
+    .sort((a, b) => a - b);
   const median = pts[Math.floor(pts.length / 2)];
   const research = [0, 4].map((tier) => ({
     label: `Notebook tier ${tier}`,
-    pts: range(1, 10, 1).map((t) => [t, round((median * TUNING.tierCostRise ** (t - 1)) / (TUNING.perWorkerPerHour.research * L.notebook.research[tier]), 1)]),
+    pts: range(1, 10, 1).map((t) => [
+      t,
+      round((median * TUNING.tierCostRise ** (t - 1)) / (TUNING.perWorkerPerHour.research * L.notebook.research[tier]), 1),
+    ]),
   }));
   // every project by tier: points and the biggest resource cost, starting tree and the rest
   const fresh = newGame(0);
@@ -182,20 +250,44 @@ export function balanceData() {
     const start = all.filter((p) => p.start);
     const costs = all.map((p) => ({ p, c: projectCost(fresh, p) }));
     let big = { amount: 0, res: '', name: '' };
-    for (const { p, c } of costs) for (const [r, n] of Object.entries(c.cost)) if ((n ?? 0) > big.amount) big = { amount: n ?? 0, res: r, name: p.name };
+    for (const { p, c } of costs)
+      for (const [r, n] of Object.entries(c.cost)) if ((n ?? 0) > big.amount) big = { amount: n ?? 0, res: r, name: p.name };
     const each = costs.map(({ c }) => c.points);
     return {
-      tier: t, start: start.length, others: all.length - start.length,
-      lo: round(Math.min(...each)), hi: round(Math.max(...each)),
+      tier: t,
+      start: start.length,
+      others: all.length - start.length,
+      lo: round(Math.min(...each)),
+      hi: round(Math.max(...each)),
       startPoints: round(start.reduce((a, p) => a + projectCost(fresh, p).points, 0)),
-      resRise: round(TUNING.tierResourceRise ** (t - 1), 2), big,
+      resRise: round(TUNING.tierResourceRise ** (t - 1), 2),
+      big,
     };
   });
   // Dragon-taught: each form's project, its tier and its cost
-  const formName = (id: string) => ({ ...Object.fromEntries(TRUE_FORMS.map((f) => [f.id, f.name])), copper: 'Copper dragon', silver: 'Silver dragon', gold: 'Gold dragon', platinum: 'Platinum dragon', jewelled: 'Jewelled' } as Record<string, string>)[id] ?? id;
+  const formName = (id: string) =>
+    (
+      ({
+        ...Object.fromEntries(TRUE_FORMS.map((f) => [f.id, f.name])),
+        copper: 'Copper dragon',
+        silver: 'Silver dragon',
+        gold: 'Gold dragon',
+        platinum: 'Platinum dragon',
+        jewelled: 'Jewelled',
+      }) as Record<string, string>
+    )[id] ?? id;
   const taught = RESEARCH.filter((p) => p.branch === 'dragon').map((p) => {
     const c = projectCost(fresh, p);
-    return { form: formName(p.taughtBy ?? ''), name: p.name, tier: tierOf(p), points: round(c.points), cost: Object.entries(c.cost).map(([r, n]) => `${(n ?? 0).toLocaleString('en-US')} ${r}`).join(', '), does: p.description.split('. ').slice(1).join('. ') };
+    return {
+      form: formName(p.taughtBy ?? ''),
+      name: p.name,
+      tier: tierOf(p),
+      points: round(c.points),
+      cost: Object.entries(c.cost)
+        .map(([r, n]) => `${(n ?? 0).toLocaleString('en-US')} ${r}`)
+        .join(', '),
+      does: p.description.split('. ').slice(1).join('. '),
+    };
   });
   const treePoints = round(STARTING_TREE.reduce((a, p) => a + projectCost(fresh, p).points, 0));
   // when key 1 lands: days for a lab to research the whole starting tree. Points a researcher an
@@ -212,7 +304,8 @@ export function balanceData() {
   // 5. wood and stone to dig the lair big enough for the dragon (hoard's own room left out)
   const k = TUNING.digCostStep / Math.log(1 + TUNING.digCostRise);
   const base = TUNING.digCostBase.wood + TUNING.digCostBase.stone;
-  const dug = (size: number, from = TUNING.lairStart) => base * k * ((1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** (from / TUNING.digCostStep));
+  const dug = (size: number, from = TUNING.lairStart) =>
+    base * k * ((1 + TUNING.digCostRise) ** (size / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** (from / TUNING.digCostStep));
   const lair = range(100, 500, 5).map((s) => [s, round(Math.max(0, dug(s / TUNING.lairShare)))]);
 
   // 6. wood and stone to dig the den for a warren, plain and with every bonus a well-played run has:
@@ -227,8 +320,13 @@ export function balanceData() {
     { label: 'Run 5, all bonuses', beds: bedResearch * snug * L.hat.beds[tierIn(5)], cost: digResearch * thrifty },
   ];
   const den = denCases.map((c) => ({
-    label: c.label, pacesPerBed: round(TUNING.pacesPerBed / c.beds, 2), costMult: round(c.cost, 3),
-    pts: range(50, 1200, 10).map((n) => [n, round(Math.max(0, dug(Math.max(TUNING.denStart, (n * TUNING.pacesPerBed) / c.beds), TUNING.denStart)) * c.cost)]),
+    label: c.label,
+    pacesPerBed: round(TUNING.pacesPerBed / c.beds, 2),
+    costMult: round(c.cost, 3),
+    pts: range(50, 1200, 10).map((n) => [
+      n,
+      round(Math.max(0, dug(Math.max(TUNING.denStart, (n * TUNING.pacesPerBed) / c.beds), TUNING.denStart)) * c.cost),
+    ]),
   }));
 
   // 7. the snails: how many over a run by Snail burrow rank, and what they'd spend an hour against room size
@@ -247,19 +345,40 @@ export function balanceData() {
   // every snail in a room of this size, each at its pace an hour; wood per hour (stone is the same)
   const snailCost = snailCount.map((c) => ({
     label: `${c.cap} snails`,
-    pts: range(20, 1000, 10).map((size) => [size, round(c.cap * SN.pacesPerHour * TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** (Math.max(0, size - TUNING.workRoomDigOffset) / TUNING.digCostStep), 1)]),
+    pts: range(20, 1000, 10).map((size) => [
+      size,
+      round(
+        c.cap *
+          SN.pacesPerHour *
+          TUNING.digCostBase.wood *
+          (1 + TUNING.digCostRise) ** (Math.max(0, size - TUNING.workRoomDigOffset) / TUNING.digCostStep),
+        1,
+      ),
+    ]),
   }));
   const snails = {
-    count: snailCount, cost: snailCost, full: snailFull,
-    pacesPerHour: SN.pacesPerHour, digPerKobold: TUNING.digPacesPerHour, woodPerWorker: TUNING.perWorkerPerHour.wood,
-    breedHours: SN.breedHours, breedPer: SN.breedPer, reserve: SN.reserveStart, storeHours: TUNING.storageHours, pacesPerWorker: TUNING.pacesPerWorker, roomStart: TUNING.roomStart,
+    count: snailCount,
+    cost: snailCost,
+    full: snailFull,
+    pacesPerHour: SN.pacesPerHour,
+    digPerKobold: TUNING.digPacesPerHour,
+    woodPerWorker: TUNING.perWorkerPerHour.wood,
+    breedHours: SN.breedHours,
+    breedPer: SN.breedPer,
+    reserve: SN.reserveStart,
+    storeHours: TUNING.storageHours,
+    pacesPerWorker: TUNING.pacesPerWorker,
+    roomStart: TUNING.roomStart,
   };
 
   // 8. elders: how long an empty room seat waits for a name, and for an elder, by crew size.
   // A room tells a story every stories.hours worker-hours (well fed), and while its seat is
   // empty the story names someone. The named kobold becomes elder after elderHours more.
   const elders = {
-    storyHours: TUNING.stories.hours, elderHours: TUNING.elderHours, candidateHours: TUNING.candidateHours, candidatesMax: TUNING.candidatesMax,
+    storyHours: TUNING.stories.hours,
+    elderHours: TUNING.elderHours,
+    candidateHours: TUNING.candidateHours,
+    candidatesMax: TUNING.candidatesMax,
     sets: [
       { label: 'Until someone is named', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n, 2)]) },
       { label: 'Until they are elder', pts: range(1, 60, 1).map((n) => [n, round(TUNING.stories.hours / n + TUNING.elderHours, 2)]) },
@@ -275,27 +394,45 @@ export function balanceData() {
   const spareK = TUNING.arrivalFoodKobolds;
   const fieldFit = (size: number) => Math.floor(size / TUNING.pacesPerWorker + 1e-9);
   const food = {
-    roomStart: TUNING.fieldsStart, pacesPerWorker: TUNING.pacesPerWorker, greens: G, eat, herd, spareK,
+    roomStart: TUNING.fieldsStart,
+    pacesPerWorker: TUNING.pacesPerWorker,
+    greens: G,
+    eat,
+    herd,
+    spareK,
     startGreens: TUNING.startStock.greens,
     sets: [
       { label: 'Arrivals stop, pens empty', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * G) / eat, 1)]) },
       { label: 'Full speed, pens empty', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, (fieldFit(s) * G) / eat - spareK), 1)]) },
-      { label: 'Arrivals stop, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * (G - herd)) / eat, 1)]) },
-      { label: 'Full speed, pens as full as the fields', pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, (fieldFit(s) * (G - herd)) / eat - spareK), 1)]) },
+      {
+        label: 'Arrivals stop, pens as full as the fields',
+        pts: range(10, 150, 10).map((s) => [s, round((fieldFit(s) * (G - herd)) / eat, 1)]),
+      },
+      {
+        label: 'Full speed, pens as full as the fields',
+        pts: range(10, 150, 10).map((s) => [s, round(Math.max(0, (fieldFit(s) * (G - herd)) / eat - spareK), 1)]),
+      },
     ],
   };
 
   // 10. digging a work room: wood for each worker's space, and in all from the starting room.
   // Work rooms dig as if workRoomDigOffset paces smaller than they are. Stone is the same.
   const workDug = (from: number, to: number) =>
-    TUNING.digCostBase.wood * k * ((1 + TUNING.digCostRise) ** ((to - TUNING.workRoomDigOffset) / TUNING.digCostStep) - (1 + TUNING.digCostRise) ** ((from - TUNING.workRoomDigOffset) / TUNING.digCostStep));
+    TUNING.digCostBase.wood *
+    k *
+    ((1 + TUNING.digCostRise) ** ((to - TUNING.workRoomDigOffset) / TUNING.digCostStep) -
+      (1 + TUNING.digCostRise) ** ((from - TUNING.workRoomDigOffset) / TUNING.digCostStep));
   const startFit = Math.floor(TUNING.roomStart / TUNING.pacesPerWorker);
   const P = TUNING.pacesPerWorker;
   const workDig = {
-    startFit, offset: TUNING.workRoomDigOffset,
+    startFit,
+    offset: TUNING.workRoomDigOffset,
     sets: [
-      { label: 'In all, from the starting room', pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug(TUNING.roomStart, n * P))]) },
-      { label: 'For this worker\'s space alone', pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug((n - 1) * P, n * P), 1)]) },
+      {
+        label: 'In all, from the starting room',
+        pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug(TUNING.roomStart, n * P))]),
+      },
+      { label: "For this worker's space alone", pts: range(startFit + 1, 100, 1).map((n) => [n, round(workDug((n - 1) * P, n * P), 1)]) },
     ],
   };
 
@@ -308,10 +445,22 @@ export function balanceData() {
     return easy + Math.max(0, to - Math.max(from, TUNING.easyDigPaces)) / D0;
   };
   const start = {
-    roomStart: TUNING.roomStart, fieldsStart: TUNING.fieldsStart, denStart: TUNING.denStart, easyPaces: TUNING.easyDigPaces, easyMult: TUNING.easyDigMult,
-    perWorker: TUNING.pacesPerWorker, perBed: TUNING.pacesPerBed, greens: G, eat, spareK, digPerHour: D0,
+    roomStart: TUNING.roomStart,
+    fieldsStart: TUNING.fieldsStart,
+    denStart: TUNING.denStart,
+    easyPaces: TUNING.easyDigPaces,
+    easyMult: TUNING.easyDigMult,
+    perWorker: TUNING.pacesPerWorker,
+    perBed: TUNING.pacesPerBed,
+    greens: G,
+    eat,
+    spareK,
+    digPerHour: D0,
     sets: [
-      { label: 'Easy first ' + TUNING.easyDigPaces + ' paces', pts: range(TUNING.roomStart, 200, 5).map((s) => [s, round(easyHours(s), 1)]) },
+      {
+        label: 'Easy first ' + TUNING.easyDigPaces + ' paces',
+        pts: range(TUNING.roomStart, 200, 5).map((s) => [s, round(easyHours(s), 1)]),
+      },
       { label: 'Normal speed all the way', pts: range(TUNING.roomStart, 200, 5).map((s) => [s, round((s - TUNING.roomStart) / D0, 1)]) },
     ],
   };
@@ -321,8 +470,14 @@ export function balanceData() {
     const t = tierIn(run);
     const shine = L.egg.shine[t];
     return {
-      run, tier: t,
-      shine, raid: L.egg.raid[t], grow: L.scale.grow[t], meat: L.scale.meat[t], research: L.notebook.research[t], beds: L.hat.beds[t],
+      run,
+      tier: t,
+      shine,
+      raid: L.egg.raid[t],
+      grow: L.scale.grow[t],
+      meat: L.scale.meat[t],
+      research: L.notebook.research[t],
+      beds: L.hat.beds[t],
       ceiling: round((TUNING.hoardNeedStep * Math.log(shine)) / Math.log(TUNING.hoardNeedGrowth), 1),
       ceilingAdult: round((TUNING.hoardNeedStep * Math.log(shine)) / Math.log(TUNING.adultNeedGrowth), 0),
       hoursTo300: round((300 - TUNING.hatchSize) / (TUNING.growPerHour * L.scale.grow[t])),
@@ -334,59 +489,122 @@ export function balanceData() {
   const metalValue: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1000 };
   const ELDER = 600;
   const ANCIENT = 1000;
-  const seasons = [['Plain meat', TUNING.adultSlow, 'none'] as const, ...Object.entries<number>(TUNING.seasonGrow).map(([m, g]) => [m[0].toUpperCase() + m.slice(1), g, m] as const)];
+  const seasons = [
+    ['Plain meat', TUNING.adultSlow, 'none'] as const,
+    ...Object.entries<number>(TUNING.seasonGrow).map(([m, g]) => [m[0].toUpperCase() + m.slice(1), g, m] as const),
+  ];
   const daysFor = (paces: number, g: number) => round(paces / (TUNING.growPerHour * g) / 24, 1);
-  const costDay = (size: number, m: string) => (m === 'none' ? '' : `${Math.round((hoardNeed(size) * TUNING.seasonCostPerDay) / metalValue[m]).toLocaleString('en-US')} ${m}`);
+  const costDay = (size: number, m: string) =>
+    m === 'none' ? '' : `${Math.round((hoardNeed(size) * TUNING.seasonCostPerDay) / metalValue[m]).toLocaleString('en-US')} ${m}`;
   const adult = {
-    size: TUNING.adultSize, elder: ELDER, ancient: ANCIENT,
+    size: TUNING.adultSize,
+    elder: ELDER,
+    ancient: ANCIENT,
     need: [TUNING.adultSize, ELDER, ANCIENT].map((x) => round(hoardNeed(x))),
-    rows: seasons.map(([name, g, m]) => ({ name, grow: g, toElder: daysFor(ELDER - TUNING.adultSize, g), toAncient: daysFor(ANCIENT - ELDER, g), atAdult: costDay(TUNING.adultSize, m), atElder: costDay(ELDER, m), atAncient: costDay(ANCIENT, m) })),
+    rows: seasons.map(([name, g, m]) => ({
+      name,
+      grow: g,
+      toElder: daysFor(ELDER - TUNING.adultSize, g),
+      toAncient: daysFor(ANCIENT - ELDER, g),
+      atAdult: costDay(TUNING.adultSize, m),
+      atElder: costDay(ELDER, m),
+      atAncient: costDay(ANCIENT, m),
+    })),
   };
   // the gem garnish: gems eaten growing from one size to another = ∫ size × garnishPerPaceDay d(days),
   // with days per pace = 1 ÷ (growPerHour × growth × 24)
-  const gemsBetween = (a: number, b: number, g: number) => Math.round((TUNING.garnishPerPaceDay * (b * b - a * a)) / 2 / (TUNING.growPerHour * g * 24));
+  const gemsBetween = (a: number, b: number, g: number) =>
+    Math.round((TUNING.garnishPerPaceDay * (b * b - a * a)) / 2 / (TUNING.growPerHour * g * 24));
   const garnish = {
     perDay: [TUNING.adultSize, ELDER, ANCIENT].map((x) => round(x * TUNING.garnishPerPaceDay, 1)),
     jewelledGems: TUNING.jewelledAt * TUNING.jewelEaten,
-    rows: seasons.map(([name, g]) => ({ name, toElder: gemsBetween(TUNING.adultSize, ELDER, g), toAncient: gemsBetween(ELDER, ANCIENT, g) })),
+    rows: seasons.map(([name, g]) => ({
+      name,
+      toElder: gemsBetween(TUNING.adultSize, ELDER, g),
+      toAncient: gemsBetween(ELDER, ANCIENT, g),
+    })),
   };
 
   // the Chief's perks, each next to something already in the game
   const C = TUNING.chiefPerk;
   const eye = TUNING.boosts.eye.each;
-  const appealAt = (worth: number, size: number) => TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + worth) + TUNING.appealPerDragonPace * size;
+  const appealAt = (worth: number, size: number) =>
+    TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + worth) + TUNING.appealPerDragonPace * size;
   const early = appealAt(1e4, 30);
   const late = appealAt(1e9, 300);
   const chief = [
-    { perk: 'Rallying', does: `all work +${C.rallying * 100}%`, early: `${round(C.rallying / eye, 2)} ranks of Chief's eye`, late: 'the same' },
+    {
+      perk: 'Rallying',
+      does: `all work +${C.rallying * 100}%`,
+      early: `${round(C.rallying / eye, 2)} ranks of Chief's eye`,
+      late: 'the same',
+    },
     { perk: 'Haggler', does: `raid loot +${C.haggler * 100}%`, early: 'no raids yet', late: `+${C.haggler * 100}% of every raid` },
     { perk: 'Big talker', does: `arrivals +${C.bigTalker * 100}%`, early: `+${C.bigTalker * 100}% kobolds`, late: 'the same' },
-    { perk: 'Scavenger', does: `the Chief's copper ×${C.scavenger}`, early: `+${(TUNING.chiefCopperPerHour * (C.scavenger - 1) * 24).toLocaleString('en-US')} copper a day`, late: 'the same, so small' },
-    { perk: 'Hoard-proud', does: `appeal +${C.hoardProud}`, early: `arrivals +${Math.round((C.hoardProud / early) * 100)}% (appeal ${round(early, 0)})`, late: `arrivals +${Math.round((C.hoardProud / late) * 100)}% (appeal ${round(late, 0)})` },
-    { perk: 'Hard taskmaster', does: `digging +${C.hardTaskmaster * 100}%`, early: `+${C.hardTaskmaster * 100}% digging`, late: 'the same' },
+    {
+      perk: 'Scavenger',
+      does: `the Chief's copper ×${C.scavenger}`,
+      early: `+${(TUNING.chiefCopperPerHour * (C.scavenger - 1) * 24).toLocaleString('en-US')} copper a day`,
+      late: 'the same, so small',
+    },
+    {
+      perk: 'Hoard-proud',
+      does: `appeal +${C.hoardProud}`,
+      early: `arrivals +${Math.round((C.hoardProud / early) * 100)}% (appeal ${round(early, 0)})`,
+      late: `arrivals +${Math.round((C.hoardProud / late) * 100)}% (appeal ${round(late, 0)})`,
+    },
+    {
+      perk: 'Hard taskmaster',
+      does: `digging +${C.hardTaskmaster * 100}%`,
+      early: `+${C.hardTaskmaster * 100}% digging`,
+      late: 'the same',
+    },
   ];
 
   // metal forms at Elder: what each does for the rest of the run, against something already known
   const FM = TUNING.forms;
   const forms = [
-    { form: 'Copper dragon', does: `the Chief's habits ×${1 + FM.copperChief}`, worth: `Rallying ${round(C.rallying * (1 + FM.copperChief) * 100, 1)}%, Big talker ${round(C.bigTalker * (1 + FM.copperChief) * 100, 1)}%, Hoard-proud +${C.hoardProud * (1 + FM.copperChief)}` },
-    { form: 'Silver dragon', does: `refining ×${FM.silverRefine}`, worth: `about ${round((FM.silverRefine - 1) / eye, 2)} ranks of Chief's eye, for the shamans only` },
-    { form: 'Gold dragon', does: `appeal +${FM.goldAppeal}`, worth: `arrivals +${Math.round((FM.goldAppeal / late) * 100)}% at appeal ${round(late, 0)}` },
-    { form: 'Platinum dragon', does: 'a 5th habit for the Chief and a 5th trick for every elder', worth: `the Chief's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking charge` },
+    {
+      form: 'Copper dragon',
+      does: `the Chief's habits ×${1 + FM.copperChief}`,
+      worth: `Rallying ${round(C.rallying * (1 + FM.copperChief) * 100, 1)}%, Big talker ${round(C.bigTalker * (1 + FM.copperChief) * 100, 1)}%, Hoard-proud +${C.hoardProud * (1 + FM.copperChief)}`,
+    },
+    {
+      form: 'Silver dragon',
+      does: `refining ×${FM.silverRefine}`,
+      worth: `about ${round((FM.silverRefine - 1) / eye, 2)} ranks of Chief's eye, for the shamans only`,
+    },
+    {
+      form: 'Gold dragon',
+      does: `appeal +${FM.goldAppeal}`,
+      worth: `arrivals +${Math.round((FM.goldAppeal / late) * 100)}% at appeal ${round(late, 0)}`,
+    },
+    {
+      form: 'Platinum dragon',
+      does: 'a 5th habit for the Chief and a 5th trick for every elder',
+      worth: `the Chief's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking charge`,
+    },
   ];
 
   // gifts the line carries, by rank, and how long a line takes to fill
   const GF = TUNING.gifts;
   const giftIds = ['magpie-eyed', 'silver-tongued', 'gold-hungry', 'platinum-throated', 'sharp-eyed', 'tough-hides'] as const;
   const gifts = {
-    slots: GF.slots, inherit: GF.inherit,
-    rows: giftIds.map((id) => ({ gift: id, ranks: GF[id].map((x) => `${Math.round(x * 100)}%`), eye: round(GF[id][GF[id].length - 1] / eye, 1) })),
+    slots: GF.slots,
+    inherit: GF.inherit,
+    rows: giftIds.map((id) => ({
+      gift: id,
+      ranks: GF[id].map((x) => `${Math.round(x * 100)}%`),
+      eye: round(GF[id][GF[id].length - 1] / eye, 1),
+    })),
     fullRuns: Math.ceil((GF.slots * 3) / GF.inherit),
   };
 
   // eras and generations down one line, run by run (each warren from the last)
   const GEN = L.generationsPerEra;
-  const eras = range(1, 12, 1).map((run) => (run === 1 ? { run, era: 0, gen: 0 } : { run, era: 1 + Math.floor((run - 2) / GEN), gen: 1 + ((run - 2) % GEN) }));
+  const eras = range(1, 12, 1).map((run) =>
+    run === 1 ? { run, era: 0, gen: 0 } : { run, era: 1 + Math.floor((run - 2) / GEN), gen: 1 + ((run - 2) % GEN) },
+  );
 
   // ranks a line can hold at the start of each era: one branch down the line, against joining lines.
   // Each run passes down `inherit` rank of each kind. Joining builds the start of an era from
@@ -402,7 +620,15 @@ export function balanceData() {
     join = { ranks: Math.min(fullRanks, join.ranks + branches * GEN * GF.inherit), runs: join.runs + branches * GEN };
     return { era, oneRanks: one.ranks, oneRuns: one.runs, joinRanks: join.ranks, joinRuns: join.runs };
   });
-  const joining = { rows: joinRows, full: fullRanks, slots: GF.slots, inherit: GF.inherit, ancestors: L.joinAncestors, fromEra: L.joinFromEra, gen: GEN };
+  const joining = {
+    rows: joinRows,
+    full: fullRanks,
+    slots: GF.slots,
+    inherit: GF.inherit,
+    ancestors: L.joinAncestors,
+    fromEra: L.joinFromEra,
+    gen: GEN,
+  };
 
   // grand works: what committing costs. A committed kobold eats upkeep× a kobold's greens instead of its own food,
   // so each costs (upkeep − 1) of a kobold's greens more than before. Early: base rates. Late: every greens
@@ -425,50 +651,138 @@ export function balanceData() {
   const earlyEat = TUNING.greensPerKobold;
   const lateEat = TUNING.greensPerKobold * eatMult;
   const works = {
-    upkeep: W.upkeep, earlyField: PWg, lateField: round(lateField, 1), earlyExtra: round(extra(earlyEat), 2), lateExtra: round(extra(lateEat), 2), larderExtra: round(extra(lateEat * W.larderEat), 2),
+    upkeep: W.upkeep,
+    earlyField: PWg,
+    lateField: round(lateField, 1),
+    earlyExtra: round(extra(earlyEat), 2),
+    lateExtra: round(extra(lateEat), 2),
+    larderExtra: round(extra(lateEat * W.larderEat), 2),
     rows: [10, 20, 30, 50, 70, 100, 150].map((n) => ({
-      n, spareEarly: round(n * extra(earlyEat)), earlyWorkers: round((n * extra(earlyEat)) / PWg, 1),
-      spareLate: round(n * extra(lateEat)), lateWorkers: round((n * extra(lateEat)) / lateField, 1), larderWorkers: round((n * extra(lateEat * W.larderEat)) / lateField, 1),
+      n,
+      spareEarly: round(n * extra(earlyEat)),
+      earlyWorkers: round((n * extra(earlyEat)) / PWg, 1),
+      spareLate: round(n * extra(lateEat)),
+      lateWorkers: round((n * extra(lateEat)) / lateField, 1),
+      larderWorkers: round((n * extra(lateEat * W.larderEat)) / lateField, 1),
     })),
     list: WORKS.map((w) => {
       const nd = workNeeds(w.id);
-      return { name: w.name, era: w.era, total: nd.total, warrens: nd.warrens, each: nd.each, spareMin: round(nd.each * extra(earlyEat)), workersMin: round((nd.each * extra(earlyEat)) / PWg, 1), does: w.does };
+      return {
+        name: w.name,
+        era: w.era,
+        total: nd.total,
+        warrens: nd.warrens,
+        each: nd.each,
+        spareMin: round(nd.each * extra(earlyEat)),
+        workersMin: round((nd.each * extra(earlyEat)) / PWg, 1),
+        does: w.does,
+      };
     }),
   };
 
   // the Depths: every danger, eating and legacy points by depth, and the hatching that replaces arrivals
   const DP = TUNING.depths;
   const depths = {
-    band: DP.foundingBand, broodHours: DP.broodHours, greens: DP.greens,
-    rows: [1, 2, 3, 4, 5, 6, 8, 10, 12].map((d) => ({ depth: d, danger: round(DP.danger * DP.dangerRise ** (d - 1), 2), eat: round(DP.eatRise ** (d - 1), 2), points: round(1 + DP.pointsPerDepth * d, 2), greensWorker: round(PWg * DP.greens, 1), feeds: round((PWg * DP.greens) / (TUNING.greensPerKobold * DP.eatRise ** (d - 1)), 2) })),
+    band: DP.foundingBand,
+    broodHours: DP.broodHours,
+    greens: DP.greens,
+    rows: [1, 2, 3, 4, 5, 6, 8, 10, 12].map((d) => ({
+      depth: d,
+      danger: round(DP.danger * DP.dangerRise ** (d - 1), 2),
+      eat: round(DP.eatRise ** (d - 1), 2),
+      points: round(1 + DP.pointsPerDepth * d, 2),
+      greensWorker: round(PWg * DP.greens, 1),
+      feeds: round((PWg * DP.greens) / (TUNING.greensPerKobold * DP.eatRise ** (d - 1)), 2),
+    })),
     goal: [1, 2, 3, 4, 6, 8, 10, 12].map((d) => {
       const pts = DP.stairPoints * DP.stairRise ** (d - 1);
-      return { depth: d, paces: DP.goalSize + DP.goalPerDepth * (d - 1), stair: round(pts), hours10: round(pts / (10 * TUNING.perWorkerPerHour.explore), 1), seamSize: round(1 + DP.seamsSize * d, 2), seamSpeed: round(1 + DP.seamsSpeed * d, 2), seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2), danger: round(DP.danger * DP.dangerRise ** (d - 1), 2) };
+      return {
+        depth: d,
+        paces: DP.goalSize + DP.goalPerDepth * (d - 1),
+        stair: round(pts),
+        hours10: round(pts / (10 * TUNING.perWorkerPerHour.explore), 1),
+        seamSize: round(1 + DP.seamsSize * d, 2),
+        seamSpeed: round(1 + DP.seamsSpeed * d, 2),
+        seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2),
+        danger: round(DP.danger * DP.dangerRise ** (d - 1), 2),
+      };
     }),
-    carry: [250, 400, 600, 1000].map((size) => ({ size, dragon: size * TUNING.combat.dragonCarry * DP.walkLoads, k50: 50 * TUNING.combat.koboldCarry * DP.walkLoads, k100: 100 * TUNING.combat.koboldCarry * DP.walkLoads, k200: 200 * TUNING.combat.koboldCarry * DP.walkLoads })),
+    carry: [250, 400, 600, 1000].map((size) => ({
+      size,
+      dragon: size * TUNING.combat.dragonCarry * DP.walkLoads,
+      k50: 50 * TUNING.combat.koboldCarry * DP.walkLoads,
+      k100: 100 * TUNING.combat.koboldCarry * DP.walkLoads,
+      k200: 200 * TUNING.combat.koboldCarry * DP.walkLoads,
+    })),
     relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
-    walk: DP.walkLoads, weights: TUNING.combat.weight, runedDepth: DP.runedDepth,
-    hatch: [1, 3, 5, 10, 20].map((k) => ({ keepers: k, perDay: round((24 / DP.broodHours) * k, 1), daysTo200: round((200 - DP.foundingBand) / ((24 / DP.broodHours) * k), 1) })),
+    walk: DP.walkLoads,
+    weights: TUNING.combat.weight,
+    runedDepth: DP.runedDepth,
+    hatch: [1, 3, 5, 10, 20].map((k) => ({
+      keepers: k,
+      perDay: round((24 / DP.broodHours) * k, 1),
+      daysTo200: round((200 - DP.foundingBand) / ((24 / DP.broodHours) * k), 1),
+    })),
     // lantern oil: what the work rooms burn, and the herders it takes to keep them lit
     oil: [20, 50, 100, 200, 400].map((w) => {
       const burn = w * DP.oilPerWorker;
       const herders = (x: number) => Math.ceil(x / DP.oilPerHerder - 1e-9);
-      return { workers: w, burn: round(burn, 1), herders: herders(burn), clear: herders(burn / 1.5), sight: herders((burn * (1 - DP.darksightLight[2])) / 1.5), magma: herders(burn * DP.magmaOil), share: round(herders(burn) / w * 100, 1) };
+      return {
+        workers: w,
+        burn: round(burn, 1),
+        herders: herders(burn),
+        clear: herders(burn / 1.5),
+        sight: herders((burn * (1 - DP.darksightLight[2])) / 1.5),
+        magma: herders(burn * DP.magmaOil),
+        share: round((herders(burn) / w) * 100, 1),
+      };
     }),
-    light: { dark: DP.dark, cap: DP.oilCap, glow: DP.glowLights, sight: DP.darksightLight, pumpers: DP.pumpers, flooded: DP.flooded, magma: DP.magmaOil, mossLit: DP.mossLit, heatForge: DP.heatForge, cityBrood: DP.cityBrood, bandSize: DP.band },
+    light: {
+      dark: DP.dark,
+      cap: DP.oilCap,
+      glow: DP.glowLights,
+      sight: DP.darksightLight,
+      pumpers: DP.pumpers,
+      flooded: DP.flooded,
+      magma: DP.magmaOil,
+      mossLit: DP.mossLit,
+      heatForge: DP.heatForge,
+      cityBrood: DP.cityBrood,
+      bandSize: DP.band,
+    },
     // PR 4: deep places, noise, deep raids and guards, where worth comes from
     places: DEEP_TARGETS.map((t) => {
       const at = t.deep!.band * DP.band + 1 + t.deep!.slot;
-      const k = (DP.dangerRise ** (at - 1));
+      const k = DP.dangerRise ** (at - 1);
       const L = Object.fromEntries(Object.entries(t.loot).map(([x, n]) => [x, Math.round((n ?? 0) * k)])) as Record<string, number>;
-      return { name: t.name, depth: at, big: t.deep!.big, power: round(t.power * k), loot: lootWords(L), worth: round(lootWorth(L)), hours: t.hours };
+      return {
+        name: t.name,
+        depth: at,
+        big: t.deep!.big,
+        power: round(t.power * k),
+        loot: lootWords(L),
+        worth: round(lootWorth(L)),
+        hours: t.hours,
+      };
     }),
     noise: [
-      [30, 1_000, 0], [100, 100_000, 10], [200, 1_000_000, 20], [400, 10_000_000, 40], [800, 1e9, 80],
+      [30, 1_000, 0],
+      [100, 100_000, 10],
+      [200, 1_000_000, 20],
+      [400, 10_000_000, 40],
+      [800, 1e9, 80],
     ].map(([kobolds, hoard, dig]) => {
       const N = DP.noise;
-      const n = N.base + (N.per100 * kobolds) / 100 + N.perDecade * Math.max(0, Math.log10(hoard / N.quietHoard)) + (N.per10Diggers * dig) / 10;
-      return { kobolds, hoard, dig, noise: round(n, 2), every: round(DP.raidEvery / n, 1), word: n < 0.75 ? 'hushed' : n < 1.25 ? 'murmuring' : n < 2 ? 'loud' : 'booming' };
+      const n =
+        N.base + (N.per100 * kobolds) / 100 + N.perDecade * Math.max(0, Math.log10(hoard / N.quietHoard)) + (N.per10Diggers * dig) / 10;
+      return {
+        kobolds,
+        hoard,
+        dig,
+        noise: round(n, 2),
+        every: round(DP.raidEvery / n, 1),
+        word: n < 0.75 ? 'hushed' : n < 1.25 ? 'murmuring' : n < 2 ? 'loud' : 'booming',
+      };
     }),
     guards: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((d) => {
       const strength = DP.raidBase * DP.danger * DP.dangerRise ** (d - 1);
@@ -476,17 +790,42 @@ export function balanceData() {
       const runed = TUNING.combat.kit.runed * TUNING.combat.trained * TUNING.combat.watch;
       const size = DP.goalSize + DP.goalPerDepth * (d - 1);
       const dragon = (size + (size * size) / TUNING.combat.dragonSquare) * (1 + TUNING.combat.hoardFury * 5);
-      return { depth: d, strength: round(strength), iron: Math.ceil(strength / iron), runed: Math.ceil(strength / runed), dragon: round(dragon), size, homeIron: Math.max(0, Math.ceil((strength - dragon) / iron)) };
+      return {
+        depth: d,
+        strength: round(strength),
+        iron: Math.ceil(strength / iron),
+        runed: Math.ceil(strength / runed),
+        dragon: round(dragon),
+        size,
+        homeIron: Math.max(0, Math.ceil((strength - dragon) / iron)),
+      };
     }),
     worth: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) => {
       const band = Math.floor((d - 1) / DP.band) % 4;
       const slot = (d - 1) % DP.band;
       const k = DP.dangerRise ** (d - 1);
       const pick = (big: boolean) => DEEP_TARGETS.find((t) => t.deep!.band === band && t.deep!.slot === slot && t.deep!.big === big)!;
-      const scaled = (t: (typeof DEEP_TARGETS)[number]) => Object.fromEntries(Object.entries(t.loot).map(([x, n]) => [x, Math.round((n ?? 0) * k)])) as Record<string, number>;
-      return { depth: d, band: ['Fungal deep', 'Sunless sea', 'Buried city', 'Magma roots'][band], quick: round(lootWorth(scaled(pick(false)))), big: round(lootWorth(scaled(pick(true)))), other: lootWords(scaled(pick(true)), true), seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2) };
+      const scaled = (t: (typeof DEEP_TARGETS)[number]) =>
+        Object.fromEntries(Object.entries(t.loot).map(([x, n]) => [x, Math.round((n ?? 0) * k)])) as Record<string, number>;
+      return {
+        depth: d,
+        band: ['Fungal deep', 'Sunless sea', 'Buried city', 'Magma roots'][band],
+        quick: round(lootWorth(scaled(pick(false)))),
+        big: round(lootWorth(scaled(pick(true)))),
+        other: lootWords(scaled(pick(true)), true),
+        seams: round((1 + DP.seamsSize * d) * (1 + DP.seamsSpeed * d), 2),
+      };
     }),
-    deepRaid: { base: DP.raidBase, every: DP.raidEvery, warn: DP.warnHours, noise: DP.noise, watch: TUNING.combat.watch, runedCost: TUNING.runedCost, lore: DP.loreChance, watchStair: DP.watchStair },
+    deepRaid: {
+      base: DP.raidBase,
+      every: DP.raidEvery,
+      warn: DP.warnHours,
+      noise: DP.noise,
+      watch: TUNING.combat.watch,
+      runedCost: TUNING.runedCost,
+      lore: DP.loreChance,
+      watchStair: DP.watchStair,
+    },
     bands: [
       ['The fungal deep', 0],
       ['The sunless sea', 1],
@@ -495,12 +834,15 @@ export function balanceData() {
     ].map(([name, b]) => ({
       name,
       depths: `${(b as number) * DP.band + 1} to ${((b as number) + 1) * DP.band}, then every ${4 * DP.band} more`,
-      rooms: ROOMS.filter((r) => r.band === b).map((r) => {
-        const kind = r.kind!;
-        const base = TUNING.perWorkerPerHour[kind === 'fields' ? 'greens' : kind === 'pens' ? 'meat' : kind === 'grove' ? 'wood' : 'stone'];
-        const rate = r.rate ?? base;
-        return `${r.name} (for the ${roomDef(kind)?.name.toLowerCase()}): ${rate} a worker against ${base}${r.also ? `, and ${r.also.rate} ${r.also.res}` : ''}${r.noGreens ? ', eats no greens' : ''}`;
-      }).join('; '),
+      rooms: ROOMS.filter((r) => r.band === b)
+        .map((r) => {
+          const kind = r.kind!;
+          const base =
+            TUNING.perWorkerPerHour[kind === 'fields' ? 'greens' : kind === 'pens' ? 'meat' : kind === 'grove' ? 'wood' : 'stone'];
+          const rate = r.rate ?? base;
+          return `${r.name} (for the ${roomDef(kind)?.name.toLowerCase()}): ${rate} a worker against ${base}${r.also ? `, and ${r.also.rate} ${r.also.res}` : ''}${r.noGreens ? ', eats no greens' : ''}`;
+        })
+        .join('; '),
     })),
   };
 
@@ -510,22 +852,62 @@ export function balanceData() {
   const full = (b: { per: number; cap: number }) => Math.round(b.cap / b.per);
   const pct = (x: number) => `${round(x * 100, 1)}%`;
   const newRooms = [
-    { room: 'Kitchen (in the moss fields)', opens: 'Proper kitchen (after Better cooking)', each: `${pct(NR.kitchen.per)} greens saved`, full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
-      vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)` },
-    { room: 'Nursery (in the den)', opens: 'Bunk beds and Storytelling', each: `arrivals +${pct(NR.nursery.per)}`, full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
-      vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only` },
-    { room: 'Archive (in the lab)', opens: 'Lab notebooks', each: `research +${pct(NR.archive.per)}`, full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
-      vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers` },
-    { room: 'Training pit (in the pens)', opens: 'War drums', each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`, full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
-      vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might` },
-    { room: 'Trading post', opens: 'a win at the market town', each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`, full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
-      vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus` },
-    { room: 'Dwarf forge (in the quarry)', opens: 'a win at the dwarf hold', each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`, full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
-      vs: 'the bench has one crafter, so this is the only way to speed it past the elder\'s tricks' },
-    { room: 'Scrying pool (in the shaman circle)', opens: "a win at the wizard's tower", each: `discoveries +${pct(NR.scrying.per)} as often`, full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
-      vs: `as many finds as ${round(NR.scrying.cap * 100 / 10, 0)} more explorers per 10 already out (but no extra shinies)` },
-    { room: 'War camp', opens: 'a win at the walled city', each: `raids home ${pct(NR.warCamp.per)} sooner`, full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters, the most it takes`,
-      vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours` },
+    {
+      room: 'Kitchen (in the moss fields)',
+      opens: 'Proper kitchen (after Better cooking)',
+      each: `${pct(NR.kitchen.per)} greens saved`,
+      full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
+      vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)`,
+    },
+    {
+      room: 'Nursery (in the den)',
+      opens: 'Bunk beds and Storytelling',
+      each: `arrivals +${pct(NR.nursery.per)}`,
+      full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
+      vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only`,
+    },
+    {
+      room: 'Archive (in the lab)',
+      opens: 'Lab notebooks',
+      each: `research +${pct(NR.archive.per)}`,
+      full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
+      vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers`,
+    },
+    {
+      room: 'Training pit (in the pens)',
+      opens: 'War drums',
+      each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`,
+      full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
+      vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might`,
+    },
+    {
+      room: 'Trading post',
+      opens: 'a win at the market town',
+      each: `${NR.trade.perHour} of a good an hour for ${NR.trade.perHour * NR.trade.ratio} of another`,
+      full: `${(NR.trade.perHour * 10 * 24).toLocaleString('en-US')} a day with 10 traders`,
+      vs: `a quarrier cuts ${PW.stone} stone an hour, so a trader is worth ${round(NR.trade.perHour / PW.stone, 1)} quarriers when there's a surplus`,
+    },
+    {
+      room: 'Dwarf forge (in the quarry)',
+      opens: 'a win at the dwarf hold',
+      each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`,
+      full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
+      vs: "the bench has one crafter, so this is the only way to speed it past the elder's tricks",
+    },
+    {
+      room: 'Scrying pool (in the shaman circle)',
+      opens: "a win at the wizard's tower",
+      each: `discoveries +${pct(NR.scrying.per)} as often`,
+      full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
+      vs: `as many finds as ${round((NR.scrying.cap * 100) / 10, 0)} more explorers per 10 already out (but no extra shinies)`,
+    },
+    {
+      room: 'War camp',
+      opens: 'a win at the walled city',
+      each: `raids home ${pct(NR.warCamp.per)} sooner`,
+      full: `${pct(NR.warCamp.cap)} sooner at ${full(NR.warCamp)} quartermasters, the most it takes`,
+      vs: `the walled city's ${TARGETS.find((x) => x.id === 'walled-city')!.hours}-hour trip becomes ${round(TARGETS.find((x) => x.id === 'walled-city')!.hours * (1 - NR.warCamp.cap), 1)} hours`,
+    },
   ];
   const SL = TUNING.slots;
   // rooms past the shallow ones (balance list, 9 Dec): each a step deeper, fit-out ×deepRefit and digging ×deepDig a step.
@@ -535,10 +917,17 @@ export function balanceData() {
   const deepRooms = range(SL.start, 14, 1);
   const deepAt = (n: number, sources: number) => Math.max(0, n - SL.start - sources);
   const deep = {
-    start: SL.start, refit: SL.refit.wood, deepRefit: SL.deepRefit, deepDig: SL.deepDig, to20: round(to20),
+    start: SL.start,
+    refit: SL.refit.wood,
+    deepRefit: SL.deepRefit,
+    deepDig: SL.deepDig,
+    to20: round(to20),
     sets: [
       { label: 'Fit-out, no extra shallow rooms', pts: deepRooms.map((n) => [n, round(SL.refit.wood * SL.deepRefit ** deepAt(n, 0))]) },
-      { label: 'Fit-out, with Wide halls, the masons and the tunnel', pts: deepRooms.map((n) => [n, round(SL.refit.wood * SL.deepRefit ** deepAt(n, 3))]) },
+      {
+        label: 'Fit-out, with Wide halls, the masons and the tunnel',
+        pts: deepRooms.map((n) => [n, round(SL.refit.wood * SL.deepRefit ** deepAt(n, 3))]),
+      },
       { label: 'Digging it to fit 20, no extra shallow rooms', pts: deepRooms.map((n) => [n, round(to20 * SL.deepDig ** deepAt(n, 0))]) },
       { label: 'Digging it to fit 20, with all three', pts: deepRooms.map((n) => [n, round(to20 * SL.deepDig ** deepAt(n, 3))]) },
     ],
@@ -553,7 +942,9 @@ export function balanceData() {
     const paces = crew === null ? null : crew * TUNING.pacesPerWorker;
     const from = ownSpots * TUNING.pacesPerWorker;
     return {
-      sub: r.name, parent: roomDef(r.parent!)!.name, crew: crew ?? 'no cap (space only)',
+      sub: r.name,
+      parent: roomDef(r.parent!)!.name,
+      crew: crew ?? 'no cap (space only)',
       paces: paces === null ? '' : den ? `${paces} of the den's (no beds lost)` : paces,
       wood: paces === null || den ? '' : round(workDug(from, from + paces)),
     };
@@ -564,16 +955,41 @@ export function balanceData() {
   const cuMid = (cu.amount[0] + cu.amount[1]) / 2;
   const findRows = [1, 20, 40, 60, 80, 100].map((n) => {
     const g = TUNING.discoveryGrowth ** (n - 1);
-    return { n, beforeSize: round(cuMid * g), beforeHours: round((cuMid * g) / (cu.rate * 10), 1), nowSize: round(cuMid * g), nowHours: round(Math.min(cuMid / cu.rate, TUNING.findCapHours) / 10, 1), rate: round(cu.rate * g) };
+    return {
+      n,
+      beforeSize: round(cuMid * g),
+      beforeHours: round((cuMid * g) / (cu.rate * 10), 1),
+      nowSize: round(cuMid * g),
+      nowHours: round(Math.min(cuMid / cu.rate, TUNING.findCapHours) / 10, 1),
+      rate: round(cu.rate * g),
+    };
   });
   // supply caches: wood (or stone) for cachePaces of the lair at its size
   const cacheRows = [200, 500, 1000, 1500, 2000].map((size) => {
     let n = 0;
-    for (let i = 0; i < TUNING.cachePaces; i++) n += TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** ((size + i + 0.5) / TUNING.digCostStep);
+    for (let i = 0; i < TUNING.cachePaces; i++)
+      n += TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** ((size + i + 0.5) / TUNING.digCostStep);
     return { size, amount: round(n) };
   });
-  const finds = { rows: findRows, caches: cacheRows, cap: TUNING.findCapHours, paces: TUNING.cachePaces, growth: TUNING.discoveryGrowth, max: TUNING.maxDiscoveries };
-  const slots = { start: SL.start, refit: SL.refit, hours: SL.refitHours, deepRefit: SL.deepRefit, deepDig: SL.deepDig, newRooms, subRows, ownSpots, ownWood: round(workDug(TUNING.roomStart, ownSpots * TUNING.pacesPerWorker)) };
+  const finds = {
+    rows: findRows,
+    caches: cacheRows,
+    cap: TUNING.findCapHours,
+    paces: TUNING.cachePaces,
+    growth: TUNING.discoveryGrowth,
+    max: TUNING.maxDiscoveries,
+  };
+  const slots = {
+    start: SL.start,
+    refit: SL.refit,
+    hours: SL.refitHours,
+    deepRefit: SL.deepRefit,
+    deepDig: SL.deepDig,
+    newRooms,
+    subRows,
+    ownSpots,
+    ownWood: round(workDug(TUNING.roomStart, ownSpots * TUNING.pacesPerWorker)),
+  };
 
   // sites: what a worker makes in each starting room, before research, and the rules beside it
   const ST = TUNING.sites;
@@ -584,31 +1000,79 @@ export function balanceData() {
     const r = x.res ?? {};
     const ed = roomDef(e)!;
     return {
-      site: x.name + (x.needs ? ` (needs ${x.needs === 'fire-hardened' ? 'Fire-hardened' : 'Silver-tongued'} 2)` : ''), era: x.era || 'any',
-      greens: rateOf(f, PW.greens, r.greens), meat: rateOf(p, PW.meat, r.meat), grubs: pd.noGreens ? 0 : TUNING.pensGreensPerHerder,
+      site: x.name + (x.needs ? ` (needs ${x.needs === 'fire-hardened' ? 'Fire-hardened' : 'Silver-tongued'} 2)` : ''),
+      era: x.era || 'any',
+      greens: rateOf(f, PW.greens, r.greens),
+      meat: rateOf(p, PW.meat, r.meat),
+      grubs: pd.noGreens ? 0 : TUNING.pensGreensPerHerder,
       wood: round(rateOf(g, PW.wood, r.wood) + (roomDef(f)?.also?.res === 'wood' ? roomDef(f)!.also!.rate : 0), 1),
-      stone: rateOf(q, PW.stone, r.stone), iron: roomDef(q)?.also?.res === 'iron' ? roomDef(q)!.also!.rate : 0, explore: ed.makes === 'explore' ? rateOf(e, PW.explore) : 'none (eyrie)',
+      stone: rateOf(q, PW.stone, r.stone),
+      iron: roomDef(q)?.also?.res === 'iron' ? roomDef(q)!.also!.rate : 0,
+      explore: ed.makes === 'explore' ? rateOf(e, PW.explore) : 'none (eyrie)',
       // kobolds one field worker feeds, after the grubs: (greens − grubs per herder × herders needed for one dragon's meat) is left out, so this is the plain ratio
       feeds: round(rateOf(f, PW.greens, r.greens) / TUNING.greensPerKobold, 1),
-      goal: x.goal || 'none', adaptation: x.adaptation ? ADAPTATIONS.find((a) => a.id === x.adaptation)!.name : '',
+      goal: x.goal || 'none',
+      adaptation: x.adaptation ? ADAPTATIONS.find((a) => a.id === x.adaptation)!.name : '',
     };
   });
   const AD = TUNING.adaptations;
   const adaptRows = [
-    { name: 'Fire-hardened', what: 'seams mined faster / seam danger cut', ranks: AD['fire-hardened'].map((x, i) => `${pct(x)} / ${pct(AD.fireDanger[i])}`) },
-    { name: 'Webbed feet', what: 'greens saved / colonies send more', ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`) },
+    {
+      name: 'Fire-hardened',
+      what: 'seams mined faster / seam danger cut',
+      ranks: AD['fire-hardened'].map((x, i) => `${pct(x)} / ${pct(AD.fireDanger[i])}`),
+    },
+    {
+      name: 'Webbed feet',
+      what: 'greens saved / colonies send more',
+      ranks: AD['webbed-feet'].map((x, i) => `${pct(x)} / ${pct(AD.webbedColonies[i])}`),
+    },
     { name: 'Rune-marked', what: 'research faster', ranks: AD['rune-marked'].map(pct) },
     { name: 'Lava-blooded', what: 'digging and crafting ×', ranks: AD['lava-blooded'].map((x) => `×${x}`) },
     { name: 'Storm-born', what: 'raids home sooner', ranks: AD['storm-born'].map(pct) },
   ];
-  const trueRows = TRUE_FORMS.map((f) => ({ name: f.name, site: SITES.find((x) => x.id === f.site)!.name, from: f.from === 'jewelled' ? 'any jewelled form' : `${f.from[0].toUpperCase()}${f.from.slice(1)} dragon`, run: f.text, gives: `+1 ${giftName(f.gift)}, +1 ${ADAPTATIONS.find((a) => a.id === f.adaptation)!.name}` }));
-  const sites = { rows: siteRows, adapt: adaptRows, trueForms: trueRows, slots: AD.slots, inherit: AD.inherit, fromEra: TUNING.trueFormsFromEra, ancient: TUNING.ancientSize, ventDig: ST.ventDig, ventSeam: ST.ventSeamDanger, bogDanger: ST.bogExploreDanger, bogSites: ST.bogColonySites, ruinIron: ST.ruinIron, ruinMishaps: ST.ruinMishaps, spookHours: ST.spookHours, volcanoSeams: ST.volcanoSeams, volcanoDanger: ST.volcanoSeamDanger, quakeHours: ST.quakeHours, quakeKills: ST.quakeKills, skyBeds: ST.skyBeds, skyArrivals: ST.skyArrivals, skyTrips: ST.skyTrips };
+  const trueRows = TRUE_FORMS.map((f) => ({
+    name: f.name,
+    site: SITES.find((x) => x.id === f.site)!.name,
+    from: f.from === 'jewelled' ? 'any jewelled form' : `${f.from[0].toUpperCase()}${f.from.slice(1)} dragon`,
+    run: f.text,
+    gives: `+1 ${giftName(f.gift)}, +1 ${ADAPTATIONS.find((a) => a.id === f.adaptation)!.name}`,
+  }));
+  const sites = {
+    rows: siteRows,
+    adapt: adaptRows,
+    trueForms: trueRows,
+    slots: AD.slots,
+    inherit: AD.inherit,
+    fromEra: TUNING.trueFormsFromEra,
+    ancient: TUNING.ancientSize,
+    ventDig: ST.ventDig,
+    ventSeam: ST.ventSeamDanger,
+    bogDanger: ST.bogExploreDanger,
+    bogSites: ST.bogColonySites,
+    ruinIron: ST.ruinIron,
+    ruinMishaps: ST.ruinMishaps,
+    spookHours: ST.spookHours,
+    volcanoSeams: ST.volcanoSeams,
+    volcanoDanger: ST.volcanoSeamDanger,
+    quakeHours: ST.quakeHours,
+    quakeKills: ST.quakeKills,
+    skyBeds: ST.skyBeds,
+    skyArrivals: ST.skyArrivals,
+    skyTrips: ST.skyTrips,
+  };
 
   // kobold noises: how far ripples go, from the formula in rippleAtLeast
   const ch = CHATTER;
   const chatter = {
-    chance: ch.echoChance, picks: ch.picks, cooldown: ch.cooldownMs / 1000, startMin: ch.startMinMs / 1000, startMax: ch.startMaxMs / 1000,
-    radiusBase: ch.radiusBase, radiusPer: ch.radiusPerEcho, radiusMax: ch.radiusMax,
+    chance: ch.echoChance,
+    picks: ch.picks,
+    cooldown: ch.cooldownMs / 1000,
+    startMin: ch.startMinMs / 1000,
+    startMax: ch.startMaxMs / 1000,
+    radiusBase: ch.radiusBase,
+    radiusPer: ch.radiusPerEcho,
+    radiusMax: ch.radiusMax,
     mean: round(1 / (1 - ch.picks * ch.echoChance), 1),
     sets: [ch.echoChance - 0.05, ch.echoChance, ch.echoChance + 0.05].map((p) => ({
       label: `${Math.round(p * 100)}% echo chance${p === ch.echoChance ? ' (now)' : ''}`,
@@ -622,9 +1086,14 @@ export function balanceData() {
   const crowdAt = (pop: number, p: number) => 1 + (pop / TUNING.crowdScale) ** p;
   const OLD_CROWD = 1.8;
   const crowding = {
-    power: TUNING.crowdPower, old: OLD_CROWD, scale: TUNING.crowdScale,
+    power: TUNING.crowdPower,
+    old: OLD_CROWD,
+    scale: TUNING.crowdScale,
     sets: [
-      { label: `Crowding now (power ${TUNING.crowdPower})`, pts: range(0, 800, 10).map((n) => [n, round(crowdAt(n, TUNING.crowdPower), 2)]) },
+      {
+        label: `Crowding now (power ${TUNING.crowdPower})`,
+        pts: range(0, 800, 10).map((n) => [n, round(crowdAt(n, TUNING.crowdPower), 2)]),
+      },
       { label: `Before 7 Dec (power ${OLD_CROWD})`, pts: range(0, 800, 10).map((n) => [n, round(crowdAt(n, OLD_CROWD), 2)]) },
     ],
     faster: [45, 100, 200, 400, 800].map((n) => [n, round(crowdAt(n, OLD_CROWD) / crowdAt(n, TUNING.crowdPower), 2)]),
@@ -639,11 +1108,20 @@ export function balanceData() {
   const run5Grow = growResearch * L.scale.grow[tierIn(5)];
   const run5Meat = meatResearch * L.scale.meat[tierIn(5)];
   const meat = {
-    growResearch: round(growResearch, 2), run5Grow: round(run5Grow, 2), run5Meat: round(run5Meat, 2), growPerHour: TUNING.growPerHour,
+    growResearch: round(growResearch, 2),
+    run5Grow: round(run5Grow, 2),
+    run5Meat: round(run5Meat, 2),
+    growPerHour: TUNING.growPerHour,
     sets: [
-      { label: 'Run 1, growing (every growth research)', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * meatResearch * growResearch, 1)]) },
+      {
+        label: 'Run 1, growing (every growth research)',
+        pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * meatResearch * growResearch, 1)]),
+      },
       { label: 'Run 1, not growing', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * meatResearch, 1)]) },
-      { label: 'Run 5, growing (research and the scale)', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * run5Meat * run5Grow, 1)]) },
+      {
+        label: 'Run 5, growing (research and the scale)',
+        pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * run5Meat * run5Grow, 1)]),
+      },
       { label: 'Run 5, not growing', pts: range(10, 1000, 10).map((s) => [s, round(meatAt(s) * run5Meat, 1)]) },
     ],
     // meat a pace grown, before Adult: the same whatever the boosts
@@ -657,35 +1135,121 @@ export function balanceData() {
     const pop = Math.round(CO.room * k.room);
     const all = Object.fromEntries(FOCUSES.map((f) => [f.id, focusOutput(k, f.id, pop)]));
     const [a, b] = bestFocuses(k);
-    const one = (f: string) => { const o = all[f] as Record<string, number>; return Object.entries(o).map(([r, n]) => `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')}${r === 'iron' ? ' iron' : ''}`).join(' + '); };
-    const best = [[a, P1], [b, 1 - P1]] as const;
+    const one = (f: string) => {
+      const o = all[f] as Record<string, number>;
+      return Object.entries(o)
+        .map(
+          ([r, n]) =>
+            `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')}${r === 'iron' ? ' iron' : ''}`,
+        )
+        .join(' + ');
+    };
+    const best = [
+      [a, P1],
+      [b, 1 - P1],
+    ] as const;
     return {
-      site: k.name, pop, fill: round(Math.max(0, pop - CO.cost.kobolds) / (CO.growPerHour * k.grow), 0),
+      site: k.name,
+      pop,
+      fill: round(Math.max(0, pop - CO.cost.kobolds) / (CO.growPerHour * k.grow), 0),
       ...Object.fromEntries(FOCUSES.map((f) => [f.id, `${one(f.id)} (×${k.focus[f.id]})`])),
-      best: best.map(([f, sh]) => `${Math.round(sh * 100)}% ${FOCUSES.find((x) => x.id === f)!.name.toLowerCase()}: ${Object.entries(focusOutput(k, f, pop * sh)).map(([r, n]) => `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')} ${r}`).join(' + ')}`).join('; '),
+      best: best
+        .map(
+          ([f, sh]) =>
+            `${Math.round(sh * 100)}% ${FOCUSES.find((x) => x.id === f)!.name.toLowerCase()}: ${Object.entries(focusOutput(k, f, pop * sh))
+              .map(([r, n]) => `${round(n, r === 'kobolds' || r === 'research' || r === 'iron' ? 1 : 0).toLocaleString('en-US')} ${r}`)
+              .join(' + ')}`,
+        )
+        .join('; '),
     };
   });
-  const colonies = { rows: colonyRows, perKobold: CO.perKobold, primary: P1, base: CO.room, cost: CO.cost.kobolds, grow: CO.growPerHour,
+  const colonies = {
+    rows: colonyRows,
+    perKobold: CO.perKobold,
+    primary: P1,
+    base: CO.room,
+    cost: CO.cost.kobolds,
+    grow: CO.growPerHour,
     // bars: what each site sends at full size with the whole colony on each resource, in multiples of that resource's base rate
-    sets: FOCUSES.map((f) => ({ label: f.name, pts: SITE_KINDS.map((k, i) => [i, round(Math.round(CO.room * k.room) * k.focus[f.id], 1)]) })),
-    sites: SITE_KINDS.map((k) => k.name) };
+    sets: FOCUSES.map((f) => ({
+      label: f.name,
+      pts: SITE_KINDS.map((k, i) => [i, round(Math.round(CO.room * k.room) * k.focus[f.id], 1)]),
+    })),
+    sites: SITE_KINDS.map((k) => k.name),
+  };
 
   // hidden raid places (balance list 5): each turns up at findShare of its strength; the dragon alone, no boosts
-  const sizeForMight = (m: number) => { let s = TUNING.raidSize; while (dragonMight(s) < m && s < 5000) s += 1; return s; };
+  const sizeForMight = (m: number) => {
+    let s = TUNING.raidSize;
+    while (dragonMight(s) < m && s < 5000) s += 1;
+    return s;
+  };
   const places = TARGETS.map((t, i) => ({
-    place: t.name, power: t.power, find: round(t.power * TUNING.raids.findShare),
-    start: i < 3, findSize: i < 3 ? 'from the start' : String(sizeForMight(t.power * TUNING.raids.findShare)), beatSize: String(sizeForMight(t.power)),
+    place: t.name,
+    power: t.power,
+    find: round(t.power * TUNING.raids.findShare),
+    start: i < 3,
+    findSize: i < 3 ? 'from the start' : String(sizeForMight(t.power * TUNING.raids.findShare)),
+    beatSize: String(sizeForMight(t.power)),
     gate: L.runGates.includes(t.id) ? `run ${L.runGates.indexOf(t.id) + 1}` : '',
   }));
 
   return {
     made: new Date().toISOString().slice(0, 10),
-    crowding, meat, colonies, places, deep, findShare: TUNING.raids.findShare,
+    crowding,
+    meat,
+    colonies,
+    places,
+    deep,
+    findShare: TUNING.raids.findShare,
     chatter,
-    shineResearch: round(shineResearch, 3), raidResearch: round(raidResearch, 3), appeal: round(appeal, 1), medianPoints: median,
-    gateSize: L.runGateSize, sizeMilestones: L.sizeMilestones,
-    warRank: TUNING.boosts.war.each, warCost: TUNING.boosts.war.cost, rankRise: L.rankRise,
-    pileAppeal: round(pileAppeal, 1), lostPerHour: round(lostPerHour, 2), bell, hoard, gates, might, fight, carry300, crusade, warren, research, lair, den, snails, elders, food, workDig, finds, start, carry, chief, adult, garnish, forms, gifts, eras, joining, works, depths, slots, sites, tiers, taught, treePoints, key1, openTiers: TUNING.openTiers, tierCostRise: TUNING.tierCostRise, tierResourceRise: TUNING.tierResourceRise,
+    shineResearch: round(shineResearch, 3),
+    raidResearch: round(raidResearch, 3),
+    appeal: round(appeal, 1),
+    medianPoints: median,
+    gateSize: L.runGateSize,
+    sizeMilestones: L.sizeMilestones,
+    warRank: TUNING.boosts.war.each,
+    warCost: TUNING.boosts.war.cost,
+    rankRise: L.rankRise,
+    pileAppeal: round(pileAppeal, 1),
+    lostPerHour: round(lostPerHour, 2),
+    bell,
+    hoard,
+    gates,
+    might,
+    fight,
+    carry300,
+    crusade,
+    warren,
+    research,
+    lair,
+    den,
+    snails,
+    elders,
+    food,
+    workDig,
+    finds,
+    start,
+    carry,
+    chief,
+    adult,
+    garnish,
+    forms,
+    gifts,
+    eras,
+    joining,
+    works,
+    depths,
+    slots,
+    sites,
+    tiers,
+    taught,
+    treePoints,
+    key1,
+    openTiers: TUNING.openTiers,
+    tierCostRise: TUNING.tierCostRise,
+    tierResourceRise: TUNING.tierResourceRise,
   };
 }
 

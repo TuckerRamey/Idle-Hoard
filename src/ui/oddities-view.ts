@@ -39,7 +39,11 @@ export class OdditiesView {
     const pages = LORE.filter((p) => s.legacy.lore[p.id]).length;
     // until there's lore, the shelf is all there is
     const view: View = pages === 0 ? 'shelf' : this.view;
-    const key = `${view}|${pages}|` + found.map((o) => `${o.id}:${s.oddities[o.id].count}`).join() + `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` + Math.floor(now / 60000);
+    const key =
+      `${view}|${pages}|` +
+      found.map((o) => `${o.id}:${s.oddities[o.id].count}`).join() +
+      `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` +
+      Math.floor(now / 60000);
     if (key === this.key) return;
     this.key = key;
     this.section.hidden = found.length === 0 && pages === 0;
@@ -47,7 +51,8 @@ export class OdditiesView {
     this.switcher.hidden = pages === 0;
     this.shelfCount.textContent = String(found.length);
     this.loreCount.textContent = `${pages} of ${LORE.length}`;
-    for (const b of this.switcher.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    for (const b of this.switcher.querySelectorAll<HTMLButtonElement>('button'))
+      b.setAttribute('aria-pressed', String(b.dataset.view === view));
     this.list.hidden = view !== 'shelf';
     this.lore.hidden = view !== 'lore';
     if (view === 'lore') this.drawLore(s, pages);
@@ -65,7 +70,9 @@ export class OdditiesView {
         li.querySelector('b')!.textContent = o.stacks ? `${name} ×${rec.count.toLocaleString('en-US')}` : name;
         li.querySelector('.desc')!.textContent = kogoat ? kogoatText(s) : `${oddityText(o, rec.count)}${keepsakeLine(s, o.id)}`;
         const came = s.legacy.keepsakes.came.includes(o.id) || (kogoat && kogoatActive(s));
-        li.querySelector('.sub')!.textContent = came ? `Came along to this warren · ${timeAgo(now - rec.firstAt)}` : `First found ${timeAgo(now - rec.firstAt)}`;
+        li.querySelector('.sub')!.textContent = came
+          ? `Came along to this warren · ${timeAgo(now - rec.firstAt)}`
+          : `First found ${timeAgo(now - rec.firstAt)}`;
         return li;
       }),
     );
