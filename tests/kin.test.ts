@@ -62,7 +62,7 @@ describe('the ancestor named kobold', () => {
 
   it('an Archive keeps the stories; the Line keeps 200 warrens; both survive a save', () => {
     const { s } = withNamed('Vix', 5);
-    s.rooms.archive = s.rooms.archive ?? ({ size: 1 } as never);
+    s.rooms.archive = s.rooms.archive ?? ({ size: 1 });
     const n = newRun(s, T0 + DAY);
     expect(n.legacy.line.at(-1)?.stories).toEqual([{ name: 'Vix the Singed', lines: ['Story 2.', 'Story 3.', 'Story 4.'] }]);
     n.legacy.line = Array.from({ length: 250 }, (_, i) => ({ ...n.legacy.line[0], run: i + 1 }));

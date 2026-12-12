@@ -16,7 +16,7 @@ import { Renderer } from './render/renderer';
 import { ChiefPanel } from './ui/chief-panel';
 import { ColoniesView } from './ui/colonies-view';
 import { ChronicleView } from './ui/chronicle';
-import { confirmTap } from './ui/dom';
+import { asyncHandler, confirmTap, errorText } from './ui/dom';
 import { formatDuration, formatNumber } from './ui/format';
 import { Hud } from './ui/hud';
 import { OdditiesView } from './ui/oddities-view';
@@ -129,7 +129,7 @@ function save() {
 function saveHealth(ok: boolean, why = '') {
   if (ok === !saveFailed && !why) return;
   saveFailed = !ok;
-  const el = document.querySelector('#save-warning') as HTMLElement | null;
+  const el = document.querySelector<HTMLElement>('#save-warning');
   if (!el) return;
   el.hidden = ok;
   el.textContent = ok ? '' : `The game couldn't save${why ? ` (${why})` : ''}. Progress since the last good save could be lost: download a copy of your save to keep it safe.`;
@@ -303,7 +303,7 @@ function tickOnce() {
   showDebugTime();
   // a laptop that slept with the game showing skips visibilitychange, so a long gap here is caught up like a return
   if (now() - state.lastTick > CATCH_UP_SLICE * 1000) {
-    catchUp();
+    void catchUp();
     return;
   }
   creditTime(true);
@@ -318,7 +318,7 @@ function tickOnce() {
 }
 
 function resume() {
-  catchUp();
+  void catchUp();
   refresh();
   renderer.start();
   if (tickTimer === undefined) tickTimer = window.setInterval(tickOnce, TICK_MS);
@@ -373,7 +373,7 @@ const saveText = document.querySelector('#save-text') as HTMLTextAreaElement;
 
 const saveStatus = document.querySelector('#save-status') as HTMLElement;
 
-document.querySelector('#export')!.addEventListener('click', async () => {
+document.querySelector('#export')!.addEventListener('click', asyncHandler(async () => {
   creditTime(false);
   const text = exportSave(state, Date.now());
   saveText.value = text;
@@ -384,16 +384,16 @@ document.querySelector('#export')!.addEventListener('click', async () => {
   } catch {
     saveStatus.textContent = 'Save shown above. Copy it somewhere safe.';
   }
-});
+}));
 
-document.querySelector('#download')!.addEventListener('click', async () => {
+document.querySelector('#download')!.addEventListener('click', asyncHandler(async () => {
   creditTime(false);
   const name = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
   if (platform.exportToFile) {
     try {
       saveStatus.textContent = (await platform.exportToFile(exportSave(state, Date.now()), name)) ? 'Save written to the file.' : 'No file was written.';
     } catch (e) {
-      saveStatus.textContent = `Couldn't write the file: ${e}`;
+      saveStatus.textContent = `Couldn't write the file: ${errorText(e)}`;
     }
     return;
   }
@@ -404,7 +404,7 @@ document.querySelector('#download')!.addEventListener('click', async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   saveStatus.textContent = 'Save downloaded.';
-});
+}));
 
 function applyImport(text: string) {
   try {
@@ -416,7 +416,7 @@ function applyImport(text: string) {
     refresh();
     saveStatus.textContent = 'Save loaded.';
     // the time since it was saved is worked through in slices, like a return, so a big warren doesn't freeze the page
-    catchUp().then(() => save());
+    void catchUp().then(() => save());
   } catch (e) {
     saveStatus.textContent = `Couldn't load that save: ${(e as Error).message}`;
   }
@@ -438,12 +438,12 @@ function stageFileSave(text: string) {
   saveStatus.textContent = 'The save from the file is in the box above. Tap the load button to replace your game with it.';
 }
 const importFile = document.querySelector('#import-file') as HTMLInputElement;
-importFile.addEventListener('change', async () => {
+importFile.addEventListener('change', asyncHandler(async () => {
   const file = importFile.files?.[0];
   // cleared, so picking the same file again still works
   importFile.value = '';
   if (file) stageFileSave(await file.text());
-});
+}));
 
 // ---------- desktop app only ----------
 if (platform.desktop) {
@@ -454,26 +454,26 @@ if (platform.desktop) {
   if (platform.importFromFile && fileLabel) {
     const pick = document.createElement('button');
     pick.textContent = 'Load from file';
-    pick.addEventListener('click', async () => {
+    pick.addEventListener('click', asyncHandler(async () => {
       try {
         const text = await platform.importFromFile!();
         if (text !== null) stageFileSave(text);
       } catch (e) {
-        saveStatus.textContent = `Couldn't read the file: ${e}`;
+        saveStatus.textContent = `Couldn't read the file: ${errorText(e)}`;
       }
-    });
+    }));
     fileLabel.replaceWith(pick);
   }
   document.querySelector('#open-save-folder')!.addEventListener('click', () => {
-    platform.openSaveFolder?.().catch((e) => (saveStatus.textContent = `Couldn't open the save folder: ${e}`));
+    platform.openSaveFolder?.().catch((e) => (saveStatus.textContent = `Couldn't open the save folder: ${errorText(e)}`));
   });
   const onTop = document.querySelector('#on-top') as HTMLButtonElement;
   const showOnTop = () => (onTop.textContent = platform.alwaysOnTop?.get() ? 'Keep on top: on' : 'Keep on top: off');
   showOnTop();
-  onTop.addEventListener('click', async () => {
+  onTop.addEventListener('click', asyncHandler(async () => {
     await platform.alwaysOnTop?.set(!platform.alwaysOnTop.get());
     showOnTop();
-  });
+  }));
   platform.beforeClose?.(() => {
     if (!catching) creditTime(false);
     save();
@@ -548,7 +548,7 @@ for (const b of speedBtns)
     showSpeed();
   });
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
-  b.addEventListener('click', async () => {
+  b.addEventListener('click', asyncHandler(async () => {
     if (catching || !state.chief) return;
     const secs = Math.min(Number(b.dataset.skip) || 0, offlineCap());
     creditTime(false);
@@ -560,7 +560,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-skip]'))
     refresh();
     save();
     debugStatus.textContent = `Skipped ${formatDuration(secs)}.`;
-  });
+  }));
 document.querySelector('#debug-lore')!.addEventListener('click', () => {
   const lines = findNextLore(state, now());
   for (const l of lines) tell(l);
@@ -595,5 +595,5 @@ if (new URLSearchParams(location.search).has('debug')) {
     last = renderer.draws;
   }, 5000);
   // handy in the console: hoard.state, hoard.save()
-  (window as any).hoard = { get state() { return state; }, save, skip: (s: number) => { state.lastTick -= s * 1000; catchUp(); refresh(); } };
+  Object.assign(window, { hoard: { get state() { return state; }, save, skip: (s: number) => { state.lastTick -= s * 1000; void catchUp(); refresh(); } } });
 }

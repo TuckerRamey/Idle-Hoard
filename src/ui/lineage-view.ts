@@ -32,7 +32,7 @@ import {
   type BoostId,
 } from '../game/heirlooms';
 import { commitCap, commitCost, commitToWork, failChallenge, legacyCard, newRunsOpen, runGateText, pourTomb, sendDownStair, spareGreens, spendablePoints, buyRank } from '../game/legacy';
-import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered, type WorkId } from '../game/works';
+import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered } from '../game/works';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
 import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
@@ -356,8 +356,8 @@ export class LineageView {
         if (offered.some((w) => w.id === was)) this.workPick.value = was;
       }
     }
-    const w = this.chosenWork(s)!;
-    const id = w.id as WorkId;
+    const w = this.chosenWork(s);
+    const id = w.id;
     const need = workNeeds(id);
     const prog = leg.works[id];
     const p = progressOf(prog, id);
@@ -413,7 +413,7 @@ export class LineageView {
     for (const e of pastAncestors(s)) if (e.run !== first) opts.push([String(e.run), `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`]);
     fillSelect(this.joinPick, opts, opts.some((o) => o[0] === String(leg.join)) ? String(leg.join) : '0');
     if (!joined || !pick) return;
-    const kept = next!.bloodline;
+    const kept = next.bloodline;
     setText(this.joinSlotsText, `Together the two lines carry more than a line holds (${TUNING.gifts.slots} gifts and ${TUNING.adaptations.slots} adaptations), or two that can't share a line. Tick which ones fill the slots.`);
     const ids = Object.keys(joined).sort((a, b) => Number(isAdaptation(a)) - Number(isAdaptation(b)) || joined[b] - joined[a]);
     syncList(this.joinTraits, ids, (id) => id, () => this.joinTraitRow(), (el, id) => {

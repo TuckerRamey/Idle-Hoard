@@ -79,13 +79,16 @@ export async function desktopPlatform(): Promise<Platform> {
     },
     beforeClose(save) {
       // the app holds the window open until the game has saved and the writes have reached the disk
-      void listen('close-requested', async () => {
+      const close = async () => {
         try {
           save();
           await drain();
         } finally {
           await invoke('close_now');
         }
+      };
+      void listen('close-requested', () => {
+        close().catch((e: unknown) => console.error('Closing failed', e));
       });
     },
   };

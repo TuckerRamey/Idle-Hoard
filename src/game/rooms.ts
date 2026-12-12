@@ -321,7 +321,9 @@ export function loadSubrooms(state: GameState) {
     if (def.id === 'brood')
       for (const id in state.rooms) {
         const o = state.rooms[id];
-        if (o.deep) o.deep > 1 ? (o.deep -= 1) : delete o.deep;
+        if (!o.deep) continue;
+        if (o.deep > 1) o.deep -= 1;
+        else delete o.deep;
       }
     const parent = parentOf(state, def.id);
     const taken = subRooms(state).some((x) => x.id !== def.id && parentOf(state, x.id) === parent && !(state.rooms[x.id].size > 0));

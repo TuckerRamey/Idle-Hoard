@@ -11,7 +11,7 @@
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
 import { FOCUSES, SITE_KINDS, type Focus } from './colonies';
-import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef, type ResourceId } from './data';
+import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
 import { loadSubrooms, TRADE_GOODS } from './rooms';
 import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
 import { isGift, maxGiftRank } from './forms';
@@ -422,7 +422,7 @@ export function normalize(raw: unknown, now: number): GameState {
   const base = newGame(now);
   const res = emptyRes();
   const r = obj(s.res);
-  for (const def of RESOURCES) res[def.id as ResourceId] = num(r[def.id], s.res ? 0 : base.res[def.id]);
+  for (const def of RESOURCES) res[def.id] = num(r[def.id], s.res ? 0 : base.res[def.id]);
   const rooms = normalizeRooms(s.rooms, base.rooms);
   // a refit started under a longer fit-out time finishes no later than a new one would
   const refitBy = num(s.lastTick, now) + TUNING.slots.refitHours * 3_600_000;

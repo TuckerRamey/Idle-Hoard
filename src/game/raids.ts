@@ -252,7 +252,7 @@ export function lootMult(state: GameState, target: TargetDef): number {
 /** Its loot now. */
 export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot'] {
   const m = lootMult(state, target) * chiefBonus(state, 'haggler', TUNING.chiefPerk.haggler) * deepScale(state, target);
-  return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)])) as TargetDef['loot'];
+  return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)]));
 }
 
 /** Hours there and back: a bigger dragon flies faster. */

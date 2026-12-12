@@ -3,4 +3,6 @@
 // start the game.
 import { initPlatform } from './platform';
 
-initPlatform().then(() => import('./main'));
+initPlatform()
+  .then(() => import('./main'))
+  .catch((e: unknown) => console.error('The game failed to start', e));

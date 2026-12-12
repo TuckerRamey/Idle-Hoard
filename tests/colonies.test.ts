@@ -73,7 +73,7 @@ describe('colonies', () => {
     const { s } = seated();
     s.colonies.sites[0].colony = { focus: 'greens', second: 'meat', pop: 30, foundedAt: T0 };
     tick(s, 10 * 3600);
-    expect(s.colonies.sites[0].colony!.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
+    expect(s.colonies.sites[0].colony.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
     setFocus(s, 1, 'copper', 'stone');
     const copper = s.res.copper;
     const iron = s.res.iron;
@@ -82,7 +82,7 @@ describe('colonies', () => {
     expect(s.res.copper).toBeGreaterThan(copper);
     expect(s.res.iron).toBeGreaterThan(iron); // the dwarf hall has iron
     advanceTo(s, s.lastTick + 30 * 24 * H);
-    expect(s.colonies.sites[0].colony!.pop).toBeLessThanOrEqual(colonyRoom(s, 1));
+    expect(s.colonies.sites[0].colony.pop).toBeLessThanOrEqual(colonyRoom(s, 1));
   });
 
   it('every site kind has a name and some text', () => {

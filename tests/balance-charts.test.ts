@@ -334,7 +334,7 @@ export function balanceData() {
   const metalValue: Record<string, number> = { copper: 1, silver: 10, gold: 100, platinum: 1000 };
   const ELDER = 600;
   const ANCIENT = 1000;
-  const seasons = [['Plain meat', TUNING.adultSlow, 'none'] as const, ...(Object.entries(TUNING.seasonGrow) as [string, number][]).map(([m, g]) => [m[0].toUpperCase() + m.slice(1), g, m] as const)];
+  const seasons = [['Plain meat', TUNING.adultSlow, 'none'] as const, ...Object.entries<number>(TUNING.seasonGrow).map(([m, g]) => [m[0].toUpperCase() + m.slice(1), g, m] as const)];
   const daysFor = (paces: number, g: number) => round(paces / (TUNING.growPerHour * g) / 24, 1);
   const costDay = (size: number, m: string) => (m === 'none' ? '' : `${Math.round((hoardNeed(size) * TUNING.seasonCostPerDay) / metalValue[m]).toLocaleString('en-US')} ${m}`);
   const adult = {

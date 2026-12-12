@@ -113,7 +113,7 @@ export class ExpeditionsView {
     for (const b of this.carryBtns) b.setAttribute('aria-pressed', String(Number(b.dataset.carry) === leg.carryStores));
     const plan = carryPlan(s);
     const share = plan.hoard > 0 ? Math.round((plan.worth / plan.hoard) * 100) : 100;
-    const stores = Object.entries(plan.stores).filter(([, n]) => (n ?? 0) > 0).map(([r, n]) => `${formatNumber(n!)} ${r}`).join(', ');
+    const stores = Object.entries(plan.stores).filter(([, n]) => (n ?? 0) > 0).map(([r, n]) => `${formatNumber(n)} ${r}`).join(', ');
     const lost = stairLosses(s);
     setText(this.downCarry, `Going down now, they could carry ${share}% of the hoard's worth (best worth for its weight first)${stores ? `, and ${stores}` : ', and no stores'}. ${lost ? `About ${formatNumber(lost)} kobold${lost === 1 ? '' : 's'} would be lost on the stair.` : ''}`);
     setDisabled(this.downGo, !depthDone(s));

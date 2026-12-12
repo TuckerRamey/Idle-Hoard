@@ -78,6 +78,18 @@ export function html<T extends HTMLElement = HTMLElement>(markup: string): T {
   return t.content.firstElementChild as T;
 }
 
+/** An event listener that runs async work, so a failure is logged instead of lost. */
+export function asyncHandler(fn: () => Promise<unknown>): () => void {
+  return () => {
+    fn().catch((e: unknown) => console.error(e));
+  };
+}
+
+/** A caught error as text for the player. */
+export function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
 export function setHidden(el: HTMLElement, v: boolean) {
   if (el.hidden !== v) el.hidden = v;
 }
