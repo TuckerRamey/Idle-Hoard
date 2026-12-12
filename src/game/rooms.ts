@@ -7,10 +7,11 @@
 // later are here too: what each one's workers do. Most of them are
 // subrooms now (T, 6 Dec): see the subrooms section below.
 
-import { kindOf, ROOMS, roomDef, type ResourceId, type RoomDef } from './data';
+import { kindOf, placeName, ROOMS, roomDef, targetDef, type ResourceId, type RoomDef } from './data';
+import { aRoom, bareRoom } from './words';
 import { capacity, crewCap, population, subSpace, working } from './economy';
 import { fullName, roomOpen } from './named';
-import { unlocked } from './research';
+import { researchDef, unlocked } from './research';
 import { shuffleSnails } from './snails';
 import { siteDef } from './sites';
 import type { GameState } from './state';
@@ -98,12 +99,27 @@ export function roomChoices(state: GameState): RoomDef[] {
   return ROOMS.filter((r) => r.slot && !state.rooms[r.id] && roomUnlocked(state, r.id));
 }
 
-/** What still has to happen before a kind of room opens, for the build list. */
+/** What still has to happen before a kind of room opens, for the build list: "win against the wizard's tower", "Bunk beds and Storytelling". */
 export function roomNeeds(def: RoomDef): string {
   const n = def.needs;
   if (!n) return '';
-  if (n.win) return `win against the ${n.win.replace('-', ' ')}`;
-  return (n.research ?? []).join(', ');
+  if (n.win) {
+    const t = targetDef(n.win);
+    return `win against the ${t ? placeName(t) : n.win.replace(/-/g, ' ')}`;
+  }
+  const names = (n.research ?? []).map((id) => researchDef(id)?.name ?? id);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+}
+
+/** "It takes 12,000 mushroom wood and 8,000 stone." */
+function costText(c: { wood: number; stone: number }): string {
+  return `It takes ${c.wood.toLocaleString('en-US')} mushroom wood and ${c.stone.toLocaleString('en-US')} stone.`;
+}
+
+/** "The archive", "The ash pits", "The watch": a room's name to start a sentence. */
+function roomThe(name: string): string {
+  const n = name.toLowerCase().replace(/^the /, '');
+  return `The ${n}`;
 }
 
 /** Is a room still being refitted (new or swapped)? It doesn't work, and its kobolds wait. */
@@ -138,21 +154,21 @@ function pay(state: GameState, swap: boolean): boolean {
 export function changeBlocked(state: GameState, to: string, from?: string): string | null {
   const def = roomDef(to);
   if (!def?.slot) return 'No such room.';
-  if (state.rooms[to]) return `The warren already has a ${def.name.toLowerCase()}.`;
+  if (state.rooms[to]) return `The warren already has ${aRoom(def.name)}.`;
   if (!roomUnlocked(state, to)) {
     if (def.site) return `Only at ${siteDef(def.site).name.toLowerCase()}.`;
-    if (!def.needs) return `${siteDef(state.legacy.site).name} has no ${def.name.toLowerCase()}.`;
+    if (!def.needs) return `${siteDef(state.legacy.site).name} has no ${bareRoom(def.name)}.`;
     return `Not open yet: ${roomNeeds(def)}.`;
   }
   const same = def.kind && roomFor(state, def.kind);
-  if (same && same !== from && state.rooms[same]) return `The ${roomDef(same)!.name.toLowerCase()} already does that job.`;
+  if (same && same !== from && state.rooms[same]) return `The ${bareRoom(roomDef(same)!.name)} already does that job.`;
   if (from) {
     if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
     if (refitting(state, from)) return 'That room is still being refitted.';
     if (kindOf(from) === 'fields' && state.legacy.committed > 0) return 'The kobolds committed to the grand work need these greens until the send-off.';
   }
   const c = refitCost(state, !!from);
-  if (state.res.wood < c.wood || state.res.stone < c.stone) return `It takes ${c.wood} wood and ${c.stone} stone.`;
+  if (state.res.wood < c.wood || state.res.stone < c.stone) return costText(c);
   return null;
 }
 
@@ -164,7 +180,7 @@ export function buildRoom(state: GameState, id: string, t: number): string | nul
   state.rooms[id] = { size: TUNING.roomStart, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
   shuffleSnails(state);
   const def = roomDef(id)!;
-  return `The kobolds started fitting out a ${def.name.toLowerCase()}. It will be ready in ${refitWait()}.`;
+  return `The kobolds started fitting out ${aRoom(def.name)}. It will be ready in ${refitWait()}.`;
 }
 
 /**
@@ -193,14 +209,18 @@ export function swapRoom(state: GameState, from: string, to: string, t: number):
     left.push(fullName(k));
     return false;
   });
-  state.crews[to] = crowd + left.length;
+  // a room with a crew cap (the nursery, the kitchen...) takes only that many; the rest go idle
+  const most = crewCap(state, to);
+  const into = Math.min(crowd + left.length, most);
+  state.crews[to] = into;
+  state.idle += crowd + left.length - into;
   delete state.candidates[from];
   if (state.newcomer === from) state.newcomer = to;
   if (state.kogoat.room === from) state.kogoat.room = 'lair';
   shuffleSnails(state);
-  const who = left.length ? ` ${left.join(' and ')} went back to the crowd: the ${old.name.toLowerCase()} needs no elder now.` : '';
+  const who = left.length ? ` ${left.join(' and ')} went back to the crowd: the ${bareRoom(old.name)} needs no elder now.` : '';
   const gone = lost ? ` The ${lost.toLowerCase()} inside it went too, and its kobolds are idle.` : '';
-  return `The ${old.name.toLowerCase()} is being refitted as a ${def.name.toLowerCase()}. It will be ready in ${refitWait()}.${who}${gone}`;
+  return `${roomThe(old.name)} is being refitted as ${aRoom(def.name)}. It will be ready in ${refitWait()}.${who}${gone}`;
 }
 
 /** Settle a new warren on a site: its five starting rooms, the greens room at the moss fields' starting size. */
@@ -252,14 +272,14 @@ export function subCost(): { wood: number; stone: number } {
 export function subBlocked(state: GameState, id: string): string | null {
   const def = roomDef(id);
   if (!def?.parent) return 'No such room.';
-  if (state.rooms[id]) return `The warren already has a ${def.name.toLowerCase()}.`;
+  if (state.rooms[id]) return `The warren already has ${aRoom(def.name)}.`;
   const parent = parentOf(state, id);
-  if (!roomOpen(state, parent)) return `It needs a ${roomDef(parent)?.name.toLowerCase() ?? parent} to sit in.`;
+  if (!roomOpen(state, parent)) return `It needs ${aRoom(roomDef(parent)?.name ?? parent)} to sit in.`;
   if (!roomUnlocked(state, id)) return `Not open yet: ${roomNeeds(def)}.`;
   const other = subroomIn(state, parent);
-  if (other) return `The ${roomDef(parent)!.name.toLowerCase()} already holds a ${other.name.toLowerCase()}.`;
+  if (other) return `${roomThe(roomDef(parent)!.name)} already holds ${aRoom(other.name)}.`;
   const c = subCost();
-  if (state.res.wood < c.wood || state.res.stone < c.stone) return `It takes ${c.wood} wood and ${c.stone} stone.`;
+  if (state.res.wood < c.wood || state.res.stone < c.stone) return costText(c);
   return null;
 }
 
@@ -268,7 +288,7 @@ export function buildSubroom(state: GameState, id: string, t: number): string | 
   if (subBlocked(state, id) || !pay(state, true)) return null;
   state.rooms[id] = { size: 0, refit: t + SLOTS.refitHours * HOUR * 1000 };
   const def = roomDef(id)!;
-  return `The kobolds started fitting out a ${def.name.toLowerCase()} in the ${roomDef(parentOf(state, id))!.name.toLowerCase()}. It will be ready in ${refitWait()}.`;
+  return `The kobolds started fitting out ${aRoom(def.name)} in the ${bareRoom(roomDef(parentOf(state, id))!.name)}. It will be ready in ${refitWait()}.`;
 }
 
 /** Take out a room's subroom (its parent is going): its kobolds go idle. Returns its name, or null. */
@@ -401,7 +421,7 @@ export function roomsStep(state: GameState, h: number, f: number, at: number, ke
     const r = state.rooms[def.id];
     if (r.refit && at >= r.refit) {
       delete r.refit;
-      out.push(`The ${def.name.toLowerCase()} is ready. The ${def.worker}s have started work.`);
+      out.push(`The ${bareRoom(def.name)} is ready. The ${def.worker}s have started work.`);
     }
   }
   // the traders

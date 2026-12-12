@@ -32,7 +32,7 @@ export interface Discovery {
   id: number;
   kind: string;
   name: string;
-  /** How much is left to take, and how much it held when found (merges add to both). */
+  /** How much is left to take, and how much it held when found. */
   left: number;
   total: number;
   /** Deaths per kobold-hour. */
@@ -428,7 +428,6 @@ export interface GameState {
   rooms: Record<string, RoomState>;
   discoveries: Discovery[];
   nextDiscoveryId: number;
-  /** Exploring points toward the next discovery, and how many have been found ever. */
   /** Exploring: points toward the next discovery, discoveries made, and all the explorers have brought home. */
   explore: { points: number; found: number; brought: Partial<Record<ResourceId, number>> };
   named: NamedKobold[];
@@ -477,6 +476,10 @@ export interface GameState {
   snails: SnailRun;
   /** Evolutions not yet shown in their window: what the dragon became and what was gained. */
   evolved: Evolution[];
+  /** Rooms whose "first worker" line has been told this run (the chronicle only keeps the last lines, so it can't be asked). */
+  told: string[];
+  /** The last happening, so the next one isn't the same (kept across reloads). */
+  lastHappening: string;
 }
 
 export interface Evolution {
@@ -534,6 +537,8 @@ export function newGame(now: number): GameState {
     kogoat: newKogoatRun(),
     snails: newSnailRun(),
     evolved: [],
+    told: [],
+    lastHappening: '',
   };
 }
 

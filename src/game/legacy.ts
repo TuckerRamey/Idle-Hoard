@@ -8,7 +8,7 @@
 
 import { settle } from './rooms';
 import { siteOpen } from './sites';
-import { TARGETS } from './data';
+import { placeName, TARGETS } from './data';
 import { eatPerKobold, food, population, rawHoardValue } from './economy';
 import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
 import { kindsOpen, plantDiscovery } from './expeditions';
@@ -50,7 +50,8 @@ export function newRunsOpen(state: GameState): boolean {
 export function runGateText(state: GameState): string | null {
   const g = runGateNeeds(state);
   if (!g) return null;
-  const name = (TARGETS.find((t) => t.id === g.place)?.name ?? g.place).toLowerCase();
+  const t = TARGETS.find((x) => x.id === g.place);
+  const name = t ? placeName(t) : g.place;
   const hidden = !g.won && !state.legacy.found.includes(g.place) ? ` (nobody knows the way there yet: it turns up as the warren grows stronger, or from what a raid on the place before it brings home)` : '';
   const parts = [...(g.won ? [] : [`beat the ${name}${hidden}`]), ...(g.size ? [`raise the dragon to ${g.size} paces`] : [])];
   return `${parts.join(' and ')}${state.legacy.gate > 0 ? ' in this run' : ''}`;

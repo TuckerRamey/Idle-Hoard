@@ -5,6 +5,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // GitHub Pages (/Idle-Hoard/), from a file:// folder, and inside a Tauri window.
 export default defineConfig(({ mode }) => ({
   base: './',
+  // for the desktop app's `npm run desktop`: keep Tauri's output visible, use the port it expects, and don't watch the Rust side
+  clearScreen: false,
+  server: { port: 5173, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
   // `npm run build:single` inlines everything into one HTML file (handy for quick previews).
   plugins: mode === 'single' ? [viteSingleFile()] : [],
   build: {

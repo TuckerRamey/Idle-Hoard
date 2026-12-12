@@ -6,7 +6,7 @@ import { game, H, T0 } from './helpers';
 
 function memStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v) };
+  return { data, get: (k) => data.get(k) ?? null, set: (k, v) => (data.set(k, v), true) };
 }
 
 describe('saves', () => {

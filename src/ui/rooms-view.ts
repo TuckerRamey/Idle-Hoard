@@ -1,6 +1,7 @@
 // The Rooms tab: every room in one list. Kobolds put in a room work it up to
 // what it fits; the rest dig it bigger.
 
+import { bareRoom } from '../game/words';
 import { ROOMS, type ResourceId, type RoomDef } from '../game/data';
 import {
   assign,
@@ -178,11 +179,11 @@ export class RoomsView {
     setText(this.lightLine, t);
   }
 
-  /** Minimized, the snail box shows only the reserve. */
+  /** Hidden, the snail box shows only the reserve. */
   private foldSnails() {
     this.snailBox.classList.toggle('folded', this.snailFolded);
     this.snailFold.textContent = this.snailFolded ? '+' : '−';
-    this.snailFold.title = this.snailFolded ? 'Show the snails' : 'Minimize the snails';
+    this.snailFold.title = this.snailFolded ? 'Show the snails' : 'Hide the snails';
     this.snailFold.setAttribute('aria-expanded', String(!this.snailFolded));
   }
 
@@ -372,7 +373,7 @@ export class RoomsView {
         if (b) stats.push([pct(b[0]), b[1]]);
         const most = crewCap(s, r.id);
         if (Number.isFinite(most)) note = crewFull(s, r.id) ? `Full: ${formatNumber(most)} ${r.worker}s is the most the ${r.name.toLowerCase()} takes, and the bonus stops there.` : `Takes at most ${formatNumber(most)} ${r.worker}s.`;
-        if (subOutOfRoom(s, r.id)) note = `Out of room: the ${roomDef(parentOf(s, r.id))!.name.toLowerCase()} has no more spots. Dig it bigger to fit more ${r.worker}s.`;
+        if (subOutOfRoom(s, r.id)) note = `Out of room: the ${bareRoom(roomDef(parentOf(s, r.id))!.name)} has no more spots. Dig it bigger to fit more ${r.worker}s.`;
         if (r.id === 'brood') {
           const every = arrivalSeconds(s);
           stats.push([Number.isFinite(every) ? formatNumber((24 * 3600) / every) : '0', 'hatching a day']);
@@ -402,9 +403,9 @@ export class RoomsView {
       if (r.parent) {
         // a subroom has no size of its own: it works in its parent's spots, and takes them first
         const p = roomDef(parentOf(s, r.id))!;
-        stats.push([formatNumber(fits(s, r.id)), `spots in the ${p.name.toLowerCase()}`]);
+        stats.push([formatNumber(fits(s, r.id)), `spots in the ${bareRoom(p.name)}`]);
         if (!note && r.makes === 'train') note = `Every trainer who spends a day here fights ×${T.combat.trained} as hard on raids, with or without kit.`;
-        if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait. Work in the ${p.name.toLowerCase()} goes on.`;
+        if (refit) note = `Being fitted out: ready in ${formatNumber(Math.max(1, Math.ceil((refit - s.lastTick) / 3_600_000)))} h. The kobolds here wait. Work in the ${bareRoom(p.name)} goes on.`;
       } else {
         const next = toNext(s, r.id, size);
         stats.push([formatNumber(size), next === null ? 'paces' : `paces, +1 at ${formatNumber(size + next)}`]);

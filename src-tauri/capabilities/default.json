@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The game window. It only gets the app's own commands and events; files are reached through those commands, never by path from the page.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

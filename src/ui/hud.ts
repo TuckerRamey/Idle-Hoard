@@ -140,7 +140,7 @@ export function arrivalLine(s: GameState): string {
 
 export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
-  if (d.raid) return `Away raiding the ${(() => { const x = targetDef(d.raid.target); return x ? placeName(x) : 'neighbors'; })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
+  if (d.raid) return `Away raiding the ${(() => { const x = targetDef(d.raid.target); return x ? placeName(x) : 'neighbours'; })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNow(s))} meat an hour`;
   const r = researchPacesLeft(s);
   const lesson = r !== null && r > 0 ? ` Teaches science at ${TUNING.researchSize} paces.` : '';
@@ -151,6 +151,8 @@ export function dragonLine(s: GameState, now: number): string {
       return `Not growing: wants a hoard worth ${formatNumber(hoardNeed(d.size))}. It ${meat}.${lesson}`;
     case 'lair':
       return `Not growing: the lair is full (the hoard takes ${formatNumber(hoardPaces(s))} of its ${formatNumber(lairUsable(s))} paces). Dig the lair bigger, or have the shamans refine copper.${lesson}`;
+    case 'resting':
+      return `Resting after the raid, still growing ${formatNumber(growRate(s))} paces an hour. It ${meat}.${lesson}`;
     default:
       return `Growing ${formatNumber(growRate(s))} paces an hour. It ${meat}.${lesson}`;
   }

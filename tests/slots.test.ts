@@ -115,6 +115,17 @@ describe('room slots', () => {
     expect(roomChoices(s).map((r) => r.id)).toContain('expedition');
   });
 
+  it('swapping into a room with a crew cap sends the extra kobolds idle', () => {
+    const s = rich(game());
+    s.research.done.push('proper-kitchen', 'lab-notebooks', 'bunk-beds', 'storytelling', 'seam-reading', 'war-drums');
+    for (const w of ['market-town', 'dwarf-hold', 'wizard-tower', 'walled-city']) s.dragon.wins[w] = 1;
+    s.crews.expedition = 15;
+    const idle = s.idle;
+    expect(swapRoom(s, 'expedition', 'war-camp', T0)).not.toBeNull();
+    expect(s.crews['war-camp']).toBe(10);
+    expect(s.idle).toBe(idle + 5);
+  });
+
   it('a swapped-out room stays gone through a save, and an old save keeps its 5', () => {
     const s = rich(game());
     s.dragon.wins['market-town'] = 1;

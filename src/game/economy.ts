@@ -443,12 +443,12 @@ export function digCost(state: GameState, size: number, room = ''): { wood: numb
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 
-/** Paces per hour the spare kobolds in a room dig, before costs and food. */
 /** A room's first easyDigPaces are cleared faster (not the den). */
 export function easyDig(state: GameState, room: string): number {
   return room !== 'den' && roomSize(state, room) < TUNING.easyDigPaces ? TUNING.easyDigMult : 1;
 }
 
+/** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
   return spare(state, room) * TUNING.digPacesPerHour * easyDig(state, room) * mult(state, 'mult', 'dig') * generalMult(state) * keepsakeMult(state, 'dig') * (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) * chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) * (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) * (adaptBonus(state, 'lava-blooded') || 1);
@@ -653,7 +653,6 @@ export function autoRoom(state: GameState): string {
   return 'den';
 }
 
-/** Let `seconds` of arrivals happen, while there are beds. Nobody comes before there's a Chief. */
 /** A new warren: the Chief and the few kobolds who came with them, idle. */
 export function foundWarren(state: GameState, chief: { name: string }, t = state.lastTick) {
   state.chief = { name: chief.name, since: t, perks: [], offer: [] };
@@ -668,6 +667,7 @@ export function nextArrival(state: GameState): { seconds: number } | { why: 'bed
   return { seconds: Math.max(0, every - state.arrivalProgress) };
 }
 
+/** Let `seconds` of arrivals happen, while there are beds. Nobody comes before there's a Chief. */
 export function arrive(state: GameState, seconds: number): number {
   if (!state.chief || !(seconds > 0)) return 0;
   const free = beds(state) - population(state);
@@ -704,10 +704,13 @@ export interface TickResult {
   hatched: boolean;
   /** The lowest the food factor went. */
   hungry: number;
+  /** Gems from gem veins that went on the hoard, and those left behind because the hoard was full. */
+  gems: number;
+  gemsLost: number;
 }
 
 export function emptyResult(): TickResult {
-  return { gained: emptyRes(), lost: emptyRes(), dug: [], learned: [], events: [], died: 0, found: [], hatched: false, hungry: 1 };
+  return { gained: emptyRes(), lost: emptyRes(), dug: [], learned: [], events: [], died: 0, found: [], hatched: false, hungry: 1, gems: 0, gemsLost: 0 };
 }
 
 const SUBSTEP = 30;
@@ -851,6 +854,8 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   for (const [res, n] of Object.entries(mined.gained)) bring(state, keep(state, r, res as ResourceId, n ?? 0), res as ResourceId);
   r.events.push(...mined.lines);
   r.died += mined.died;
+  r.gems += mined.gems;
+  r.gemsLost += mined.gemsLost;
   // digging
   for (const def of ROOMS) {
     const rate = digRate(state, def.id);
@@ -910,6 +915,8 @@ export function emptyAdvance(elapsed: number, credited: number): AdvanceResult {
  * tick, so a hidden tab, a sleeping laptop and a closed game all work alike.
  */
 export function advanceTo(state: GameState, now: number): AdvanceResult {
+  // a clock set back: credit nothing and keep the last tick, so setting it forward again doesn't pay the same hours twice
+  if (now < state.lastTick) return emptyAdvance(0, 0);
   const elapsed = Math.max(0, (now - state.lastTick) / 1000);
   const credited = Math.min(elapsed, offlineCap());
   if (Number.isFinite(now)) state.lastTick = now;
@@ -933,6 +940,8 @@ export function mergeResult(out: AdvanceResult | TickResult, r: TickResult & { a
   out.learned.push(...r.learned);
   out.events.push(...r.events);
   out.died += r.died;
+  out.gems += r.gems;
+  out.gemsLost += r.gemsLost;
   out.found.push(...r.found);
   if (r.hatched) out.hatched = true;
   out.hungry = Math.min(out.hungry, r.hungry);

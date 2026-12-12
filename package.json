@@ -13,12 +13,19 @@
     "typecheck": "tsc --noEmit",
     "art:placeholder": "node scripts/gen-placeholder-art.mjs",
     "sim": "SIM=1 vitest run tests/sim-report.test.ts --reporter=verbose",
-    "charts": "CHARTS=1 vitest run tests/balance-charts.test.ts"
+    "charts": "CHARTS=1 vitest run tests/balance-charts.test.ts",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "typescript": "^5.9.3",
     "vite": "^7.2.4",
     "vite-plugin-singlefile": "^2.3.0",
     "vitest": "^4.0.14"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
   }
 }

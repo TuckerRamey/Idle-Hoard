@@ -5,6 +5,7 @@
 // kobold's last few stories for the Line.
 
 import { roomDef } from './data';
+import { ordinal } from './words';
 import { addHistory, emptySeats, fullName, newKobold } from './named';
 import type { GameState, LineEntry, NamedKobold, StoriedKobold } from './state';
 import { addChronicle } from './state';
@@ -28,7 +29,7 @@ const ORDINAL = ['Younger', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eig
 
 /** "Vix the Younger" for the first descendant of Vix, "Vix the Third" for the next, and so on. */
 export function kinName(line: string, depth: number): string {
-  const word = ORDINAL[depth - 1] ?? `${depth + 1}th`;
+  const word = ORDINAL[depth - 1] ?? ordinal(depth + 1);
   return `${line} the ${word}`.slice(0, 24);
 }
 

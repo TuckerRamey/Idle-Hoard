@@ -29,7 +29,7 @@ export interface HappeningDef {
 }
 
 export const HAPPENINGS: HappeningDef[] = [
-  { id: 'egg-apology', text: '{chief} tripped over the egg, apologized to it for an hour, and found three coins underneath.', rewardSeconds: 20, maxStage: 0 },
+  { id: 'egg-apology', text: '{chief} tripped over the egg, apologised to it for an hour, and found three coins underneath.', rewardSeconds: 20, maxStage: 0 },
   { id: 'egg-warm', text: 'The egg felt warm today. {chief} told everyone it purred. Nobody believes this.', rewardSeconds: 0, maxStage: 0 },
   { id: 'well', text: '{kobold} fell down a well and climbed out holding a bucket of copper.', rewardSeconds: 60, needsJob: 'expedition' },
   { id: 'cave-in', text: 'A small cave-in buried {kobold}. They dug out the other side, straight into a copper seam.', rewardSeconds: 90, needsJob: 'quarry' },
@@ -45,7 +45,7 @@ export const HAPPENINGS: HappeningDef[] = [
   { id: 'mine-cart', text: '{kobold} tried riding a mine cart. It went well, then very badly, then well again. They found ore at the bottom.', rewardSeconds: 90, needsJob: 'quarry' },
   { id: 'hat', text: '{kobold} found a hat. It is far too big. They are wearing it anyway and refuse to discuss it.', rewardSeconds: 0, oddity: 'big-hat' },
   { id: 'tip', text: 'An adventurer peeked into the cave, saw the dragon snoring, and quietly left a tip.', rewardSeconds: 120, minStage: 2 },
-  { id: 'toad', text: '{kobold} chopped at a giant mushroom. It was a very surprised toad. They apologized and it moved out of the way.', rewardSeconds: 0, needsJob: 'grove' },
+  { id: 'toad', text: '{kobold} chopped at a giant mushroom. It was a very surprised toad. They apologised and it moved out of the way.', rewardSeconds: 0, needsJob: 'grove' },
   { id: 'spores', text: '{kobold} sneezed in a cloud of mushroom spores and glowed faintly green for a day. Night shifts were never easier.', rewardSeconds: 30, needsJob: 'grove' },
   { id: 'window', text: '{kobold} dug into the den from the wrong side. The hole is now called a window, and everyone agrees it was the plan.', rewardSeconds: 0, needsJob: 'den' },
   { id: 'old-coins', text: '{kobold} dug into a forgotten stash of somebody else\'s coins. Finders keepers.', rewardSeconds: 120, needsJob: 'den' },
@@ -107,8 +107,6 @@ export function eligible(state: GameState): HappeningDef[] {
   );
 }
 
-let lastId = '';
-
 /**
  * Make one happening occur: add its line to the chronicle and its copper to
  * the hoard. Returns it, or null if nothing fits yet (e.g. no Chief).
@@ -119,8 +117,8 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
   if (pool.length === 0) return null;
   let h = pool[Math.floor(rand() * pool.length) % pool.length];
   // avoid the same happening twice in a row when there's a choice
-  if (pool.length > 1 && h.id === lastId) h = pool[(pool.indexOf(h) + 1) % pool.length];
-  lastId = h.id;
+  if (pool.length > 1 && h.id === state.lastHappening) h = pool[(pool.indexOf(h) + 1) % pool.length];
+  state.lastHappening = h.id;
   const names = KOBOLD_NAMES.filter((n) => n !== state.chief!.name);
   let kobold = names[Math.floor(rand() * names.length) % names.length];
   let named: NamedKobold | null = null;

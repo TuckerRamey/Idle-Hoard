@@ -113,9 +113,9 @@ export function scourgePage(era: number): LorePage | undefined {
 export function loreFromRaid(state: GameState, target: string, at: number, rand: () => number = Math.random): string[] {
   // the Depths: the buried city's places always have something to read, the others sometimes
   const deep = DEEP_TARGETS.find((x) => x.id === target);
-  if (deep) return deep.deep!.band === 2 || rand() < TUNING.depths.loreChance ? loreFromBelow(state, at, `Carried home from ${placeName(deep)}:`) : [];
+  if (deep) return deep.deep!.band === 2 || rand() < TUNING.depths.loreChance ? loreFromBelow(state, at, `Carried home from the ${placeName(deep)}:`) : [];
   if (target === 'wizard-tower') return find(state, nextIn(state, 'wizard'), at, "Among the wizard's papers the kobolds carried home:");
-  if (target === 'ancient-keep') return find(state, nextIn(state, 'keep'), at, 'From the ancient keep, the kobolds carried home');
+  if (target === 'ancient-keep') return find(state, nextIn(state, 'keep'), at, 'From the ancient keep, the kobolds carried home:');
   if (TOWNS.includes(target)) {
     const p = scourgePage(state.legacy.era);
     return find(state, p, at, `Pulled off a wall in the ${target === 'kings-castle' ? "king's castle" : target.replace('-', ' ')}:`);

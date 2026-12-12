@@ -304,6 +304,9 @@ export function colonyStep(
       } else if (RESOURCES.some((r) => r.id === res)) send(res as ResourceId, n * hours);
     }
     const room = colonyRoom(state, s.id);
+    // bigger than the site allows (its warden's Sprawling went with the warden): the extra kobolds move on
+    if (s.colony.pop >= room + 1) lines.push(`${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its warden it only has room for ${room}.`);
+    if (s.colony.pop > room) s.colony.pop = room;
     const before = Math.floor(s.colony.pop);
     s.colony.pop = Math.min(room, s.colony.pop + colonyGrowth(state, s.id) * hours);
     if (before < room && Math.floor(s.colony.pop) >= room) lines.push(`The colony at the ${siteKind(s.kind).name.toLowerCase()} has grown as big as the site allows: ${room} kobolds.`);

@@ -13,7 +13,7 @@ import type { Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { carryWeight, foundPlaces, dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
+import { carryWeight, foundPlaces, dragonPower, raidBlocked, raidOdds, raidPower, raidsOpen, rebuildHours, resultWords, sendRaid, targetLoot, targetPower, tripHours, winsAt } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
@@ -131,15 +131,30 @@ export class DragonView {
     if (!r) return;
     const place = targetDef(r.target)?.name ?? 'somewhere';
     const ago = Math.max(0, now - r.at) / 1000;
-    const lines = [`<b>Last raid: ${r.won ? 'won' : 'lost'}</b> <span class="desc">${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}</span>`];
-    lines.push(r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.');
+    const head = `Last raid: ${r.won ? 'won' : 'lost'}`;
+    const where = `${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}`;
+    const lines = [r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.'];
     if (r.hurt) lines.push('The dragon was hurt.');
     if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
-    const text = lines.map((l) => `<div>${l}</div>`).join('');
-    if (this.last.dataset.text !== text) {
-      this.last.dataset.text = text;
-      this.last.innerHTML = text;
-    }
+    // built from elements and textContent: the loot and place come from the save, which may have been shared
+    const key = [head, where, ...lines].join('\n');
+    if (this.last.dataset.text === key) return;
+    this.last.dataset.text = key;
+    const top = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = head;
+    const span = document.createElement('span');
+    span.className = 'desc';
+    span.textContent = where;
+    top.append(b, ' ', span);
+    this.last.replaceChildren(
+      top,
+      ...lines.map((l) => {
+        const div = document.createElement('div');
+        div.textContent = l;
+        return div;
+      }),
+    );
   }
 
   private row(t: TargetDef): HTMLElement {
@@ -166,7 +181,7 @@ export class DragonView {
     const def = targetPower(s, t);
     const losses = this.n ? (o.lossHigh === 0 ? ' Likely nobody lost.' : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`) : '';
     const hurt = o.worst === 'rout' ? ' If it goes badly the dragon will be hurt.' : '';
-    const likely = o.worst === o.best ? ` Likely a ${o.worst}.` : ` Likely anywhere from a ${o.worst} to a ${o.best}.`;
+    const likely = o.worst === o.best ? ` Likely ${resultWords(o.worst)}.` : ` Likely anywhere from ${resultWords(o.worst)} to ${resultWords(o.best)}.`;
     const W = TUNING.combat.weight;
     const L = targetLoot(s, t);
     const DP = TUNING.depths;
@@ -174,8 +189,8 @@ export class DragonView {
     const lift = carryWeight(s, this.n, o.geared);
     const carry = weight > lift ? ` It can carry ${formatNumber(lift)} of the ${formatNumber(weight)} weight of loot; the best is taken first.` : '';
     const dragonPart = raidPower(s, 0);
-    const split = `Defenses: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon ${formatNumber(dragonPart)}, kobolds ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
-    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defenses: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${likely}${losses}${hurt}${carry}`);
+    const split = `Defences: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon ${formatNumber(dragonPart)}, kobolds ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
+    setText(li.querySelector('.odds')!, blocked && !blocked.startsWith('The dragon') ? `Defences: ${formatNumber(def)}. ${blocked}` : `${split} ${winText(o.chance)}${likely}${losses}${hurt}${carry}`);
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
 }

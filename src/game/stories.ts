@@ -34,7 +34,7 @@ export const STORIES: Record<string, Story[]> = {
     { title: 'Bunkbuilder', text: '{kobold} built a bed that sleeps four, stacked. The one on top gets nosebleeds.', trait: 'Sleeps upside down' },
     { title: 'the Snorer', text: '{kobold} snored so hard a new room fell open behind the wall.', trait: 'Snores like a rockslide' },
     { title: 'Pillowhoarder', text: '{kobold} was found asleep on forty-one stolen pillows. They had no explanation.', trait: 'Collects pillows' },
-    { title: 'Tunnelnose', text: '{kobold} followed a smell through the wall and came out in a nicer part of the den.', trait: 'Can smell a draft a mile off' },
+    { title: 'Tunnelnose', text: '{kobold} followed a smell through the wall and came out in a nicer part of the den.', trait: 'Can smell a draught a mile off' },
   ],
   fields: [
     { title: 'the Mossy', text: '{kobold} fell asleep in the moss and woke up with some growing on them. It suits them.', trait: 'Has a little moss on one shoulder' },
@@ -70,13 +70,13 @@ export const STORIES: Record<string, Story[]> = {
     { title: 'Hummer', text: '{kobold} chanted so long they kept humming in their sleep. The copper hummed along.', trait: 'Hums all the time' },
     { title: 'the Shiny', text: '{kobold} rubbed the silver so hard they polished their own claws. Everybody wants to see them.', trait: 'Has silver claws' },
     { title: 'Dreamreader', text: '{kobold} dreamed of gold and woke up holding some. They are not telling how.', trait: 'Talks in their sleep' },
-    { title: 'the Off-key', text: "{kobold} sang the chant wrong and it worked better. They've been asked never to learn it properly.", trait: 'Sings off key' },
+    { title: 'the Off-key', text: "{kobold} sang the chant wrong and it worked better. They've been asked never to learn it properly.", trait: 'Sings off-key' },
   ],
   lab: [
     { title: 'Inkclaw', text: '{kobold} copied out every note in the lab by hand. Some of them were shopping lists.', trait: 'Ink on every claw' },
     { title: 'the Sleepless', text: '{kobold} stayed up three nights watching a jar. On the fourth night the jar did something.', trait: 'Never seems to sleep' },
     { title: 'Twicetester', text: '{kobold} ran every test twice to be sure. Then once more, because the second time felt lucky.', trait: 'Checks everything again' },
-    { title: 'Jarlabeler', text: "{kobold} labeled every jar in the lab. One of the labels says \"do not\". Nobody knows what's in it.", trait: 'Labels everything' },
+    { title: 'Jarlabeler', text: "{kobold} labelled every jar in the lab. One of the labels says \"do not\". Nobody knows what's in it.", trait: 'Labels everything' },
   ],
 };
 

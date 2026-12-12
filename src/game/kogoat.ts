@@ -7,7 +7,8 @@
 // encounter only it can cause. No encounter ever wins a raid or changes raid
 // odds. Nothing here is the player's to control.
 
-import { GEMS, TARGETS, type TargetDef } from './data';
+import { bareRoom } from './words';
+import { GEMS, placeName, TARGETS, type TargetDef } from './data';
 import { assign, autoRoom, beds, population, roomName } from './economy';
 import { plantDiscovery } from './expeditions';
 import { noteRaidWin } from './legacy';
@@ -27,7 +28,7 @@ export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems', 'sand'] 
 /** What it comes out as after each burial. */
 export const FORMS: { name: string; looks: string; now: string }[] = [
   { name: 'The copper-flecked Kogoat', looks: 'Its coat shines like a new penny.', now: 'Its pupils vibrate when it is annoyed, and the dragon will not look at it.' },
-  { name: 'The silver-eyed Kogoat', looks: 'Its eyes have gone the color of old coins.', now: 'It has started staring at things until they stop.' },
+  { name: 'The silver-eyed Kogoat', looks: 'Its eyes have gone the colour of old coins.', now: 'It has started staring at things until they stop.' },
   { name: 'The gold-horned Kogoat', looks: 'Its horns have turned to gold.', now: 'The dragon pays it rent.' },
   { name: 'The platinum Kogoat', looks: 'It rings faintly when it walks.', now: 'The deep stair is afraid of it.' },
   { name: 'The Hoard-Goat', looks: 'Gems are set in its horns. It is, arguably, a small dragon.', now: 'It sleeps on the big hoard now, and the dragon sleeps beside it.' },
@@ -275,7 +276,7 @@ function collect(state: GameState, at: number, rand: () => number): string | nul
   state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
   state.dragon.cooldowns[target.id] = at + rebuildHours(state, target) * HOUR * 1000;
   for (const l of noteRaidWin(state, target.id, at)) addChronicle(state, at, l);
-  return `The kobolds noticed the ${target.name.toLowerCase()} was on fire. Then the Kogoat walked in with a ridiculously large sack: ${loot}.`;
+  return `The kobolds noticed the ${placeName(target)} was on fire. Then the Kogoat walked in with a ridiculously large sack: ${loot}.`;
 }
 
 function lc(s: string) {
@@ -319,7 +320,7 @@ export function kogoatStep(state: GameState, at: number, rand: () => number): st
     const rooms = Object.keys(WANDER).filter((r) => r !== k.room && roomOpen(state, r));
     if (rooms.length) {
       k.room = pick(rooms, rand);
-      out.push(`${WANDER[k.room]} (The Kogoat is in the ${roomName(k.room).toLowerCase()}.)`);
+      out.push(`${WANDER[k.room]} (The Kogoat is in the ${bareRoom(roomName(k.room))}.)`);
     }
   }
   if (!k.lineAt) k.lineAt = later(at, K.lineHours, rand);

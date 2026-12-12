@@ -6,6 +6,7 @@ import { canJoin, childOf, lineageFor, eraName, fillSlots, furthestEra, joinNeed
 import { DRAGON_FORMS, JEWELLED, giftLine, giftName, giftRank, isGift, keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../game/forms';
 import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
 import type { MetalId } from '../game/data';
+import { aOrAn } from '../game/words';
 import { gameNow } from '../game/clock';
 import { rawHoardValue, shine } from '../game/economy';
 import { deepestTier, KEYS, keysHeld } from '../game/research';
@@ -222,7 +223,7 @@ export class LineageView {
     // won this run: they go with the kobold who carries the egg to the next warren
     for (const h of HEIRLOOMS)
       if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
-        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new color when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
+        rows.push({ id: `${h.id}-next`, name: `${heirloomName(s, h.id, true)}, from the next warren`, text: heirloomTier(s, h.id) ? 'Won this run. It takes its new colour when the egg goes to a new warren.' : 'Won this run. It works from the next warren on.' });
     if (hasCrown(s, true) && !hasCrown(s)) rows.push({ id: 'crown-next', name: "The old king's crown, from the next warren", text: 'Won this run. It works from the next warren on.' });
     if (leg.relics.length)
       rows.push({ id: 'relics', name: `Deep relics, ${leg.relics.length}`, text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}` });
@@ -249,7 +250,7 @@ export class LineageView {
     syncList(this.milestones, rowsMs, (m) => m.id, () => document.createElement('li'), (el, m) => setText(el, m.text));
     // legacy
     const spend = spendablePoints(s);
-    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has gotten (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
+    setText(this.points, `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`);
     syncList(this.boosts, BOOSTS.filter((b) => b.id !== 'snails' || s.legacy.snails.jarRun > 0), (b) => b.id, (b) => this.boostRow(b.id), (el, b) => {
       const r = rank(s, b.id);
       const p = pendingRank(s, b.id);
@@ -473,7 +474,7 @@ export class LineageView {
     fillSelect(this.sitePick, open.map((x): [string, string] => [x.id, x.name]), pick);
     const d = siteDef(pick);
     const forms = TRUE_FORMS.filter((f) => f.site === pick).map((f) => f.name);
-    setText(this.siteText, `${d.rules}${d.goal ? ` Goal: ${d.goal} It earns ${adaptName(d.adaptation!)}.` : ''}${forms.length ? ` From era ${TUNING.trueFormsFromEra}, an Ancient dragon here can become a ${forms.join(' or a ')}.` : ''}`);
+    setText(this.siteText, `${d.rules}${d.goal ? ` Goal: ${d.goal} It earns ${adaptName(d.adaptation!)}.` : ''}${forms.length ? ` From era ${TUNING.trueFormsFromEra}, an Ancient dragon here can become ${forms.map((f) => aOrAn(f)).join(' or ')}.` : ''}`);
   }
 
   private keepRow(id: string): HTMLElement {

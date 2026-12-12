@@ -79,7 +79,7 @@ describe('4. the first new run', () => {
     const s = hatched(game(), 100);
     expect(runGateText(s)).toMatch(/beat the village/);
     const lines = noteRaidWin(s, 'village', T0);
-    expect(lines.join(' ')).toMatch(/copper-colored egg/);
+    expect(lines.join(' ')).toMatch(/copper-coloured egg/);
     // the platinum egg is the wizard's tower's now
     expect(noteRaidWin(s, 'wizard-tower', T0).join(' ')).toMatch(/turned platinum/);
     expect(noteRaidWin(s, 'walled-city', T0).join(' ')).not.toMatch(/egg/);

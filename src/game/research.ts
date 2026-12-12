@@ -9,7 +9,8 @@ import { depthOf } from './depths';
 import type { ResourceId } from './data';
 import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';
-import { TUNING } from './tuning';import { anyWorkDone } from './works';
+import { TUNING } from './tuning';
+import { anyWorkDone } from './works';
 
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
@@ -478,7 +479,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 18,
     cost: { wood: 600, meat: 300 },
     effects: [{ kind: 'raidPower', mult: 1.25 }],
-    doneText: 'War drums. The dragon likes them. The neighbors do not.',
+    doneText: 'War drums. The dragon likes them. The neighbours do not.',
   },
   {
     id: 'shield-walls',
@@ -925,7 +926,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'food',
     depthsOnly: true,
     tier: 4,
-    description: 'Turning the eggs at the right times. The brood room hatches 30% faster.',
+    description: 'Turning the eggs at the right times. Eggs hatch 30% faster, and down here every new kobold comes from an egg.',
     requires: ['scientific-method'],
     points: 30,
     cost: { greens: 300, stone: 100 },
@@ -951,7 +952,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'exploring',
     depthsOnly: true,
     tier: 4,
-    description: 'Shouting into the dark and listening for where it goes. The next stair down takes 25% less finding.',
+    description: 'Shouting into the dark and listening for where it goes. The next stair down is 25% quicker to find.',
     requires: ['scientific-method'],
     points: 30,
     cost: { wood: 200, stone: 200 },
@@ -964,7 +965,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'war',
     depthsOnly: true,
     tier: 4,
-    description: 'Fighting in tunnels, where the walls are close and the ceiling is closer. Raids on deep places +30%.',
+    description: 'Fighting in tunnels, where the walls are close and the ceiling is closer. Raids +30%.',
     requires: ['scientific-method'],
     points: 30,
     cost: { iron: 200, stone: 200 },
@@ -1162,8 +1163,16 @@ export function openResearch(state: GameState): boolean {
   return true;
 }
 
-// Finished research's effects are asked for constantly; remember them until research changes.
-let effectsKey = '';
+// Finished research's effects are asked for constantly (thousands of times a
+// tick), so they're remembered until research changes. The list of finished
+// projects only ever grows by push or gets replaced whole (a load, a new run),
+// so checking the list itself, its length and its last item is enough; no
+// string key has to be built on every call.
+let cachedDone: string[] | null = null;
+let cachedLength = -1;
+let cachedLast: string | undefined;
+let cachedDeep = false;
+let cachedGen = -1;
 let effectsCache: Effect[] = [];
 let effectsGen = 0;
 function bumpEffects() {
@@ -1171,11 +1180,16 @@ function bumpEffects() {
 }
 
 export function effects(state: GameState): Effect[] {
+  const done = state.research.done;
   const deep = depthOf(state) > 0;
-  const key = `${effectsGen}|${deep}|${state.research.done.join()}`;
-  if (key !== effectsKey) {
-    effectsKey = key;
-    effectsCache = state.research.done.flatMap((id) => (deep ? DEEP_EFFECTS[id] : undefined) ?? researchDef(id)?.effects ?? []);
+  const last = done[done.length - 1];
+  if (done !== cachedDone || done.length !== cachedLength || last !== cachedLast || deep !== cachedDeep || effectsGen !== cachedGen) {
+    cachedDone = done;
+    cachedLength = done.length;
+    cachedLast = last;
+    cachedDeep = deep;
+    cachedGen = effectsGen;
+    effectsCache = done.flatMap((id) => (deep ? DEEP_EFFECTS[id] : undefined) ?? researchDef(id)?.effects ?? []);
   }
   return effectsCache;
 }

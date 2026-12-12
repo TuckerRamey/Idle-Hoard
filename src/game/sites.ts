@@ -5,6 +5,7 @@
 // a site takes the true form that site and its metal form call for.
 
 import { GEMS, type MetalId } from './data';
+import { aOrAn } from './words';
 import { gemFits, working } from './economy';
 import { DRAGON_FORMS, giftName, noteTrueForm, type GiftId } from './forms';
 import { mult, STARTING_TREE } from './research';
@@ -47,7 +48,7 @@ export const SITES: SiteDef[] = [
     id: 'fire-vent',
     name: 'The fire vent',
     era: 1,
-    rules: `Hot rock and ash. Ash gardens (fewer greens) and lava grubs (more meat). Digging ×${S.ventDig} faster, but seams are ${Math.round((S.ventSeamDanger - 1) * 100)}% more dangerous.`,
+    rules: `Hot rock and ash. Ash gardens (fewer greens) and lava grubs (more meat). Digging ×${S.ventDig} as fast, but seams are ${Math.round((S.ventSeamDanger - 1) * 100)}% more dangerous.`,
     goal: `Grow the dragon to ${S.ventGoalSize} paces.`,
     adaptation: 'fire-hardened',
     rooms: ['ash-garden', 'lava-grubs', 'grove', 'quarry', 'expedition'],
@@ -291,7 +292,7 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
       const first = !leg.bestiary.includes(tf.id);
       if (first) leg.bestiary.push(tf.id);
       noteTrueForm(state, tf.name, tf.text, tf.gift, tf.adaptation, first);
-      out.push(`The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is a ${tf.name.toLowerCase()} now. ${tf.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`);
+      out.push(`The dragon has grown Ancient, and ${site.name.toLowerCase()} has changed it. It is ${aOrAn(tf.name.toLowerCase())} now. ${tf.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''} The line could keep ${giftName(tf.gift)} and ${adaptName(tf.adaptation)}.`);
     }
   }
   if (leg.site === 'dwarf-ruin' && rand() < (h / S.spookHours) * mult(state, 'haunt')) {

@@ -6,6 +6,7 @@
 // dragon's power can fail and hurt it, and it has to rest.
 
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
+import { aOrAn } from './words';
 import { gemFits, population, store } from './economy';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
@@ -68,7 +69,7 @@ export function findPlaces(state: GameState): string[] {
   for (const t of hidden)
     if (power >= TUNING.raids.findShare * targetPower(state, t)) {
       find(state, t.id);
-      out.push(`Word reached the warren of a ${t.name.toLowerCase()} further off. The dragon listened, and thinks it could take it. It is on the raid list now.`);
+      out.push(`Word reached the warren of ${aOrAn(placeName(t))} further off. The dragon listened, and thinks it could take it. It is on the raid list now.`);
     }
   return out;
 }
@@ -79,7 +80,7 @@ function findNext(state: GameState, won: string): string[] {
   const next = i >= 0 ? TARGETS[i + 1] : undefined;
   if (!next || placeFound(state, next.id)) return [];
   find(state, next.id);
-  return [`Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${next.name.toLowerCase()}`}. The ${next.name.toLowerCase()} is on the raid list now.`];
+  return [`Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${placeName(next)}`}. The ${placeName(next)} is on the raid list now.`];
 }
 
 export function raidsOpen(state: GameState): boolean {
@@ -176,6 +177,11 @@ export interface RaidOdds {
 export type FightResult = 'rout' | 'beaten back' | 'narrow win' | 'clean win' | 'crushing win';
 
 /** A fight's result by its margin (our strength ÷ theirs × luck). */
+/** A result as a noun, after "it was" or in brackets: "a rout", "a loss", "a narrow win". */
+export function resultWords(r: FightResult): string {
+  return r === 'beaten back' ? 'a loss' : aOrAn(r);
+}
+
 export function fightResult(margin: number): FightResult {
   if (margin < C.hurtBelow) return 'rout';
   if (margin < 1) return 'beaten back';

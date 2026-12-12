@@ -6,12 +6,12 @@
 // Watch, and the idle. Beaten off, it leaves trophies and maybe a page of From
 // below; lost, it carries off stores and a slice of the hoard.
 
-import { DEEP_TARGETS, type TargetDef } from './data';
+import { DEEP_TARGETS, RESOURCES, type TargetDef } from './data';
 import { defendHome } from './defence';
 import { bandOf, depthDanger, depthOf } from './depths';
 import { hoardValue, population, spare } from './economy';
 import { loreFromBelow } from './lore';
-import { takeLoot } from './raids';
+import { resultWords, takeLoot } from './raids';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -90,13 +90,13 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   const Foe = foe.charAt(0).toUpperCase() + foe.slice(1);
   if (o.won) {
     const got = takeLoot(state, src, rand, o.trophies * noise(state));
-    out.lines.push(`${Foe} came up out of the dark and were beaten back down it (a ${o.result}). They left behind ${got}.${fell}`);
-    if (rand() < D.loreChance) out.lines.push(...loreFromBelow(state, t, `One of ${foe} dropped something to read:`));
+    out.lines.push(`${Foe} came up out of the dark and were beaten back down it (${resultWords(o.result)}). They left behind ${got}.${fell}`);
+    if (rand() < D.loreChance) out.lines.push(...loreFromBelow(state, t, `One of ${foe.startsWith('the ') ? foe : `the ${foe}`} dropped something to read:`));
   } else {
     const taken = Object.entries(o.taken)
-      .map(([k, n]) => `${Math.floor(n ?? 0).toLocaleString('en-US')} ${k}`)
+      .map(([k, n]) => `${Math.floor(n ?? 0).toLocaleString('en-US')} ${RESOURCES.find((r) => r.id === k)?.name.toLowerCase() ?? k}`)
       .concat(o.gemsTaken ? [`${o.gemsTaken} gem${o.gemsTaken === 1 ? '' : 's'}`] : []);
-    out.lines.push(`${Foe} came up out of the dark and the warren couldn't hold them (a ${o.result}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`);
+    out.lines.push(`${Foe} came up out of the dark and the warren couldn't hold them (${resultWords(o.result)}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`);
   }
   dr.at = t + raidEvery(state) * HOUR * 1000;
   dr.warned = false;

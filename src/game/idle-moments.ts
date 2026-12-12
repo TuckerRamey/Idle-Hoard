@@ -32,15 +32,15 @@ export const IDLE_MOMENTS: IdleMomentDef[] = [
   { id: 'count-kogoat', kind: 'count', text: 'The dragon counted the hoard and came up one copper short. It glared at the Kogoat for an hour. The Kogoat ate a coin while it watched.', needsKogoat: true },
   // the feud with the Kogoat, which the Kogoat always wins
   { id: 'feud-stare', kind: 'kogoat', text: 'The dragon and the Kogoat had a staring contest. The dragon blinked first. The dragon always blinks first.', needsKogoat: true },
-  { id: 'feud-spot', kind: 'kogoat', text: 'The dragon tried to take back its favorite spot on the hoard. The Kogoat is still sitting in it.', needsKogoat: true },
+  { id: 'feud-spot', kind: 'kogoat', text: 'The dragon tried to take back its favourite spot on the hoard. The Kogoat is still sitting in it.', needsKogoat: true },
   { id: 'feud-roar', kind: 'kogoat', text: 'The dragon roared at the Kogoat. The Kogoat bleated back. The kobolds voted, and the Kogoat won.', needsKogoat: true },
   { id: 'feud-tail', kind: 'kogoat', text: 'The dragon hid a gold coin under its tail. The Kogoat was found chewing it ten minutes later. Nobody saw how.', needsKogoat: true },
   { id: 'feud-truce', kind: 'kogoat', text: 'The dragon offered the Kogoat a truce. The Kogoat ate the truce. It was written on a mushroom.', needsKogoat: true },
   // training
   { id: 'train-claws', kind: 'train', text: 'The dragon sharpened its claws on the cave wall for an hour. The wall lost. {chief} wrote it down as digging.' },
-  { id: 'train-fire', kind: 'train', text: "The dragon practiced breathing fire. It singed a mushroom, then {chief}'s eyebrows, then the same mushroom again." },
-  { id: 'train-roar', kind: 'train', text: 'The dragon practiced a fearsome roar. It came out as a hiccup. It practiced the hiccup instead.' },
-  { id: 'train-swoop', kind: 'train', text: 'The dragon practiced swooping off the hoard. It landed back on the hoard. It counts this as a win.' },
+  { id: 'train-fire', kind: 'train', text: "The dragon practised breathing fire. It singed a mushroom, then {chief}'s eyebrows, then the same mushroom again." },
+  { id: 'train-roar', kind: 'train', text: 'The dragon practised a fearsome roar. It came out as a hiccup. It practised the hiccup instead.' },
+  { id: 'train-swoop', kind: 'train', text: 'The dragon practised swooping off the hoard. It landed back on the hoard. It counts this as a win.' },
   // teaching the kobolds (once there is a lab to take notes)
   { id: 'teach-naps', kind: 'teach', text: 'The dragon spoke of its ancestors for six hours. The researchers took notes. Most of it was about naps.', researchSeconds: 120 },
   { id: 'teach-fire', kind: 'teach', text: 'The dragon told the researchers how fire works. It was mostly a demonstration. The notes are a little crispy.', researchSeconds: 60 },

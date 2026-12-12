@@ -2,14 +2,15 @@
 
 A quiet idle game about kobolds raising a dragon, made to sit open on a side screen.
 
-Kobolds like dragons, kobolds like shiny things, kobolds like their caves, and kobolds are afraid of most things. Your Chief found a dragon egg and wants to hatch it and raise it. They pile copper around the egg, dig out the cave to make room for more kobolds, and gather food to stay alive. The design is in `plans/kobold-plan-v2.md` in the project files; every number that sets the pace is in `src/game/tuning.ts`.
+Kobolds like dragons, kobolds like shiny things, kobolds like their caves, and kobolds are afraid of most things. Your Chief found a dragon egg and wants to hatch it and raise it. They pile copper around the egg, dig out the cave to make room for more kobolds, and gather food to stay alive. The design is in `plans/kobold-plan-v2.md` in the project files (the `plans/` files mentioned below aren't in this repo); every number that sets the pace is in `src/game/tuning.ts`.
 
 ## Play it
 
 - **Online:** once GitHub Pages is switched on (see [Deploying](#deploying)), every push to `main` publishes to `https://tuckerramey.github.io/Idle-Hoard/`.
 - **Locally:** `npm install`, then `npm run dev`.
+- **Desktop app (Windows):** built by GitHub Actions on every push (see [RELEASING.md](RELEASING.md)). To run it on your own computer, install [Rust](https://rustup.rs) and Tauri's [prerequisites](https://v2.tauri.app/start/prerequisites/), then `npm run desktop` (or `npm run desktop:build` for an installer).
 
-Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `hoard` object in the browser console (`hoard.state`, `hoard.skip(3600)`, `hoard.save()`). Settings (the gear) has debug tools to skip ahead or run at 10× or 100×.
+Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `hoard` object in the browser console (`hoard.state`, `hoard.skip(3600)`, `hoard.save()`). With `?debug` (or under `npm run dev`), Settings (the gear) also has debug tools to skip ahead or run at 10× or 100×; players don't see them.
 
 ## Testing
 
@@ -25,7 +26,7 @@ npm run build
 
 ## How it plays
 
-**The panel.** The hoard's worth, the dragon in one line and the next goal stay pinned at the top. Below are five tabs: Rooms, Expeditions, Dragon, Research and Kobolds. Settings and saves are behind the gear.
+**The panel.** The hoard's worth, the dragon in one line and the next goal stay pinned at the top. Below are six tabs: Rooms, Expeditions, Dragon, Research, Kobolds and Lineage (from run 2). Settings and saves are behind the gear.
 
 **Rooms** (`src/game/economy.ts`, `ROOMS` in `src/game/data.ts`). The warren is the dragon lair, the kobold den, the moss fields, the animal pens, the mushroom field, the deep hole and the expedition room, plus the laboratory and the shaman circle once research opens them. Kobolds put in a room work it up to what its size fits (10 paces each), and any extra kobolds dig it bigger. The lair and den have no work, so everyone put there digs. Digging costs wood and stone, more for every pace a room already has. Each room's store holds 24 hours of its work at full capacity, so a day away loses nothing. Metals and gems go on the hoard, which shares the lair with the dragon: every metal packs 10,000 pieces to a cubic pace (so silver takes a tenth the room of the same worth in copper) and gems 2,000. When the lair is full, the dragon stops growing and no new metal fits on the hoard.
 
@@ -35,11 +36,11 @@ npm run build
 
 **The dragon** (`src/game/dragon.ts`). The egg hatches once the hoard is worth 500. After that there are no stages: it grows 2 paces an hour while it's fed, has a hoard big enough for its size, and has room in the lair. It eats about 1 meat a pace each hour, and the hoard it needs grows exponentially. Its look changes with size (wyrmling, young, adult, elder, ancient), and each new look lets the Chief grow a stat.
 
-**Research** (`src/game/research.ts`). Three hours after hatching, the dragon teaches the scientific method. From there it's a tech tree of six branches: fields and pens, digging, expeditions, shamanry, war and lore. A project needs the projects before it, its points from the lab, and a real amount of the resources it's about, paid up front. Every project done makes the rest take longer. Points made with nothing picked are saved for the next project. Multiplying bonuses multiply together, so nothing reaches zero. Lab mishaps name kobolds and now and then kill one.
+**Research** (`src/game/research.ts`). Three hours after hatching, the dragon teaches the scientific method. From there it's a tech tree of nine branches: food, digging and building, exploring, mining, learning and elders, shamanry, crafting and war, hoard and dragon, and dragon-taught. A project needs the projects before it, its points from the lab, and a real amount of the resources it's about, paid up front. Cost goes by tier: each step further from the root multiplies a project's points ×2.5 and its resources ×1.3 (`tierCostRise`, `tierResourceRise`), whatever else is done. Points made with nothing picked are saved for the next project. Multiplying bonuses multiply together, so nothing reaches zero. Lab mishaps name kobolds and now and then kill one.
 
 **Shamans** (`src/game/shaman.ts`). Research opens the shaman circle. Shamans turn copper into silver, and after much harder research silver into gold and gold into platinum, each piece taking a little less than its worth, so the hoard's worth goes up. Their speed is counted in pieces going in (`refinePieces`): a shaman refines 1,000 copper, 50 silver or 2.5 gold an hour, so better metals come slower and more of the hoard stays bulky.
 
-**Expeditions and discoveries** (`src/game/expeditions.ts`). Explorers bring back copper, gems, oddities and now and then a discovery: a place with a set amount of wood, stone, copper, silver, gold, iron or platinum, and a danger rated when it's found. Kobolds sent there take from it until it runs out, then come home. They die at the place's danger. A find of a kind already open merges into it, averaging the danger by amount. Iron only comes from iron seams. Each find costs ×1.05 more exploring than the last and holds ×1.05 more (`discoveryRise`, `discoveryGrowth`), so exploring points are worth the same all run. Miners get the expedition elder's bonus, and that elder can take Foreman (mining +20%, stacks) or Prospector (finds +25%). Mine carts and Deep shafts each speed mining ×1.3, and Charting repeats for exploring ×1.15 a round. The plan is `plans/mining.md`.
+**Expeditions and discoveries** (`src/game/expeditions.ts`). Explorers bring back copper, gems, oddities and now and then a discovery: a place with a set amount of wood, stone, copper, silver, gold, iron or platinum, and a danger rated when it's found. Kobolds sent there take from it until it runs out, then come home. They die at the place's danger. Every find is its own place (finds no longer merge), up to 12 open at once. Wood and stone finds are supply caches instead: the explorers bring them home at once (`cachePaces`). Iron only comes from iron seams. Each find costs ×1.05 more exploring than the last and holds ×1.05 more (`discoveryRise`, `discoveryGrowth`), so exploring points are worth the same all run. Miners get the expedition elder's bonus, and that elder can take Foreman (mining +20%, stacks) or Prospector (finds +25%). Mine carts and Deep shafts each speed mining ×1.3, and Charting repeats for exploring ×1.15 a round. The plan is `plans/mining.md`.
 
 **Named kobolds and elders** (`src/game/named.ts`). Each elder seat holds at most one named kobold: one per room, plus the crafting bench and colony wardens. Every room with a seat has its own work stories (`src/game/stories.ts`), one per 50 worker-hours there, each giving an hour of the room's work at once. While a room's seat is empty, its next story names the kobold it happened to, so busy rooms fill their seats sooner. That's the only way a room gets a named kobold: finds, lab mishaps, raids and happenings only add to the history of kobolds already named. After 12 hours of work a named kobold becomes the room's elder, and the room works better, more the longer they hold it. Named kobolds never move rooms. The crafting bench and wardens' seats have no crowd of their own, so while one is empty a crowd kobold asks for it about every 4 hours (up to 3 at once), each bringing a trick; the player appoints one and the rest go back to work. Any elder can be sent back to the crowd, losing their name and tricks, to make way for someone new. Named kobolds stay home, so they never die. The crafting elder turns iron and wood into expedition kits (safer discoveries) or raid gear. The den's elder doesn't dig; instead the warren's appeal is multiplied by their bonus.
 
@@ -55,12 +56,12 @@ npm run build
 
 - The economy ticks once a second and credits elapsed wall-clock time, so a hidden tab, a sleeping laptop and a closed game all count the same (up to 24 hours).
 - The scene is a 256×144 canvas that wakes at most 8 times a second (once on Animation: low) and only redraws when a sprite changed. Everything stops while the tab is hidden.
-- Ordinary kobolds are counts per room; only named kobolds are objects. Discoveries are capped at 12. A day away takes well under a second to work through.
+- Ordinary kobolds are counts per room; only named kobolds are objects. Discoveries are capped at 12. A day away takes about a second or less to work through on an ordinary computer.
 - The side panel keeps its rows and only rewrites text that changed.
 
 ## Saves
 
-Saves live in `localStorage` under `idle-hoard.save` and carry a version number. Adding a field needs nothing (`normalize` in `src/game/save.ts` fills defaults); renaming or changing one needs `SAVE_VERSION` bumped and a migration. Version 4 is the rebuild: older games start over (only the settings are kept), with the old save copied to `idle-hoard.save.backup`.
+In a browser, saves live in `localStorage` under `idle-hoard.save`. In the desktop app they're plain files in the app's data folder, with rolling backups (`src-tauri/src/lib.rs`; the folder is described in [RELEASING.md](RELEASING.md#saves)). The game reaches either through `src/platform.ts`. A save carries a version number. Adding a field needs nothing (`normalize` in `src/game/save.ts` fills defaults); renaming or changing one needs `SAVE_VERSION` bumped and a migration. Version 4 is the rebuild: older games start over (only the settings are kept), with the old save copied to `idle-hoard.save.backup`.
 
 ## Swapping in your own art
 
@@ -99,9 +100,14 @@ Notes:
 
 `npm run build:single` makes `dist-single/index.html`, the whole game in one file, handy for sharing a quick preview.
 
-## Later: Android and save sync
+`.github/workflows/desktop.yml` builds the Windows desktop app and, on version tags, can upload it and the browser build to itch.io. The steps are in [RELEASING.md](RELEASING.md).
+
+The desktop app is a Tauri 2 window around the same `dist/` build (`src-tauri/`). `src/entry.ts` picks the platform first: in a browser nothing changes, and the desktop code (`src/desktop.ts`) is only loaded inside the app. The app gives the game file saves with backups, native Save and Open windows, an Open save folder button and Keep on top, and saves once more when the window closes. It has no self-updater (itch.io and Steam handle updates).
+
+## Later: Android, Steam and save sync
 
 Not built yet, but the code is set up so neither needs a rewrite:
 
 - **Android:** the layout stacks to one column on a portrait phone, buttons are touch-sized, and confirmations are built into the buttons (no browser dialogs, which some webviews block). Tauri 2 can build the same `dist/` for Android.
+- **Steam:** the Windows app can go on Steam as it is; Steam Cloud can sync its save folder (see [RELEASING.md](RELEASING.md#steam-later)).
 - **Sync:** a save is one plain JSON document with a version and a `savedAt` timestamp, and income is computed from timestamps rather than counted ticks, so two devices can be reconciled by keeping the newer save (or merging by `totalEarned`). Storage already goes through `KeyValueStore` in `src/game/save.ts`, so a synced store can be swapped in there.

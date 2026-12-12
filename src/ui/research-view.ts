@@ -87,7 +87,7 @@ export class ResearchView {
     } else
       setText(
         this.line,
-        `The lab makes ${formatNumber(rate)} research an hour.${s.research.banked >= 0.1 ? ` ${formatNumber(s.research.banked)} saved up for the next project.` : ''} Every project done makes the rest take longer.`,
+        `The lab makes ${formatNumber(rate)} research an hour.${s.research.banked >= 0.1 ? ` ${formatNumber(s.research.banked)} saved up for the next project.` : ''} Projects further down the tree cost more.`,
       );
     const c = s.research.current;
     setHidden(this.cur, !c);

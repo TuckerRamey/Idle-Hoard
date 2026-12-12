@@ -21,7 +21,7 @@ export interface FormDef {
 const F = TUNING.forms;
 
 export const DRAGON_FORMS: Record<MetalId, FormDef> = {
-  copper: { id: 'copper', name: 'Copper dragon', text: `The Chief's habits are ${F.copperChief * 100}% stronger.`, gift: 'magpie-eyed' },
+  copper: { id: 'copper', name: 'Copper dragon', text: `The Chief's habits are ${Math.round(F.copperChief * 100)}% stronger.`, gift: 'magpie-eyed' },
   silver: { id: 'silver', name: 'Silver dragon', text: `The shamans refine ×${F.silverRefine} as fast.`, gift: 'silver-tongued' },
   gold: { id: 'gold', name: 'Gold dragon', text: `Appeal +${F.goldAppeal}.`, gift: 'gold-hungry' },
   platinum: { id: 'platinum', name: 'Platinum dragon', text: 'The Chief and every elder can earn one more habit or trick.', gift: 'platinum-throated' },

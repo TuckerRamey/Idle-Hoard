@@ -2,7 +2,8 @@
 // oddity or gem, and now and then a discovery: a place with a set amount of
 // something in it and a danger rated when it's found. Kobolds sent there take
 // from it until it runs out. They can die doing it, at that place's danger.
-// A find of a kind already open merges into it.
+// Every find is its own place (finds stopped merging on 9 Dec); wood and
+// stone finds are supply caches, carried home at once.
 
 import { rollSite } from './colonies';
 import { perkCount } from './perks';
@@ -20,6 +21,7 @@ import { roomFor, scryingBoost } from './rooms';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import { deepFears, depthDanger, depthOf, seamSize, seamSpeed, stairStep } from './depths';
 import type { Discovery, GameState, NamedKobold } from './state';
+import { aOrAn } from './words';
 import { TUNING } from './tuning';
 
 const PLACES = [
@@ -120,6 +122,10 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     if (who) addHistory(who.k, t, `Brought home a ${lc(kind.name)}.`);
     return { line: `${cap(finder)} brought home ${aOrAn(lc(kind.name))}: ${Math.round(got).toLocaleString('en-US')} ${what}${got < want - 0.5 ? ` (the stores only had room for that much of the ${Math.round(want).toLocaleString('en-US')})` : ''}.`, kind: kind.id };
   }
+  // a find left be costs no kit and doesn't make the next find dearer
+  if (state.discoveries.length >= TUNING.maxDiscoveries) {
+    return { line: `${cap(finder)} found ${aOrAn(kind.name.toLowerCase())}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
+  }
   const { amount, rich } = rollFind(state, kind, rand);
   let dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   let kit = false;
@@ -129,14 +135,13 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     kit = true;
   }
   state.explore.found += 1;
-  if (state.discoveries.length >= TUNING.maxDiscoveries) {
-    return { line: `${cap(finder)} found ${aOrAn(kind.name.toLowerCase())}, but the warren already has more places than it can keep track of. They left it be.`, kind: kind.id };
-  }
   const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
-  state.discoveries.push({ id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0, ...(rich > 1 ? { rich } : {}) });
+  const found: Discovery = { id: state.nextDiscoveryId++, kind: kind.id, name, left: amount, total: amount, danger: dpkh, n: 0, foundAt: t, deathAcc: 0, ...(rich > 1 ? { rich } : {}) };
+  state.discoveries.push(found);
   if (who) addHistory(who.k, t, `Found the ${lc(name)}.`);
   return {
-    line: `${cap(finder)} found ${aOrAn(lc(name))}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(dpkh * mult(state, 'danger'))}.`,
+    // the label shows the real danger: research, keepsakes and where the warren lives
+    line: `${cap(finder)} found ${aOrAn(lc(name))}: about ${amount.toLocaleString('en-US')} ${resName(kind.gives)} to take.${kit ? ' A kit made it safer.' : ''} ${dangerLabel(danger(state, found))}.`,
     kind: kind.id,
   };
 }
@@ -177,11 +182,6 @@ function finderOf(state: GameState): { k: NamedKobold } | null {
 /** First letter lower-cased, so "Iron seam in the Echo Hall" keeps its proper name mid-sentence. */
 function lc(s: string) {
   return s.charAt(0).toLowerCase() + s.slice(1);
-}
-
-/** "a copper seam", "an iron seam". */
-function aOrAn(s: string) {
-  return `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
 }
 
 function cap(s: string) {
@@ -284,7 +284,7 @@ function siteDanger(state: GameState, kind: string): number {
 
 /** Work the discoveries for `hours` (already slowed by food). Kobolds can die; spent places close. */
 export function discoveryStep(state: GameState, hours: number, t: number, rand: () => number) {
-  const out = { gained: {} as Partial<Record<ResourceId, number>>, lines: [] as string[], died: 0 };
+  const out = { gained: {} as Partial<Record<ResourceId, number>>, lines: [] as string[], died: 0, gems: 0, gemsLost: 0 };
   if (!(hours > 0)) return out;
   for (const d of [...state.discoveries]) {
     const kind = discoveryKind(d.kind);
@@ -294,10 +294,16 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
       // whole gems as they come loose, onto the hoard while there's room
       const loose = Math.floor(d.total - d.left + take + 1e-9) - Math.floor(d.total - d.left + 1e-9);
       if (loose > 0 && !state.legacy.seen.includes('gem-vein')) state.legacy.seen.push('gem-vein');
-      for (let i = 0; i < loose && gemFits(state); i++) {
+      for (let i = 0; i < loose; i++) {
+        // no room on the hoard: the gem is left in the vein's spoil, counted so the player hears of it
+        if (!gemFits(state)) {
+          out.gemsLost += loose - i;
+          break;
+        }
         const g = randomGem(rand);
         state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
         state.totalEarned += g.value;
+        out.gems++;
       }
     } else out.gained[kind.gives] = (out.gained[kind.gives] ?? 0) + take;
     d.left -= take;
@@ -316,6 +322,8 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
       const line = recordDeath(state, cause, d.name, t);
       if (line) out.lines.push(line);
     }
+    // nobody left there: what was owed doesn't fall on the next kobolds sent
+    if (d.n <= 0 && d.deathAcc >= 1) d.deathAcc %= 1;
     if (d.left <= 1e-6) {
       state.idle += d.n;
       state.discoveries.splice(state.discoveries.indexOf(d), 1);

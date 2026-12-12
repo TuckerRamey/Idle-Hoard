@@ -1,3 +1,4 @@
+import { bareRoom } from './game/words';
 import { gameNow } from './game/clock';
 import './style.css';
 import type { Chief } from './game/chief';
@@ -7,7 +8,8 @@ import { advanceTo, beds, foundWarren, emptyAdvance, mergeResult, offlineCap, po
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { runInSlices } from './game/slices';
 import { idleMoment, idleMomentChance } from './game/idle-moments';
-import { browserStore, exportSave, importSave, load, write } from './game/save';
+import { exportSave, importSave, load, write } from './game/save';
+import { platform } from './platform';
 import { addChronicle, newGame, type GameState } from './game/state';
 import { TUNING } from './game/tuning';
 import { Renderer } from './render/renderer';
@@ -32,7 +34,7 @@ import { inRoom } from './game/economy';
 const TICK_MS = 1000;
 const AUTOSAVE_MS = 60_000;
 
-const store = browserStore;
+const store = platform.store;
 const loaded = load(store, Date.now());
 let state: GameState = loaded.state;
 const getState = () => state;
@@ -41,14 +43,13 @@ const chiefName = () => state.chief?.name ?? 'The Chief';
 function tell(text: string) {
   addChronicle(state, now(), text.replaceAll('{chief}', chiefName()));
 }
-function tellOnce(text: string) {
-  const filled = text.replaceAll('{chief}', chiefName());
-  if (!state.chronicle.some((e) => e.text === filled)) tell(filled);
-}
-
-/** "First woodcutter" style lines, once per room. */
+/** "First woodcutter" style lines, once per room per run (remembered in the save, not looked up in the chronicle, which only keeps the last lines). */
 function firstInRooms() {
-  for (const def of ROOMS) if (inRoom(state, def.id) > 0) tellOnce(def.firstText);
+  for (const def of ROOMS)
+    if (!state.told.includes(def.id) && inRoom(state, def.id) > 0) {
+      state.told.push(def.id);
+      tell(def.firstText);
+    }
 }
 
 const changed = () => {
@@ -120,9 +121,20 @@ function refresh() {
   renderer.invalidate();
 }
 
+/** Whether the last save failed, shown in settings until one works again. */
+let saveFailed = false;
 function save() {
-  write(store, state, Date.now());
+  saveHealth(write(store, state, Date.now()));
 }
+function saveHealth(ok: boolean, why = '') {
+  if (ok === !saveFailed && !why) return;
+  saveFailed = !ok;
+  const el = document.querySelector('#save-warning') as HTMLElement | null;
+  if (!el) return;
+  el.hidden = ok;
+  el.textContent = ok ? '' : `The game couldn't save${why ? ` (${why})` : ''}. Progress since the last good save could be lost: download a copy of your save to keep it safe.`;
+}
+platform.onSaveError((why) => saveHealth(false, why));
 
 function foundChief(chief: Chief) {
   const fresh = state.totalEarned === 0;
@@ -219,7 +231,7 @@ function report(r: AdvanceResult, before: number, isReturn: boolean) {
   if (before < beds(state) && after >= beds(state) && after > 0) tell('Every bed in the den is taken. Put a few kobolds in the den to dig it bigger.');
   const dug = new Map<string, number>();
   for (const d of r.dug) dug.set(d.room, d.size);
-  for (const [room, size] of dug) tell(`The ${roomName(room).toLowerCase()} was dug out to ${formatNumber(size)} cubic paces.`);
+  for (const [room, size] of dug) tell(`The ${bareRoom(roomName(room))} was dug out to ${formatNumber(size)} cubic paces.`);
   for (const line of r.events.slice(-12)) tell(line);
   if (r.arrived > 0 || r.dug.length || r.events.length) renderer.invalidate();
   if (isReturn && r.credited >= TUNING.awayNoticeSeconds) {
@@ -241,10 +253,13 @@ const GOODS = ['copper', 'silver', 'gold', 'platinum', 'wood', 'stone', 'iron', 
 /** The "while you were away" card. */
 function showAway(r: AdvanceResult, happened: number) {
   const items: string[] = [];
+  const gems = (n: number) => `${formatNumber(n)} gem${n === 1 ? '' : 's'}`;
   const made = GOODS.filter((x) => r.gained[x] >= 1).map((x) => `${formatNumber(r.gained[x])} ${x === 'wood' ? 'mushroom wood' : x}`);
+  if (r.gems > 0) made.push(gems(r.gems));
   if (made.length) items.push(`Gathered ${made.join(', ')}.`);
   const lost = GOODS.filter((x) => r.lost[x] >= 1).map((x) => `${formatNumber(r.lost[x])} ${x === 'wood' ? 'mushroom wood' : x}`);
   if (lost.length) items.push(`Lost for want of room: ${lost.join(', ')}. Dig those rooms bigger.`);
+  if (r.gemsLost > 0) items.push(`${gems(r.gemsLost)} from the gem vein ${r.gemsLost === 1 ? 'was' : 'were'} left behind: the hoard had no room. Dig the lair bigger.`);
   if (r.arrived > 0) items.push(`${r.arrived} new kobold${r.arrived === 1 ? '' : 's'} moved in.`);
   if (r.hatched) items.push('The egg hatched!');
   if (r.found.length) items.push(`The explorers made ${r.found.length} discover${r.found.length === 1 ? 'y' : 'ies'}.`);
@@ -371,12 +386,21 @@ document.querySelector('#export')!.addEventListener('click', async () => {
   }
 });
 
-document.querySelector('#download')!.addEventListener('click', () => {
+document.querySelector('#download')!.addEventListener('click', async () => {
   creditTime(false);
+  const name = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
+  if (platform.exportToFile) {
+    try {
+      saveStatus.textContent = (await platform.exportToFile(exportSave(state, Date.now()), name)) ? 'Save written to the file.' : 'No file was written.';
+    } catch (e) {
+      saveStatus.textContent = `Couldn't write the file: ${e}`;
+    }
+    return;
+  }
   const blob = new Blob([exportSave(state, Date.now())], { type: 'text/plain' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `idle-hoard-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   saveStatus.textContent = 'Save downloaded.';
@@ -386,12 +410,13 @@ function applyImport(text: string) {
   try {
     const imported = importSave(text, Date.now());
     state = imported;
-    creditTime(true);
     save();
     showMotion();
     showGoalSetting();
     refresh();
     saveStatus.textContent = 'Save loaded.';
+    // the time since it was saved is worked through in slices, like a return, so a big warren doesn't freeze the page
+    catchUp().then(() => save());
   } catch (e) {
     saveStatus.textContent = `Couldn't load that save: ${(e as Error).message}`;
   }
@@ -405,10 +430,55 @@ importBtn.addEventListener('click', () => {
   }
   if (confirmTap(importBtn, 'Tap again to replace your game')) applyImport(saveText.value);
 });
-document.querySelector('#import-file')!.addEventListener('change', async (e) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (file) applyImport(await file.text());
+/** A save read from a file goes in the box and waits for the same confirming tap as a pasted one. */
+function stageFileSave(text: string) {
+  saveText.value = text.trim();
+  delete importBtn.dataset.armed;
+  confirmTap(importBtn, 'Tap to replace your game with it');
+  saveStatus.textContent = 'The save from the file is in the box above. Tap the load button to replace your game with it.';
+}
+const importFile = document.querySelector('#import-file') as HTMLInputElement;
+importFile.addEventListener('change', async () => {
+  const file = importFile.files?.[0];
+  // cleared, so picking the same file again still works
+  importFile.value = '';
+  if (file) stageFileSave(await file.text());
 });
+
+// ---------- desktop app only ----------
+if (platform.desktop) {
+  (document.querySelector('#desktop-settings') as HTMLElement).hidden = false;
+  document.querySelector('#download')!.textContent = 'Save to file';
+  // the native Open window instead of the page's file picker
+  const fileLabel = importFile.closest('label');
+  if (platform.importFromFile && fileLabel) {
+    const pick = document.createElement('button');
+    pick.textContent = 'Load from file';
+    pick.addEventListener('click', async () => {
+      try {
+        const text = await platform.importFromFile!();
+        if (text !== null) stageFileSave(text);
+      } catch (e) {
+        saveStatus.textContent = `Couldn't read the file: ${e}`;
+      }
+    });
+    fileLabel.replaceWith(pick);
+  }
+  document.querySelector('#open-save-folder')!.addEventListener('click', () => {
+    platform.openSaveFolder?.().catch((e) => (saveStatus.textContent = `Couldn't open the save folder: ${e}`));
+  });
+  const onTop = document.querySelector('#on-top') as HTMLButtonElement;
+  const showOnTop = () => (onTop.textContent = platform.alwaysOnTop?.get() ? 'Keep on top: on' : 'Keep on top: off');
+  showOnTop();
+  onTop.addEventListener('click', async () => {
+    await platform.alwaysOnTop?.set(!platform.alwaysOnTop.get());
+    showOnTop();
+  });
+  platform.beforeClose?.(() => {
+    if (!catching) creditTime(false);
+    save();
+  });
+}
 
 /** A kobold leaves with the egg: bank the legacy and start the next warren. */
 function startNewRun(challenge: string | null) {
@@ -424,6 +494,10 @@ function startOver() {
   const motion = state.settings.motion;
   state = newGame(Date.now());
   state.settings.motion = motion;
+  // back to normal speed, and the settings buttons show the new game's settings
+  speed = 1;
+  showSpeed();
+  showGoalSetting();
   save();
   refresh();
   showDebugTime();
@@ -433,7 +507,9 @@ resetBtn.addEventListener('click', () => {
   if (confirmTap(resetBtn, 'Tap again to erase your hoard')) startOver();
 });
 
-// ---------- debug tools (folded away in settings) ----------
+// ---------- debug tools (folded away in settings; only in dev builds or with ?debug in the address) ----------
+const debugOn = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
+(document.querySelector('#debug-tools') as HTMLElement).hidden = !debugOn;
 const debugStatus = document.querySelector('#debug-status') as HTMLElement;
 const speedBadge = document.querySelector('#speed-badge') as HTMLElement;
 const speedBtns = [...document.querySelectorAll<HTMLButtonElement>('#debug-speed button')];
@@ -505,8 +581,6 @@ debugDepths.addEventListener('click', () => {
 const debugReset = document.querySelector('#debug-reset') as HTMLButtonElement;
 debugReset.addEventListener('click', () => {
   if (!confirmTap(debugReset, 'Tap again to reset everything')) return;
-  speed = 1;
-  showSpeed();
   startOver();
   debugStatus.textContent = 'Progress reset.';
 });

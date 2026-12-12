@@ -30,7 +30,7 @@ export const CHALLENGES: { id: string; name: string; rule: string; goal: string 
 const L = TUNING.legacy;
 
 export const MILESTONES: MilestoneDef[] = [
-  { id: 'raid:village', track: 'raids', name: 'Beat the village', text: 'Among the village\'s loot was a copper-colored egg the villagers had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
+  { id: 'raid:village', track: 'raids', name: 'Beat the village', text: 'Among the village\'s loot was a copper-coloured egg the villagers had stolen from somewhere. The kobolds have opinions about stealing eggs.' },
   { id: 'raid:market-town', track: 'raids', name: 'Beat the market town', text: 'The market town had been selling the egg\'s silver twin, one look at a time. Not anymore. The egg on the hoard turned silver to match.' },
   { id: 'raid:dwarf-hold', track: 'raids', name: 'Beat the dwarf hold', text: 'The dwarves had a ledger about the egg in their vault. Half of it was about gold. The egg turned gold out of spite.' },
   { id: 'raid:wizard-tower', track: 'raids', name: "Beat the wizard's tower", text: "The wizard's tower rang every bell it had. The egg on the hoard rang back, and turned platinum." },

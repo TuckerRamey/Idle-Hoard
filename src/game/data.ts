@@ -849,9 +849,8 @@ export const DEEP_TARGETS: TargetDef[] = DEEP_BANDS.flatMap((b, band) =>
   ),
 );
 
-/** A place's name after "the": "the village", "the puffball hall", "the spore-gatherers' camp". */
+/** A place's name after "the": "the village", "the ancient keep", "the puffball hall", "the spore-gatherers' camp". */
 export function placeName(target: TargetDef): string {
-  if (!target.deep) return target.name.toLowerCase();
   const n = target.name.replace(/^(The|An?) /, '');
   return n.charAt(0).toLowerCase() + n.slice(1);
 }

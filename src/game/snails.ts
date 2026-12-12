@@ -44,7 +44,7 @@ const DRAGON_LINE = 'The dragon tried to eat a snail. The snail is still there. 
 const KOGOAT_LINES = [
   'The Kogoat walked into the {room}, saw the snails, and stared at them until they left. It took about four hours. Both sides consider it a win.',
   'The Kogoat headbutted a snail. The snail did not move. The Kogoat has gone to lie down.',
-  'The Kogoat and a snail stared at each other across the {room} since breakfast. Neither blinked. The snail left eventually, on its own terms.',
+  'The Kogoat and a snail have been staring at each other across the {room} since breakfast. Neither blinked. The snail left eventually, on its own terms.',
   "The Kogoat ate a snail's trail. Nobody knows why. The Kogoat doesn't either.",
 ];
 

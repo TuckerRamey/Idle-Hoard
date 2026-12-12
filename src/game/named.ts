@@ -8,6 +8,7 @@
 // back to the crowd to make way for someone new. Named kobolds stay at home,
 // so they never die.
 
+import { bareRoom } from './words';
 import { KOBOLD_NAMES } from './chief';
 import { ROOMS, roomDef } from './data';
 import { mult, unlocked } from './research';
@@ -40,7 +41,7 @@ export function seats(state: GameState): string[] {
 
 export function seatName(seat: string, state?: GameState): string {
   if (isSiteSeat(seat)) return state ? wardenTitle(state, seat) : 'Warden';
-  return seat === CRAFTER ? 'Crafting elder' : `Elder of the ${roomDef(seat)?.name.toLowerCase() ?? seat}`;
+  return seat === CRAFTER ? 'Crafting elder' : `Elder of the ${bareRoom(roomDef(seat)?.name ?? seat)}`;
 }
 
 export function elderOf(state: GameState, seat: string): NamedKobold | undefined {
@@ -200,7 +201,7 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     if (!def?.seat || k.hours < TUNING.elderHours || elderOf(state, k.room)) continue;
     k.elderSince = t;
     addHistory(k, t, `Became ${seatName(k.room, state).toLowerCase()}.`);
-    lines.push(`${fullName(k)} has worked the ${def.name.toLowerCase()} so long the others look to them now. They are its elder.`);
+    lines.push(`${fullName(k)} has worked the ${bareRoom(def.name)} so long the others look to them now. They are its elder.`);
   }
   lines.push(...candidateStep(state, dt, rand));
   const cap = perkCap(state);

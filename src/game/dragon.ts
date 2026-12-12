@@ -257,7 +257,6 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       noteElder(state, def, first);
       out.lines.push(`The dragon shed its scales and grew new ones, the colour of ${m}. It is a ${def.name.toLowerCase()} now. ${def.text}${first ? ' A new entry for the bestiary. The kobolds will remember what it taught them in every warren after this one.' : ''}`);
     }
-    if (d.why === 'resting') d.why = null;
   }
   if (!researchOpen(state) && d.size >= TUNING.researchSize - 1e-9 && openResearch(state)) {
     out.lines.push('The dragon explained the scientific method. The kobolds took notes, ate some of the notes, and opened a laboratory.');

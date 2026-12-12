@@ -20,7 +20,7 @@ import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CREW_CAPS } from './economy';
+import { CREW_CAPS, inRoom } from './economy';
 import { CHRONICLE_MAX, emptyRes, newGame, newKogoatRun, newLegacy, type DragonState, type GameState, type Legacy, type NamedKobold, type ColonySite, type Seasoning, type LineEntry, type LoreFind, type RoomState, type WorkProgress } from './state';
 import { workDef } from './works';
 
@@ -71,10 +71,15 @@ export const MIGRATIONS: Record<number, Migration> = {
   4: biggerStartRooms,
 };
 
-/** Minimal key/value store, so a desktop wrapper can swap in file storage. */
+/**
+ * Minimal key/value store, so the desktop app can swap in file storage.
+ * `set` returns false when the value couldn't be kept (storage full or
+ * blocked). A store that writes in the background (the desktop app's files)
+ * returns true once the write is queued and reports a later failure itself.
+ */
 export interface KeyValueStore {
   get(key: string): string | null;
-  set(key: string, value: string): void;
+  set(key: string, value: string): boolean;
 }
 
 export const browserStore: KeyValueStore = {
@@ -87,9 +92,12 @@ export const browserStore: KeyValueStore = {
   },
   set(key, value) {
     try {
-      globalThis.localStorage?.setItem(key, value);
+      if (!globalThis.localStorage) return false;
+      globalThis.localStorage.setItem(key, value);
+      return true;
     } catch {
-      // storage full or blocked; nothing sensible to do but keep playing
+      // storage full or blocked: the caller tells the player
+      return false;
     }
   },
 };
@@ -245,7 +253,8 @@ function normalizeLegacy(v: unknown): Legacy {
   return {
     ...here,
     hourglass: l.hourglass === true,
-    ancestor: Math.max(-1, Math.floor(num(l.ancestor, 0))),
+    // -1 is a fresh line ("from the beginning"), so this one may be negative
+    ancestor: typeof l.ancestor === 'number' && Number.isFinite(l.ancestor) ? Math.max(-1, Math.floor(l.ancestor)) : 0,
     agesEra: Math.max(0, Math.floor(num(l.agesEra, 0))),
     parent2: Math.max(0, Math.floor(num(l.parent2, 0))),
     join: Math.max(0, Math.floor(num(l.join, 0))),
@@ -471,10 +480,16 @@ export function normalize(raw: unknown, now: number): GameState {
     current: typeof cur.id === 'string' && RESEARCH.some((p) => p.id === cur.id) ? { id: cur.id, need: num(cur.need, 1), have: num(cur.have, 0) } : null,
     banked: num(rs.banked, 0),
   };
+  const usedIds = new Set<number>();
   const discoveries = (Array.isArray(s.discoveries) ? s.discoveries : [])
     .filter((x: any) => x && typeof x.kind === 'string' && DISCOVERY_KINDS.some((k) => k.id === x.kind))
-    .map((x: any, i: number) => ({
-      id: Math.floor(num(x.id, i + 1)),
+    .map((x: any, i: number) => {
+      // ids kept unique, like named kobolds and colonies, so sending kobolds goes to the right place
+      let id = Math.floor(num(x.id, i + 1));
+      while (usedIds.has(id)) id++;
+      usedIds.add(id);
+      return {
+      id,
       kind: x.kind,
       name: typeof x.name === 'string' ? x.name : x.kind,
       left: num(x.left, 0),
@@ -484,7 +499,8 @@ export function normalize(raw: unknown, now: number): GameState {
       foundAt: num(x.foundAt, now),
       deathAcc: num(x.deathAcc, 0),
       ...(num(x.rich, 1) > 1 ? { rich: num(x.rich, 1) } : {}),
-    }));
+      };
+    });
   const fears: GameState['fears'] = {};
   for (const [k, v] of Object.entries(obj(s.fears))) {
     const c = Math.floor(num(obj(v).count, 0));
@@ -555,7 +571,7 @@ export function normalize(raw: unknown, now: number): GameState {
         (Array.isArray(list) ? list : [])
           .filter((c) => typeof obj(c).name === 'string' && typeof obj(c).perk === 'string')
           .slice(0, TUNING.candidatesMax)
-          .map((c) => ({ name: obj(c).name as string, perk: obj(c).perk as string, look: Math.floor(num(obj(c).look, 0)) })),
+          .map((c) => ({ name: obj(c).name as string, perk: obj(c).perk as string, look: Math.floor(num(obj(c).look, 0)) % 6 })),
       ]),
     ),
     stories: Object.fromEntries(Object.entries(obj(s.stories)).map(([k, v]) => [k, Math.min(1, Math.max(0, num(v, 0)))])),
@@ -577,8 +593,12 @@ export function normalize(raw: unknown, now: number): GameState {
       .filter((e: any) => e && typeof e.title === 'string' && Array.isArray(e.gains))
       .slice(-5)
       .map((e: any) => ({ title: String(e.title), gains: e.gains.filter((g: unknown) => typeof g === 'string').map(String) })),
+    told: [...new Set(strs(s.told, (x) => !!roomDef(x)))],
+    lastHappening: typeof s.lastHappening === 'string' ? s.lastHappening : '',
   };
   loadSubrooms(out);
+  // saves from before `told`: a room that already has workers has had its first line
+  if (!Array.isArray(s.told)) out.told = ROOMS.filter((def) => inRoom(out, def.id) > 0).map((def) => def.id);
   return out;
 }
 
@@ -618,8 +638,9 @@ export function load(store: KeyValueStore, now: number): LoadResult {
   }
 }
 
-export function write(store: KeyValueStore, state: GameState, now: number) {
-  store.set(SAVE_KEY, serialize(state, now));
+/** Save the game. False if the store couldn't keep it. */
+export function write(store: KeyValueStore, state: GameState, now: number): boolean {
+  return store.set(SAVE_KEY, serialize(state, now));
 }
 
 export function exportSave(state: GameState, now: number): string {
