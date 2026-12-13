@@ -23,7 +23,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -111,7 +111,10 @@ fn backups(dir: &Path) -> Vec<(u64, PathBuf)> {
 /// Copy the current save into backups/ if the newest backup is old enough,
 /// then thin them out: the newest few, plus the newest of each of the last days.
 fn rotate_backups(dir: &Path) {
-    let save = dir.join(slot_file(MAIN_SLOT).unwrap());
+    let Ok(file) = slot_file(MAIN_SLOT) else {
+        return;
+    };
+    let save = dir.join(file);
     if !save.exists() {
         return;
     }
@@ -139,8 +142,15 @@ fn rotate_backups(dir: &Path) {
     }
 }
 
+/// A lock's data even if a thread panicked while holding it. The settings and
+/// the write guard can't be left half-changed by a panic, so one failed write
+/// mustn't stop every later save.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn save_settings(state: &AppState) {
-    let settings = state.settings.lock().unwrap().clone();
+    let settings = lock(&state.settings).clone();
     if let Ok(text) = serde_json::to_string_pretty(&settings) {
         let _ = write_atomic(&state.dir.join(SETTINGS_FILE), &text);
     }
@@ -157,7 +167,7 @@ fn load_slots(state: tauri::State<AppState>) -> std::collections::HashMap<String
 
 #[tauri::command]
 fn get_settings(state: tauri::State<AppState>) -> Settings {
-    state.settings.lock().unwrap().clone()
+    lock(&state.settings).clone()
 }
 
 #[tauri::command]
@@ -166,7 +176,7 @@ fn write_slot(state: tauri::State<AppState>, key: String, value: String) -> Resu
     if value.len() > MAX_SAVE_BYTES {
         return Err("the save is too big to write".into());
     }
-    let _guard = state.write_lock.lock().unwrap();
+    let _guard = lock(&state.write_lock);
     fs::create_dir_all(&state.dir).map_err(|e| format!("couldn't make the save folder: {e}"))?;
     if key == MAIN_SLOT {
         rotate_backups(&state.dir);
@@ -178,8 +188,17 @@ fn write_slot(state: tauri::State<AppState>, key: String, value: String) -> Resu
 #[tauri::command]
 async fn export_save(app: AppHandle, text: String, name: String) -> Result<bool, String> {
     let name: String = name.chars().filter(|c| c.is_alphanumeric() || "-_. ".contains(*c)).collect();
-    let name = if name.trim().is_empty() { "idle-hoard-save.json".to_string() } else { name };
-    let picked = app.dialog().file().set_file_name(&name).add_filter("Idle Hoard save", &["json", "txt"]).blocking_save_file();
+    let name = if name.trim().is_empty() {
+        "idle-hoard-save.json".to_string()
+    } else {
+        name
+    };
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(&name)
+        .add_filter("Idle Hoard save", &["json", "txt"])
+        .blocking_save_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(false);
     };
@@ -190,7 +209,11 @@ async fn export_save(app: AppHandle, text: String, name: String) -> Result<bool,
 /// Read a save file the player picks. None if they picked nothing.
 #[tauri::command]
 async fn import_save(app: AppHandle) -> Result<Option<String>, String> {
-    let picked = app.dialog().file().add_filter("Idle Hoard save", &["json", "txt"]).blocking_pick_file();
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Idle Hoard save", &["json", "txt"])
+        .blocking_pick_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
@@ -198,13 +221,17 @@ async fn import_save(app: AppHandle) -> Result<Option<String>, String> {
     if size as usize > MAX_SAVE_BYTES {
         return Err("that file is too big to be a save".into());
     }
-    fs::read_to_string(&path).map(Some).map_err(|e| format!("couldn't read {}: {e}", path.display()))
+    fs::read_to_string(&path)
+        .map(Some)
+        .map_err(|e| format!("couldn't read {}: {e}", path.display()))
 }
 
 #[tauri::command]
 fn open_save_folder(app: AppHandle, state: tauri::State<AppState>) -> Result<(), String> {
     fs::create_dir_all(&state.dir).map_err(|e| e.to_string())?;
-    app.opener().open_path(state.dir.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    app.opener()
+        .open_path(state.dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -212,7 +239,7 @@ fn set_always_on_top(app: AppHandle, state: tauri::State<AppState>, on: bool) ->
     if let Some(w) = app.get_webview_window("main") {
         w.set_always_on_top(on).map_err(|e| e.to_string())?;
     }
-    state.settings.lock().unwrap().always_on_top = on;
+    lock(&state.settings).always_on_top = on;
     save_settings(&state);
     Ok(())
 }
@@ -232,7 +259,7 @@ fn remember_size(app: &AppHandle) {
     };
     if let (Ok(size), Ok(scale)) = (w.inner_size(), w.scale_factor()) {
         let logical = size.to_logical::<f64>(scale);
-        let mut s = state.settings.lock().unwrap();
+        let mut s = lock(&state.settings);
         s.width = Some(logical.width);
         s.height = Some(logical.height);
     }
@@ -260,7 +287,12 @@ pub fn run() {
                 let _ = w.set_always_on_top(settings.always_on_top);
                 let _ = w.show();
             }
-            app.manage(AppState { dir, settings: Mutex::new(settings), write_lock: Mutex::new(()), closing: AtomicBool::new(false) });
+            app.manage(AppState {
+                dir,
+                settings: Mutex::new(settings),
+                write_lock: Mutex::new(()),
+                closing: AtomicBool::new(false),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -277,7 +309,12 @@ pub fn run() {
         .expect("error while building Idle Hoard");
 
     app.run(|app, event| {
-        if let RunEvent::WindowEvent { label, event: WindowEvent::CloseRequested { api, .. }, .. } = event {
+        if let RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::CloseRequested { api, .. },
+            ..
+        } = event
+        {
             if label != "main" {
                 return;
             }

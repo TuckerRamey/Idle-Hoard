@@ -2,8 +2,8 @@
 
 The game ships three ways from the same code:
 
-- **In a browser:** GitHub Pages (`.github/workflows/deploy.yml`, every push to `main`) and itch.io's "play in browser".
-- **Windows desktop app:** built by `.github/workflows/desktop.yml` with Tauri. Saves are files in one folder, with backups.
+- **In a browser:** GitHub Pages (`.github/workflows/deploy.yml`, run by CI after its checks pass on every push to `main`) and itch.io's "play in browser".
+- **Windows desktop app:** built by `.github/workflows/desktop.yml` with Tauri, run by CI after its checks pass. Saves are files in one folder, with backups.
 - **Steam:** later, from the same desktop build (notes at the end).
 
 ## Every push: the Windows build
@@ -28,15 +28,15 @@ Until both are set, the itch.io step is skipped and the rest of the build still 
 
 ## Putting a version on itch.io
 
-1. Change `"version"` in both `package.json` and `src-tauri/tauri.conf.json` (and `src-tauri/Cargo.toml` to match), for example `0.2.0`. Commit and push.
+1. Change `"version"` in `package.json`, for example to `0.2.0` (the app reads it from there). Commit and push. `src-tauri/Cargo.toml` has a version too, but it's only the Rust package's and isn't shown anywhere.
 2. Tag it and push the tag:
    ```sh
    git tag v0.2.0
    git push origin v0.2.0
    ```
-3. The **Desktop app** run for the tag builds everything, uploads to itch.io as two channels, `windows` (the app) and `html5` (the browser game), and makes a **draft** GitHub release with the installers.
+3. The **CI** run for the tag checks everything, then builds the app, uploads to itch.io as two channels, `windows` (the app) and `html5` (the browser game), and makes a **draft** GitHub release with the installers.
 
-To upload without a tag, run **Actions > Desktop app > Run workflow** and tick **Also upload to itch.io**.
+To upload without a tag, run **Actions > CI > Run workflow** and tick **Also upload to itch.io**.
 
 The first time, on the itch.io page's edit screen:
 
