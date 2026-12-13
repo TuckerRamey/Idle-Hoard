@@ -19,6 +19,8 @@ export interface Settings {
    * and `since`, the game-clock ms the tracker counts from (the game's start, or the last Clear).
    */
   debugTime: { sped: number; skipped: number; since: number };
+  /** Show the debug tools in settings (dev builds and ?debug show them anyway). */
+  debug: boolean;
 }
 
 export interface ChronicleEntry {
@@ -603,7 +605,7 @@ export function newGame(now: number): GameState {
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,
-    settings: { motion: 'normal', goal: true, skew: 0, debugTime: { sped: 0, skipped: 0, since: now } },
+    settings: { motion: 'normal', goal: true, skew: 0, debugTime: { sped: 0, skipped: 0, since: now }, debug: false },
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
     kogoat: newKogoatRun(),

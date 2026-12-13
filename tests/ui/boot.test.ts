@@ -83,3 +83,21 @@ describe('starting the game', () => {
     expect(localStorage.getItem('idle-hoard.save')).toBe(newer);
   });
 });
+
+describe('the debug tools switch', () => {
+  it('hides the debug tools in a player build until the switch turns them on, and remembers it', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      await boot();
+      found();
+      expect($('#debug-tools').hidden).toBe(true);
+      expect($('#debug-toggle').textContent).toBe('Debug tools: hidden');
+      $('#debug-toggle').click();
+      expect($('#debug-tools').hidden).toBe(false);
+      expect($('#debug-toggle').textContent).toBe('Debug tools: shown');
+      expect(localStorage.getItem('idle-hoard.save')).toContain('"debug":true');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

@@ -10,7 +10,7 @@ Kobolds like dragons, kobolds like shiny things, kobolds like their caves, and k
 - **Locally:** `npm install`, then `npm run dev`.
 - **Desktop app (Windows):** built by GitHub Actions on every push (see [RELEASING.md](RELEASING.md)). To run it on your own computer, install [Rust](https://rustup.rs) and Tauri's [prerequisites](https://v2.tauri.app/start/prerequisites/), then `npm run desktop` (or `npm run desktop:build` for an installer).
 
-Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `hoard` object in the browser console (`hoard.state`, `hoard.skip(3600)`, `hoard.save()`). With `?debug` (or under `npm run dev`), Settings (the gear) also has debug tools to skip ahead or run at 10× or 100×; players don't see them.
+Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `hoard` object in the browser console (`hoard.state`, `hoard.skip(3600)`, `hoard.save()`). Settings (the gear) has debug tools to skip ahead or run at 10× or 100×. They're hidden until **Debug tools: shown** is switched on in Settings (the way to reach them in the desktop app); `?debug` and `npm run dev` show them anyway.
 
 ## Testing
 

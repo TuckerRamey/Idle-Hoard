@@ -7,6 +7,7 @@ import type { Loop } from '../app/loop';
 import { exportSave, importSave } from '../game/save';
 import type { SaveSlot } from '../game/save-slot';
 import { platform } from '../platform';
+import { debugToolsOn } from './debug-tools';
 import { $, asyncHandler, confirmTap, errorText } from './dom';
 import type { SaveHoldCard } from './save-hold';
 
@@ -16,6 +17,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 export class SettingsView {
   private motionBtn = $<HTMLButtonElement>('#motion');
   private goalBtn = $<HTMLButtonElement>('#goal-toggle');
+  private debugBtn = $<HTMLButtonElement>('#debug-toggle');
+  private debugTools = $('#debug-tools');
   private saveText = $<HTMLTextAreaElement>('#save-text');
   private saveStatus = $('#save-status');
   private importBtn = $<HTMLButtonElement>('#import');
@@ -35,6 +38,11 @@ export class SettingsView {
       app.updatePanels();
       app.save();
     });
+    this.debugBtn.addEventListener('click', () => {
+      app.state.settings.debug = !app.state.settings.debug;
+      this.show();
+      app.save();
+    });
     this.motionBtn.addEventListener('click', () => {
       app.state.settings.motion = app.state.settings.motion === 'low' ? 'normal' : 'low';
       this.show();
@@ -49,9 +57,11 @@ export class SettingsView {
 
   /** Show the current game's settings on their buttons. */
   show() {
-    const { motion, goal } = this.app.state.settings;
+    const { motion, goal, debug } = this.app.state.settings;
     this.motionBtn.textContent = motion === 'low' ? 'Animation: low (1 fps)' : 'Animation: normal';
     this.goalBtn.textContent = goal ? 'Next-goal line: on' : 'Next-goal line: off';
+    this.debugBtn.textContent = debug ? 'Debug tools: shown' : 'Debug tools: hidden';
+    this.debugTools.hidden = !debugToolsOn(this.app.state.settings);
   }
 
   /** Show or clear the warning that the game couldn't save. */
