@@ -96,11 +96,11 @@ Notes:
 
 ## Deploying
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. One-time setup: in the repo go to **Settings > Pages > Build and deployment** and set **Source** to **GitHub Actions**.
+`.github/workflows/ci.yml` checks every pull request and push. On a push to `main`, once the checks pass, it runs `deploy.yml` to publish to GitHub Pages and `desktop.yml` to build the desktop app. Dependabot (`.github/dependabot.yml`) opens a pull request each week for newer packages, Rust crates and actions. One-time setup: in the repo go to **Settings > Pages > Build and deployment** and set **Source** to **GitHub Actions**.
 
 `npm run build:single` makes `dist-single/index.html`, the whole game in one file, handy for sharing a quick preview.
 
-`.github/workflows/desktop.yml` builds the Windows desktop app and, on version tags, can upload it and the browser build to itch.io. The steps are in [RELEASING.md](RELEASING.md).
+`.github/workflows/desktop.yml` builds the Windows desktop app and, on version tags (or a hand-started CI run with the itch.io box ticked), can upload it and the browser build to itch.io. The steps are in [RELEASING.md](RELEASING.md).
 
 The desktop app is a Tauri 2 window around the same `dist/` build (`src-tauri/`). `src/entry.ts` picks the platform first: in a browser nothing changes, and the desktop code (`src/desktop.ts`) is only loaded inside the app. The app gives the game file saves with backups, native Save and Open windows, an Open save folder button and Keep on top, and saves once more when the window closes. It has no self-updater (itch.io and Steam handle updates).
 
