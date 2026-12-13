@@ -101,13 +101,14 @@ export function joinNeedsPick(joined: Record<string, number>): boolean {
  */
 export function fillSlots(joined: Record<string, number>, pick: string[] | null): Record<string, number> {
   if (!joinNeedsPick(joined)) return { ...joined };
-  const order = pick ? pick.filter((x) => x in joined) : Object.keys(joined).sort((a, b) => joined[b] - joined[a]);
+  const order = pick ? pick.filter((x) => x in joined) : Object.keys(joined).sort((a, b) => (joined[b] ?? 0) - (joined[a] ?? 0));
   const out: Record<string, number> = {};
   for (const id of order) {
     const kind = isGift(id) ? isGift : isAdaptation;
     const slots = isGift(id) ? TUNING.gifts.slots : TUNING.adaptations.slots;
-    if (Object.keys(out).filter(kind).length >= slots || clashes(out, id)) continue;
-    out[id] = joined[id];
+    const rank = joined[id];
+    if (rank === undefined || Object.keys(out).filter(kind).length >= slots || clashes(out, id)) continue;
+    out[id] = rank;
   }
   return out;
 }

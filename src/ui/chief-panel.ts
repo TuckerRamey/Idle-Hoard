@@ -65,7 +65,7 @@ export class ChiefPanel {
         : '';
     const list = taken.map((p) => {
       const d = chiefPerkDef(p);
-      return d ? `${d.name} (${d.text[0].toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;
+      return d ? `${d.name} (${d.text.charAt(0).toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;
     });
     const text = `${list.length ? `Habits: ${list.join('; ')}.` : offer.length ? '' : 'No habits yet.'}${next}`;
     setText(this.perks, text);

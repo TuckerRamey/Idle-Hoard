@@ -62,7 +62,7 @@ export function kinArrive(next: GameState, ancestors: { k: StoriedKobold; run: n
     if (!seat) break;
     lines.add(k.line);
     if (next.idle > 0) next.idle -= 1;
-    else if ((next.crews[seat] ?? 0) > 0) next.crews[seat] -= 1;
+    else if ((next.crews[seat] ?? 0) > 0) next.crews[seat] = (next.crews[seat] ?? 0) - 1;
     const depth = k.depth + 1;
     const kin = newKobold(next, kinName(k.line, depth), `of ${k.line}'s line`, seat, k.look);
     kin.kin = { line: k.line, depth };

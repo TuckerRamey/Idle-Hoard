@@ -94,7 +94,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   }
   arrange(s);
   // elder perks: Taskmaster when offered, else whatever comes first
-  for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]);
+  for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]!);
   // research: the cheapest project it can afford
   if (!s.research.current) {
     // Wayfinding first once it's in reach, then the cheapest
@@ -204,9 +204,9 @@ export function simulateRuns(runs: number, days: number, every = 1800, seed = 7)
     const card = legacyCard(s);
     out.push({
       run: s.legacy.run,
-      size: last.size,
-      kobolds: last.kobolds,
-      worth: last.worth,
+      size: last!.size,
+      kobolds: last!.kobolds,
+      worth: last!.worth,
       shine: Math.round(shine(s) * 100) / 100,
       adultDay: r.days.find((d) => d.size >= 200)?.day ?? null,
       marketDay: r.marketHours === null ? null : Math.round((r.marketHours / 24) * 10) / 10,

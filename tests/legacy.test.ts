@@ -41,7 +41,7 @@ describe('new runs', () => {
     expect(heirloomTier(s, 'egg', true)).toBe(1);
     expect(hoardValue(s)).toBeCloseTo(worth);
     settle(s);
-    expect(shine(s)).toBeCloseTo(TUNING.legacy.egg.shine[1]);
+    expect(shine(s)).toBeCloseTo(TUNING.legacy.egg.shine[1]!);
     expect(hoardValue(s)).toBeGreaterThan(worth * 1.4);
     // a second win doesn't count twice
     win(s, 'village', T0 + 100 * H);
@@ -84,8 +84,8 @@ describe('new runs', () => {
     expect(next.legacy.milestones).toContain('raid:village');
     expect(next.legacy.points).toBeCloseTo(s.legacy.points + card.total);
     expect(next.legacy.line).toHaveLength(1);
-    expect(next.legacy.line[0].days).toBe(14);
-    expect(next.fears.pitchforks.count).toBe(3);
+    expect(next.legacy.line[0]!.days).toBe(14);
+    expect(next.fears.pitchforks!.count).toBe(3);
     expect(next.chief).toBeNull();
     expect(next.dragon.hatched).toBe(false);
     expect(next.res.copper).toBe(0);
@@ -147,7 +147,7 @@ describe("the Chieftain's legacy", () => {
     const next = newRun(s, T0);
     expect(rank(next, 'den')).toBe(TUNING.boosts.den.max);
     expect(pendingRank(next, 'den')).toBe(0);
-    expect(next.rooms.den.size).toBe(TUNING.denStart + TUNING.boosts.den.each * TUNING.boosts.den.max);
+    expect(next.rooms.den!.size).toBe(TUNING.denStart + TUNING.boosts.den.each * TUNING.boosts.den.max);
   });
 
   it('start boosts shape the next warren', () => {
@@ -155,7 +155,7 @@ describe("the Chieftain's legacy", () => {
     s.legacy.milestones.push('raid:market-town');
     s.legacy.ranks = { band: 2, stores: 1, den: 2, friend: 1 };
     const next = newRun(s, T0);
-    expect(next.rooms.den.size).toBe(TUNING.denStart + 50);
+    expect(next.rooms.den!.size).toBe(TUNING.denStart + 50);
     expect(next.res.wood).toBe(TUNING.startStock.wood + 1000);
     next.chief = null;
     const before = population(next);
@@ -219,7 +219,7 @@ describe('challenges and other milestones', () => {
     s.legacy.challenge = { id: 'unscientific', status: 'on' };
     s.res.meat = 1e6;
     s.res.platinum = 1e4;
-    s.rooms.lair.size = 1000;
+    s.rooms.lair!.size = 1000;
     advanceTo(s, T0 + 20 * H);
     expect(s.dragon.size).toBeGreaterThan(TUNING.researchSize);
     expect(s.research.done).not.toContain('scientific-method');

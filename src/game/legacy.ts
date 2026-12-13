@@ -25,6 +25,7 @@ import { snailsComeAlong } from './snails';
 import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
 import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
+import { nth, must, pick } from './dice';
 
 const L = TUNING.legacy;
 
@@ -93,7 +94,7 @@ export function legacyStep(state: GameState, at: number): string[] {
   if (c && c.status === 'on') {
     if (c.id === 'unhurt' && state.losses.died > leg.stair) out.push(...failChallenge(state, 'a kobold died.'));
     else if (c.id === 'hurry' && at - state.createdAt > 5 * 86_400_000) out.push(...failChallenge(state, 'day 5 has passed.'));
-    else if (SIZE_GOAL[c.id] && size >= SIZE_GOAL[c.id]) out.push(...finishChallenge(state));
+    else if (size >= (SIZE_GOAL[c.id] ?? Infinity)) out.push(...finishChallenge(state));
   }
   return out;
 }
@@ -106,7 +107,7 @@ export function pourTomb(state: GameState, share: number): number {
   const f = Math.min(1, share);
   const before = rawHoardValue(state);
   for (const r of ['copper', 'silver', 'gold', 'platinum'] as const) state.res[r] -= Math.floor(state.res[r] * f);
-  for (const g of Object.keys(state.gems)) state.gems[g] -= Math.floor(state.gems[g] * f);
+  for (const [g, n] of Object.entries(state.gems)) state.gems[g] = n - Math.floor(n * f);
   const poured = Math.max(0, before - rawHoardValue(state));
   state.legacy.tomb += poured;
   return poured;
@@ -129,7 +130,7 @@ export function sendDownStair(state: GameState, n: number, t: number): string[] 
   const out: string[] = [];
   state.idle -= k;
   for (let i = 0; i < k; i++) {
-    const cause = STAIR_FEARS[Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery))];
+    const cause = nth(STAIR_FEARS, Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery)));
     state.legacy.stair++;
     const line = recordDeath(state, cause, 'deep stair', t);
     if (line) out.push(line);
@@ -350,7 +351,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   next.seed = state.seed;
   const b = TUNING.boosts;
   for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
-  next.rooms.den.size += b.den.each * rank(next, 'den');
+  must(next.rooms.den, 'the den').size += b.den.each * rank(next, 'den');
   // keepsakes come along with the egg
   for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
   kinArrive(next, kin, now);
@@ -372,7 +373,7 @@ function tunnelFind(state: GameState, now: number) {
   const kinds = kindsOpen(state);
   if (!kinds.length) return;
   const rand = rng(state);
-  const kind = kinds[Math.floor(rand() * kinds.length) % kinds.length];
+  const kind = pick(kinds, rand);
   plantDiscovery(state, kind.id, now, rand);
 }
 

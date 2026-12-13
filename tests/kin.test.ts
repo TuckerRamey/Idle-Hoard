@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 function withNamed(name: string, n: number) {
   const s = game();
   const seat = emptySeats(s)[0];
-  const k = newKobold(s, name, 'the Singed', seat, 3);
+  const k = newKobold(s, name, 'the Singed', seat!, 3);
   for (let i = 0; i < n; i++) k.history.push({ t: T0, text: `Story ${i}.` });
   return { s, k, seat };
 }
@@ -25,13 +25,13 @@ describe('the ancestor named kobold', () => {
 
   it('the most storied kobold is kept, and its descendant founds the next warren in the same seat', () => {
     const { s, seat } = withNamed('Vix', 4);
-    newKobold(s, 'Grub', '', emptySeats(s)[0], 0).history.push({ t: T0, text: 'One.' });
+    newKobold(s, 'Grub', '', emptySeats(s)[0]!, 0).history.push({ t: T0, text: 'One.' });
     expect(mostStoried(s)?.name).toBe('Vix');
     const n = newRun(s, T0 + DAY);
     expect(n.legacy.line.at(-1)?.storied).toMatchObject({ name: 'Vix', title: 'the Singed', line: 'Vix', depth: 0 });
     expect(n.named).toHaveLength(1);
     const kin = n.named[0];
-    expect([kin.name, kin.title, kin.room, kin.look, kin.hours, kin.elderSince]).toEqual([
+    expect([kin!.name, kin!.title, kin!.room, kin!.look, kin!.hours, kin!.elderSince]).toEqual([
       'Vix the Younger',
       "of Vix's line",
       seat,
@@ -39,12 +39,12 @@ describe('the ancestor named kobold', () => {
       0,
       null,
     ]);
-    expect(kin.history[0].text).toContain('Descended from Vix the Singed');
+    expect(kin!.history[0]!.text).toContain('Descended from Vix the Singed');
     // and the next generation down
-    kin.history.push({ t: T0, text: 'More.' });
+    kin!.history.push({ t: T0, text: 'More.' });
     const n2 = newRun(n, T0 + 2 * DAY);
-    expect(n2.named[0].name).toBe('Vix the Third');
-    expect(n2.named[0].kin).toEqual({ line: 'Vix', depth: 2 });
+    expect(n2.named[0]!.name).toBe('Vix the Third');
+    expect(n2.named[0]!.kin).toEqual({ line: 'Vix', depth: 2 });
   });
 
   it('no named kobolds, no kin; a fresh line has none', () => {
@@ -85,11 +85,11 @@ describe('the ancestor named kobold', () => {
     s.rooms.archive = s.rooms.archive ?? { size: 1 };
     const n = newRun(s, T0 + DAY);
     expect(n.legacy.line.at(-1)?.stories).toEqual([{ name: 'Vix the Singed', lines: ['Story 2.', 'Story 3.', 'Story 4.'] }]);
-    n.legacy.line = Array.from({ length: 250 }, (_, i) => ({ ...n.legacy.line[0], run: i + 1 }));
+    n.legacy.line = Array.from({ length: 250 }, (_, i) => ({ ...n.legacy.line[0]!, run: i + 1 }));
     const back = normalize(JSON.parse(JSON.stringify(n)), T0);
     expect(back.legacy.line).toHaveLength(200);
     expect(back.legacy.line.at(-1)?.storied?.name).toBe('Vix');
-    expect(back.legacy.line.at(-1)?.stories?.[0].lines).toHaveLength(3);
-    expect(back.named[0].kin).toEqual({ line: 'Vix', depth: 1 });
+    expect(back.legacy.line.at(-1)?.stories?.[0]!.lines).toHaveLength(3);
+    expect(back.named[0]!.kin).toEqual({ line: 'Vix', depth: 1 });
   });
 });

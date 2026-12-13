@@ -30,11 +30,11 @@ describe('1. fitting out a room', () => {
     s.res.wood = s.res.stone = 1000;
     const line = buildRoom(s, 'kitchen', T0) ?? buildRoom(s, 'training-pit', T0);
     if (line) expect(line).toMatch(/in an hour/);
-    const id = Object.keys(s.rooms).find((r) => s.rooms[r].refit)!;
-    if (id) expect(s.rooms[id].refit).toBe(T0 + H);
+    const id = Object.keys(s.rooms).find((r) => s.rooms[r]!.refit)!;
+    if (id) expect(s.rooms[id]!.refit).toBe(T0 + H);
     // an old 12-hour refit
-    s.rooms.grove.refit = T0 + 12 * H;
-    expect(reload(s).rooms.grove.refit).toBe(T0 + H);
+    s.rooms.grove!.refit = T0 + 12 * H;
+    expect(reload(s).rooms.grove!.refit).toBe(T0 + H);
   });
 });
 
@@ -60,7 +60,7 @@ describe('3. the nursery', () => {
     const s = game();
     // a subroom of the den: its space is the den's size at the usual paces a worker
     s.rooms.nursery = { size: 0 };
-    s.rooms.den.size = 1000;
+    s.rooms.den!.size = 1000;
     s.idle = 30;
     expect(crewCap(s, 'nursery')).toBe(20);
     expect(assign(s, 'nursery', 30)).toBe(20);
@@ -179,7 +179,7 @@ describe('7. crowding', () => {
 describe("8. the dragon's meat", () => {
   function fed(size = 100) {
     const s = hatched(game(), size);
-    s.rooms.lair.size = 10_000;
+    s.rooms.lair!.size = 10_000;
     s.res.platinum = 1e6;
     return s;
   }
@@ -214,7 +214,7 @@ describe("8. the dragon's meat", () => {
     expect(s.dragon.why).toBe('hungry');
     expect(s.dragon.size).toBe(100);
     expect(s.res.meat).toBeCloseTo(meatNeed(s) * 0.5);
-    expect(raidBlocked(s, TARGETS[0], T0 + 2 * H)).toMatch(/hungry/);
+    expect(raidBlocked(s, TARGETS[0]!, T0 + 2 * H)).toMatch(/hungry/);
     expect(sendRaid(s, 'farmstead', 0, T0 + 2 * H)).toBe(false);
   });
 });
@@ -234,7 +234,7 @@ describe('9. colonies', () => {
     s.candidates[siteSeat(1)] = [{ name: 'Bold', perk: 'taskmaster', look: 0 }];
     appoint(s, siteSeat(1), 0, T0);
     expect(foundColony(s, 1, T0)).toMatch(/led/);
-    const c = s.colonies.sites[0].colony!;
+    const c = s.colonies.sites[0]!.colony!;
     expect(c.focus).toBe('kobolds');
     c.second = 'greens';
     c.pop = 120;
@@ -247,9 +247,9 @@ describe('9. colonies', () => {
 
   it('primary and secondary must differ: picking the other one swaps them', () => {
     const s = colony('dwarf-hall');
-    s.colonies.sites[0].colony = { focus: 'stone', second: 'copper', pop: 80, foundedAt: T0 };
+    s.colonies.sites[0]!.colony = { focus: 'stone', second: 'copper', pop: 80, foundedAt: T0 };
     expect(setFocus(s, 1, 'copper')).toBe(true);
-    expect(s.colonies.sites[0].colony).toMatchObject({ focus: 'copper', second: 'stone' });
+    expect(s.colonies.sites[0]!.colony).toMatchObject({ focus: 'copper', second: 'stone' });
     expect(setFocus(s, 1, 'copper', 'copper')).toBe(false);
     expect(colonyOutput(s, 1).iron).toBeGreaterThan(0);
   });
@@ -274,7 +274,7 @@ describe('9. colonies', () => {
 
   it("kobolds sent home move in while there are beds, and research goes to the lab's project", () => {
     const s = colony();
-    s.colonies.sites[0].colony = { focus: 'kobolds', second: 'research', pop: 120, foundedAt: T0 };
+    s.colonies.sites[0]!.colony = { focus: 'kobolds', second: 'research', pop: 120, foundedAt: T0 };
     s.res.greens = 1e6;
     const before = population(s);
     const banked = s.research.banked;
@@ -288,14 +288,14 @@ describe('9. colonies', () => {
 describe('12. evolutions', () => {
   it('the Elder form queues a window naming what it became and what was gained', () => {
     const s = hatched(game(), TUNING.elderSize - 0.1);
-    s.rooms.lair.size = 100_000;
+    s.rooms.lair!.size = 100_000;
     s.res.platinum = 1e6;
     s.res.meat = 1e9;
     dragonStep(s, 3600, T0 + H, () => 0.5);
     expect(s.dragon.form).toBe('copper');
     expect(s.evolved).toHaveLength(1);
-    expect(s.evolved[0].title).toMatch(/copper dragon/);
-    expect(s.evolved[0].gains.join(' ')).toMatch(/50% stronger/);
+    expect(s.evolved[0]!.title).toMatch(/copper dragon/);
+    expect(s.evolved[0]!.gains.join(' ')).toMatch(/50% stronger/);
     expect(reload(s).evolved).toEqual(s.evolved);
   });
 });

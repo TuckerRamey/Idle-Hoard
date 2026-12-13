@@ -3,6 +3,7 @@
 // little less than its worth in the metal below, so refining raises the
 // hoard's worth. Research makes them better at it.
 
+import { nth } from './dice';
 import { resourceDef, type MetalId } from './data';
 import { mult, unlocked } from './research';
 import type { GameState } from './state';
@@ -59,7 +60,7 @@ export function refineStep(state: GameState, work: number): string[] {
   let left = work;
   // work the highest steps first so a share that can't be used flows down
   for (let i = steps.length - 1; i >= 0 && left > 1e-9; i--) {
-    const [from, to] = steps[i];
+    const [from, to] = nth(steps, i);
     const share = left / (i + 1);
     const value = resourceDef(from).value!;
     const speed = stepSpeed(from);

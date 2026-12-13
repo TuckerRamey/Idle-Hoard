@@ -6,6 +6,7 @@
 // Watch, and the idle. Beaten off, it leaves trophies and maybe a page of From
 // below; lost, it carries off stores and a slice of the hoard.
 
+import { nth } from './dice';
 import { DEEP_TARGETS, RESOURCES, type TargetDef } from './data';
 import { defendHome } from './defence';
 import { bandOf, depthDanger } from './depths';
@@ -52,14 +53,14 @@ const FOES = ["the fungus court's spearmen", 'eel-folk from the black water', 'g
 
 /** Who comes up out of the dark in this band. */
 export function deepFoe(state: GameState): string {
-  return FOES[bandOf(state.legacy.depth)];
+  return nth(FOES, bandOf(state.legacy.depth));
 }
 
 /** The band's quick place at this depth: what beaten raiders drop as trophies. */
 function trophySource(state: GameState): TargetDef {
   const d = depthOf(state);
   const slot = (Math.max(1, d) - 1) % D.band;
-  return DEEP_TARGETS.find((t) => t.deep!.band === bandOf(d) && t.deep!.slot === slot && !t.deep!.big) ?? DEEP_TARGETS[0];
+  return DEEP_TARGETS.find((t) => t.deep!.band === bandOf(d) && t.deep!.slot === slot && !t.deep!.big) ?? nth(DEEP_TARGETS, 0);
 }
 
 /** Hear them coming, and fight them when they arrive. */

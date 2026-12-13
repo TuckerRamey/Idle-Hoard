@@ -12,6 +12,7 @@ import { mult, unlocked } from './research';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { nth, pick } from './dice';
 
 export function focusName(id: Focus): string {
   return FOCUSES.find((f) => f.id === id)?.name ?? id;
@@ -46,7 +47,7 @@ export function rollSite(state: GameState, t: number, rand: () => number): strin
   const taken = new Set(state.colonies.sites.map((s) => s.kind));
   const fresh = SITE_KINDS.filter((k) => !taken.has(k.id));
   const pool = fresh.length ? fresh : SITE_KINDS;
-  const kind = pool[Math.floor(rand() * pool.length) % pool.length];
+  const kind = pick(pool, rand);
   state.colonies.sites.push({ id: state.colonies.nextId++, kind: kind.id, foundAt: t, colony: null });
   return `The explorers found ${/^[AEIOU]/.test(kind.name) ? 'an' : 'a'} ${kind.name.toLowerCase()}, a place where a whole new warren could live. It needs a warden: move a named kobold to the seat in the Kobolds tab.`;
 }
@@ -87,8 +88,8 @@ export function foundColony(state: GameState, siteId: number, t: number): string
   state.res.wood -= c.wood;
   state.res.stone -= c.stone;
   state.res.greens -= c.greens;
-  const [first, second] = bestFocuses(siteKind(s.kind));
-  s.colony = { focus: first, second, pop: c.kobolds, foundedAt: t, sent: 0 };
+  const best = bestFocuses(siteKind(s.kind));
+  s.colony = { focus: nth(best, 0), second: nth(best, 1), pop: c.kobolds, foundedAt: t, sent: 0 };
   const w = elderOf(state, siteSeat(s.id))!;
   return `${fullName(w)} led ${c.kobolds} kobolds out to the ${siteKind(s.kind).name.toLowerCase()} to start a new warren.`;
 }

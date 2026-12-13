@@ -22,6 +22,7 @@ import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './site
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 import { deepScale, reachBlocked, relicMight } from './depths';
+import { nth, pick } from './dice';
 
 // ---------- places found ----------
 
@@ -79,11 +80,12 @@ export function findPlaces(state: GameState): string[] {
 /** A win can bring home a note that points the way to the next place up. */
 function findNext(state: GameState, won: string): string[] {
   const i = TARGETS.findIndex((t) => t.id === won);
-  const next = i >= 0 ? TARGETS[i + 1] : undefined;
-  if (!next || placeFound(state, next.id)) return [];
+  const here = TARGETS[i];
+  const next = TARGETS[i + 1];
+  if (!here || !next || placeFound(state, next.id)) return [];
   find(state, next.id);
   return [
-    `Among the loot from the ${placeName(TARGETS[i])} was ${NOTES[next.id] ?? `the way to the ${placeName(next)}`}. The ${placeName(next)} is on the raid list now.`,
+    `Among the loot from the ${placeName(here)} was ${NOTES[next.id] ?? `the way to the ${placeName(next)}`}. The ${placeName(next)} is on the raid list now.`,
   ];
 }
 
@@ -348,7 +350,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const raid = state.dragon.raid;
   if (!raid) return out;
   state.dragon.raid = null;
-  const target = targetDef(raid.target) ?? TARGETS[0];
+  const target = targetDef(raid.target) ?? nth(TARGETS, 0);
   // luck: the roll decides the win (at the chance shown when it set out) and how wide the margin was
   const q = rand();
   const won = q < raid.chance;
@@ -415,8 +417,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   }
   // they rebuild: longer the more often they've been hit
   state.dragon.cooldowns[target.id] = t + rebuildHours(state, target) * HOUR * 1000;
-  if (won && winsAt(state, target.id) > 1)
-    out.lines.push(REBUILT[Math.floor(rand() * REBUILT.length) % REBUILT.length].replace('{place}', placeName(target)));
+  if (won && winsAt(state, target.id) > 1) out.lines.push(pick(REBUILT, rand).replace('{place}', placeName(target)));
   return out;
 }
 
@@ -476,13 +477,13 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
       let worth = n;
       let count = 0;
       // gems worth up to the loot's value, biggest that fit first
-      for (let guard = 0; guard < 200 && worth > GEMS[0].value; guard++) {
+      for (let guard = 0; guard < 200 && worth > nth(GEMS, 0).value; guard++) {
         if (left < C.weight.gem) {
           heavy = true;
           break;
         }
         const fit = GEMS.filter((g) => g.value <= worth);
-        const g = fit[Math.floor(rand() * fit.length) % fit.length];
+        const g = pick(fit, rand);
         if (!gemFits(state)) {
           full = true;
           break;

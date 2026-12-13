@@ -12,7 +12,7 @@ import { game, hatched, T0 } from './helpers';
 function feasting(size = 300) {
   const s = hatched(game(), size);
   s.research.done.push('scientific-method', 'spiced-meat', 'jewelled-feasts');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   s.res.platinum = hoardNeed(size + 100) / 1000;

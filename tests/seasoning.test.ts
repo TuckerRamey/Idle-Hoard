@@ -11,7 +11,7 @@ const spiced = researchDef('spiced-meat')!;
 function adult(size = TUNING.adultSize) {
   const s = hatched(game(), size);
   s.research.done.push('scientific-method', 'spiced-meat');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   return s;

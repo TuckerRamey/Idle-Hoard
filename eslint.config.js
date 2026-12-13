@@ -47,18 +47,6 @@ export default defineConfig(
     },
   },
   {
-    // the save reader takes in untrusted JSON; it is typed as `unknown` with guards in the stricter-TypeScript fix
-    files: ['src/game/save.ts'],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/no-unsafe-member-access': 'off',
-      '@typescript-eslint/no-unsafe-call': 'off',
-      '@typescript-eslint/no-unsafe-argument': 'off',
-      '@typescript-eslint/no-unsafe-return': 'off',
-    },
-  },
-  {
     // tests poke at raw saves and private fields on purpose
     files: ['tests/**/*.ts'],
     rules: {

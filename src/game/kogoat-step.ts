@@ -4,7 +4,8 @@
 import { GEMS, placeName, type TargetDef, TARGETS } from './data';
 import { assign, autoRoom, beds, roomName } from './economy';
 import { plantDiscovery } from './expeditions';
-import { BURIALS, emerge, K, kogoatActive, kogoatBuried, METALS, pick, pileGems } from './kogoat';
+import { pick } from './dice';
+import { BURIALS, emerge, K, kogoatActive, kogoatBuried, METALS, pileGems } from './kogoat';
 import { noteRaidWin } from './challenges';
 import { roomOpen } from './named';
 import { rebuildHours, takeLoot, winsAt } from './raids';
@@ -49,8 +50,8 @@ export function pileMetals(state: GameState): Metal[] {
 /** The secret it's working toward: which burial, how much its pile needs, and how much it has. */
 export function nextSecret(state: GameState): { burial: (typeof BURIALS)[number]; need: number; have: number } | null {
   const e = state.legacy.kogoat.evolution;
-  if (e >= BURIALS.length) return null;
   const burial = BURIALS[e];
+  if (burial === undefined) return null;
   if (burial === 'gems') return { burial, need: K.buryGems, have: pileGems(state) };
   // the hourglass's sand: it needs the hourglass on the hoard
   if (burial === 'sand') return { burial, need: 1, have: state.legacy.hourglass ? 1 : 0 };
@@ -194,8 +195,9 @@ export function kogoatStep(state: GameState, at: number, rand: () => number): st
     out.push(pick(STRANGE, rand));
   }
   for (let i = 0; i < Math.min(leg.evolution, k.encounterAt.length); i++) {
-    if (!k.encounterAt[i]) k.encounterAt[i] = later(at, K.encounterHours, rand);
-    else if (at >= k.encounterAt[i]) {
+    const due = k.encounterAt[i];
+    if (!due) k.encounterAt[i] = later(at, K.encounterHours, rand);
+    else if (at >= due) {
       k.encounterAt[i] = later(at, K.encounterHours, rand);
       const l = encounter(state, i, at, rand);
       if (l) out.push(l);

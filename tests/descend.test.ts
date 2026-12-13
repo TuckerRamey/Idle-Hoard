@@ -60,14 +60,14 @@ describe('going down', () => {
     expect(s.legacy.earned).toContain('darksight');
     const before = depthDanger(s);
     s.legacy.bloodline.darksight = 2;
-    expect(depthDanger(s)).toBeCloseTo(before * (1 - TUNING.adaptations.darksight[1]));
+    expect(depthDanger(s)).toBeCloseTo(before * (1 - TUNING.adaptations.darksight[1]!));
   });
 
   it('moving down: everyone comes, rooms and discoveries stay behind, a few are lost on the stair', () => {
     const s = deep(1);
     s.idle = 100;
     s.crews.quarry = 10;
-    s.rooms.quarry.size = 500;
+    s.rooms.quarry!.size = 500;
     s.discoveries.push({ id: 1, kind: 'stone-shelf', name: 'x', left: 100, total: 100, danger: 0, n: 5, foundAt: 0, deathAcc: 0 });
     finish(s);
     const lost = stairLosses(s);
@@ -76,7 +76,7 @@ describe('going down', () => {
     expect(lines[0]).toContain('depth 2');
     expect(s.legacy.depth).toBe(2);
     expect(s.discoveries).toEqual([]);
-    expect(s.rooms.quarry.size).toBe(TUNING.roomStart);
+    expect(s.rooms.quarry!.size).toBe(TUNING.roomStart);
     expect(s.idle + s.crews.quarry).toBe(100 + 10 + 5 - lost);
     expect(s.legacy.stairFound).toBe(false);
     expect(moveDown(s, T0)).toEqual([]);

@@ -5,6 +5,7 @@
 // but it grows at a quarter speed unless the kobolds season its meat with
 // metal (Spiced meat), which costs a little of the hoard each day.
 
+import { nth } from './dice';
 import { DRAGON_LOOKS, GEMS, type MetalId, METALS, resourceDef } from './data';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
 import { kogoatRoomBonus } from './kogoat';
@@ -62,10 +63,8 @@ export function seasonCost(state: GameState, metal: MetalId): number {
 export function seasoningNow(state: GameState): Seasoning {
   const chosen = state.dragon.seasoning;
   if (chosen === 'none' || !unlocked(state, 'seasoning')) return 'none';
-  for (let i = METALS.indexOf(chosen); i >= 0; i--) {
-    const m = METALS[i];
-    if (state.res[m] >= seasonCost(state, m)) return m;
-  }
+  // the chosen metal, then each one below it
+  for (const m of METALS.slice(0, METALS.indexOf(chosen) + 1).reverse()) if (state.res[m] >= seasonCost(state, m)) return m;
   return 'none';
 }
 
@@ -107,7 +106,7 @@ export function sizeForHoard(worth: number): number {
 }
 
 export function look(size: number) {
-  let l = DRAGON_LOOKS[0];
+  let l = nth(DRAGON_LOOKS, 0);
   for (const x of DRAGON_LOOKS) if (size >= x.from) l = x;
   return l;
 }

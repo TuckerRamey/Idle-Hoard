@@ -14,7 +14,7 @@ describe('saves', () => {
   it('round-trip a played game exactly', () => {
     const s = game();
     s.newcomer = 'auto';
-    s.rooms.den.size = 200;
+    s.rooms.den!.size = 200;
     advanceTo(s, T0 + 30 * H);
     const back = deserialize(serialize(s, T0), T0);
     expect(back).toEqual(s);
@@ -46,17 +46,17 @@ describe('saves', () => {
   it('a version 4 game gets the bigger starting rooms, keeping rooms already bigger', () => {
     const store = memStore();
     const s = game();
-    s.rooms.fields.size = 20;
-    s.rooms.grove.size = 45;
-    s.rooms.den.size = 25;
+    s.rooms.fields!.size = 20;
+    s.rooms.grove!.size = 45;
+    s.rooms.den!.size = 25;
     const file = JSON.parse(serialize(s, T0));
     file.version = 4;
     store.set(SAVE_KEY, JSON.stringify(file));
     const r = load(store, T0);
     expect(r.kind).toBe('loaded');
-    expect(r.state.rooms.fields.size).toBe(TUNING.roomStart);
-    expect(r.state.rooms.grove.size).toBe(45);
-    expect(r.state.rooms.den.size).toBe(25);
+    expect(r.state.rooms.fields!.size).toBe(TUNING.roomStart);
+    expect(r.state.rooms.grove!.size).toBe(45);
+    expect(r.state.rooms.den!.size).toBe(25);
   });
 
   it('a broken save is kept aside and a new game starts', () => {

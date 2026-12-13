@@ -18,7 +18,7 @@ function warren(fields = 60, idle = 100, era = 1): GameState {
   s.legacy.era = era;
   s.legacy.gen = 1;
   s.legacy.gate = TUNING.legacy.runGates.length;
-  s.rooms.fields.size = 10_000;
+  s.rooms.fields!.size = 10_000;
   s.crews.fields = fields;
   s.idle = idle;
   s.res.greens = 0;
@@ -71,7 +71,7 @@ describe('grand works', () => {
       expect(s.legacy.line.at(-1)?.work?.n).toBe(i === 0 ? 60 : 30);
       Object.assign(s, { idle: 300 });
       s.crews.fields = 200;
-      s.rooms.fields.size = 10_000;
+      s.rooms.fields!.size = 10_000;
       s.legacy.gate = TUNING.legacy.runGates.length;
       expect(s.legacy.era).toBe(1);
       const lines = commitToWork(s, 'larder', 30);
@@ -79,7 +79,7 @@ describe('grand works', () => {
       else expect(lines.at(-1)).toContain('great larder');
     }
     // 60 + 30 + 30 = 120 from three warrens with 30+
-    expect(s.legacy.works.larder.doneRun).toBe(s.legacy.run);
+    expect(s.legacy.works.larder!.doneRun).toBe(s.legacy.run);
     expect(workActive(s, 'larder')).toBe(false);
     expect(keysHeld(s)).toBe(0); // keys count in order; key 3 waits for keys 1 and 2
     const eat = eatPerKobold(s);
@@ -137,7 +137,7 @@ describe('grand works', () => {
     const s = warren();
     commitToWork(s, 'tunnel', 7);
     const back = normalize(JSON.parse(JSON.stringify(s)), T0);
-    expect(back.legacy.works.tunnel.shares).toEqual([{ run: 1, chief: 'Snik', n: 7 }]);
+    expect(back.legacy.works.tunnel!.shares).toEqual([{ run: 1, chief: 'Snik', n: 7 }]);
     expect(back.legacy.committed).toBe(7);
     const old = JSON.parse(JSON.stringify(s));
     delete old.legacy.works;

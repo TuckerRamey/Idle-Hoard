@@ -2,6 +2,8 @@
 // hand, and like an elder they pick up a habit on taking charge and another
 // every few days (perks.ts). The Chief's habits are small and warren-wide.
 
+import { pick } from './dice';
+
 export interface Chief {
   name: string;
   /** Epoch ms they took charge: their perk clock runs from here. */
@@ -62,5 +64,5 @@ export const KOBOLD_NAMES = [
 ];
 
 export function randomName(rand: () => number): string {
-  return KOBOLD_NAMES[Math.floor(rand() * KOBOLD_NAMES.length) % KOBOLD_NAMES.length];
+  return pick(KOBOLD_NAMES, rand);
 }

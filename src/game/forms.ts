@@ -4,6 +4,7 @@
 // time a form appears it goes in the bestiary, which every later run keeps.
 // Each form also earns a rank of a gift; the line keeps those in a later step.
 
+import { nth } from './dice';
 import { METALS, type MetalId } from './data';
 import type { GameState } from './state';
 import { adaptLine, adaptRank, clashes, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
@@ -76,13 +77,13 @@ export function giftRank(state: GameState, id: GiftId): number {
 /** A gift's bonus at this warren's rank (0 without it). */
 export function giftBonus(state: GameState, id: GiftId, table: readonly number[] = TUNING.gifts[id]): number {
   const r = giftRank(state, id);
-  return r ? table[r - 1] : 0;
+  return r ? nth(table, r - 1) : 0;
 }
 
 /** "Magpie-eyed 2: explorers bring back 30% more shinies". */
 export function giftLine(id: GiftId, rank: number): string {
   const g = GIFTS.find((x) => x.id === id)!;
-  return `${g.name} ${rank}: ${g.text(TUNING.gifts[id][Math.min(rank, maxGiftRank(id)) - 1])}`;
+  return `${g.name} ${rank}: ${g.text(nth(TUNING.gifts[id], Math.min(rank, maxGiftRank(id)) - 1))}`;
 }
 
 /** Gifts earned this run that the line could keep: not already at their top rank. */

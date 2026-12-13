@@ -553,6 +553,7 @@ function setStats(el: Element, stats: [string, string][]) {
     el.appendChild(html('<span class="stat"><span class="v num"></span><span class="k"></span></span>'));
   stats.forEach(([v, k], i) => {
     const cell = el.children[i];
+    if (!cell) return;
     setText(cell.querySelector('.v')!, v);
     setText(cell.querySelector('.k')!, k);
   });

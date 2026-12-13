@@ -4,6 +4,7 @@
 // painted once into its own small canvas and only repainted when its layout
 // changes, so a normal frame just stamps it.
 
+import { nth } from '../game/dice';
 import { roomDef } from '../game/data';
 import { type Band, FLOOR_T } from './layout';
 import { SCENE_W, TILE } from './manifest';
@@ -88,7 +89,7 @@ const DEEP: { tint: string; glow: string }[] = [
  */
 function deepLook(ctx: CanvasRenderingContext2D, b: Band, floorY: number) {
   const look = b.look!;
-  const d = DEEP[look.band] ?? DEEP[0];
+  const d = DEEP[look.band] ?? nth(DEEP, 0);
   const w = SCENE_W;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';

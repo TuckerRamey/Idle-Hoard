@@ -61,7 +61,7 @@ describe('which sites are open', () => {
     const next = newRun(s, T0 + 86_400_000);
     expect(next.legacy.site).toBe('fire-vent');
     expect(slotRooms(next).map((r) => r.id)).toEqual(['ash-garden', 'lava-grubs', 'grove', 'quarry', 'expedition']);
-    expect(next.rooms['ash-garden'].size).toBe(TUNING.fieldsStart);
+    expect(next.rooms['ash-garden']!.size).toBe(TUNING.fieldsStart);
     // the bog isn't open in era 1, so the egg goes to the old cave
     s.legacy.nextSite = 'drowned-bog';
     expect(newRun(s, T0 + 86_400_000).legacy.site).toBe('old-cave');
@@ -142,10 +142,10 @@ describe('goals and adaptations', () => {
     const c = game();
     s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 3, 'rune-marked': 1 };
     const A = TUNING.adaptations;
-    expect(mineRate(s, seam())).toBeCloseTo(mineRate(c, seam()) * (1 + A['fire-hardened'][1]));
-    expect(danger(s, seam())).toBeCloseTo(danger(c, seam()) * (1 - A.fireDanger[1]));
-    expect(eatPerKobold(s)).toBeCloseTo(eatPerKobold(c) * (1 - A['webbed-feet'][2]));
-    expect(roomMult(s, 'lab')).toBeCloseTo(roomMult(c, 'lab') * (1 + A['rune-marked'][0]));
+    expect(mineRate(s, seam())).toBeCloseTo(mineRate(c, seam()) * (1 + A['fire-hardened'][1]!));
+    expect(danger(s, seam())).toBeCloseTo(danger(c, seam()) * (1 - A.fireDanger[1]!));
+    expect(eatPerKobold(s)).toBeCloseTo(eatPerKobold(c) * (1 - A['webbed-feet'][2]!));
+    expect(roomMult(s, 'lab')).toBeCloseTo(roomMult(c, 'lab') * (1 + A['rune-marked'][0]!));
   });
 
   it('gifts and adaptations have their own slots', () => {

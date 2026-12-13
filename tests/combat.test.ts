@@ -59,7 +59,7 @@ describe('fights by margin', () => {
   it('a narrow win brings home half of what a clean one does', () => {
     const run = (q: number) => {
       const s = hatched(game(), 100);
-      s.rooms.lair.size = 1e5;
+      s.rooms.lair!.size = 1e5;
       sendRaid(s, 'farmstead', 0, T0);
       // even fight, so the roll sets the margin
       s.dragon.raid!.odds = 1;
@@ -88,7 +88,7 @@ describe('carrying home by weight', () => {
 
   it('a short load keeps the best worth for its weight and leaves the cheap coin', () => {
     const s = hatched(game(), 100);
-    s.rooms.lair.size = 1e6;
+    s.rooms.lair!.size = 1e6;
     const t = targetDef('market-town')!; // 10,000 silver, 500 gold
     const silver = s.res.silver;
     const gold = s.res.gold;

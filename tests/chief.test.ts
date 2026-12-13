@@ -40,7 +40,7 @@ describe('the Chief earns perks', () => {
       expect(new Set(offer).size).toBe(offer.length);
       for (const p of offer) expect(s.chief!.perks).not.toContain(p);
       expect(chooseChiefPerk(s, 'not-a-perk')).toBe(false);
-      expect(chooseChiefPerk(s, offer[0])).toBe(true);
+      expect(chooseChiefPerk(s, offer[0]!)).toBe(true);
     }
     expect(s.chief!.perks).toHaveLength(TUNING.elderPerks);
     expect(offerChiefPerk(s, T0 + 100 * DAY, rand)).toBeNull();
@@ -95,8 +95,8 @@ describe("what the Chief's perks do", () => {
   it('Haggler: raid loot', () => {
     const { s, before } = take('haggler');
     const target = TARGETS[TARGETS.length - 1];
-    const a = targetLoot(s, target);
-    const b = targetLoot(before, target);
+    const a = targetLoot(s, target!);
+    const b = targetLoot(before, target!);
     const k = Object.keys(b).find((x) => (b as any)[x] >= 100)!;
     expect((a as any)[k] / (b as any)[k]).toBeCloseTo(1 + TUNING.chiefPerk.haggler, 1);
   });

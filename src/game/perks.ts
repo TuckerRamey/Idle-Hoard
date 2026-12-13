@@ -8,6 +8,7 @@ import { TUNING } from './tuning';
 import { kindOf } from './data';
 import { hasForm, perkCap } from './forms';
 import { mult } from './research';
+import { pick, take } from './dice';
 
 export interface PerkDef {
   id: string;
@@ -143,8 +144,8 @@ export function offerPerk(k: NamedKobold, now: number, rand: () => number, cap =
   if (k.offer.length || k.perks.length >= perksEarned(k, now, cap)) return false;
   const pool = perkChoices(k);
   if (!pool.length) return false;
-  const a = pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0];
-  const b = pool.length ? pool[Math.floor(rand() * pool.length) % pool.length] : undefined;
+  const a = take(pool, rand);
+  const b = pool.length ? pick(pool, rand) : undefined;
   k.offer = b ? [a.id, b.id] : [a.id];
   return true;
 }
@@ -210,8 +211,7 @@ export function offerChiefPerk(state: GameState, now: number, rand: () => number
   const pool = CHIEF_PERKS.filter((p) => !taken.includes(p.id));
   if (!pool.length) return null;
   const offer: string[] = [];
-  while (offer.length < TUNING.chiefPerkChoices && pool.length)
-    offer.push(pool.splice(Math.floor(rand() * pool.length) % pool.length, 1)[0].id);
+  while (offer.length < TUNING.chiefPerkChoices && pool.length) offer.push(take(pool, rand).id);
   c.offer = offer;
   return taken.length
     ? "{chief} has picked up a new habit. Pick one on the Chief's card in the Kobolds tab."

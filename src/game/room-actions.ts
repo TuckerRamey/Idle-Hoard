@@ -2,6 +2,7 @@
 // training, and rebuilding sub-rooms from a save. Split from rooms.ts, which
 // holds the rooms, who's in them and their bonuses (read by the economy).
 
+import { must } from './dice';
 import { kindOf, type ResourceId, roomDef, ROOMS } from './data';
 import { capacity } from './economy';
 import {
@@ -80,8 +81,9 @@ export function swapRoom(state: GameState, from: string, to: string, t: number):
   const def = roomDef(to)!;
   const lost = dropSubroom(state, from);
   // it keeps the old room's place, and so its depth
-  const deep = state.rooms[from].deep;
-  state.rooms[to] = { size: state.rooms[from].size, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
+  const was = must(state.rooms[from], `the ${from}`);
+  const deep = was.deep;
+  state.rooms[to] = { size: was.size, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
   delete state.rooms[from];
   const crowd = state.crews[from] ?? 0;
   delete state.crews[from];
@@ -135,16 +137,15 @@ export function loadSubrooms(state: GameState) {
   const subs = ROOMS.filter((r) => r.parent && state.rooms[r.id]).sort((a, b) => Number(b.id === 'brood') - Number(a.id === 'brood'));
   for (const def of subs) {
     const r = state.rooms[def.id];
-    if (!(r.size > 0)) continue;
+    if (!r || !(r.size > 0)) continue;
     if (def.id === 'brood')
-      for (const id in state.rooms) {
-        const o = state.rooms[id];
+      for (const o of Object.values(state.rooms)) {
         if (!o.deep) continue;
         if (o.deep > 1) o.deep -= 1;
         else delete o.deep;
       }
     const parent = parentOf(state, def.id);
-    const taken = subRooms(state).some((x) => x.id !== def.id && parentOf(state, x.id) === parent && !(state.rooms[x.id].size > 0));
+    const taken = subRooms(state).some((x) => x.id !== def.id && parentOf(state, x.id) === parent && !((state.rooms[x.id]?.size ?? 0) > 0));
     if (!roomOpen(state, parent) || taken) {
       const c = subCost();
       state.res.wood += c.wood;
@@ -169,7 +170,7 @@ export function loadSubrooms(state: GameState) {
   // dig crews of rooms that can't have one go idle
   for (const key of Object.keys(state.crews))
     if (key.startsWith('dig:') && !hasDigCrew(state, key.slice(4))) {
-      state.idle += state.crews[key];
+      state.idle += state.crews[key] ?? 0;
       delete state.crews[key];
     }
 }
@@ -198,7 +199,7 @@ export function roomsStep(state: GameState, h: number, f: number, at: number, ke
   const out: string[] = [];
   for (const def of [...slotRooms(state), ...subRooms(state)]) {
     const r = state.rooms[def.id];
-    if (r.refit && at >= r.refit) {
+    if (r?.refit && at >= r.refit) {
       delete r.refit;
       out.push(`The ${bareRoom(def.name)} is ready. The ${def.worker}s have started work.`);
     }

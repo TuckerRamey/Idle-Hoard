@@ -7,6 +7,7 @@ import { chiefRate, shinyRate, store } from './economy';
 import { inRoom, population, roomFor } from './rooms';
 import { addHistory, namedIn } from './named';
 import { addChronicle, type GameState, type NamedKobold } from './state';
+import { nth, pick } from './dice';
 
 export interface HappeningDef {
   id: string;
@@ -284,17 +285,17 @@ export function happen(state: GameState, now: number, rand: () => number): Happe
   if (!state.chief) return null;
   const pool = eligible(state);
   if (pool.length === 0) return null;
-  let h = pool[Math.floor(rand() * pool.length) % pool.length];
+  let h = pick(pool, rand);
   // avoid the same happening twice in a row when there's a choice
-  if (pool.length > 1 && h.id === state.lastHappening) h = pool[(pool.indexOf(h) + 1) % pool.length];
+  if (pool.length > 1 && h.id === state.lastHappening) h = nth(pool, (pool.indexOf(h) + 1) % pool.length);
   state.lastHappening = h.id;
   const names = KOBOLD_NAMES.filter((n) => n !== state.chief!.name);
-  let kobold = names[Math.floor(rand() * names.length) % names.length];
+  let kobold = pick(names, rand);
   let named: NamedKobold | null = null;
   // happenings never name anyone (rooms' work stories do); a named kobold may get the story
   if (h.text.includes('{kobold}')) {
     const pool = h.needsJob ? namedIn(state, roomFor(state, h.needsJob)) : state.named;
-    if (pool.length && rand() < 0.4) named = pool[Math.floor(rand() * pool.length) % pool.length];
+    if (pool.length && rand() < 0.4) named = pick(pool, rand);
     if (named) kobold = named.name;
   }
   const gain = store(state, 'copper', (h.rewardSeconds * (chiefRate(state) + shinyRate(state))) / 3600);

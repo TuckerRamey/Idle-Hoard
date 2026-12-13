@@ -6,7 +6,7 @@ import { game, H, hatched, T0 } from './helpers';
 
 const rng = (seq: number[]) => {
   let i = 0;
-  return () => seq[i++ % seq.length];
+  return () => seq[i++ % seq.length]!;
 };
 
 function withKogoat(s = hatched(game())) {

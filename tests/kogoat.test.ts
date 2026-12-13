@@ -84,7 +84,7 @@ describe('the Kogoat', () => {
 
   it('takes a little of the hoard for its own pile, which takes lair space but not worth', () => {
     const s = oddGoat();
-    s.rooms.lair.size = 10_000;
+    s.rooms.lair!.size = 10_000;
     s.res.copper = 1_000_000;
     const usable = lairUsable(s);
     goatHours(s, 49);

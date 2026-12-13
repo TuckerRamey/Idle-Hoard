@@ -10,6 +10,7 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { hasTrueForm, siteIs } from './sites';
 import { depthDanger } from './depths';
+import { pick } from './dice';
 
 interface Mishap {
   title: string;
@@ -77,10 +78,10 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
     Math.max(0, 1 - TUNING.perk.steadyHands * perkCount(state, 'lab', 'steady-hands'));
   while (state.losses.mishapAcc >= 1) {
     state.losses.mishapAcc -= 1;
-    const m = MISHAPS[Math.floor(rand() * MISHAPS.length) % MISHAPS.length];
+    const m = pick(MISHAPS, rand);
     // a Rune king's warren loses nobody to them
     if ((state.crews.lab ?? 0) > 0 && !hasTrueForm(state, 'rune-king') && rand() < TUNING.mishapDeathShare) {
-      state.crews.lab -= 1;
+      state.crews.lab = (state.crews.lab ?? 0) - 1;
       out.died++;
       out.lines.push(
         recordDeath(state, m.cause, 'Laboratory', t) ?? `${m.text.replaceAll('{kobold}', 'A researcher')} They did not survive it.`,

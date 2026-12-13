@@ -9,6 +9,7 @@
 // no backups of its own (a browser's localStorage), the slot also keeps a few
 // rolling copies of older saves.
 
+import { nth } from './dice';
 import { savedAtOf, serialize, SAVE_KEY, type KeyValueStore, type LoadResult } from './save';
 import type { GameState } from './state';
 
@@ -87,9 +88,12 @@ export class SaveSlot {
     const newestAt = savedAtOf(this.store.get(BROWSER_BACKUP_KEYS[0]));
     if (newestAt !== null && oldAt - newestAt < BROWSER_BACKUP_EVERY_MS) return;
     const keys = BROWSER_BACKUP_KEYS;
+    // each copy moves one place older: auto.2 to auto.3, then auto.1 to auto.2
     for (let i = keys.length - 1; i > 0; i--) {
-      const prev = this.store.get(keys[i - 1]);
-      if (prev !== null && !this.store.set(keys[i], prev)) this.store.remove?.(keys[i]);
+      const from = nth(keys, i - 1);
+      const to = nth(keys, i);
+      const prev = this.store.get(from);
+      if (prev !== null && !this.store.set(to, prev)) this.store.remove?.(to);
     }
     // a backup must never crowd out the save itself: if there's no room, drop the oldest copies
     if (!this.store.set(keys[0], old)) for (const k of keys) this.store.remove?.(k);

@@ -7,6 +7,7 @@
 // encounter only it can cause. No encounter ever wins a raid or changes raid
 // odds. Nothing here is the player's to control.
 
+import { nth, must } from './dice';
 import { GEMS } from './data';
 import { lairShare } from './research';
 import { addChronicle, type GameState } from './state';
@@ -106,14 +107,15 @@ export function kogoatBuried(state: GameState, at = state.lastTick): boolean {
 /** Its name on the shelf: it changes with each burial. */
 export function kogoatName(state: GameState): string {
   const e = state.legacy.kogoat.evolution;
-  return e > 0 ? FORMS[Math.min(FORMS.length, e) - 1].name : 'The Kogoat';
+  return e > 0 ? nth(FORMS, Math.min(FORMS.length, e) - 1).name : 'The Kogoat';
 }
 
 /** Its shelf text. */
 export function kogoatText(state: GameState): string {
   const e = state.legacy.kogoat.evolution;
   const all = Math.round((kogoatAll(state) - 1) * 100);
-  const base = e > 0 ? `${FORMS[e - 1].looks} ${FORMS[e - 1].now}` : 'A lost goat, now an honorary kobold. Morale is up.';
+  const form = e > 0 ? nth(FORMS, Math.min(FORMS.length, e) - 1) : null;
+  const base = form ? `${form.looks} ${form.now}` : 'A lost goat, now an honorary kobold. Morale is up.';
   return `${base} Everything +${all}%.${kogoatActive(state) ? ' It came along by itself. Nobody packed it.' : ''}`;
 }
 
@@ -165,16 +167,12 @@ export function kogoatStare(state: GameState, cause: string, _t: number): string
 
 // ---------- shared with its steps (kogoat-step.ts) ----------
 
-export function pick<T>(xs: readonly T[], rand: () => number): T {
-  return xs[Math.floor(rand() * xs.length) % xs.length];
-}
-
 /** It comes out of its pile changed. */
 export function emerge(state: GameState): string[] {
   const leg = state.legacy.kogoat;
   if (leg.evolution >= FORMS.length) return [];
   leg.evolution += 1;
-  const f = FORMS[leg.evolution - 1];
+  const f = nth(FORMS, leg.evolution - 1);
   if (leg.evolution >= 2) state.kogoat.stare = 1;
   const next =
     leg.evolution < METALS.length + 1
@@ -219,8 +217,9 @@ export function kogoatComesAlong(old: GameState, next: GameState, now: number) {
     // lairUsable already leaves the pile out; dig until there's room for it and a little more
     const share = Math.max(1e-9, lairShare(next));
     const need = (pile + K.digExtra) / share;
-    if (next.rooms.lair.size < need) {
-      next.rooms.lair.size = need;
+    const lair = must(next.rooms.lair, 'the lair');
+    if (lair.size < need) {
+      lair.size = need;
       addChronicle(next, now, "The Kogoat didn't like the new lair. By morning it was bigger. Nobody saw it dig.");
     }
   }

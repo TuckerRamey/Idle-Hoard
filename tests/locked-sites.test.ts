@@ -84,7 +84,7 @@ describe('the volcano', () => {
       x.idle = 10;
       assign(x, 'den', 10);
     }
-    expect(digRate(s, 'den')).toBeCloseTo(digRate(c, 'den') * TUNING.adaptations['lava-blooded'][1]);
+    expect(digRate(s, 'den')).toBeCloseTo(digRate(c, 'den') * TUNING.adaptations['lava-blooded'][1]!);
     const m = hatched(on('volcano'), TUNING.ancientSize);
     m.dragon.form = 'platinum';
     sitesStep(m, 0, () => 0.99);
@@ -100,7 +100,7 @@ describe('the sky peak', () => {
     expect(arrivalBoost(p)).toBeCloseTo(arrivalBoost(c) * S.skyArrivals);
     const t = targetDef('village')!;
     expect(tripHours(p, t)).toBeCloseTo(tripHours(c, t) * S.skyTrips);
-    p.rooms.eyrie.size = 200;
+    p.rooms.eyrie!.size = 200;
     p.idle = 10;
     assign(p, 'eyrie', 10);
     expect(tripHours(p, t)).toBeCloseTo(tripHours(c, t) * S.skyTrips * (1 - S.eyrie.cap));

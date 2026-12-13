@@ -12,6 +12,20 @@ import { $ } from './dom';
 
 type View = 'shelf' | 'lore';
 
+/** An oddity on this run's shelf, with its record. */
+interface Shelved {
+  o: (typeof ODDITIES)[number];
+  rec: NonNullable<GameState['oddities'][string]>;
+}
+
+/** This run's oddities, newest find first. */
+function shelf(s: GameState): Shelved[] {
+  return ODDITIES.flatMap((o) => {
+    const rec = s.oddities[o.id];
+    return rec ? [{ o, rec }] : [];
+  }).sort((a, b) => b.rec.firstAt - a.rec.firstAt);
+}
+
 export class OdditiesView {
   private section = $('#oddities-section');
   private list = $('#oddities');
@@ -35,13 +49,13 @@ export class OdditiesView {
 
   update(now: number) {
     const s = this.getState();
-    const found = ODDITIES.filter((o) => s.oddities[o.id]).sort((a, b) => s.oddities[b.id].firstAt - s.oddities[a.id].firstAt);
+    const found = shelf(s);
     const pages = LORE.filter((p) => s.legacy.lore[p.id]).length;
     // until there's lore, the shelf is all there is
     const view: View = pages === 0 ? 'shelf' : this.view;
     const key =
       `${view}|${pages}|` +
-      found.map((o) => `${o.id}:${s.oddities[o.id].count}`).join() +
+      found.map(({ o, rec }) => `${o.id}:${rec.count}`).join() +
       `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` +
       Math.floor(now / 60000);
     if (key === this.key) return;
@@ -59,10 +73,9 @@ export class OdditiesView {
     else this.drawShelf(s, found, now);
   }
 
-  private drawShelf(s: GameState, found: typeof ODDITIES, now: number) {
+  private drawShelf(s: GameState, found: Shelved[], now: number) {
     this.list.replaceChildren(
-      ...found.map((o) => {
-        const rec = s.oddities[o.id];
+      ...found.map(({ o, rec }) => {
         const li = document.createElement('li');
         li.innerHTML = '<div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div>';
         const kogoat = o.id === 'kogoat';
@@ -98,6 +111,7 @@ export class OdditiesView {
       ul.className = 'list';
       for (const p of have) {
         const rec = s.legacy.lore[p.id];
+        if (!rec) continue;
         const li = document.createElement('li');
         li.innerHTML = '<div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div>';
         li.querySelector('b')!.textContent = p.name;

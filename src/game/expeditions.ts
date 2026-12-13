@@ -24,6 +24,7 @@ import { depthOf } from './state';
 import type { Discovery, GameState, NamedKobold } from './state';
 import { aOrAn } from './words';
 import { TUNING } from './tuning';
+import { nth, pick } from './dice';
 
 const PLACES = [
   'under the Drip',
@@ -110,7 +111,7 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
   const weight = (k: (typeof kinds)[number]) =>
     k.weight * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
   let w = rand() * kinds.reduce((a, k) => a + weight(k), 0);
-  let kind = kinds[kinds.length - 1];
+  let kind = nth(kinds, kinds.length - 1);
   for (const k of kinds) {
     w -= weight(k);
     if (w <= 0) {
@@ -148,7 +149,7 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
     kit = true;
   }
   state.explore.found += 1;
-  const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
+  const name = `${kind.name} ${pick(PLACES, rand)}`;
   const found: Discovery = {
     id: state.nextDiscoveryId++,
     kind: kind.id,
@@ -185,7 +186,7 @@ export function plantDiscovery(state: GameState, kindId: string, t: number, rand
   const { amount, rich } = rollFind(state, kind, rand);
   const dpkh = roll(kind.danger[0], kind.danger[1], rand) * (deep ? 1.5 : 1);
   if (state.discoveries.length >= TUNING.maxDiscoveries) return null;
-  const name = `${kind.name} ${PLACES[Math.floor(rand() * PLACES.length) % PLACES.length]}`;
+  const name = `${kind.name} ${pick(PLACES, rand)}`;
   state.discoveries.push({
     id: state.nextDiscoveryId++,
     kind: kind.id,
@@ -205,7 +206,7 @@ export function plantDiscovery(state: GameState, kindId: string, t: number, rand
 export function randomGem(rand: () => number) {
   let i = 0;
   while (i < GEMS.length - 1 && rand() < 0.35) i++;
-  return GEMS[i];
+  return nth(GEMS, i);
 }
 
 /** Who made a find: the expedition room's named kobold, if it has one. Finds never name anyone. */
@@ -261,7 +262,7 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
 function expeditionOddity(state: GameState, t: number, rand: () => number): string | null {
   const pool = ODDITIES.filter((o) => o.expedition && (o.stacks || !state.oddities[o.id]));
   if (!pool.length) return null;
-  const o = pool[Math.floor(rand() * pool.length) % pool.length];
+  const o = pick(pool, rand);
   const n = o.stacks ? 1 + Math.floor(rand() * 3) : 1;
   const rec = state.oddities[o.id];
   if (rec) rec.count += n;

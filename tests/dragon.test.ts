@@ -37,7 +37,7 @@ describe('the dragon', () => {
 
   it("doesn't grow when the hoard is too small for it", () => {
     const s = hatched(game(), 100);
-    s.rooms.lair.size = 1000;
+    s.rooms.lair!.size = 1000;
     s.res.copper = hoardNeed(100) - 1000;
     s.res.meat = 1e6;
     tick(s, 3600);

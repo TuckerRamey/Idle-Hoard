@@ -2,6 +2,7 @@
 // gained, and the odd scare. Split from sites.ts, which holds the sites and
 // their bonuses, so the bonuses don't depend on the economy that uses them.
 
+import { nth } from './dice';
 import { GEMS } from './data';
 import { depthDone } from './depths';
 import { gemFits } from './economy';
@@ -9,7 +10,7 @@ import { working } from './rooms';
 import { giftName, noteTrueForm } from './forms';
 import { mult, STARTING_TREE } from './research';
 import { adaptName, raidsLost, S, siteDef, TRUE_FORMS, type TrueFormDef } from './sites';
-import type { GameState } from './state';
+import { takeFromCrowd, type GameState } from './state';
 import { TUNING } from './tuning';
 import { aOrAn } from './words';
 
@@ -91,7 +92,7 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
     const q = state.rooms['obsidian-quarry'];
     if (q && !q.refit && rand() < working(state, 'obsidian-quarry') * S.obsidianQuartz * h && gemFits(state)) {
       state.gems.quartz = (state.gems.quartz ?? 0) + 1;
-      state.totalEarned += GEMS[0].value;
+      state.totalEarned += nth(GEMS, 0).value;
     }
   }
   return out;
@@ -99,12 +100,6 @@ export function sitesStep(state: GameState, h: number, rand: () => number): stri
 
 /** A crowd kobold runs off, from idle or the biggest crew. */
 function spook(state: GameState): string | null {
-  if (state.idle >= 1) state.idle -= 1;
-  else {
-    let best = '';
-    for (const [room, n] of Object.entries(state.crews)) if (n >= 1 && (!best || n > state.crews[best])) best = room;
-    if (!best) return null;
-    state.crews[best] -= 1;
-  }
+  if (!takeFromCrowd(state)) return null;
   return "Something in the old ruin breathed on a kobold's neck. They ran for the surface and have not come back.";
 }

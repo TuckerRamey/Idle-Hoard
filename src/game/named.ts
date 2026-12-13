@@ -12,11 +12,12 @@ import { bareRoom } from './words';
 import { KOBOLD_NAMES } from './chief';
 import { ROOMS, roomDef } from './data';
 import { mult, unlocked } from './research';
-import type { GameState, NamedKobold } from './state';
+import { takeFromCrowd, type GameState, type NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount, perksForSeat } from './perks';
 import { isSiteSeat, siteSeat, wardenTitle } from './colony-sites';
 import { perkCap } from './forms';
+import { pick } from './dice';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -90,10 +91,6 @@ export function fullName(k: NamedKobold): string {
   return k.title ? `${k.name} ${k.title}` : k.name;
 }
 
-function pick<T>(xs: T[], rand: () => number): T {
-  return xs[Math.floor(rand() * xs.length) % xs.length];
-}
-
 function usedNames(state: GameState): Set<string | undefined> {
   return new Set([
     state.chief?.name,
@@ -143,7 +140,7 @@ export function nameKobold(
 ): NamedKobold | null {
   if (!canName(state) || !roomDef(room)?.seat || !roomOpen(state, room) || holderOf(state, room)) return null;
   if ((state.crews[room] ?? 0) < 1) return null;
-  state.crews[room] -= 1;
+  state.crews[room] = (state.crews[room] ?? 0) - 1;
   const k = newKobold(state, newName(state, rand), title, room, Math.floor(rand() * HAT_COUNT) % HAT_COUNT);
   if (story) addHistory(k, t, story);
   return k;
@@ -162,19 +159,6 @@ export function demote(state: GameState, id: number): string | null {
   if (roomDef(k.room)) state.crews[k.room] = (state.crews[k.room] ?? 0) + 1;
   else state.idle += 1;
   return `${fullName(k)} stepped down as ${title} and went back to the crowd.`;
-}
-
-/** Where a candidate comes from when appointed: an idle kobold, else one from the biggest crew. */
-function takeFromCrowd(state: GameState): boolean {
-  if (state.idle >= 1) {
-    state.idle -= 1;
-    return true;
-  }
-  let best = '';
-  for (const [room, n] of Object.entries(state.crews)) if (n >= 1 && (!best || n > state.crews[best])) best = room;
-  if (!best) return false;
-  state.crews[best] -= 1;
-  return true;
 }
 
 /** Appoint one of the kobolds asking for `seat`. The others go back to the crowd. */

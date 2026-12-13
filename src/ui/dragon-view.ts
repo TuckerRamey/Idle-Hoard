@@ -94,7 +94,7 @@ export class DragonView {
       const set = jewels(s);
       if (garnishOn(s) || set.length) {
         const eaten = GEMS.filter((g) => (d.eaten[g.id] ?? 0) > 0).map(
-          (g) => `${g.name.toLowerCase()} ${Math.min(d.eaten[g.id], TUNING.jewelEaten)}/${TUNING.jewelEaten}`,
+          (g) => `${g.name.toLowerCase()} ${Math.min(d.eaten[g.id] ?? 0, TUNING.jewelEaten)}/${TUNING.jewelEaten}`,
         );
         facts.push(
           `Hide: ${set.length} jewel${set.length === 1 ? '' : 's'} (+${Math.round(set.length * TUNING.jewelShine * 100)}% shine)${isJewelled(s) ? ', so it is jewelled: gems turn up half again as often' : `, jewelled at ${TUNING.jewelledAt}`}. Ten of a kind set a jewel.${eaten.length ? ` Eaten: ${eaten.join(', ')}.` : ''}`,

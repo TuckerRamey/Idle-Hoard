@@ -12,7 +12,7 @@ describe('pacing (scripted player, checking in every 30 minutes)', () => {
     expect(r.firstRaidHours!).toBeLessThanOrEqual(30);
   });
   it('about 30 kobolds on day one, not hundreds', () => {
-    expect(r.days[0].kobolds).toBeGreaterThan(15);
-    expect(r.days[0].kobolds).toBeLessThan(60);
+    expect(r.days[0]!.kobolds).toBeGreaterThan(15);
+    expect(r.days[0]!.kobolds).toBeLessThan(60);
   });
 });

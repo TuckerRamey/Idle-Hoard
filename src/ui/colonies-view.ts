@@ -1,6 +1,7 @@
 // Colony sites, in the Expeditions tab: each site found, its warden, the
 // cost to found a colony there, and each colony's size, focus and output.
 
+import { nth } from '../game/dice';
 import { gameNow } from '../game/clock';
 import {
   bestFocuses,
@@ -116,7 +117,9 @@ export class ColoniesView {
     if (!col) {
       const blocked = foundBlocked(s, site.id);
       const kind = siteKind(site.kind);
-      const [a, b] = bestFocuses(kind);
+      const best = bestFocuses(kind);
+      const a = nth(best, 0);
+      const b = nth(best, 1);
       const fill = Math.ceil(hoursToFill(s, kind));
       setText(li.querySelector('.state')!, 'site');
       setText(

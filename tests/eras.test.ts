@@ -36,7 +36,7 @@ describe('eras and generations', () => {
     expect(s.legacy.bloodline).toEqual({ 'gold-hungry': 1 });
     expect(furthestEra(s)).toBe(2);
     const e = s.legacy.line[1];
-    expect([e.era, e.gen, e.parent]).toEqual([1, 1, 1]);
+    expect([e!.era, e!.gen, e!.parent]).toEqual([1, 1, 1]);
   });
 
   it('the ancient keep brings the hourglass, once, and it stays', () => {

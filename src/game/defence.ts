@@ -166,7 +166,7 @@ export function defendHome(
     for (const x of GEMS) {
       const n = Math.floor((state.gems[x.id] ?? 0) * C.homeHoard * sev);
       if (n > 0) {
-        state.gems[x.id] -= n;
+        state.gems[x.id] = (state.gems[x.id] ?? 0) - n;
         out.gemsTaken += n;
       }
     }

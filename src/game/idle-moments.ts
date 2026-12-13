@@ -7,6 +7,7 @@ import { kogoatActive, kogoatBuried } from './kogoat';
 import { roomOpen } from './named';
 import { addPoints, researchOpen } from './research';
 import { addChronicle, type GameState } from './state';
+import { nth, pick } from './dice';
 
 export type MomentKind = 'count' | 'kogoat' | 'train' | 'teach';
 
@@ -165,10 +166,10 @@ export function idleMoment(state: GameState, at: number, rand: () => number): Id
   if (!pool.length) return null;
   // pick a kind first, so the feud doesn't crowd out the rest just by having more lines
   const kinds = [...new Set(pool.map((m) => m.kind))];
-  const kind = kinds[Math.floor(rand() * kinds.length) % kinds.length];
+  const kind = pick(kinds, rand);
   const of = pool.filter((m) => m.kind === kind);
-  let m = of[Math.floor(rand() * of.length) % of.length];
-  if (of.length > 1 && m.id === lastId) m = of[(of.indexOf(m) + 1) % of.length];
+  let m = pick(of, rand);
+  if (of.length > 1 && m.id === lastId) m = nth(of, (of.indexOf(m) + 1) % of.length);
   lastId = m.id;
   let text = m.text.replaceAll('{chief}', state.chief?.name ?? 'the Chief');
   const finished: string[] = [];

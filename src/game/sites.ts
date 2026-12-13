@@ -4,6 +4,7 @@
 // the line can keep like a gift. From era 2, a dragon that reaches Ancient on
 // a site takes the true form that site and its metal form call for.
 
+import { nth } from './dice';
 import type { MetalId } from './data';
 import type { GiftId } from './forms';
 import type { GameState } from './state';
@@ -123,7 +124,7 @@ export function clashes(bloodline: Record<string, number>, id: string): string |
 }
 
 export function siteDef(id: string): SiteDef {
-  return SITES.find((x) => x.id === id) ?? SITES[0];
+  return SITES.find((x) => x.id === id) ?? nth(SITES, 0);
 }
 
 export function siteIs(state: GameState, id: string): boolean {
@@ -139,18 +140,23 @@ export const ADAPTATIONS: { id: AdaptationId; name: string; site: string; text: 
     id: 'fire-hardened',
     name: 'Fire-hardened',
     site: 'fire-vent',
-    text: (r) => `seams mined ${pct(A['fire-hardened'][r - 1])} faster and ${pct(A.fireDanger[r - 1])} safer`,
+    text: (r) => `seams mined ${pct(nth(A['fire-hardened'], r - 1))} faster and ${pct(nth(A.fireDanger, r - 1))} safer`,
   },
   {
     id: 'webbed-feet',
     name: 'Webbed feet',
     site: 'drowned-bog',
-    text: (r) => `${pct(A['webbed-feet'][r - 1])} greens saved and colonies send ${pct(A.webbedColonies[r - 1])} more`,
+    text: (r) => `${pct(nth(A['webbed-feet'], r - 1))} greens saved and colonies send ${pct(nth(A.webbedColonies, r - 1))} more`,
   },
-  { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(A['rune-marked'][r - 1])} faster` },
-  { id: 'lava-blooded', name: 'Lava-blooded', site: 'volcano', text: (r) => `digging and crafting ×${A['lava-blooded'][r - 1]} as fast` },
-  { id: 'darksight', name: 'Darksight', site: 'depths', text: (r) => `the Depths ${pct(A.darksight[r - 1])} less dangerous` },
-  { id: 'storm-born', name: 'Storm-born', site: 'sky-peak', text: (r) => `raids come home ${pct(A['storm-born'][r - 1])} sooner` },
+  { id: 'rune-marked', name: 'Rune-marked', site: 'dwarf-ruin', text: (r) => `research ${pct(nth(A['rune-marked'], r - 1))} faster` },
+  {
+    id: 'lava-blooded',
+    name: 'Lava-blooded',
+    site: 'volcano',
+    text: (r) => `digging and crafting ×${nth(A['lava-blooded'], r - 1)} as fast`,
+  },
+  { id: 'darksight', name: 'Darksight', site: 'depths', text: (r) => `the Depths ${pct(nth(A.darksight, r - 1))} less dangerous` },
+  { id: 'storm-born', name: 'Storm-born', site: 'sky-peak', text: (r) => `raids come home ${pct(nth(A['storm-born'], r - 1))} sooner` },
 ];
 
 function pct(x: number) {
@@ -176,7 +182,7 @@ export function adaptRank(state: GameState, id: AdaptationId): number {
 /** A rank-table value for this warren's rank in `id` (0 without it). */
 export function adaptBonus(state: GameState, id: AdaptationId, table: readonly number[] = A[id]): number {
   const r = adaptRank(state, id);
-  return r ? table[r - 1] : 0;
+  return r ? nth(table, r - 1) : 0;
 }
 
 export function adaptLine(id: AdaptationId, rank: number): string {

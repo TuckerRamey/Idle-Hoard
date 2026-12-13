@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 function nearElder() {
   const s = hatched(game(), TUNING.elderSize - 0.2);
   s.research.done.push('scientific-method', 'spiced-meat');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   s.res.platinum = hoardNeed(TUNING.elderSize + 50) / 1000;
@@ -98,9 +98,9 @@ describe('metal forms at Elder', () => {
     expect(next.legacy.earned).toEqual([]);
     expect(next.dragon.form).toBe(null);
     const e = next.legacy.line[next.legacy.line.length - 1];
-    expect(e.form).toBe('Jewelled platinum dragon');
-    expect(e.gifts).toEqual(['platinum-throated']);
+    expect(e!.form).toBe('Jewelled platinum dragon');
+    expect(e!.gifts).toEqual(['platinum-throated']);
     const back = normalize(JSON.parse(JSON.stringify(next)), T0);
-    expect(back.legacy.line[back.legacy.line.length - 1].form).toBe('Jewelled platinum dragon');
+    expect(back.legacy.line[back.legacy.line.length - 1]!.form).toBe('Jewelled platinum dragon');
   });
 });

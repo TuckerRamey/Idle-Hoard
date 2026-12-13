@@ -334,7 +334,7 @@ export class LineageView {
     // milestones
     const evo = leg.kogoat.evolution;
     const secrets = leg.kogoat.foundRun
-      ? BURIALS.map((b, i) => ({ id: `kogoat:${b}`, done: i < evo, text: i < evo ? `✓ ${FORMS[i].name}` : '· ???' }))
+      ? BURIALS.map((b, i) => ({ id: `kogoat:${b}`, done: i < evo, text: i < evo ? `✓ ${FORMS[i]?.name ?? '???'}` : '· ???' }))
       : [];
     setText(
       this.msSummary,
@@ -509,6 +509,7 @@ export class LineageView {
       }
     }
     const w = this.chosenWork(s);
+    if (!w) return;
     const id = w.id;
     const need = workNeeds(id);
     const prog = leg.works[id];
@@ -603,7 +604,9 @@ export class LineageView {
       this.joinSlotsText,
       `Together the two lines carry more than a line holds (${TUNING.gifts.slots} gifts and ${TUNING.adaptations.slots} adaptations), or two that can't share a line. Tick which ones fill the slots.`,
     );
-    const ids = Object.keys(joined).sort((a, b) => Number(isAdaptation(a)) - Number(isAdaptation(b)) || joined[b] - joined[a]);
+    const ids = Object.keys(joined).sort(
+      (a, b) => Number(isAdaptation(a)) - Number(isAdaptation(b)) || (joined[b] ?? 0) - (joined[a] ?? 0),
+    );
     syncList(
       this.joinTraits,
       ids,

@@ -12,6 +12,7 @@
 // `echoChance` (a branching process, charted in balance/charts.html); the
 // radius only decides how far it reaches.
 
+import { pick, take } from '../game/dice';
 import { NOISES, type Noise, SPRITES } from './manifest';
 import type { DrawOp, Speaker } from './scene';
 
@@ -84,7 +85,7 @@ export class Chatter {
       (o) => !ripple.members.has(o.id) && (this.cooldown.get(o.id) ?? 0) <= now && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 <= r2,
     );
     for (let k = 0; k < CHATTER.picks && pool.length; k++) {
-      const o = pool.splice(Math.floor(this.rand() * pool.length), 1)[0];
+      const o = take(pool, this.rand);
       if (this.rand() >= CHATTER.echoChance) continue;
       ripple.members.add(o.id);
       this.queue.push({ id: o.id, at: now + this.between(CHATTER.delayMinMs, CHATTER.delayMaxMs), ripple });
@@ -119,8 +120,8 @@ export class Chatter {
       this.nextStart = now + this.between(CHATTER.startMinMs, CHATTER.startMaxMs);
       const quiet = speakers.filter((s) => (this.cooldown.get(s.id) ?? 0) <= now);
       if (quiet.length) {
-        const s = quiet[Math.floor(this.rand() * quiet.length)];
-        const noise = NOISES[Math.floor(this.rand() * NOISES.length)];
+        const s = pick(quiet, this.rand);
+        const noise = pick(NOISES, this.rand);
         this.speak(s, { noise, echoes: 0, members: new Set() }, now, speakers);
       }
     }
@@ -154,14 +155,14 @@ export function bubbleOps(bubbles: Bubble[], low: boolean, sceneW: number): Draw
     let frame = 0;
     if (!low) {
       let p = b.age;
-      const ds = d.animations.pop.durations ?? [];
+      const ds = d.animations.pop?.durations ?? [];
       frame = ds.length - 1;
-      for (let i = 0; i < ds.length; i++) {
-        if (p < ds[i]) {
+      for (const [i, ms] of ds.entries()) {
+        if (p < ms) {
           frame = i;
           break;
         }
-        p -= ds[i];
+        p -= ms;
       }
     }
     const [ax, ay] = d.anchor ?? [0, 0];

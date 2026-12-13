@@ -9,6 +9,7 @@ import { kindOf } from './data';
 import { addHistory, fullName, nameKobold, namedIn } from './named';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
+import { pick } from './dice';
 
 export interface Story {
   title: string;
@@ -206,22 +207,24 @@ export function storyStep(state: GameState, room: string, hours: number, t: numb
   const n = Math.floor(acc);
   state.stories[room] = acc - n;
   const out: string[] = [];
+  // a site room (its own id) has its starting room's worker
+  const worker = WORKER[room] ?? WORKER[kindOf(room)] ?? 'a kobold';
   for (let i = 0; i < n; i++) {
-    const st = list[Math.floor(rand() * list.length) % list.length];
+    const st = pick(list, rand);
     const here = namedIn(state, room);
     let text: string;
     const fresh = nameKobold(state, room, st.title, '', t, rand);
     if (fresh) {
       addHistory(fresh, t, st.text.replaceAll('{kobold}', 'They'));
       fresh.traits.push(st.trait);
-      text = `${cap(st.text.replaceAll('{kobold}', WORKER[room]))} From now on they are ${fullName(fresh)}.`;
+      text = `${cap(st.text.replaceAll('{kobold}', worker))} From now on they are ${fullName(fresh)}.`;
     } else if (here.length && rand() < 0.5) {
-      const k = here[Math.floor(rand() * here.length) % here.length];
+      const k = pick(here, rand);
       addHistory(k, t, st.text.replaceAll('{kobold}', k.name));
       if (!k.traits.includes(st.trait)) k.traits.push(st.trait);
       text = st.text.replaceAll('{kobold}', fullName(k));
     } else {
-      text = cap(st.text.replaceAll('{kobold}', WORKER[room]));
+      text = cap(st.text.replaceAll('{kobold}', worker));
     }
     const note = burst();
     out.push(note ? `${text} (${note})` : text);

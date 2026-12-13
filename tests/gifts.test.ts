@@ -21,11 +21,11 @@ describe('gifts in the line', () => {
     };
     s.legacy.bloodline = { 'magpie-eyed': 3, 'silver-tongued': 2, 'gold-hungry': 1, 'platinum-throated': 3, 'sharp-eyed': 2 };
     const G = TUNING.gifts;
-    expect(shinyRate(s) / plain.shiny).toBeCloseTo(1 + G['magpie-eyed'][2], 5);
-    expect(arrivalBoost(s) / plain.arrive).toBeCloseTo(1 + G['silver-tongued'][1], 5);
-    expect(roomMult(s, 'shrine') / plain.shrine).toBeCloseTo(1 + G['gold-hungry'][0], 5);
-    expect(roomMult(s, 'expedition') / plain.explore).toBeCloseTo(1 + G['sharp-eyed'][1], 5);
-    expect(ratio(s) / plain.ratio).toBeCloseTo(1 - G['platinum-throated'][2], 5);
+    expect(shinyRate(s) / plain.shiny).toBeCloseTo(1 + G['magpie-eyed'][2]!, 5);
+    expect(arrivalBoost(s) / plain.arrive).toBeCloseTo(1 + G['silver-tongued'][1]!, 5);
+    expect(roomMult(s, 'shrine') / plain.shrine).toBeCloseTo(1 + G['gold-hungry'][0]!, 5);
+    expect(roomMult(s, 'expedition') / plain.explore).toBeCloseTo(1 + G['sharp-eyed'][1]!, 5);
+    expect(ratio(s) / plain.ratio).toBeCloseTo(1 - G['platinum-throated'][2]!, 5);
   });
 
   it('ranks past the top count as the top', () => {
@@ -43,7 +43,7 @@ describe('gifts in the line', () => {
     const next = newRun(s, T0 + 86_400_000);
     expect(next.legacy.bloodline).toEqual({ 'sharp-eyed': 1 });
     expect(next.legacy.keep).toBe(null);
-    expect(next.legacy.line[next.legacy.line.length - 1].gifts).toEqual(['gold-hungry', 'sharp-eyed']);
+    expect(next.legacy.line[next.legacy.line.length - 1]!.gifts).toEqual(['gold-hungry', 'sharp-eyed']);
   });
 
   it("can't keep a gift that wasn't earned, or one at its top rank", () => {

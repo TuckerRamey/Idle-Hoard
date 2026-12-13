@@ -3,6 +3,7 @@
 // for every milestone reached on its track. Every bonus here is a multiplier,
 // read by the rules that need it; this file changes nothing on its own.
 
+import { nth } from './dice';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -88,12 +89,15 @@ export const MILESTONES: MilestoneDef[] = [
     id: `size:${n}`,
     track: 'size' as const,
     name: `Raise a dragon to ${n} paces`,
-    text: [
-      'The dragon shed a scale the size of a door. The kobolds are keeping it for the next one.',
-      'The old scale on the hoard turned silver overnight.',
-      'The old scale is gold now, and warm to the touch.',
-      'The old scale turned platinum. The dragon sniffs it every morning.',
-    ][i],
+    text: nth(
+      [
+        'The dragon shed a scale the size of a door. The kobolds are keeping it for the next one.',
+        'The old scale on the hoard turned silver overnight.',
+        'The old scale is gold now, and warm to the touch.',
+        'The old scale turned platinum. The dragon sniffs it every morning.',
+      ],
+      i,
+    ),
   })),
   ...CHALLENGES.map((c) => ({
     id: `challenge:${c.id}`,
@@ -193,8 +197,9 @@ export function nextHeirTiers(state: GameState): Record<string, number> {
 export function heirloomName(state: GameState, id: string, next = false): string {
   const h = HEIRLOOMS.find((x) => x.id === id)!;
   const t = heirloomTier(state, id, next);
-  if (id === 'egg') return `The strange ${TIER_NAMES[t].toLowerCase()} egg`;
-  return `The ${h.name} (${TIER_NAMES[t].toLowerCase()})`;
+  const tier = nth(TIER_NAMES, t).toLowerCase();
+  if (id === 'egg') return `The strange ${tier} egg`;
+  return `The ${h.name} (${tier})`;
 }
 
 /** The crown makes every heirloom's bonus bigger. */

@@ -57,7 +57,7 @@ describe('colonies', () => {
     expect(foundColony(s, 1, T0)).toMatch(/led/);
     expect(s.idle).toBe(5);
     expect(s.res.wood).toBe(0);
-    expect(s.colonies.sites[0].colony?.pop).toBe(c.kobolds);
+    expect(s.colonies.sites[0]!.colony?.pop).toBe(c.kobolds);
     // the next colony costs more
     expect(foundingCost(s).wood).toBeGreaterThan(c.wood);
   });
@@ -72,9 +72,9 @@ describe('colonies', () => {
 
   it('a colony grows toward what its site holds and sends its focus home', () => {
     const { s } = seated();
-    s.colonies.sites[0].colony = { focus: 'greens', second: 'meat', pop: 30, foundedAt: T0 };
+    s.colonies.sites[0]!.colony = { focus: 'greens', second: 'meat', pop: 30, foundedAt: T0 };
     tick(s, 10 * 3600);
-    expect(s.colonies.sites[0].colony.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
+    expect(s.colonies.sites[0]!.colony.pop).toBeCloseTo(30 + 10 * TUNING.colony.growPerHour * siteKind('dwarf-hall').grow, 0);
     setFocus(s, 1, 'copper', 'stone');
     const copper = s.res.copper;
     const iron = s.res.iron;
@@ -83,7 +83,7 @@ describe('colonies', () => {
     expect(s.res.copper).toBeGreaterThan(copper);
     expect(s.res.iron).toBeGreaterThan(iron); // the dwarf hall has iron
     advanceTo(s, s.lastTick + 30 * 24 * H);
-    expect(s.colonies.sites[0].colony.pop).toBeLessThanOrEqual(colonyRoom(s, 1));
+    expect(s.colonies.sites[0]!.colony.pop).toBeLessThanOrEqual(colonyRoom(s, 1));
   });
 
   it('every site kind has a name and some text', () => {
@@ -103,7 +103,7 @@ describe('colony income', () => {
     const g = colonyIncome(s).greens ?? 0;
     expect(g).toBeGreaterThan(0);
     const before = food(s).made;
-    s.colonies.sites[0].colony = null;
+    s.colonies.sites[0]!.colony = null;
     expect(before - food(s).made).toBeCloseTo(g, 6);
   });
 });

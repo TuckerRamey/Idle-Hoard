@@ -1,6 +1,7 @@
 // Colony site kinds, their focuses, and the seats their wardens hold. Split
 // from colonies.ts so naming kobolds' seats doesn't depend on running colonies.
 
+import { nth } from './dice';
 import type { GameState } from './state';
 
 /** What a colony can work: one resource per focus. It picks a primary and a different secondary. */
@@ -79,7 +80,7 @@ export const SITE_KINDS: SiteKind[] = [
 ];
 
 export function siteKind(id: string): SiteKind {
-  return SITE_KINDS.find((k) => k.id === id) ?? SITE_KINDS[0];
+  return SITE_KINDS.find((k) => k.id === id) ?? nth(SITE_KINDS, 0);
 }
 
 export const SEAT_PREFIX = 'site:';

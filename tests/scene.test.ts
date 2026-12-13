@@ -12,15 +12,15 @@ describe('cutaway', () => {
   it('stacks every room under the lair, with a taller band for the mushroom tree', () => {
     const s = game();
     const bands = layout(s);
-    expect(bands[0].room).toBe('lair');
+    expect(bands[0]!.room).toBe('lair');
     expect(bands.map((b) => b.room).slice(1)).toEqual(bandRooms(s));
     expect(bandRooms(s)).toEqual(['den', 'fields', 'pens', 'grove', 'quarry', 'expedition', 'lab', 'shrine']);
     const last = bands[bands.length - 1];
-    expect(last.top + last.height).toBe(sceneHeight(bands));
-    for (let i = 1; i < bands.length; i++) expect(bands[i].top).toBe(bands[i - 1].top + bands[i - 1].height);
+    expect(last!.top + last!.height).toBe(sceneHeight(bands));
+    for (let i = 1; i < bands.length; i++) expect(bands[i]!.top).toBe(bands[i - 1]!.top + bands[i - 1]!.height);
     const grove = bands.find((b) => b.room === 'grove')!;
     const tree = SPRITES.mushroom_tree_standing;
-    expect(grove.floorY - grove.top).toBeGreaterThanOrEqual((tree.feet ?? 0) + 1 - 10); // all but the transparent top rows fit
+    expect(grove.floorY - grove.top).toBeGreaterThanOrEqual((tree!.feet ?? 0) + 1 - 10); // all but the transparent top rows fit
     expect(bandHeight('den')).toBe(88);
   });
 
@@ -29,7 +29,7 @@ describe('cutaway', () => {
     expect(floorWidth(120)).toBeGreaterThan(floorWidth(30));
     expect(floorWidth(1e6)).toBe(MAX_FLOOR);
     const s = game();
-    s.rooms.den.size = 1e6;
+    s.rooms.den!.size = 1e6;
     expect(layout(s).find((b) => b.room === 'den')!.wallX).toBeLessThanOrEqual(SCENE_W);
   });
 
@@ -148,7 +148,7 @@ describe('cutaway', () => {
   });
 
   it('walkers move a whole step per frame, so their feet never slide', () => {
-    const move = SPRITES.kobold_walk.animations.main.move!;
+    const move = SPRITES.kobold_walk!.animations.main!.move!;
     expect(move).toBeCloseTo(2.333);
     expect(walkAt('kobold_walk', 0, 100).dx).toBe(0);
     expect(walkAt('kobold_walk', 89, 100).dx).toBe(0);
@@ -159,7 +159,7 @@ describe('cutaway', () => {
 
   it('hats sit on the head point with their offset, and mirror with the kobold', () => {
     const op = { sprite: 'kobold_stand', anim: 'main', frame: 0, x: 100, y: 50 };
-    const [hx, hy] = SPRITES.kobold_stand.animations.main.heads![0];
+    const [hx, hy] = SPRITES.kobold_stand!.animations.main!.heads![0]!;
     const h = hatOp(CHIEF_HAT, op)!;
     expect([h.x, h.y]).toEqual([100 + hx + CHIEF_HAT.offset[0], 50 + hy + CHIEF_HAT.offset[1]]);
     const f = hatOp(CHIEF_HAT, { ...op, flip: true })!;
@@ -189,12 +189,12 @@ describe('cutaway', () => {
     s.res.copper = 1e12;
     expect(hoardLook(s).size).toBe('s5');
     const ops = buildScene(s, T0).ops.filter((o) => o.group === 'hoard');
-    expect(ops[0].sprite).toBe('hoard_s5_base_copper');
+    expect(ops[0]!.sprite).toBe('hoard_s5_base_copper');
   });
 
   it("uses each strip's own frame timings, and holds the first frame on low motion", () => {
-    const dig = SPRITES.kobold_dig_claws.animations.main;
-    expect(dig.durations).toEqual([110, 110, 110, 110]);
+    const dig = SPRITES.kobold_dig_claws!.animations.main;
+    expect(dig!.durations).toEqual([110, 110, 110, 110]);
     expect(animLength('kobold_dig_claws')).toBe(440);
     expect(frameAt('kobold_dig_claws', 'main', 0)).toBe(0);
     expect(frameAt('kobold_dig_claws', 'main', 115)).toBe(1);
@@ -279,12 +279,12 @@ describe('kobold noises', () => {
 
   it('bubbles point at the head, tail on the side the kobold faces from', () => {
     const ops = bubbleOps([{ speaker: { id: 'a', x: 100, y: 50, right: true }, noise: 'yip', age: 500 }], false, SCENE_W);
-    expect(ops[0].sprite).toBe('bubble-yip-l');
-    const [ax, ay] = SPRITES['bubble-yip-l'].anchor!;
-    expect([ops[0].x + ax, ops[0].y + ay]).toEqual([100, 50]);
-    expect(ops[0].frame).toBe(2); // holding
+    expect(ops[0]!.sprite).toBe('bubble-yip-l');
+    const [ax, ay] = SPRITES['bubble-yip-l']!.anchor!;
+    expect([ops[0]!.x + ax, ops[0]!.y + ay]).toEqual([100, 50]);
+    expect(ops[0]!.frame).toBe(2); // holding
     const still = bubbleOps([{ speaker: { id: 'a', x: 100, y: 50, right: false }, noise: 'weh', age: 0 }], true, SCENE_W);
-    expect(still[0].sprite).toBe('bubble-weh-r-still');
+    expect(still[0]!.sprite).toBe('bubble-weh-r-still');
   });
 
   it('every noise, mlem included, has a bubble with its tail either side, popping and still', () => {

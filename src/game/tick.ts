@@ -2,6 +2,7 @@
 // every system's step) and catching up on time away. Split out of economy.ts so
 // the rules (economy.ts and the systems) don't import the loop that runs them.
 
+import { must } from './dice';
 import { colonyStep } from './colonies';
 import { craftStep } from './craft';
 import { type ResourceId, RESOURCES, roomDef, ROOMS } from './data';
@@ -136,7 +137,7 @@ function storyBurst(state: GameState, r: TickResult, room: string, at: number): 
   if (room === 'den') {
     const paces = digRate(state, 'den') * hrs;
     if (!(paces > 0)) return '';
-    state.rooms.den.size += paces;
+    must(state.rooms.den, 'the den').size += paces;
     return `the den is ${formatAmount(paces)} paces bigger`;
   }
   const out = roomOutput(state, room, at) * hrs;

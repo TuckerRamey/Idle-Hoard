@@ -46,7 +46,7 @@ describe('subrooms', () => {
     expect(subroomIn(s, 'fields')?.id).toBe('kitchen');
     // one per parent, once
     expect(subBlocked(s, 'kitchen')).toMatch(/already/);
-    s.rooms.fields.size = 100;
+    s.rooms.fields!.size = 100;
     s.crews.fields = 10;
     s.idle = 4;
     assign(s, 'kitchen', 4);
@@ -54,9 +54,9 @@ describe('subrooms', () => {
     expect(working(s, 'fields')).toBe(10);
     expect(working(s, 'kitchen')).toBe(0);
     tick(s, 2 * 3600, T0);
-    expect(s.rooms.kitchen.refit).toBeUndefined();
+    expect(s.rooms.kitchen!.refit).toBeUndefined();
     // (the spare field workers dug a little while the clock ran)
-    s.rooms.fields.size = 100;
+    s.rooms.fields!.size = 100;
     // now the cooks take 4 of the fields' 10 spots, and 4 field workers dig instead
     expect(working(s, 'kitchen')).toBe(4);
     expect(fits(s, 'fields')).toBe(6);
@@ -68,12 +68,12 @@ describe('subrooms', () => {
     const s = rich(game());
     s.research.done.push('proper-kitchen');
     buildSubroom(s, 'kitchen', T0);
-    delete s.rooms.kitchen.refit;
-    s.rooms.fields.size = 80;
+    delete s.rooms.kitchen!.refit;
+    s.rooms.fields!.size = 80;
     s.idle = 40;
     expect(assign(s, 'kitchen', 40)).toBe(8);
     expect(subOutOfRoom(s, 'kitchen')).toBe(true);
-    s.rooms.fields.size = 1_000;
+    s.rooms.fields!.size = 1_000;
     expect(assign(s, 'kitchen', 40)).toBe(15 - 8);
     expect(subOutOfRoom(s, 'kitchen')).toBe(false);
     // its kobolds never dig: the parent's spare kobolds dig the whole room
@@ -87,7 +87,7 @@ describe('subrooms', () => {
     const before = JSON.stringify(s.rooms.den);
     buildSubroom(s, 'nursery', T0);
     expect(JSON.stringify(s.rooms.den)).toBe(before);
-    s.rooms.den.size = 300;
+    s.rooms.den!.size = 300;
     expect(fits(s, 'nursery')).toBe(300 / TUNING.pacesPerWorker);
   });
 
@@ -140,7 +140,7 @@ describe('subrooms', () => {
 describe('dig crews', () => {
   it('dig even while there are spots free, count as kobolds, and survive a save', () => {
     const s = rich(game());
-    s.rooms.quarry.size = 200;
+    s.rooms.quarry!.size = 200;
     s.idle = 5;
     const pop = population(s);
     expect(digRate(s, 'quarry')).toBe(0);

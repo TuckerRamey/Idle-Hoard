@@ -33,12 +33,12 @@ function withRoom(s: GameState, id: string, n: number, from = 'expedition') {
     const p = roomDef(parentOf(s, id))!;
     if (p.requires && !s.research.done.includes(p.requires)) s.research.done.push(p.requires);
     expect(buildSubroom(s, id, s.lastTick)).not.toBeNull();
-    s.rooms[p.id].size = 1_000;
+    s.rooms[p.id]!.size = 1_000;
   } else {
     expect(swapRoom(s, from, id, s.lastTick)).not.toBeNull();
-    s.rooms[id].size = 1_000;
+    s.rooms[id]!.size = 1_000;
   }
-  delete s.rooms[id].refit;
+  delete s.rooms[id]!.refit;
   s.idle += n;
   assign(s, id, n);
   return s;
@@ -70,8 +70,8 @@ describe('room slots', () => {
     const plain = digCost(s, 200, 'grove').wood;
     for (const id of ['trading-post', 'war-camp']) expect(buildRoom(s, id, T0)).toBeTruthy();
     expect(slotRooms(s)).toHaveLength(7);
-    expect(s.rooms['trading-post'].deep).toBe(1);
-    expect(s.rooms['war-camp'].deep).toBe(2);
+    expect(s.rooms['trading-post']!.deep).toBe(1);
+    expect(s.rooms['war-camp']!.deep).toBe(2);
     expect(digCost(s, 200, 'trading-post').wood).toBeCloseTo(plain * S.deepDig);
     expect(digCost(s, 200, 'war-camp').wood).toBeCloseTo(plain * S.deepDig ** 2);
     expect(refitCost(s).wood).toBe(Math.round(S.refit.wood * S.deepRefit ** 3));
@@ -81,7 +81,7 @@ describe('room slots', () => {
     s.research.done.push('wide-halls');
     expect(digCost(s, 200, 'trading-post').wood).toBeCloseTo(plain);
     expect(digCost(s, 200, 'war-camp').wood).toBeCloseTo(plain * S.deepDig);
-    expect(reload(s).rooms['war-camp'].deep).toBe(2);
+    expect(reload(s).rooms['war-camp']!.deep).toBe(2);
   });
 
   it('a shallow place takes a new room, which costs a refit and waits an hour', () => {
@@ -97,7 +97,7 @@ describe('room slots', () => {
     assign(s, 'trading-post', 3);
     expect(working(s, 'trading-post')).toBe(0);
     tick(s, 13 * 3600, T0);
-    expect(s.rooms['trading-post'].refit).toBeUndefined();
+    expect(s.rooms['trading-post']!.refit).toBeUndefined();
     expect(working(s, 'trading-post')).toBe(3);
     // and it can't be built twice
     expect(changeBlocked(s, 'trading-post')).toMatch(/already/);
@@ -106,12 +106,12 @@ describe('room slots', () => {
   it('swapping keeps the size and the crowd, sends the elder back to the crowd, and frees the old kind', () => {
     const s = rich(game());
     s.dragon.wins['market-town'] = 1;
-    s.rooms.expedition.size = 200;
+    s.rooms.expedition!.size = 200;
     s.crews.expedition = 4;
     s.named.push({ id: 1, name: 'Vex', room: 'expedition', since: T0, elderSince: T0, hat: 0, history: [], perks: [], offer: [] } as never);
     expect(swapRoom(s, 'expedition', 'trading-post', T0)).toMatch(/Vex/);
     expect(s.rooms.expedition).toBeUndefined();
-    expect(s.rooms['trading-post'].size).toBe(200);
+    expect(s.rooms['trading-post']!.size).toBe(200);
     expect(s.crews['trading-post']).toBe(5);
     expect(s.named).toHaveLength(0);
     expect(roomOpen(s, 'expedition')).toBe(false);
@@ -135,7 +135,7 @@ describe('room slots', () => {
     swapRoom(s, 'expedition', 'trading-post', T0);
     const back = deserialize(serialize(s, T0), T0);
     expect(slotRooms(back).map((r) => r.id)).toEqual(['fields', 'pens', 'grove', 'quarry', 'trading-post']);
-    expect(back.rooms['trading-post'].refit).toBe(s.rooms['trading-post'].refit);
+    expect(back.rooms['trading-post']!.refit).toBe(s.rooms['trading-post']!.refit);
     const old = JSON.parse(serialize(game(), T0));
     delete old.state.trained;
     for (const id of ['lab', 'shrine']) delete old.state.rooms[id];

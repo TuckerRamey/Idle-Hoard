@@ -9,6 +9,7 @@
 // frame is 64x64 scene pixels. Only the dragon and egg are still the older,
 // smaller art, drawn 2x until the dragon is made.
 
+import { must } from '../game/dice';
 import hoardInfo from '../assets/art/hoard/hoard.json';
 import namedHats from '../assets/art/looks/named_hats.json';
 import chiefHat from '../assets/art/looks/chief_tophat.json';
@@ -172,7 +173,7 @@ const HAT_SIZE: Record<string, Point> = {
 /** The six named-kobold looks, in the game's look order (0 to 5). */
 export const HAT_ORDER = ['miner', 'pot', 'mushroom', 'bones', 'knit', 'wizard'] as const;
 function hat(file: string, offset: number[]): HatDef {
-  const [w, h] = HAT_SIZE[file];
+  const [w, h] = must(HAT_SIZE[file], `the size of ${file}`);
   return { sprite: `hat-${file.replace('.png', '')}`, offset: offset as Point, w, h };
 }
 export const CHIEF_HAT = hat(chiefHat.file, chiefHat.offset_from_head_point);
@@ -282,8 +283,8 @@ function bubbleSprites(): Record<string, SpriteDef> {
   const out: Record<string, SpriteDef> = {};
   for (const [key, b] of Object.entries(bubbles.bubbles)) {
     // weh_tail_left -> bubble-weh-l (and bubble-weh-l-still for the static frame)
-    const [noise, , side] = key.split('_');
-    const id = `bubble-${noise}-${side[0]}`;
+    const [noise, , side = ''] = key.split('_');
+    const id = `bubble-${noise}-${side.charAt(0)}`;
     const anchor = b.anchor_px as Point;
     out[id] = {
       src: art(`noises/${b.file}`),

@@ -52,7 +52,7 @@ function garnishStep(state: GameState, hours: number): string[] {
     }
     d.garnishDue -= 1;
     const wasJewelled = isJewelled(state);
-    state.gems[id] -= 1;
+    state.gems[id] = (state.gems[id] ?? 0) - 1;
     d.eaten[id] = (d.eaten[id] ?? 0) + 1;
     if (d.eaten[id] === TUNING.jewelEaten) {
       const name = GEMS.find((g) => g.id === id)!.name.toLowerCase();

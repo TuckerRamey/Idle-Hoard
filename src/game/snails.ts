@@ -15,6 +15,7 @@ import { kogoatActive, kogoatBuried } from './kogoat';
 import { roomOpen } from './named';
 import { addChronicle, newSnailRun, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { nth, pick } from './dice';
 
 const S = TUNING.snails;
 
@@ -110,7 +111,11 @@ function seats(state: GameState): string[] {
 export function shuffleSnails(state: GameState) {
   const rooms = seats(state);
   const out: Record<string, number> = {};
-  if (rooms.length) for (let i = 0; i < state.snails.n; i++) out[rooms[i % rooms.length]] = (out[rooms[i % rooms.length]] ?? 0) + 1;
+  if (rooms.length)
+    for (let i = 0; i < state.snails.n; i++) {
+      const room = nth(rooms, i % rooms.length);
+      out[room] = (out[room] ?? 0) + 1;
+    }
   state.snails.rooms = out;
 }
 
@@ -118,10 +123,6 @@ export function shuffleSnails(state: GameState) {
 
 function later(at: number, hours: number): number {
   return at + hours * HOUR * 1000;
-}
-
-function pick<T>(xs: readonly T[], rand: () => number): T {
-  return xs[Math.floor(rand() * xs.length) % xs.length];
 }
 
 /** Their own business, every step: multiply, shuffle, and grow the rooms they're in. Returns chronicle lines and rooms grown. */
@@ -197,9 +198,9 @@ function lineStep(state: GameState, at: number, rand: () => number, out: { lines
   if (!sn.lineAt) sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());
   else if (at >= sn.lineAt) {
     sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());
-    const here = Object.keys(sn.rooms).filter((r) => (sn.rooms[r] ?? 0) > 0 && ROOM_LINES[r]);
+    const here = Object.entries(sn.rooms).flatMap(([r, n]) => (n > 0 && ROOM_LINES[r] ? [ROOM_LINES[r]] : []));
     const any = state.dragon.hatched ? [...ANY_LINES, DRAGON_LINE] : ANY_LINES;
-    out.lines.push(here.length && rand() < 0.6 ? ROOM_LINES[pick(here, rand)] : pick(any, rand));
+    out.lines.push(here.length && rand() < 0.6 ? pick(here, rand) : pick(any, rand));
   }
   return out;
 }

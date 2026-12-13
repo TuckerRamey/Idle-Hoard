@@ -90,7 +90,7 @@ export function assign(state: GameState, room: string, k: number): number {
   // while kobolds are committed to a grand work, the fields keep enough workers to feed everyone
   if (n > 0 && kindOf(room) === 'fields') n = Math.min(n, fieldsFree(state, room));
   if (n <= 0) return 0;
-  state.crews[room] -= n;
+  state.crews[room] = (state.crews[room] ?? 0) - n;
   state.idle += n;
   return -n;
 }
@@ -588,9 +588,11 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
 /** Where the next newcomer goes when newcomers are set to "where needed". */
 export function autoRoom(state: GameState): string {
   // the warren's room of each starting kind (a site room stands in for its starting room)
-  const [FIELDS, PENS, GROVE, QUARRY, EXPEDITION] = (['fields', 'pens', 'grove', 'quarry', 'expedition'] as const).map((k) =>
-    roomFor(state, k),
-  );
+  const FIELDS = roomFor(state, 'fields');
+  const PENS = roomFor(state, 'pens');
+  const GROVE = roomFor(state, 'grove');
+  const QUARRY = roomFor(state, 'quarry');
+  const EXPEDITION = roomFor(state, 'expedition');
   const fd = food(state);
   if (fd.made < fd.wanted + eatPerKobold(state) + arrivalFoodSpare(state) / 2) {
     // short on food: the fields, or once they're full, dig them bigger (fetching what digging needs first)

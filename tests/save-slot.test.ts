@@ -115,10 +115,10 @@ describe('save slot', () => {
     const ats = BROWSER_BACKUP_KEYS.map((k) => savedAtOf(store.get(k)));
     expect(ats.every((at) => at !== null)).toBe(true);
     const [b1, b2, b3] = ats as number[];
-    expect(b1).toBeGreaterThan(b2);
-    expect(b2).toBeGreaterThan(b3);
-    expect(b1 - b2).toBeGreaterThanOrEqual(BROWSER_BACKUP_EVERY_MS);
-    expect(b2 - b3).toBeGreaterThanOrEqual(BROWSER_BACKUP_EVERY_MS);
+    expect(b1).toBeGreaterThan(b2!);
+    expect(b2).toBeGreaterThan(b3!);
+    expect(b1! - b2!).toBeGreaterThanOrEqual(BROWSER_BACKUP_EVERY_MS);
+    expect(b2! - b3!).toBeGreaterThanOrEqual(BROWSER_BACKUP_EVERY_MS);
     expect(slot.newestBackup()).toBe(store.get(BROWSER_BACKUP_KEYS[0]));
   });
 

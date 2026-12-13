@@ -624,6 +624,24 @@ export function rng(state: GameState): () => number {
   };
 }
 
+/** One crowd kobold leaves: an idle one, else one from the biggest crew. False if there's nobody. */
+export function takeFromCrowd(state: GameState): boolean {
+  if (state.idle >= 1) {
+    state.idle -= 1;
+    return true;
+  }
+  let best = '';
+  let most = 0;
+  for (const [room, n] of Object.entries(state.crews))
+    if (n >= 1 && n > most) {
+      best = room;
+      most = n;
+    }
+  if (!best) return false;
+  state.crews[best] = most - 1;
+  return true;
+}
+
 export function addChronicle(state: GameState, t: number, text: string) {
   state.chronicle.push({ t, text });
   if (state.chronicle.length > CHRONICLE_MAX) state.chronicle.splice(0, state.chronicle.length - CHRONICLE_MAX);

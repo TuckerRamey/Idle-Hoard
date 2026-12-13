@@ -3,6 +3,7 @@
 // with a tally after. Flavor only.
 
 import type { GameState } from './state';
+import { pick } from './dice';
 
 /**
  * Count a kobold lost to `cause` at `where`. Returns a chronicle line when
@@ -26,5 +27,5 @@ export function recordDeath(state: GameState, cause: string, where: string, t: n
 }
 
 export function pickCause(causes: string[], rand: () => number): string {
-  return causes[Math.floor(rand() * causes.length) % causes.length];
+  return pick(causes, rand);
 }
