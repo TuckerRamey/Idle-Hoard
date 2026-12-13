@@ -5,6 +5,7 @@
 // kobold's last few stories for the Line.
 
 import { roomDef } from './data';
+import { ordinal } from './words';
 import { addHistory, emptySeats, fullName, newKobold } from './named';
 import type { GameState, LineEntry, NamedKobold, StoriedKobold } from './state';
 import { addChronicle } from './state';
@@ -14,7 +15,14 @@ import { TUNING } from './tuning';
 export function mostStoried(state: GameState): StoriedKobold | undefined {
   const best = [...state.named].sort((a, b) => b.history.length - a.history.length || b.hours - a.hours)[0];
   if (!best) return undefined;
-  return { name: best.name, title: best.title, look: best.look, room: best.room, line: best.kin?.line ?? best.name, depth: best.kin?.depth ?? 0 };
+  return {
+    name: best.name,
+    title: best.title,
+    look: best.look,
+    room: best.room,
+    line: best.kin?.line ?? best.name,
+    depth: best.kin?.depth ?? 0,
+  };
 }
 
 /** With an Archive: each named kobold's last few stories. */
@@ -28,7 +36,7 @@ const ORDINAL = ['Younger', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eig
 
 /** "Vix the Younger" for the first descendant of Vix, "Vix the Third" for the next, and so on. */
 export function kinName(line: string, depth: number): string {
-  const word = ORDINAL[depth - 1] ?? `${depth + 1}th`;
+  const word = ORDINAL[depth - 1] ?? ordinal(depth + 1);
   return `${line} the ${word}`.slice(0, 24);
 }
 
@@ -54,13 +62,17 @@ export function kinArrive(next: GameState, ancestors: { k: StoriedKobold; run: n
     if (!seat) break;
     lines.add(k.line);
     if (next.idle > 0) next.idle -= 1;
-    else if ((next.crews[seat] ?? 0) > 0) next.crews[seat] -= 1;
+    else if ((next.crews[seat] ?? 0) > 0) next.crews[seat] = (next.crews[seat] ?? 0) - 1;
     const depth = k.depth + 1;
     const kin = newKobold(next, kinName(k.line, depth), `of ${k.line}'s line`, seat, k.look);
     kin.kin = { line: k.line, depth };
     const was = k.title ? `${k.name} ${k.title}` : k.name;
     addHistory(kin, t, `Descended from ${was}, of run ${run}. Came with the egg.`);
-    addChronicle(next, t, `${kin.name} came with the egg, of ${k.line}'s line. ${kin.name} has heard a great deal about ${was} and would like everyone else to hear it too.`);
+    addChronicle(
+      next,
+      t,
+      `${kin.name} came with the egg, of ${k.line}'s line. ${kin.name} has heard a great deal about ${was} and would like everyone else to hear it too.`,
+    );
     out.push(kin);
   }
   return out;

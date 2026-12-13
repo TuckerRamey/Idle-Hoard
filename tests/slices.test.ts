@@ -13,9 +13,8 @@ function rig() {
 
 describe('catching up in slices', () => {
   it('a catch-up short enough for one slice still clears its busy flag (the freeze after a 45 minute sleep)', async () => {
-    let busy: Promise<void> | null = null;
     let steps = 0;
-    busy = runInSlices(() => ++steps >= 2, 1000).finally(() => {
+    let busy: Promise<void> | null = runInSlices(() => ++steps >= 2, 1000).finally(() => {
       busy = null;
     });
     expect(busy).not.toBeNull();

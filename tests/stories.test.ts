@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assign, tick } from '../src/game/economy';
+import { assign } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { discover } from '../src/game/expeditions';
 import { nameKobold, namedIn } from '../src/game/named';
 import { rng } from '../src/game/state';
@@ -15,7 +16,7 @@ describe('work stories', () => {
   it('come once per so many worker-hours, name farmers and give a burst of greens', () => {
     const s = game();
     s.idle = 10;
-    s.rooms.fields.size = 500;
+    s.rooms.fields!.size = 500;
     assign(s, 'fields', 10);
     s.res.greens = 500;
     const r = tick(s, TUNING.stories.hours * 3600 * 0.5); // 10 farmers × 25 hours = 5 stories
@@ -23,13 +24,13 @@ describe('work stories', () => {
     expect(told.length).toBeGreaterThanOrEqual(4);
     expect(told.join(' ')).toMatch(/\+[\d,]+ greens/);
     expect(namedIn(s, 'fields').length).toBeGreaterThan(0);
-    expect(namedIn(s, 'fields')[0].traits.length).toBeGreaterThanOrEqual(1);
+    expect(namedIn(s, 'fields')[0]!.traits.length).toBeGreaterThanOrEqual(1);
   });
 
   it('a named kobold there can get the story instead, and nobody dies', () => {
     const s = game();
     s.crews.quarry = 5;
-    s.rooms.quarry.size = 500;
+    s.rooms.quarry!.size = 500;
     const k = nameKobold(s, 'quarry', 'Test', '', T0, () => 0.5)!;
     let n = 0;
     // seeded so it can't fail by chance (Math.random sometimes never picked this kobold)
@@ -45,7 +46,7 @@ describe('naming is the same in every room', () => {
   it('finds never name an explorer; only work stories do', () => {
     const s = game();
     s.crews.expedition = 50;
-    s.rooms.lab.size = 1;
+    s.rooms.lab!.size = 1;
     for (let i = 0; i < 20; i++) discover(s, T0, Math.random);
     expect(namedIn(s, 'expedition').length).toBe(0);
   });

@@ -8,9 +8,23 @@ import { targetDef } from '../game/data';
 import { ODDITIES, oddityText } from '../game/oddities';
 import type { GameState } from '../game/state';
 import { timeAgo } from './chronicle';
-import { $ } from './dom';
+import { $, setText, syncList } from './dom';
 
 type View = 'shelf' | 'lore';
+
+/** An oddity on this run's shelf, with its record. */
+interface Shelved {
+  o: (typeof ODDITIES)[number];
+  rec: NonNullable<GameState['oddities'][string]>;
+}
+
+/** This run's oddities, newest find first. */
+function shelf(s: GameState): Shelved[] {
+  return ODDITIES.flatMap((o) => {
+    const rec = s.oddities[o.id];
+    return rec ? [{ o, rec }] : [];
+  }).sort((a, b) => b.rec.firstAt - a.rec.firstAt);
+}
 
 export class OdditiesView {
   private section = $('#oddities-section');
@@ -35,11 +49,15 @@ export class OdditiesView {
 
   update(now: number) {
     const s = this.getState();
-    const found = ODDITIES.filter((o) => s.oddities[o.id]).sort((a, b) => s.oddities[b.id].firstAt - s.oddities[a.id].firstAt);
+    const found = shelf(s);
     const pages = LORE.filter((p) => s.legacy.lore[p.id]).length;
     // until there's lore, the shelf is all there is
     const view: View = pages === 0 ? 'shelf' : this.view;
-    const key = `${view}|${pages}|` + found.map((o) => `${o.id}:${s.oddities[o.id].count}`).join() + `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` + Math.floor(now / 60000);
+    const key =
+      `${view}|${pages}|` +
+      found.map(({ o, rec }) => `${o.id}:${rec.count}`).join() +
+      `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` +
+      Math.floor(now / 60000);
     if (key === this.key) return;
     this.key = key;
     this.section.hidden = found.length === 0 && pages === 0;
@@ -47,27 +65,31 @@ export class OdditiesView {
     this.switcher.hidden = pages === 0;
     this.shelfCount.textContent = String(found.length);
     this.loreCount.textContent = `${pages} of ${LORE.length}`;
-    for (const b of this.switcher.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    for (const b of this.switcher.querySelectorAll<HTMLButtonElement>('button'))
+      b.setAttribute('aria-pressed', String(b.dataset.view === view));
     this.list.hidden = view !== 'shelf';
     this.lore.hidden = view !== 'lore';
     if (view === 'lore') this.drawLore(s, pages);
     else this.drawShelf(s, found, now);
   }
 
-  private drawShelf(s: GameState, found: typeof ODDITIES, now: number) {
-    this.list.replaceChildren(
-      ...found.map((o) => {
-        const rec = s.oddities[o.id];
-        const li = document.createElement('li');
-        li.innerHTML = '<div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div>';
+  private drawShelf(s: GameState, found: Shelved[], now: number) {
+    syncList(
+      this.list,
+      found,
+      ({ o }) => o.id,
+      () => row(),
+      (li, { o, rec }) => {
         const kogoat = o.id === 'kogoat';
         const name = kogoat ? kogoatName(s) : o.name;
-        li.querySelector('b')!.textContent = o.stacks ? `${name} ×${rec.count.toLocaleString('en-US')}` : name;
-        li.querySelector('.desc')!.textContent = kogoat ? kogoatText(s) : `${oddityText(o, rec.count)}${keepsakeLine(s, o.id)}`;
         const came = s.legacy.keepsakes.came.includes(o.id) || (kogoat && kogoatActive(s));
-        li.querySelector('.sub')!.textContent = came ? `Came along to this warren · ${timeAgo(now - rec.firstAt)}` : `First found ${timeAgo(now - rec.firstAt)}`;
-        return li;
-      }),
+        setRow(
+          li,
+          o.stacks ? `${name} ×${rec.count.toLocaleString('en-US')}` : name,
+          kogoat ? kogoatText(s) : `${oddityText(o, rec.count)}${keepsakeLine(s, o.id)}`,
+          came ? `Came along to this warren · ${timeAgo(now - rec.firstAt)}` : `First found ${timeAgo(now - rec.firstAt)}`,
+        );
+      },
     );
   }
 
@@ -91,17 +113,35 @@ export class OdditiesView {
       ul.className = 'list';
       for (const p of have) {
         const rec = s.legacy.lore[p.id];
-        const li = document.createElement('li');
-        li.innerHTML = '<div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div>';
-        li.querySelector('b')!.textContent = p.name;
-        li.querySelector('.desc')!.textContent = loreText(s, p);
-        li.querySelector('.sub')!.textContent = `Found in run ${rec.run}, ${rec.era ? `era ${rec.era}` : 'before the eras'}${where(p.id)}`;
+        if (!rec) continue;
+        const li = row();
+        setRow(li, p.name, loreText(s, p), `Found in run ${rec.run}, ${rec.era ? `era ${rec.era}` : 'before the eras'}${where(p.id)}`);
         ul.append(li);
       }
       out.push(h, ul);
     }
     this.lore.replaceChildren(...out);
   }
+}
+
+/** A shelf or lore row: a name, its text and when it was found. */
+function row(): HTMLLIElement {
+  const li = document.createElement('li');
+  const main = document.createElement('div');
+  main.className = 'row-main';
+  const desc = document.createElement('div');
+  desc.className = 'desc';
+  const sub = document.createElement('div');
+  sub.className = 'sub';
+  main.append(document.createElement('b'), desc, sub);
+  li.append(main);
+  return li;
+}
+
+function setRow(li: HTMLElement, name: string, text: string, found: string) {
+  setText(li.querySelector('b')!, name);
+  setText(li.querySelector('.desc')!, text);
+  setText(li.querySelector('.sub')!, found);
 }
 
 /** Where a chapter's pages come from, for the found line. */

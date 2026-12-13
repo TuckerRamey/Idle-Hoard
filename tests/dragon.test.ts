@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { hoardNeed, lairRoom, meatNeed, sizeForHoard } from '../src/game/dragon';
-import { advanceTo, hoardValue, tick } from '../src/game/economy';
+import { hoardNeed, meatNeed, sizeForHoard } from '../src/game/dragon';
+import { lairRoom } from '../src/game/dragon-step';
+import { hoardValue } from '../src/game/economy';
+import { advanceTo, tick } from '../src/game/tick';
 import { researchOpen } from '../src/game/research';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';
@@ -35,7 +37,7 @@ describe('the dragon', () => {
 
   it("doesn't grow when the hoard is too small for it", () => {
     const s = hatched(game(), 100);
-    s.rooms.lair.size = 1000;
+    s.rooms.lair!.size = 1000;
     s.res.copper = hoardNeed(100) - 1000;
     s.res.meat = 1e6;
     tick(s, 3600);

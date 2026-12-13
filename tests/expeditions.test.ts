@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { assign, capacity, digCost, fits, population, tick } from '../src/game/economy';
+import { assign, capacity, digCost } from '../src/game/economy';
+import { fits, population } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
 import { choosePerk, offerPerk } from '../src/game/perks';
 import { assignDiscovery, cacheAmount, discover, discoveryStep, exploreStep, mineRate, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';
@@ -11,7 +13,18 @@ import { game, H, T0 } from './helpers';
 import { discoveryKind } from '../src/game/data';
 
 function place(over: Partial<Discovery> = {}): Discovery {
-  return { id: 1, kind: 'copper-seam', name: 'Copper seam under the Drip', left: 1000, total: 1000, danger: 0, n: 0, foundAt: T0, deathAcc: 0, ...over };
+  return {
+    id: 1,
+    kind: 'copper-seam',
+    name: 'Copper seam under the Drip',
+    left: 1000,
+    total: 1000,
+    danger: 0,
+    n: 0,
+    foundAt: T0,
+    deathAcc: 0,
+    ...over,
+  };
 }
 
 describe('discoveries', () => {
@@ -28,8 +41,8 @@ describe('discoveries', () => {
     // force the next roll to a copper seam
     let i = 0;
     const seq = [0.5, 0, 0, 0.99, 0.5, 0.5];
-    const rand = () => seq[i++ % seq.length];
-    for (let k = 0; k < 20 && s.discoveries[0].total === 1000; k++) discover(s, T0, rand);
+    const rand = () => seq[i++ % seq.length]!;
+    for (let k = 0; k < 20 && s.discoveries[0]!.total === 1000; k++) discover(s, T0, rand);
     const d = s.discoveries.find((x) => x.kind === 'copper-seam')!;
     expect(s.discoveries.filter((x) => x.kind === 'copper-seam').length).toBe(1);
     if (d.total > 1000) {
@@ -67,7 +80,7 @@ describe('discoveries', () => {
     const s = game();
     expect(recordDeath(s, 'a goose', 'Lonely farmstead', T0)).toMatch(/fear of a goose/);
     expect(recordDeath(s, 'a goose', 'Lonely farmstead', T0)).toBe(null);
-    expect(s.fears['a goose'].count).toBe(2);
+    expect(s.fears['a goose']!.count).toBe(2);
   });
 
   it('a kit makes a new discovery safer', () => {
@@ -77,7 +90,7 @@ describe('discoveries', () => {
     discover(a, T0, () => 0.8);
     discover(b, T0, () => 0.8);
     expect(b.kits).toBe(0);
-    expect(b.discoveries[0].danger).toBeCloseTo(a.discoveries[0].danger * TUNING.kitDanger);
+    expect(b.discoveries[0]!.danger).toBeCloseTo(a.discoveries[0]!.danger * TUNING.kitDanger);
   });
 });
 
@@ -110,7 +123,7 @@ describe('named kobolds and elders', () => {
     assign(s, 'quarry', 1);
     const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
     expect(elderBonus(s, 'quarry', T0)).toBe(1);
-    namedStep(s, TUNING.elderHours * 3600, T0);
+    namedStep(s, TUNING.elderHours * 3600, T0, rng(s));
     expect(k.elderSince).toBe(T0);
     expect(elderBonus(s, 'quarry', T0)).toBeCloseTo(1 + TUNING.elderBase);
   });
@@ -163,7 +176,7 @@ describe('named kobolds and elders', () => {
     assign(s, 'quarry', 1);
     const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
     k.elderSince = T0;
-    s.rooms.quarry.size = 100;
+    s.rooms.quarry!.size = 100;
     const before = { fits: fits(s, 'quarry'), cost: digCost(s, 100, 'quarry').wood };
     k.perks = ['roomy', 'thrifty'];
     expect(fits(s, 'quarry')).toBe(Math.floor(before.fits * (1 + TUNING.perk.roomy)));
@@ -175,12 +188,12 @@ describe('named kobolds and elders', () => {
     s.research.done.push('scientific-method', 'tunnel-maps', 'iron-sense', 'crafting-elder');
     s.idle = 5;
     namedStep(s, 1000 * 3600, T0, () => 0);
-    expect(s.candidates.crafter.length).toBe(1);
+    expect(s.candidates.crafter!.length).toBe(1);
     for (let i = 0; i < 10; i++) namedStep(s, 1000 * 3600, T0, () => 0);
-    expect(s.candidates.crafter.length).toBe(TUNING.candidatesMax);
-    const names = s.candidates.crafter.map((c) => c.name);
+    expect(s.candidates.crafter!.length).toBe(TUNING.candidatesMax);
+    const names = s.candidates.crafter!.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
-    const perk = s.candidates.crafter[1].perk;
+    const perk = s.candidates.crafter![1]!.perk;
     const k = appoint(s, 'crafter', 1, T0)!;
     expect(k.room).toBe('crafter');
     expect(k.elderSince).toBe(T0);
@@ -203,7 +216,7 @@ describe('lab mishaps', () => {
     const s = game();
     s.research.done.push('scientific-method');
     s.idle = 20;
-    s.rooms.lab.size = 200;
+    s.rooms.lab!.size = 200;
     assign(s, 'lab', 20);
     s.res.greens = 1e6;
     const r = tick(s, TUNING.mishapHours * 3600);
@@ -228,7 +241,8 @@ describe('mining that keeps up', () => {
   it('finds grow as fast as they get dearer', async () => {
     const { findSize } = await import('../src/game/expeditions');
     const s = game();
-    const p0 = pointsForNext(s), f0 = findSize(s);
+    const p0 = pointsForNext(s),
+      f0 = findSize(s);
     s.explore.found = 40;
     expect(pointsForNext(s) / p0).toBeCloseTo(findSize(s) / f0, 6);
   });
@@ -251,7 +265,8 @@ describe('mining that keeps up', () => {
     const s = game();
     const def = researchDef('charting')!;
     const other = researchDef('seam-reading')!;
-    const c0 = projectCost(s, def).points, o0 = projectCost(s, other).points;
+    const c0 = projectCost(s, def).points,
+      o0 = projectCost(s, other).points;
     s.research.done.push('charting', 'charting');
     expect(projectCost(s, def).points / c0).toBeCloseTo(TUNING.legacy.loreRise ** 2, 6);
     expect(projectCost(s, other).points).toBeCloseTo(o0, 6);
@@ -269,9 +284,9 @@ describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
     discover(early, T0, copper);
     discover(late, T0, copper);
     const [e, l] = [early.discoveries[0], late.discoveries[0]];
-    expect(l.kind).toBe('copper-seam');
-    expect(l.total / e.total).toBeCloseTo(TUNING.discoveryGrowth ** 60, 3);
-    expect(mineRate(late, l) / mineRate(early, e)).toBeCloseTo(TUNING.discoveryGrowth ** 60, 5);
+    expect(l!.kind).toBe('copper-seam');
+    expect(l!.total / e!.total).toBeCloseTo(TUNING.discoveryGrowth ** 60, 3);
+    expect(mineRate(late, l!) / mineRate(early, e!)).toBeCloseTo(TUNING.discoveryGrowth ** 60, 5);
   });
 
   it('no find takes more than findCapHours of work at its own rate', () => {
@@ -281,7 +296,7 @@ describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
     s.legacy.depth = 30;
     discover(s, T0, copper);
     const d = s.discoveries[0];
-    expect(d.total / (discoveryKind(d.kind)!.rate * (d.rich ?? 1))).toBeLessThanOrEqual(TUNING.findCapHours + 1e-6);
+    expect(d!.total / (discoveryKind(d!.kind)!.rate * (d!.rich ?? 1))).toBeLessThanOrEqual(TUNING.findCapHours + 1e-6);
   });
 
   it('a second find of a kind is its own place', () => {
@@ -293,7 +308,7 @@ describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
 
   it('wood and stone come home at once as a supply cache: 20 paces of the lair at its size now', () => {
     const s = game();
-    s.rooms.lair.size = 1_000;
+    s.rooms.lair!.size = 1_000;
     s.res.wood = 0;
     const want = cacheAmount(s);
     let pace = 0;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assign, eatPerKobold, fieldsFree, food, roomMult } from '../src/game/economy';
 import { commitCap, commitCost, commitToWork, newRun } from '../src/game/legacy';
-import { changeBlocked, slotCount } from '../src/game/rooms';
+import { slotCount } from '../src/game/rooms';
+import { changeBlocked } from '../src/game/room-actions';
 import { keysHeld } from '../src/game/research';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
@@ -17,7 +18,7 @@ function warren(fields = 60, idle = 100, era = 1): GameState {
   s.legacy.era = era;
   s.legacy.gen = 1;
   s.legacy.gate = TUNING.legacy.runGates.length;
-  s.rooms.fields.size = 10_000;
+  s.rooms.fields!.size = 10_000;
   s.crews.fields = fields;
   s.idle = idle;
   s.res.greens = 0;
@@ -51,7 +52,7 @@ describe('grand works', () => {
     expect(commitCap(s)).toBe(0);
   });
 
-  it('the first commit picks the era\'s work; the other stays on offer later', () => {
+  it("the first commit picks the era's work; the other stays on offer later", () => {
     const s = warren();
     expect(worksOffered(s).map((w) => w.id)).toEqual(['larder', 'tunnel']);
     commitToWork(s, 'tunnel', 5);
@@ -70,7 +71,7 @@ describe('grand works', () => {
       expect(s.legacy.line.at(-1)?.work?.n).toBe(i === 0 ? 60 : 30);
       Object.assign(s, { idle: 300 });
       s.crews.fields = 200;
-      s.rooms.fields.size = 10_000;
+      s.rooms.fields!.size = 10_000;
       s.legacy.gate = TUNING.legacy.runGates.length;
       expect(s.legacy.era).toBe(1);
       const lines = commitToWork(s, 'larder', 30);
@@ -78,7 +79,7 @@ describe('grand works', () => {
       else expect(lines.at(-1)).toContain('great larder');
     }
     // 60 + 30 + 30 = 120 from three warrens with 30+
-    expect(s.legacy.works.larder.doneRun).toBe(s.legacy.run);
+    expect(s.legacy.works.larder!.doneRun).toBe(s.legacy.run);
     expect(workActive(s, 'larder')).toBe(false);
     expect(keysHeld(s)).toBe(0); // keys count in order; key 3 waits for keys 1 and 2
     const eat = eatPerKobold(s);
@@ -90,7 +91,14 @@ describe('grand works', () => {
 
   it('a warren short of the minimum adds to the total but not to the warren count', () => {
     const s = warren(200, 300);
-    s.legacy.works.larder = { era: 1, shares: [{ run: 1, chief: 'A', n: 100 }, { run: 2, chief: 'B', n: 30 }], doneRun: 0 };
+    s.legacy.works.larder = {
+      era: 1,
+      shares: [
+        { run: 1, chief: 'A', n: 100 },
+        { run: 2, chief: 'B', n: 30 },
+      ],
+      doneRun: 0,
+    };
     s.legacy.run = 3;
     commitToWork(s, 'larder', 29);
     expect(s.legacy.works.larder.doneRun).toBe(0);
@@ -98,7 +106,7 @@ describe('grand works', () => {
     expect(s.legacy.works.larder.doneRun).toBe(3);
   });
 
-  it('the fields keep enough workers while kobolds are committed, and can\'t be swapped', () => {
+  it("the fields keep enough workers while kobolds are committed, and can't be swapped", () => {
     const s = warren(60, 100);
     expect(fieldsFree(s)).toBe(60);
     commitToWork(s, 'larder', 20);
@@ -129,7 +137,7 @@ describe('grand works', () => {
     const s = warren();
     commitToWork(s, 'tunnel', 7);
     const back = normalize(JSON.parse(JSON.stringify(s)), T0);
-    expect(back.legacy.works.tunnel.shares).toEqual([{ run: 1, chief: 'Snik', n: 7 }]);
+    expect(back.legacy.works.tunnel!.shares).toEqual([{ run: 1, chief: 'Snik', n: 7 }]);
     expect(back.legacy.committed).toBe(7);
     const old = JSON.parse(JSON.stringify(s));
     delete old.legacy.works;

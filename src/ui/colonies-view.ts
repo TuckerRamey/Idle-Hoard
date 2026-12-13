@@ -1,24 +1,22 @@
 // Colony sites, in the Expeditions tab: each site found, its warden, the
 // cost to found a colony there, and each colony's size, focus and output.
 
+import { nth } from '../game/dice';
 import { gameNow } from '../game/clock';
 import {
   bestFocuses,
-  focusName,
-  hoursToFill,
   colonyGrowth,
   colonyOutput,
   colonyRoom,
-  FOCUSES,
+  focusName,
   foundBlocked,
   foundColony,
   foundingCost,
+  hoursToFill,
   setFocus,
   siteChance,
-  siteKind,
-  siteSeat,
-  type Focus,
 } from '../game/colonies';
+import { type Focus, FOCUSES, siteKind, siteSeat } from '../game/colony-sites';
 import { elderOf, fullName } from '../game/named';
 import { unlocked } from '../game/research';
 import { addChronicle, type ColonySite, type GameState } from '../game/state';
@@ -26,7 +24,15 @@ import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { TUNING } from '../game/tuning';
 
-const RES_NAME: Record<string, string> = { greens: 'greens', meat: 'meat', wood: 'mushroom wood', stone: 'stone', copper: 'copper', iron: 'iron', research: 'research' };
+const RES_NAME: Record<string, string> = {
+  greens: 'greens',
+  meat: 'meat',
+  wood: 'mushroom wood',
+  stone: 'stone',
+  copper: 'copper',
+  iron: 'iron',
+  research: 'research',
+};
 
 /** "1.6 kobolds", "120 greens". */
 function goodText(r: string, n: number): string {
@@ -56,7 +62,13 @@ export class ColoniesView {
       this.line,
       `Now and then a discovery turns up a place where a new warren could live (${Math.round(siteChance(s) * 100)}% on the next discovery, rising every time one doesn't). A site needs a warden: move a named kobold to its seat in the Kobolds tab. The next colony costs ${c.kobolds} idle kobolds, ${formatNumber(c.wood)} wood, ${formatNumber(c.stone)} stone and ${formatNumber(c.greens)} greens.`,
     );
-    syncList(this.list, sites, (x) => String(x.id), (x) => this.row(x), (el, x) => this.fill(el, x));
+    syncList(
+      this.list,
+      sites,
+      (x) => String(x.id),
+      (x) => this.row(x),
+      (el, x) => this.fill(el, x),
+    );
   }
 
   private row(site: ColonySite): HTMLElement {
@@ -68,7 +80,8 @@ export class ColoniesView {
     const kind = siteKind(site.kind);
     const sel = li.querySelector('.focus') as HTMLSelectElement;
     const sec = li.querySelector('.second') as HTMLSelectElement;
-    const opts = () => FOCUSES.map((f) => Object.assign(document.createElement('option'), { value: f.id, textContent: `${f.name} (×${kind.focus[f.id]})` }));
+    const opts = () =>
+      FOCUSES.map((f) => Object.assign(document.createElement('option'), { value: f.id, textContent: `${f.name} (×${kind.focus[f.id]})` }));
     sel.replaceChildren(...opts());
     sec.replaceChildren(...opts());
     sel.addEventListener('change', () => {
@@ -93,7 +106,10 @@ export class ColoniesView {
     const s = this.getState();
     const w = elderOf(s, siteSeat(site.id));
     const col = site.colony;
-    setText(li.querySelector('.warden')!, w ? `Warden: ${fullName(w)}.` : 'No warden yet. Move a named kobold to this seat in the Kobolds tab.');
+    setText(
+      li.querySelector('.warden')!,
+      w ? `Warden: ${fullName(w)}.` : 'No warden yet. Move a named kobold to this seat in the Kobolds tab.',
+    );
     const go = li.querySelector('.go') as HTMLButtonElement;
     setHidden(go, !!col);
     setHidden(li.querySelector('.focus-row') as HTMLElement, !col);
@@ -101,7 +117,9 @@ export class ColoniesView {
     if (!col) {
       const blocked = foundBlocked(s, site.id);
       const kind = siteKind(site.kind);
-      const [a, b] = bestFocuses(kind);
+      const best = bestFocuses(kind);
+      const a = nth(best, 0);
+      const b = nth(best, 1);
       const fill = Math.ceil(hoursToFill(s, kind));
       setText(li.querySelector('.state')!, 'site');
       setText(
@@ -122,8 +140,12 @@ export class ColoniesView {
     const text = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : (list[0] ?? '');
     const grow = colonyGrowth(s, site.id);
     const growing = grow > 0 ? ` Growing by ${formatNumber(grow)} kobold${grow === 1 ? '' : 's'} an hour.` : ' As big as the site allows.';
-    const home = col.focus === 'kobolds' || col.second === 'kobolds' ? ' Kobolds sent home only come while a bed is free; the colony grows back.' : '';
-    setText(li.querySelector('.out')!, `${text ? `Sends home ${text} an hour (${Math.round(TUNING.colony.primaryShare * 100)}% of the colony on the first, the rest on the second).` : ''}${growing}${home}`);
+    const home =
+      col.focus === 'kobolds' || col.second === 'kobolds' ? ' Kobolds sent home only come while a bed is free; the colony grows back.' : '';
+    setText(
+      li.querySelector('.out')!,
+      `${text ? `Sends home ${text} an hour (${Math.round(TUNING.colony.primaryShare * 100)}% of the colony on the first, the rest on the second).` : ''}${growing}${home}`,
+    );
     setText(li.querySelector('.focus-note')!, FOCUSES.find((f) => f.id === 'research')!.text);
   }
 }

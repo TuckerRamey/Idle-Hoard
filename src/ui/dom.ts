@@ -1,4 +1,9 @@
-export const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+/** The page's element for `sel`. Throws if index.html lacks it, so a renamed id fails at start-up rather than on a tap. */
+export function $<T extends HTMLElement = HTMLElement>(sel: string): T {
+  const el = document.querySelector<T>(sel);
+  if (!el) throw new Error(`The page has no ${sel}`);
+  return el;
+}
 
 /** Only touch the DOM when the text actually changed. */
 export function setText(el: HTMLElement, text: string) {
@@ -78,6 +83,18 @@ export function html<T extends HTMLElement = HTMLElement>(markup: string): T {
   return t.content.firstElementChild as T;
 }
 
+/** An event listener that runs async work, so a failure is logged instead of lost. */
+export function asyncHandler(fn: () => Promise<unknown>): () => void {
+  return () => {
+    fn().catch((e: unknown) => console.error(e));
+  };
+}
+
+/** A caught error as text for the player. */
+export function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
 export function setHidden(el: HTMLElement, v: boolean) {
   if (el.hidden !== v) el.hidden = v;
 }
@@ -106,4 +123,18 @@ export class HoldHeight {
     this.el.style.minHeight = '';
     this.hold();
   }
+}
+
+/** A choice button with a bold name and a line of description, as the perk offers use. */
+export function perkButton(name: string, text: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'perk';
+  const n = document.createElement('b');
+  n.textContent = name;
+  const d = document.createElement('span');
+  d.className = 'desc';
+  d.textContent = text;
+  b.append(n, d);
+  return b;
 }

@@ -6,10 +6,10 @@
 // kobolds' loads for stores instead. A few kobolds are lost on the stair.
 
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
-import { BANDS, bandOf, depthDanger, depthDone, depthOf, digDepthRooms } from './depths';
-import { fits, population, working } from './economy';
+import { bandOf, BANDS, depthDanger, depthDone, digDepthRooms } from './depths';
+import { depthOf } from './state';
+import { fits, population, settle, working } from './rooms';
 import { recordDeath } from './fears';
-import { settle } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -20,7 +20,10 @@ const W = TUNING.combat.weight;
 
 /** What the warren can carry down: the dragon's load and the kobolds'. */
 export function loads(state: GameState): { dragon: number; kobolds: number } {
-  return { dragon: state.dragon.size * TUNING.combat.dragonCarry * D.walkLoads, kobolds: population(state) * TUNING.combat.koboldCarry * D.walkLoads };
+  return {
+    dragon: state.dragon.size * TUNING.combat.dragonCarry * D.walkLoads,
+    kobolds: population(state) * TUNING.combat.koboldCarry * D.walkLoads,
+  };
 }
 
 const STORES: ResourceId[] = ['wood', 'stone', 'greens', 'meat', 'iron'];
@@ -47,7 +50,13 @@ export function carryPlan(state: GameState): CarryPlan {
   let left = l.dragon + l.kobolds * (1 - share);
   // every kind of hoard piece, best worth for its weight first
   const items: { kind: 'metal' | 'gem'; id: string; value: number; weight: number; n: number }[] = [
-    ...METALS.map((m) => ({ kind: 'metal' as const, id: m, value: RESOURCES.find((r) => r.id === m)!.value ?? 0, weight: W.coin, n: Math.floor(state.res[m]) })),
+    ...METALS.map((m) => ({
+      kind: 'metal' as const,
+      id: m,
+      value: RESOURCES.find((r) => r.id === m)!.value ?? 0,
+      weight: W.coin,
+      n: Math.floor(state.res[m]),
+    })),
     ...GEMS.map((g) => ({ kind: 'gem' as const, id: g.id, value: g.value, weight: W.gem, n: Math.floor(state.gems[g.id] ?? 0) })),
   ].sort((a, b) => b.value / b.weight - a.value / a.weight);
   const plan: CarryPlan = { metals: {}, gems: {}, stores: {}, worth: 0, hoard: 0 };
@@ -69,7 +78,9 @@ export function carryPlan(state: GameState): CarryPlan {
 
 /** Kobolds the stair would take. */
 export function stairLosses(state: GameState): number {
-  return Math.round(population(state) * D.stairLoss * (depthDanger(state, depthOf(state) + 1) / D.danger) * (watchFull(state) ? 1 - D.watchStair : 1));
+  return Math.round(
+    population(state) * D.stairLoss * (depthDanger(state, depthOf(state) + 1) / D.danger) * (watchFull(state) ? 1 - D.watchStair : 1),
+  );
 }
 
 /** Is the Watch at full strength: every spot in the room filled? */
@@ -126,6 +137,8 @@ export function moveDown(state: GameState, t: number): string[] {
   leg.stairFound = false;
   const left = plan.hoard > 0 ? Math.round((1 - plan.worth / plan.hoard) * 100) : 0;
   const band = bandOf(leg.depth) !== bandOf(from) ? ` ${BANDS[bandOf(leg.depth)]} begins here: the warren digs its own kind of rooms.` : '';
-  out.unshift(`The warren went down the stair to depth ${leg.depth}.${band} The dragon went first, with its mouth full.${left > 0 ? ` About ${left}% of the hoard's worth had to stay behind.` : ' They carried the whole hoard.'}${took ? ` ${took} kobold${took === 1 ? '' : 's'} didn't make it to the bottom.` : ''}`);
+  out.unshift(
+    `The warren went down the stair to depth ${leg.depth}.${band} The dragon went first, with its mouth full.${left > 0 ? ` About ${left}% of the hoard's worth had to stay behind.` : ' They carried the whole hoard.'}${took ? ` ${took} kobold${took === 1 ? '' : 's'} didn't make it to the bottom.` : ''}`,
+  );
   return out;
 }

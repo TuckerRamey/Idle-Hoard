@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoardNeed } from '../src/game/dragon';
-import { appeal, chiefRate, roomMult, tick } from '../src/game/economy';
+import { appeal, chiefRate, roomMult } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { formFromSeasoning, perkCap } from '../src/game/forms';
 import { newRun } from '../src/game/legacy';
 import { chiefPerksEarned, perksEarned } from '../src/game/perks';
@@ -13,7 +14,7 @@ const DAY = 86_400_000;
 function nearElder() {
   const s = hatched(game(), TUNING.elderSize - 0.2);
   s.research.done.push('scientific-method', 'spiced-meat');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   s.res.platinum = hoardNeed(TUNING.elderSize + 50) / 1000;
@@ -43,7 +44,7 @@ describe('metal forms at Elder', () => {
     expect(s.dragon.form).toBe('gold');
   });
 
-  it('Copper: the Chief\'s perks are stronger', () => {
+  it("Copper: the Chief's perks are stronger", () => {
     const s = game();
     s.chief!.perks = ['scavenger'];
     const plain = chiefRate(s);
@@ -71,7 +72,19 @@ describe('metal forms at Elder', () => {
     s.dragon.form = 'platinum';
     expect(perkCap(s)).toBe(TUNING.elderPerks + 1);
     expect(chiefPerksEarned(s, T0 + 100 * DAY)).toBe(TUNING.elderPerks + 1);
-    const k = { id: 1, name: 'Vix', title: '', room: 'fields', hours: 0, elderSince: T0, look: 0, traits: [], history: [], perks: [], offer: [] };
+    const k = {
+      id: 1,
+      name: 'Vix',
+      title: '',
+      room: 'fields',
+      hours: 0,
+      elderSince: T0,
+      look: 0,
+      traits: [],
+      history: [],
+      perks: [],
+      offer: [],
+    };
     expect(perksEarned(k, T0 + 100 * DAY, perkCap(s))).toBe(TUNING.elderPerks + 1);
   });
 
@@ -85,9 +98,9 @@ describe('metal forms at Elder', () => {
     expect(next.legacy.earned).toEqual([]);
     expect(next.dragon.form).toBe(null);
     const e = next.legacy.line[next.legacy.line.length - 1];
-    expect(e.form).toBe('Jewelled platinum dragon');
-    expect(e.gifts).toEqual(['platinum-throated']);
+    expect(e!.form).toBe('Jewelled platinum dragon');
+    expect(e!.gifts).toEqual(['platinum-throated']);
     const back = normalize(JSON.parse(JSON.stringify(next)), T0);
-    expect(back.legacy.line[back.legacy.line.length - 1].form).toBe('Jewelled platinum dragon');
+    expect(back.legacy.line[back.legacy.line.length - 1]!.form).toBe('Jewelled platinum dragon');
   });
 });

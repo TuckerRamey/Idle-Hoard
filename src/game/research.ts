@@ -5,15 +5,16 @@
 // (its tier), whatever else has been done.
 // Multiplying bonuses multiply with each other, so nothing ever reaches 0.
 
-import { depthOf } from './depths';
+import { depthOf } from './state';
 import type { ResourceId } from './data';
 import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';
-import { TUNING } from './tuning';import { anyWorkDone } from './works';
-
+import { TUNING } from './tuning';
+import { anyWorkDone } from './works';
 
 export type MultTarget = 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'shinies' | 'dig' | 'refine' | 'mining';
-export type Unlock = 'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish' | 'wide-halls' | 'kitchen';
+export type Unlock =
+  'silver' | 'gold' | 'platinum' | 'crafter' | 'gear' | 'iron' | 'deep' | 'colonies' | 'seasoning' | 'garnish' | 'wide-halls' | 'kitchen';
 
 export type Effect =
   /** That kind of work goes this much faster (×). */
@@ -41,7 +42,23 @@ export type Effect =
   | { kind: 'lairDig'; mult: number }
   /** Dragon-taught: the Chief's own copper, gems found, iron for gear and kits, colony output, the ruin's haunting,
    *  arrivals, the Chief's habits, the lair's room for hoard, raid trip time, oddities found (all ×). */
-  | { kind: 'chiefCopper' | 'gems' | 'gearIron' | 'colonies' | 'haunt' | 'arrivals' | 'chiefPerks' | 'hoardSpace' | 'raidTrip' | 'oddities' | 'oil' | 'stair' | 'watch'; mult: number }
+  | {
+      kind:
+        | 'chiefCopper'
+        | 'gems'
+        | 'gearIron'
+        | 'colonies'
+        | 'haunt'
+        | 'arrivals'
+        | 'chiefPerks'
+        | 'hoardSpace'
+        | 'raidTrip'
+        | 'oddities'
+        | 'oil'
+        | 'stair'
+        | 'watch';
+      mult: number;
+    }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
   | { kind: 'lairShare'; share: number }
   | { kind: 'unlock'; what: Unlock };
@@ -289,7 +306,8 @@ export const RESEARCH: ResearchDef[] = [
     id: 'crafting-elder',
     name: 'The crafting elder',
     branch: 'war',
-    description: 'Builds a crafting bench with a new elder seat of its own, separate from the expedition room\'s elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.',
+    description:
+      "Builds a crafting bench with a new elder seat of its own, separate from the expedition room's elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.",
     start: true,
     requires: ['iron-sense'],
     points: 12,
@@ -301,7 +319,8 @@ export const RESEARCH: ResearchDef[] = [
     id: 'wayfinding',
     name: 'Wayfinding',
     branch: 'exploring',
-    description: 'Explorers learn to tell a good place to live from a bad one. Now and then a discovery turns up a site for a whole new colony.',
+    description:
+      'Explorers learn to tell a good place to live from a bad one. Now and then a discovery turns up a site for a whole new colony.',
     start: true,
     requires: ['tunnel-maps'],
     points: 20,
@@ -478,7 +497,7 @@ export const RESEARCH: ResearchDef[] = [
     points: 18,
     cost: { wood: 600, meat: 300 },
     effects: [{ kind: 'raidPower', mult: 1.25 }],
-    doneText: 'War drums. The dragon likes them. The neighbors do not.',
+    doneText: 'War drums. The dragon likes them. The neighbours do not.',
   },
   {
     id: 'shield-walls',
@@ -559,24 +578,27 @@ export const RESEARCH: ResearchDef[] = [
     name: 'Spiced meat',
     branch: 'hoard',
     afterAdult: true,
-    description: 'Past Adult the dragon grows at a quarter speed. Metal mixed into its meat keeps it growing, faster for each metal up the ladder. Pick the seasoning on the Dragon tab.',
+    description:
+      'Past Adult the dragon grows at a quarter speed. Metal mixed into its meat keeps it growing, faster for each metal up the ladder. Pick the seasoning on the Dragon tab.',
     requires: ['fat-grubs'],
     points: 40,
     cost: { meat: 1_000, copper: 20_000 },
     effects: [{ kind: 'unlock', what: 'seasoning' }],
-    doneText: 'The kobolds started mixing metal into the dragon\'s meat. It crunches. The dragon has decided it likes the crunch.',
+    doneText: "The kobolds started mixing metal into the dragon's meat. It crunches. The dragon has decided it likes the crunch.",
   },
   {
     id: 'jewelled-feasts',
     name: 'Jewelled feasts',
     branch: 'hoard',
     afterSeen: 'gem-vein',
-    description: 'A garnish of gems on the dragon\'s meat, 1 a day for every 100 paces of dragon. Ten of a kind set a jewel in its hide (+2% shine each), and five jewels make it jewelled: gems turn up half again as often. Turn it on in the Dragon tab.',
+    description:
+      "A garnish of gems on the dragon's meat, 1 a day for every 100 paces of dragon. Ten of a kind set a jewel in its hide (+2% shine each), and five jewels make it jewelled: gems turn up half again as often. Turn it on in the Dragon tab.",
     requires: ['spiced-meat', 'seam-reading'],
     points: 60,
     cost: { meat: 2_000, silver: 5_000 },
     effects: [{ kind: 'unlock', what: 'garnish' }],
-    doneText: 'Somebody put a sapphire in the dragon\'s dinner. Two days later it turned up in its scales, and the dragon would not stop admiring it.',
+    doneText:
+      "Somebody put a sapphire in the dragon's dinner. Two days later it turned up in its scales, and the dragon would not stop admiring it.",
   },
   {
     id: 'wide-halls',
@@ -587,13 +609,15 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { wood: 2_000, stone: 2_000 },
     effects: [{ kind: 'unlock', what: 'wide-halls' }],
-    doneText: 'The diggers widened the main hall. Two kobolds passed each other in it without a fight. There was a small celebration, and then a fight.',
+    doneText:
+      'The diggers widened the main hall. Two kobolds passed each other in it without a fight. There was a small celebration, and then a fight.',
   },
   {
     id: 'proper-kitchen',
     name: 'Proper kitchen',
     branch: 'food',
-    description: 'A real kitchen, with a fire that stays where it is put. Opens the kitchen, a room where cooks make the greens go further.',
+    description:
+      'A real kitchen, with a fire that stays where it is put. Opens the kitchen, a room where cooks make the greens go further.',
     requires: ['better-cooking'],
     points: 30,
     cost: { greens: 2_000, stone: 1_000 },
@@ -634,7 +658,10 @@ export const RESEARCH: ResearchDef[] = [
     requires: ['stone-stairs'],
     points: 30,
     cost: { stone: 3_000, wood: 3_000 },
-    effects: [{ kind: 'lairShare', share: 0.9 }, { kind: 'lairDig', mult: 0.75 }],
+    effects: [
+      { kind: 'lairShare', share: 0.9 },
+      { kind: 'lairDig', mult: 0.75 },
+    ],
     doneText: 'The lair got a vaulted ceiling. The dragon stretched for the first time in weeks.',
   },
   {
@@ -747,7 +774,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { greens: 800 },
     effects: [{ kind: 'arrivals', mult: 1.15 }],
-    doneText: "The Silver dragon could talk a kobold into anything. The kobolds picked up a few of its phrases, and now newcomers can't seem to leave.",
+    doneText:
+      "The Silver dragon could talk a kobold into anything. The kobolds picked up a few of its phrases, and now newcomers can't seem to leave.",
   },
   {
     id: 'golden-coo',
@@ -760,7 +788,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { silver: 2_000 },
     effects: [m('refine', 1.2)],
-    doneText: 'The Gold dragon used to coo at its gold. The shamans copied the tune into their chanting, and the copper turns faster. The screaming parts are still their own.',
+    doneText:
+      'The Gold dragon used to coo at its gold. The shamans copied the tune into their chanting, and the copper turns faster. The screaming parts are still their own.',
   },
   {
     id: 'platinum-decrees',
@@ -773,7 +802,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { gold: 500 },
     effects: [{ kind: 'chiefPerks', mult: 1.2 }],
-    doneText: 'The Chief has started speaking the way the Platinum dragon did, slowly, as if every word cost platinum. Everyone listens harder.',
+    doneText:
+      'The Chief has started speaking the way the Platinum dragon did, slowly, as if every word cost platinum. Everyone listens harder.',
   },
   {
     id: 'gem-songs',
@@ -799,7 +829,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { meat: 300 },
     effects: [{ kind: 'raidPower', mult: 1.1 }],
-    doneText: "The kobolds copied the Forge dragon's roar for their own war cry. It comes out as more of a squeak, but they mean it, and the defenders can tell.",
+    doneText:
+      "The kobolds copied the Forge dragon's roar for their own war cry. It comes out as more of a squeak, but they mean it, and the defenders can tell.",
   },
   {
     id: 'sunforge',
@@ -812,7 +843,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { iron: 200, wood: 300 },
     effects: [{ kind: 'gearIron', mult: 0.75 }],
-    doneText: 'The Sun dragon showed them every crack in the iron. Now the crafter holds each piece up to the light first, and wastes a lot less of it.',
+    doneText:
+      'The Sun dragon showed them every crack in the iron. Now the crafter holds each piece up to the light first, and wastes a lot less of it.',
   },
   {
     id: 'jade-terraces',
@@ -825,7 +857,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { greens: 400, stone: 300 },
     effects: [{ kind: 'colonies', mult: 1.25 }],
-    doneText: "The colonies cut their fields into steps like the Jade dragon's bog. Everything grows on them, including the colonists' opinion of themselves.",
+    doneText:
+      "The colonies cut their fields into steps like the Jade dragon's bog. Everything grows on them, including the colonists' opinion of themselves.",
   },
   {
     id: 'rune-wards',
@@ -837,8 +870,12 @@ export const RESEARCH: ResearchDef[] = [
     requires: ['scientific-method'],
     points: 40,
     cost: { stone: 400 },
-    effects: [{ kind: 'mishap', mult: 0.5 }, { kind: 'haunt', mult: 0.5 }],
-    doneText: "The kobolds copied the Rune king's marks over the lab door and the dark corners. Nothing in the dark has stopped being there. It just knocks first.",
+    effects: [
+      { kind: 'mishap', mult: 0.5 },
+      { kind: 'haunt', mult: 0.5 },
+    ],
+    doneText:
+      "The kobolds copied the Rune king's marks over the lab door and the dark corners. Nothing in the dark has stopped being there. It just knocks first.",
   },
   {
     id: 'moss-bedding',
@@ -877,7 +914,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { wood: 300 },
     effects: [m('stone', 1.2)],
-    doneText: "The kobolds watched the Magma dragon crack a boulder by breathing on it and then sitting in a puddle. Now they light fires against the rock and throw water on it. The rock cracks. So do some of the kobolds' nerves.",
+    doneText:
+      "The kobolds watched the Magma dragon crack a boulder by breathing on it and then sitting in a puddle. Now they light fires against the rock and throw water on it. The rock cracks. So do some of the kobolds' nerves.",
   },
   {
     id: 'banked-coals',
@@ -890,7 +928,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { wood: 200, meat: 100 },
     effects: [{ kind: 'danger', mult: 0.85 }],
-    doneText: 'The Ember king never let its fire go out. The kobolds learned to bank a coal in ash so it burns all day. Explorers carry one into the dark.',
+    doneText:
+      'The Ember king never let its fire go out. The kobolds learned to bank a coal in ash so it burns all day. Explorers carry one into the dark.',
   },
   {
     id: 'thunder-drums',
@@ -916,7 +955,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 40,
     cost: { greens: 300 },
     effects: [{ kind: 'oddities', mult: 1.25 }],
-    doneText: 'The Cloud dragon read the clouds like a book. The kobolds can only read them like a very short book, but they keep spotting strange things.',
+    doneText:
+      'The Cloud dragon read the clouds like a book. The kobolds can only read them like a very short book, but they keep spotting strange things.',
   },
   // ---------- only found in the Depths (step 6) ----------
   {
@@ -925,7 +965,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'food',
     depthsOnly: true,
     tier: 4,
-    description: 'Turning the eggs at the right times. The brood room hatches 30% faster.',
+    description: 'Turning the eggs at the right times. Eggs hatch 30% faster, and down here every new kobold comes from an egg.',
     requires: ['scientific-method'],
     points: 30,
     cost: { greens: 300, stone: 100 },
@@ -943,7 +983,8 @@ export const RESEARCH: ResearchDef[] = [
     points: 30,
     cost: { meat: 200, wood: 200 },
     effects: [{ kind: 'oil', mult: 1.5 }],
-    doneText: 'The oil burns clear now, with hardly any smoke. The kobolds can see each other properly for the first time down here, and are a little disappointed.',
+    doneText:
+      'The oil burns clear now, with hardly any smoke. The kobolds can see each other properly for the first time down here, and are a little disappointed.',
   },
   {
     id: 'echo-sounding',
@@ -951,7 +992,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'exploring',
     depthsOnly: true,
     tier: 4,
-    description: 'Shouting into the dark and listening for where it goes. The next stair down takes 25% less finding.',
+    description: 'Shouting into the dark and listening for where it goes. The next stair down is 25% quicker to find.',
     requires: ['scientific-method'],
     points: 30,
     cost: { wood: 200, stone: 200 },
@@ -964,7 +1005,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'war',
     depthsOnly: true,
     tier: 4,
-    description: 'Fighting in tunnels, where the walls are close and the ceiling is closer. Raids on deep places +30%.',
+    description: 'Fighting in tunnels, where the walls are close and the ceiling is closer. Raids +30%.',
     requires: ['scientific-method'],
     points: 30,
     cost: { iron: 200, stone: 200 },
@@ -1162,8 +1203,16 @@ export function openResearch(state: GameState): boolean {
   return true;
 }
 
-// Finished research's effects are asked for constantly; remember them until research changes.
-let effectsKey = '';
+// Finished research's effects are asked for constantly (thousands of times a
+// tick), so they're remembered until research changes. The list of finished
+// projects only ever grows by push or gets replaced whole (a load, a new run),
+// so checking the list itself, its length and its last item is enough; no
+// string key has to be built on every call.
+let cachedDone: string[] | null = null;
+let cachedLength = -1;
+let cachedLast: string | undefined;
+let cachedDeep = false;
+let cachedGen = -1;
 let effectsCache: Effect[] = [];
 let effectsGen = 0;
 function bumpEffects() {
@@ -1171,11 +1220,16 @@ function bumpEffects() {
 }
 
 export function effects(state: GameState): Effect[] {
+  const done = state.research.done;
   const deep = depthOf(state) > 0;
-  const key = `${effectsGen}|${deep}|${state.research.done.join()}`;
-  if (key !== effectsKey) {
-    effectsKey = key;
-    effectsCache = state.research.done.flatMap((id) => (deep ? DEEP_EFFECTS[id] : undefined) ?? researchDef(id)?.effects ?? []);
+  const last = done[done.length - 1];
+  if (done !== cachedDone || done.length !== cachedLength || last !== cachedLast || deep !== cachedDeep || effectsGen !== cachedGen) {
+    cachedDone = done;
+    cachedLength = done.length;
+    cachedLast = last;
+    cachedDeep = deep;
+    cachedGen = effectsGen;
+    effectsCache = done.flatMap((id) => (deep ? DEEP_EFFECTS[id] : undefined) ?? researchDef(id)?.effects ?? []);
   }
   return effectsCache;
 }

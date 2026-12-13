@@ -1,27 +1,25 @@
-import { buyRank } from '../src/game/legacy';
+import { buyRank, legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 // A scripted player, for balance. It checks in every `every` seconds and makes
 // the choices a reasonable player would: new kobolds go where they're needed
 // (the game's own "where needed"), full rooms get a digger, the den and lair
 // are dug when they fill, the cheapest research is picked, discoveries are
 // worked, and the dragon raids the strongest place it can win at.
 
-import { advanceTo, assign, foundWarren, beds, digBlocked, fits, food, inRoom, perWorker, population } from '../src/game/economy';
+import { assign, beds, digBlocked, food, foundWarren, hoardValue, perWorker, shine } from '../src/game/economy';
+import { fits, inRoom, population } from '../src/game/rooms';
+import { advanceTo } from '../src/game/tick';
 import { meatGrowing } from '../src/game/dragon';
 import { assignDiscovery, danger } from '../src/game/expeditions';
-import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src/game/research';
+import { available, projectCost, RESEARCH, shortOf, startResearch, unlocked } from '../src/game/research';
 import { raidBlocked, raidOdds, raidsOpen, sendRaid } from '../src/game/raids';
-import { roomOpen } from '../src/game/named';
+import { appoint, elderOf, roomOpen } from '../src/game/named';
 import { TARGETS } from '../src/game/data';
 import { newGame, type GameState } from '../src/game/state';
-import { hoardValue } from '../src/game/economy';
 import { setCraft } from '../src/game/craft';
-import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
-import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
-import { appoint, elderOf } from '../src/game/named';
+import { colonyKobolds, colonyRoom, foundColony, setFocus } from '../src/game/colonies';
+import { siteSeat } from '../src/game/colony-sites';
 import { BOOSTS, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
-import { legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
-import { shine } from '../src/game/economy';
 
 export interface SimReport {
   hatchHours: number | null;
@@ -30,7 +28,17 @@ export interface SimReport {
   /** Hour the market town first fell in this run. */
   marketHours: number | null;
   /** By day: kobolds, dragon size, research done, hoard worth, deaths. */
-  days: { colonists: number; day: number; kobolds: number; size: number; research: number; worth: number; died: number; discoveries: number; named: number }[];
+  days: {
+    colonists: number;
+    day: number;
+    kobolds: number;
+    size: number;
+    research: number;
+    worth: number;
+    died: number;
+    discoveries: number;
+    named: number;
+  }[];
   researchTimes: { id: string; hours: number }[];
   colonies: { hours: number; kind: string }[];
   sitesFound: number[];
@@ -86,11 +94,13 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   }
   arrange(s);
   // elder perks: Taskmaster when offered, else whatever comes first
-  for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]);
+  for (const k of s.named) if (k.offer.length) choosePerk(s, k.id, k.offer.includes('taskmaster') ? 'taskmaster' : k.offer[0]!);
   // research: the cheapest project it can afford
   if (!s.research.current) {
     // Wayfinding first once it's in reach, then the cheapest
-    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort((a, b) => (b.id === 'wayfinding' ? 1 : 0) - (a.id === 'wayfinding' ? 1 : 0) || projectCost(s, a).points - projectCost(s, b).points);
+    const open = RESEARCH.filter((p) => available(s, p) && !shortOf(s, p).length).sort(
+      (a, b) => (b.id === 'wayfinding' ? 1 : 0) - (a.id === 'wayfinding' ? 1 : 0) || projectCost(s, a).points - projectCost(s, b).points,
+    );
     if (open[0] && startResearch(s, open[0].id)) log.researchTimes.push({ id: open[0].id, hours });
   }
   if (unlocked(s, 'gear') && s.kits > 5) setCraft(s, 'gear');
@@ -118,7 +128,17 @@ export function simulate(days: number, every = 1800, seed = 7, from?: GameState,
   foundWarren(s, { name: 'Snik' });
   if (!from) s.seed = seed;
   s.lastTick = T0;
-  const log: SimReport = { hatchHours: null, researchHours: null, firstRaidHours: null, marketHours: null, days: [], researchTimes: [], colonies: [], sitesFound: [], state: s };
+  const log: SimReport = {
+    hatchHours: null,
+    researchHours: null,
+    firstRaidHours: null,
+    marketHours: null,
+    days: [],
+    researchTimes: [],
+    colonies: [],
+    sitesFound: [],
+    state: s,
+  };
   let now = T0;
   const end = T0 + days * 86_400_000;
   while (now < end) {
@@ -184,9 +204,9 @@ export function simulateRuns(runs: number, days: number, every = 1800, seed = 7)
     const card = legacyCard(s);
     out.push({
       run: s.legacy.run,
-      size: last.size,
-      kobolds: last.kobolds,
-      worth: last.worth,
+      size: last!.size,
+      kobolds: last!.kobolds,
+      worth: last!.worth,
       shine: Math.round(shine(s) * 100) / 100,
       adultDay: r.days.find((d) => d.size >= 200)?.day ?? null,
       marketDay: r.marketHours === null ? null : Math.round((r.marketHours / 24) * 10) / 10,
@@ -199,7 +219,9 @@ export function simulateRuns(runs: number, days: number, every = 1800, seed = 7)
     s = newRun(s, end);
     // spend: the cheapest affordable rank, again and again
     for (;;) {
-      const next = BOOSTS.map((b) => ({ id: b.id, c: rankCost(s, b.id) })).filter((x) => x.c !== null && x.c <= s.legacy.points).sort((a, b) => a.c! - b.c!)[0];
+      const next = BOOSTS.map((b) => ({ id: b.id, c: rankCost(s, b.id) }))
+        .filter((x) => x.c !== null && x.c <= s.legacy.points)
+        .sort((a, b) => a.c! - b.c!)[0];
       if (!next || !buyRank(s, next.id)) break;
     }
     start = end;

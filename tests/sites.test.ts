@@ -1,15 +1,18 @@
 // Sites (plan section 2): the vent, the bog and the ruin, their rooms, rules,
 // goals and adaptations, and the true forms at Ancient.
 import { describe, expect, it } from 'vitest';
-import { assign, digRate, eatPerKobold, perWorker, pensGreens, roomMult, shine, tick } from '../src/game/economy';
+import { assign, digRate, eatPerKobold, pensGreens, perWorker, roomMult, shine } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { siteChance } from '../src/game/colonies';
 import { danger, mineRate } from '../src/game/expeditions';
 import { inheritBloodline, formName } from '../src/game/forms';
-import { newRun } from '../src/game/legacy';
+import { newRun, siteOpen } from '../src/game/legacy';
 import { raidOdds } from '../src/game/raids';
-import { changeBlocked, roomFor, settle, slotRooms } from '../src/game/rooms';
+import { roomFor, settle, slotRooms } from '../src/game/rooms';
+import { changeBlocked } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
-import { goalDone, siteOpen, sitesStep } from '../src/game/sites';
+import { goalDone } from '../src/game/sites';
+import { sitesStep } from '../src/game/sites-step';
 import { targetDef } from '../src/game/data';
 import type { Discovery, GameState } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
@@ -22,7 +25,17 @@ const on = (site: string, era = 3) => {
   settle(s, site);
   return s;
 };
-const seam = (kind = 'copper-seam'): Discovery => ({ id: 1, kind, name: 'x', left: 100, total: 100, danger: 0.01, n: 0, foundAt: T0, deathAcc: 0 });
+const seam = (kind = 'copper-seam'): Discovery => ({
+  id: 1,
+  kind,
+  name: 'x',
+  left: 100,
+  total: 100,
+  danger: 0.01,
+  n: 0,
+  foundAt: T0,
+  deathAcc: 0,
+});
 const always = () => 0;
 
 describe('which sites are open', () => {
@@ -48,7 +61,7 @@ describe('which sites are open', () => {
     const next = newRun(s, T0 + 86_400_000);
     expect(next.legacy.site).toBe('fire-vent');
     expect(slotRooms(next).map((r) => r.id)).toEqual(['ash-garden', 'lava-grubs', 'grove', 'quarry', 'expedition']);
-    expect(next.rooms['ash-garden'].size).toBe(TUNING.fieldsStart);
+    expect(next.rooms['ash-garden']!.size).toBe(TUNING.fieldsStart);
     // the bog isn't open in era 1, so the egg goes to the old cave
     s.legacy.nextSite = 'drowned-bog';
     expect(newRun(s, T0 + 86_400_000).legacy.site).toBe('old-cave');
@@ -129,10 +142,10 @@ describe('goals and adaptations', () => {
     const c = game();
     s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 3, 'rune-marked': 1 };
     const A = TUNING.adaptations;
-    expect(mineRate(s, seam())).toBeCloseTo(mineRate(c, seam()) * (1 + A['fire-hardened'][1]));
-    expect(danger(s, seam())).toBeCloseTo(danger(c, seam()) * (1 - A.fireDanger[1]));
-    expect(eatPerKobold(s)).toBeCloseTo(eatPerKobold(c) * (1 - A['webbed-feet'][2]));
-    expect(roomMult(s, 'lab')).toBeCloseTo(roomMult(c, 'lab') * (1 + A['rune-marked'][0]));
+    expect(mineRate(s, seam())).toBeCloseTo(mineRate(c, seam()) * (1 + A['fire-hardened'][1]!));
+    expect(danger(s, seam())).toBeCloseTo(danger(c, seam()) * (1 - A.fireDanger[1]!));
+    expect(eatPerKobold(s)).toBeCloseTo(eatPerKobold(c) * (1 - A['webbed-feet'][2]!));
+    expect(roomMult(s, 'lab')).toBeCloseTo(roomMult(c, 'lab') * (1 + A['rune-marked'][0]!));
   });
 
   it('gifts and adaptations have their own slots', () => {

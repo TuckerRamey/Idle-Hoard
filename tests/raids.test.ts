@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { targetDef } from '../src/game/data';
-import { population } from '../src/game/economy';
+import { population } from '../src/game/rooms';
 import { raidBlocked, raidOdds, raidReturn, raidsOpen, sendRaid } from '../src/game/raids';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';
@@ -26,7 +26,7 @@ describe('raids', () => {
 
   it('take kobolds from idle, and bring the survivors and loot home', () => {
     const s = hatched(game(), 200);
-    s.rooms.lair.size = 1000;
+    s.rooms.lair!.size = 1000;
     s.res.copper = 1e6;
     s.idle = 10;
     expect(sendRaid(s, 'farmstead', 10, T0)).toBe(true);

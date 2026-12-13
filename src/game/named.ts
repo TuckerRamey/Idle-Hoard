@@ -8,14 +8,16 @@
 // back to the crowd to make way for someone new. Named kobolds stay at home,
 // so they never die.
 
+import { bareRoom } from './words';
 import { KOBOLD_NAMES } from './chief';
 import { ROOMS, roomDef } from './data';
 import { mult, unlocked } from './research';
-import type { GameState, NamedKobold } from './state';
+import { takeFromCrowd, type GameState, type NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount, perksForSeat } from './perks';
-import { isSiteSeat, siteSeat, wardenTitle } from './colonies';
+import { isSiteSeat, siteSeat, wardenTitle } from './colony-sites';
 import { perkCap } from './forms';
+import { pick } from './dice';
 
 export const HAT_COUNT = 6;
 export const HISTORY_MAX = 30;
@@ -40,7 +42,7 @@ export function seats(state: GameState): string[] {
 
 export function seatName(seat: string, state?: GameState): string {
   if (isSiteSeat(seat)) return state ? wardenTitle(state, seat) : 'Warden';
-  return seat === CRAFTER ? 'Crafting elder' : `Elder of the ${roomDef(seat)?.name.toLowerCase() ?? seat}`;
+  return seat === CRAFTER ? 'Crafting elder' : `Elder of the ${bareRoom(roomDef(seat)?.name ?? seat)}`;
 }
 
 export function elderOf(state: GameState, seat: string): NamedKobold | undefined {
@@ -89,12 +91,14 @@ export function fullName(k: NamedKobold): string {
   return k.title ? `${k.name} ${k.title}` : k.name;
 }
 
-function pick<T>(xs: T[], rand: () => number): T {
-  return xs[Math.floor(rand() * xs.length) % xs.length];
-}
-
 function usedNames(state: GameState): Set<string | undefined> {
-  return new Set([state.chief?.name, ...state.named.map((k) => k.name), ...Object.values(state.candidates).flat().map((c) => c.name)]);
+  return new Set([
+    state.chief?.name,
+    ...state.named.map((k) => k.name),
+    ...Object.values(state.candidates)
+      .flat()
+      .map((c) => c.name),
+  ]);
 }
 
 function newName(state: GameState, rand: () => number): string {
@@ -104,7 +108,19 @@ function newName(state: GameState, rand: () => number): string {
 }
 
 export function newKobold(state: GameState, name: string, title: string, room: string, look: number): NamedKobold {
-  const k: NamedKobold = { id: state.nextNamedId++, name, title, room, hours: 0, elderSince: null, look, traits: [], history: [], perks: [], offer: [] };
+  const k: NamedKobold = {
+    id: state.nextNamedId++,
+    name,
+    title,
+    room,
+    hours: 0,
+    elderSince: null,
+    look,
+    traits: [],
+    history: [],
+    perks: [],
+    offer: [],
+  };
   state.named.push(k);
   return k;
 }
@@ -114,10 +130,17 @@ export function newKobold(state: GameState, name: string, title: string, room: s
  * the same room. Null unless the room has a seat nobody holds, and someone
  * there to name.
  */
-export function nameKobold(state: GameState, room: string, title: string, story: string, t: number, rand: () => number): NamedKobold | null {
+export function nameKobold(
+  state: GameState,
+  room: string,
+  title: string,
+  story: string,
+  t: number,
+  rand: () => number,
+): NamedKobold | null {
   if (!canName(state) || !roomDef(room)?.seat || !roomOpen(state, room) || holderOf(state, room)) return null;
   if ((state.crews[room] ?? 0) < 1) return null;
-  state.crews[room] -= 1;
+  state.crews[room] = (state.crews[room] ?? 0) - 1;
   const k = newKobold(state, newName(state, rand), title, room, Math.floor(rand() * HAT_COUNT) % HAT_COUNT);
   if (story) addHistory(k, t, story);
   return k;
@@ -136,19 +159,6 @@ export function demote(state: GameState, id: number): string | null {
   if (roomDef(k.room)) state.crews[k.room] = (state.crews[k.room] ?? 0) + 1;
   else state.idle += 1;
   return `${fullName(k)} stepped down as ${title} and went back to the crowd.`;
-}
-
-/** Where a candidate comes from when appointed: an idle kobold, else one from the biggest crew. */
-function takeFromCrowd(state: GameState): boolean {
-  if (state.idle >= 1) {
-    state.idle -= 1;
-    return true;
-  }
-  let best = '';
-  for (const [room, n] of Object.entries(state.crews)) if (n >= 1 && (!best || n > state.crews[best])) best = room;
-  if (!best) return false;
-  state.crews[best] -= 1;
-  return true;
 }
 
 /** Appoint one of the kobolds asking for `seat`. The others go back to the crowd. */
@@ -190,7 +200,7 @@ function candidateStep(state: GameState, dt: number, rand: () => number): string
  * long enough becomes the elder of their room. Kobolds ask for empty
  * benches and wardens' seats.
  */
-export function namedStep(state: GameState, dt: number, t: number, rand: () => number = Math.random): string[] {
+export function namedStep(state: GameState, dt: number, t: number, rand: () => number): string[] {
   const lines: string[] = [];
   for (const k of state.named) {
     if (k.room === 'idle') continue;
@@ -200,10 +210,12 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     if (!def?.seat || k.hours < TUNING.elderHours || elderOf(state, k.room)) continue;
     k.elderSince = t;
     addHistory(k, t, `Became ${seatName(k.room, state).toLowerCase()}.`);
-    lines.push(`${fullName(k)} has worked the ${def.name.toLowerCase()} so long the others look to them now. They are its elder.`);
+    lines.push(`${fullName(k)} has worked the ${bareRoom(def.name)} so long the others look to them now. They are its elder.`);
   }
   lines.push(...candidateStep(state, dt, rand));
   const cap = perkCap(state);
-  for (const k of state.named) if (offerPerk(k, t, rand, cap)) lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
+  for (const k of state.named)
+    if (offerPerk(k, t, rand, cap))
+      lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }

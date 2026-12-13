@@ -1,14 +1,19 @@
 // The balance list (plans/balance-list.md, 6 and 7 Dec): one test or more per change.
 
 import { describe, expect, it } from 'vitest';
-import { colonyOutput, foundColony, setFocus, siteSeat } from '../src/game/colonies';
+import { colonyOutput, foundColony, setFocus } from '../src/game/colonies';
+import { siteSeat } from '../src/game/colony-sites';
 import { roomDef, TARGETS } from '../src/game/data';
-import { dragonStep, growBoost, meatGrowing, meatNeed } from '../src/game/dragon';
-import { arrivalSeconds, assign, beds, crewCap, crewFull, population, tick } from '../src/game/economy';
-import { newRun, noteRaidWin, runGateText } from '../src/game/legacy';
+import { growBoost, meatGrowing, meatNeed } from '../src/game/dragon';
+import { dragonStep } from '../src/game/dragon-step';
+import { arrivalSeconds, assign, beds } from '../src/game/economy';
+import { crewCap, crewFull, population, roomUnlocked } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
+import { newRun, runGateText } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { findPlaces, placeFound, raidBlocked, raidReturn, sendRaid } from '../src/game/raids';
 import { appoint } from '../src/game/named';
-import { buildRoom, roomUnlocked } from '../src/game/rooms';
+import { buildRoom } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
 import { setSnailReserve, snailsHeld, snailsOff, snailStep } from '../src/game/snails';
 import { newGame, type GameState } from '../src/game/state';
@@ -25,11 +30,11 @@ describe('1. fitting out a room', () => {
     s.res.wood = s.res.stone = 1000;
     const line = buildRoom(s, 'kitchen', T0) ?? buildRoom(s, 'training-pit', T0);
     if (line) expect(line).toMatch(/in an hour/);
-    const id = Object.keys(s.rooms).find((r) => s.rooms[r].refit)!;
-    if (id) expect(s.rooms[id].refit).toBe(T0 + H);
+    const id = Object.keys(s.rooms).find((r) => s.rooms[r]!.refit)!;
+    if (id) expect(s.rooms[id]!.refit).toBe(T0 + H);
     // an old 12-hour refit
-    s.rooms.grove.refit = T0 + 12 * H;
-    expect(reload(s).rooms.grove.refit).toBe(T0 + H);
+    s.rooms.grove!.refit = T0 + 12 * H;
+    expect(reload(s).rooms.grove!.refit).toBe(T0 + H);
   });
 });
 
@@ -55,7 +60,7 @@ describe('3. the nursery', () => {
     const s = game();
     // a subroom of the den: its space is the den's size at the usual paces a worker
     s.rooms.nursery = { size: 0 };
-    s.rooms.den.size = 1000;
+    s.rooms.den!.size = 1000;
     s.idle = 30;
     expect(crewCap(s, 'nursery')).toBe(20);
     expect(assign(s, 'nursery', 30)).toBe(20);
@@ -63,7 +68,13 @@ describe('3. the nursery', () => {
     expect(assign(s, 'nursery', 1)).toBe(0);
     expect(s.idle).toBe(10);
     // so do the other rooms with a capped bonus; the rest have none
-    expect([crewCap(s, 'kitchen'), crewCap(s, 'archive'), crewCap(s, 'dwarf-forge'), crewCap(s, 'scrying-pool'), crewCap(s, 'war-camp')]).toEqual([15, 30, 10, 10, 10]);
+    expect([
+      crewCap(s, 'kitchen'),
+      crewCap(s, 'archive'),
+      crewCap(s, 'dwarf-forge'),
+      crewCap(s, 'scrying-pool'),
+      crewCap(s, 'war-camp'),
+    ]).toEqual([15, 30, 10, 10, 10]);
     expect(crewCap(s, 'pens')).toBe(Infinity);
     // an older save with too many: the extra go idle
     s.crews.nursery = 26;
@@ -79,7 +90,7 @@ describe('4. the first new run', () => {
     const s = hatched(game(), 100);
     expect(runGateText(s)).toMatch(/beat the village/);
     const lines = noteRaidWin(s, 'village', T0);
-    expect(lines.join(' ')).toMatch(/copper-colored egg/);
+    expect(lines.join(' ')).toMatch(/copper-coloured egg/);
     // the platinum egg is the wizard's tower's now
     expect(noteRaidWin(s, 'wizard-tower', T0).join(' ')).toMatch(/turned platinum/);
     expect(noteRaidWin(s, 'walled-city', T0).join(' ')).not.toMatch(/egg/);
@@ -91,7 +102,13 @@ describe('5. hidden raid places', () => {
     const s = newGame(T0);
     expect(TARGETS.filter((t) => placeFound(s, t.id)).map((t) => t.id)).toEqual(['farmstead', 'hamlet', 'village']);
     const h = hatched(s, 100);
-    expect(raidBlocked(h, TARGETS.find((t) => t.id === 'market-town')!, T0)).toMatch(/Nobody knows the way/);
+    expect(
+      raidBlocked(
+        h,
+        TARGETS.find((t) => t.id === 'market-town')!,
+        T0,
+      ),
+    ).toMatch(/Nobody knows the way/);
   });
 
   it('a place turns up once the dragon and the idle kobolds reach half its strength', () => {
@@ -131,7 +148,7 @@ describe('5. hidden raid places', () => {
 });
 
 describe('6. the snail reserve', () => {
-  it('has an off step at 100%: they never dig, and that isn\'t a shortage', () => {
+  it("has an off step at 100%: they never dig, and that isn't a shortage", () => {
     const s = hatched(game(), 100);
     noteRaidWin(s, 'wizard-tower', T0);
     const next = newRun(s, T0 + H);
@@ -159,10 +176,10 @@ describe('7. crowding', () => {
   });
 });
 
-describe('8. the dragon\'s meat', () => {
+describe("8. the dragon's meat", () => {
   function fed(size = 100) {
     const s = hatched(game(), size);
-    s.rooms.lair.size = 10_000;
+    s.rooms.lair!.size = 10_000;
     s.res.platinum = 1e6;
     return s;
   }
@@ -189,7 +206,7 @@ describe('8. the dragon\'s meat', () => {
     expect(1e6 - s.res.meat).toBeCloseTo(meatNeed(s));
   });
 
-  it('short of what growing takes, it goes hungry, eats the plain amount, and won\'t raid', () => {
+  it("short of what growing takes, it goes hungry, eats the plain amount, and won't raid", () => {
     const s = fed();
     s.legacy.ranks.friend = 5;
     s.res.meat = meatNeed(s) * 1.5;
@@ -197,7 +214,7 @@ describe('8. the dragon\'s meat', () => {
     expect(s.dragon.why).toBe('hungry');
     expect(s.dragon.size).toBe(100);
     expect(s.res.meat).toBeCloseTo(meatNeed(s) * 0.5);
-    expect(raidBlocked(s, TARGETS[0], T0 + 2 * H)).toMatch(/hungry/);
+    expect(raidBlocked(s, TARGETS[0]!, T0 + 2 * H)).toMatch(/hungry/);
     expect(sendRaid(s, 'farmstead', 0, T0 + 2 * H)).toBe(false);
   });
 });
@@ -210,14 +227,14 @@ describe('9. colonies', () => {
     return s;
   }
 
-  it('found on a site\'s best two, and send 75% of the primary and 25% of the secondary', () => {
+  it("found on a site's best two, and send 75% of the primary and 25% of the secondary", () => {
     const s = colony();
     s.idle = 31;
     s.res.wood = s.res.stone = s.res.greens = 1e5;
     s.candidates[siteSeat(1)] = [{ name: 'Bold', perk: 'taskmaster', look: 0 }];
     appoint(s, siteSeat(1), 0, T0);
     expect(foundColony(s, 1, T0)).toMatch(/led/);
-    const c = s.colonies.sites[0].colony!;
+    const c = s.colonies.sites[0]!.colony!;
     expect(c.focus).toBe('kobolds');
     c.second = 'greens';
     c.pop = 120;
@@ -230,16 +247,19 @@ describe('9. colonies', () => {
 
   it('primary and secondary must differ: picking the other one swaps them', () => {
     const s = colony('dwarf-hall');
-    s.colonies.sites[0].colony = { focus: 'stone', second: 'copper', pop: 80, foundedAt: T0 };
+    s.colonies.sites[0]!.colony = { focus: 'stone', second: 'copper', pop: 80, foundedAt: T0 };
     expect(setFocus(s, 1, 'copper')).toBe(true);
-    expect(s.colonies.sites[0].colony).toMatchObject({ focus: 'copper', second: 'stone' });
+    expect(s.colonies.sites[0]!.colony).toMatchObject({ focus: 'copper', second: 'stone' });
     expect(setFocus(s, 1, 'copper', 'copper')).toBe(false);
     expect(colonyOutput(s, 1).iron).toBeGreaterThan(0);
   });
 
   it('older saves map food, stone and wood, and metals to a primary and secondary', () => {
     const s = colony('fungal-forest');
-    s.colonies.sites.push({ id: 2, kind: 'dwarf-hall', foundAt: T0, colony: null }, { id: 3, kind: 'crystal-grotto', foundAt: T0, colony: null });
+    s.colonies.sites.push(
+      { id: 2, kind: 'dwarf-hall', foundAt: T0, colony: null },
+      { id: 3, kind: 'crystal-grotto', foundAt: T0, colony: null },
+    );
     const raw = JSON.parse(serialize(s, T0));
     raw.state.colonies.sites[0].colony = { focus: 'build', pop: 40, foundedAt: T0 };
     raw.state.colonies.sites[1].colony = { focus: 'food', pop: 40, foundedAt: T0 };
@@ -252,9 +272,9 @@ describe('9. colonies', () => {
     ]);
   });
 
-  it('kobolds sent home move in while there are beds, and research goes to the lab\'s project', () => {
+  it("kobolds sent home move in while there are beds, and research goes to the lab's project", () => {
     const s = colony();
-    s.colonies.sites[0].colony = { focus: 'kobolds', second: 'research', pop: 120, foundedAt: T0 };
+    s.colonies.sites[0]!.colony = { focus: 'kobolds', second: 'research', pop: 120, foundedAt: T0 };
     s.res.greens = 1e6;
     const before = population(s);
     const banked = s.research.banked;
@@ -268,14 +288,14 @@ describe('9. colonies', () => {
 describe('12. evolutions', () => {
   it('the Elder form queues a window naming what it became and what was gained', () => {
     const s = hatched(game(), TUNING.elderSize - 0.1);
-    s.rooms.lair.size = 100_000;
+    s.rooms.lair!.size = 100_000;
     s.res.platinum = 1e6;
     s.res.meat = 1e9;
     dragonStep(s, 3600, T0 + H, () => 0.5);
     expect(s.dragon.form).toBe('copper');
     expect(s.evolved).toHaveLength(1);
-    expect(s.evolved[0].title).toMatch(/copper dragon/);
-    expect(s.evolved[0].gains.join(' ')).toMatch(/50% stronger/);
+    expect(s.evolved[0]!.title).toMatch(/copper dragon/);
+    expect(s.evolved[0]!.gains.join(' ')).toMatch(/50% stronger/);
     expect(reload(s).evolved).toEqual(s.evolved);
   });
 });

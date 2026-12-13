@@ -4,6 +4,7 @@
 // time a form appears it goes in the bestiary, which every later run keeps.
 // Each form also earns a rank of a gift; the line keeps those in a later step.
 
+import { nth } from './dice';
 import { METALS, type MetalId } from './data';
 import type { GameState } from './state';
 import { adaptLine, adaptRank, clashes, isAdaptation, maxAdaptRank, trueFormDef, type AdaptationId } from './sites';
@@ -21,10 +22,20 @@ export interface FormDef {
 const F = TUNING.forms;
 
 export const DRAGON_FORMS: Record<MetalId, FormDef> = {
-  copper: { id: 'copper', name: 'Copper dragon', text: `The Chief's habits are ${F.copperChief * 100}% stronger.`, gift: 'magpie-eyed' },
+  copper: {
+    id: 'copper',
+    name: 'Copper dragon',
+    text: `The Chief's habits are ${Math.round(F.copperChief * 100)}% stronger.`,
+    gift: 'magpie-eyed',
+  },
   silver: { id: 'silver', name: 'Silver dragon', text: `The shamans refine ×${F.silverRefine} as fast.`, gift: 'silver-tongued' },
   gold: { id: 'gold', name: 'Gold dragon', text: `Appeal +${F.goldAppeal}.`, gift: 'gold-hungry' },
-  platinum: { id: 'platinum', name: 'Platinum dragon', text: 'The Chief and every elder can earn one more habit or trick.', gift: 'platinum-throated' },
+  platinum: {
+    id: 'platinum',
+    name: 'Platinum dragon',
+    text: 'The Chief and every elder can earn one more habit or trick.',
+    gift: 'platinum-throated',
+  },
 };
 
 export const JEWELLED: FormDef = { id: 'jewelled', name: 'Jewelled', text: `Gems turn up ×${TUNING.jewelledGems}.`, gift: 'sharp-eyed' };
@@ -66,13 +77,13 @@ export function giftRank(state: GameState, id: GiftId): number {
 /** A gift's bonus at this warren's rank (0 without it). */
 export function giftBonus(state: GameState, id: GiftId, table: readonly number[] = TUNING.gifts[id]): number {
   const r = giftRank(state, id);
-  return r ? table[r - 1] : 0;
+  return r ? nth(table, r - 1) : 0;
 }
 
 /** "Magpie-eyed 2: explorers bring back 30% more shinies". */
 export function giftLine(id: GiftId, rank: number): string {
   const g = GIFTS.find((x) => x.id === id)!;
-  return `${g.name} ${rank}: ${g.text(TUNING.gifts[id][Math.min(rank, maxGiftRank(id)) - 1])}`;
+  return `${g.name} ${rank}: ${g.text(nth(TUNING.gifts[id], Math.min(rank, maxGiftRank(id)) - 1))}`;
 }
 
 /** Gifts earned this run that the line could keep: not already at their top rank. */
@@ -89,7 +100,9 @@ export function needsDrop(state: GameState, keep: string | null): boolean {
 /** Adaptations earned this run that the line could keep: not already at their top rank. */
 export function keepableAdapt(state: GameState): AdaptationId[] {
   // an adaptation that can't share the line with one it already carries can't be kept
-  return state.legacy.earned.filter(isAdaptation).filter((a) => adaptRank(state, a) < maxAdaptRank(a) && !clashes(state.legacy.bloodline, a));
+  return state.legacy.earned
+    .filter(isAdaptation)
+    .filter((a) => adaptRank(state, a) < maxAdaptRank(a) && !clashes(state.legacy.bloodline, a));
 }
 
 /** Does keeping adaptation `keep` need another let go? */
@@ -164,7 +177,11 @@ export function noteEvolution(state: GameState, title: string, gains: string[]) 
 
 /** The Elder form's window. */
 export function noteElder(state: GameState, def: FormDef, first: boolean) {
-  noteEvolution(state, `The dragon is a ${def.name.toLowerCase()}`, [def.text, giftGain(state, def.gift as GiftId), ...(first ? [BESTIARY] : [])]);
+  noteEvolution(state, `The dragon is a ${def.name.toLowerCase()}`, [
+    def.text,
+    giftGain(state, def.gift as GiftId),
+    ...(first ? [BESTIARY] : []),
+  ]);
 }
 
 /** The jewelled hide's window. */

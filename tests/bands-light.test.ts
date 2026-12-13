@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bandOf, depthRooms, stairCost } from '../src/game/depths';
 import { moveDown } from '../src/game/descend';
-import { assign, roomMult, subSpace } from '../src/game/economy';
+import { assign, roomMult } from '../src/game/economy';
+import { roomUnlocked, subSpace } from '../src/game/rooms';
 import { newRunInDepths } from '../src/game/legacy';
 import { flooded, lightFactor, litShare, oilMade, oilNeed, oilStep } from '../src/game/light';
 import { effects, inTree, mult, researchDef, unlocked } from '../src/game/research';
-import { roomUnlocked } from '../src/game/rooms';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
@@ -17,7 +17,7 @@ const D = TUNING.depths;
 function deep(depth = 1): GameState {
   const s = newRunInDepths(game(), T0 + DAY, depth);
   // room for everyone the tests put to work
-  for (const id in s.rooms) if (s.rooms[id].size < 1000 && id !== 'brood' && id !== 'pumps') s.rooms[id].size = 1000;
+  for (const id in s.rooms) if (s.rooms[id]!.size < 1000 && id !== 'brood' && id !== 'pumps') s.rooms[id]!.size = 1000;
   s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
   s.dragon.hatched = true;
   return s;
@@ -28,14 +28,14 @@ describe('bands', () => {
     expect([1, 3, 4, 6, 7, 9, 10, 12, 13].map(bandOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 0]);
   });
 
-  it("each band swaps in its own rooms, and only there", () => {
+  it('each band swaps in its own rooms, and only there', () => {
     expect(depthRooms(1)).toEqual(['mushroom-farm', 'pens', 'spore-cellar', 'quarry', 'expedition', 'brood']);
     expect(depthRooms(4)).toEqual(['fields', 'fish-weirs', 'grove', 'pumps', 'expedition', 'brood']);
     expect(depthRooms(7)).toEqual(['fields', 'pens', 'grove', 'salvage-pits', 'expedition', 'brood']);
     expect(depthRooms(10)).toEqual(['fields', 'pens', 'heat-forge', 'ash-pits', 'expedition', 'brood']);
     const s = deep(1);
     for (const id of depthRooms(1)) expect(s.rooms[id]).toBeDefined();
-    expect(s.rooms['mushroom-farm'].size).toBeGreaterThanOrEqual(D.fieldsStart);
+    expect(s.rooms['mushroom-farm']!.size).toBeGreaterThanOrEqual(D.fieldsStart);
     expect(roomUnlocked(s, 'mushroom-farm')).toBe(true);
     expect(roomUnlocked(s, 'fish-weirs')).toBe(false);
     expect(roomUnlocked(game(), 'mushroom-farm')).toBe(false);
@@ -44,7 +44,7 @@ describe('bands', () => {
   it("the buried city's brood room has twice the den's space", () => {
     const city = newRunInDepths(game(), T0, 7);
     const top = newRunInDepths(game(), T0, 1);
-    city.rooms.den.size = top.rooms.den.size = 200;
+    city.rooms.den!.size = top.rooms.den!.size = 200;
     expect(subSpace(top, 'den')).toBe(20);
     expect(subSpace(city, 'den')).toBe(20 * D.cityBrood);
   });
@@ -101,7 +101,7 @@ describe('light', () => {
     s.research.done.push('glowmoss');
     expect(oilNeed(s)).toBeCloseTo((50 - 10 * D.glowLights) * D.oilPerWorker);
     s.legacy.bloodline.darksight = 3;
-    expect(oilNeed(s)).toBeCloseTo((50 - 10 * D.glowLights) * D.oilPerWorker * (1 - D.darksightLight[2]));
+    expect(oilNeed(s)).toBeCloseTo((50 - 10 * D.glowLights) * D.oilPerWorker * (1 - D.darksightLight[2]!));
   });
 
   it('the magma roots burn more oil', () => {
@@ -115,7 +115,7 @@ describe('light', () => {
     const s = deep(4);
     s.idle = 50;
     s.oil = 100;
-    expect(s.rooms.pumps.size).toBe(D.pumpers * TUNING.pacesPerWorker);
+    expect(s.rooms.pumps!.size).toBe(D.pumpers * TUNING.pacesPerWorker);
     expect(flooded(s)).toBe(true);
     expect(lightFactor(s, 'grove')).toBeCloseTo(D.flooded);
     expect(lightFactor(s, 'pumps')).toBe(1);

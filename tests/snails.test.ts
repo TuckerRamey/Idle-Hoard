@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { capacity, digCost, roomSize, tick } from '../src/game/economy';
-import { buyRank, newRun, noteRaidWin } from '../src/game/legacy';
+import { capacity, digCost } from '../src/game/economy';
+import { roomSize } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
+import { buyRank, newRun } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { deserialize, serialize } from '../src/game/save';
 import { JAR_ID, setSnailReserve, shuffleSnails, snailCap, snailFloor, snailsActive, snailsIn, snailStep } from '../src/game/snails';
 import type { GameState } from '../src/game/state';
@@ -24,7 +27,7 @@ function snailHours(s: GameState, hours: number, from = T0 + H): string[] {
 }
 
 describe('the snails', () => {
-  it('come from the first win at the wizard\'s tower, and only do anything from the next warren', () => {
+  it("come from the first win at the wizard's tower, and only do anything from the next warren", () => {
     const s = hatched(game(), 100);
     expect(noteRaidWin(s, 'wizard-tower', T0).some((l) => l.includes('jar of snails'))).toBe(true);
     expect(s.legacy.snails.jarRun).toBe(1);
@@ -79,9 +82,9 @@ describe('the snails', () => {
     s.res.stone = 1_000;
     const rooms = Object.keys(s.snails.rooms);
     const before = rooms.map((r) => roomSize(s, r));
-    const cost = digCost(s, before[0], rooms[0]);
+    const cost = digCost(s, before[0]!, rooms[0]);
     snailStep(s, 1, T0 + 2 * H, () => 0.5);
-    rooms.forEach((r, i) => expect(roomSize(s, r)).toBeCloseTo(before[i] + S.pacesPerHour));
+    rooms.forEach((r, i) => expect(roomSize(s, r)).toBeCloseTo(before[i]! + S.pacesPerHour));
     expect(s.res.wood).toBeCloseTo(1_000 - 2 * S.pacesPerHour * cost.wood);
   });
 
@@ -121,7 +124,7 @@ describe('the snails', () => {
     shuffleSnails(s);
     expect(snailsIn(s, 'fields')).toBe(0);
     // it walks into a room with snails: they leave
-    const there = Object.keys(s.snails.rooms)[0];
+    const there = Object.keys(s.snails.rooms)[0]!;
     s.kogoat.room = there;
     snailStep(s, 0, T0 + 2 * H, () => 0.1);
     expect(snailsIn(s, there)).toBe(0);
@@ -141,9 +144,9 @@ describe('the snails', () => {
     s.res.wood = 5_000;
     s.res.stone = 5_000;
     const room = Object.keys(s.snails.rooms)[0];
-    const before = roomSize(s, room);
+    const before = roomSize(s, room!);
     tick(s, 3_600, T0 + 2 * H);
-    expect(roomSize(s, room)).toBeGreaterThan(before);
+    expect(roomSize(s, room!)).toBeGreaterThan(before);
   });
 
   it('save and load', () => {

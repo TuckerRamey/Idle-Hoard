@@ -47,6 +47,8 @@ export class TabsView {
   private news = new Set<TabId>();
   private active: TabId;
   private before: TabId = 'rooms';
+  /** Called when the player opens a tab, so the page can fill it in at once. */
+  onOpen: (id: TabId) => void = () => {};
 
   constructor(private getState: () => GameState) {
     let saved: string | null = null;
@@ -67,12 +69,24 @@ export class TabsView {
       b.className = 'tab';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-controls', panel.id);
-      b.innerHTML = '<span class="tab-name"></span><span class="dot" aria-hidden="true"></span>';
-      b.querySelector('.tab-name')!.textContent = t.name;
+      const name = document.createElement('span');
+      name.className = 'tab-name';
+      name.textContent = t.name;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.setAttribute('aria-hidden', 'true');
+      b.append(name, dot);
       b.addEventListener('click', () => this.choose(t.id));
       this.buttons.set(t.id, b);
       if (t.id !== 'settings') row.append(b);
     }
+  }
+
+  /** The tab on show: the chosen one, or Rooms while the chosen one isn't open yet. */
+  get open(): TabId {
+    const s = this.getState();
+    const t = TABS.find((x) => x.id === this.active);
+    return this.active === 'settings' || t?.shown(s) ? this.active : 'rooms';
   }
 
   toggleSettings() {
@@ -89,13 +103,14 @@ export class TabsView {
       /* fine */
     }
     this.update();
+    this.onOpen(this.open);
   }
 
   update() {
     const s = this.getState();
     this.nav.hidden = !s.chief;
     const shown = TABS.filter((t) => t.shown(s)).map((t) => t.id);
-    const active = this.active === 'settings' || shown.includes(this.active) ? this.active : 'rooms';
+    const active = this.open;
     for (const t of TABS) {
       const key = newsKey(s, t.id);
       const before = this.seen.get(t.id);

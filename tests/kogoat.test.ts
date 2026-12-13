@@ -3,7 +3,8 @@ import { appeal, arrivalSeconds, generalMult, lairUsable, roomMult } from '../sr
 import { discoveryStep } from '../src/game/expeditions';
 import { eligible } from '../src/game/happenings';
 import { keepsakeLevel, keepsakeMult, togglePack } from '../src/game/keepsakes';
-import { kogoatActive, kogoatRoomBonus, kogoatStep, pilePaces } from '../src/game/kogoat';
+import { kogoatActive, kogoatRoomBonus, pilePaces } from '../src/game/kogoat';
+import { kogoatStep } from '../src/game/kogoat-step';
 import { newRun } from '../src/game/legacy';
 import { deserialize, serialize } from '../src/game/save';
 import type { GameState } from '../src/game/state';
@@ -48,7 +49,10 @@ describe('keepsakes', () => {
 
   it('cost 10 points and twice as much for each slot after', () => {
     const s = game();
-    const cost = () => Math.ceil(TUNING.boosts.keepsake.cost * TUNING.boosts.keepsake.rise ** ((s.legacy.ranks.keepsake ?? 0) + (s.legacy.bought.keepsake ?? 0)));
+    const cost = () =>
+      Math.ceil(
+        TUNING.boosts.keepsake.cost * TUNING.boosts.keepsake.rise ** ((s.legacy.ranks.keepsake ?? 0) + (s.legacy.bought.keepsake ?? 0)),
+      );
     expect(cost()).toBe(10);
     s.legacy.ranks.keepsake = 2;
     expect(cost()).toBe(40);
@@ -80,7 +84,7 @@ describe('the Kogoat', () => {
 
   it('takes a little of the hoard for its own pile, which takes lair space but not worth', () => {
     const s = oddGoat();
-    s.rooms.lair.size = 10_000;
+    s.rooms.lair!.size = 10_000;
     s.res.copper = 1_000_000;
     const usable = lairUsable(s);
     goatHours(s, 49);
@@ -122,7 +126,17 @@ describe('the Kogoat', () => {
     const s = oddGoat();
     s.legacy.kogoat.evolution = 2;
     s.kogoat.stare = 1;
-    s.discoveries.push({ id: 1, kind: 'copper-seam', name: 'Copper seam by the Black Pool', left: 1e6, total: 1e6, danger: 10, n: 2, foundAt: T0, deathAcc: 1.5 });
+    s.discoveries.push({
+      id: 1,
+      kind: 'copper-seam',
+      name: 'Copper seam by the Black Pool',
+      left: 1e6,
+      total: 1e6,
+      danger: 10,
+      n: 2,
+      foundAt: T0,
+      deathAcc: 1.5,
+    });
     const r = discoveryStep(s, 0.0001, T0, () => 0);
     expect(r.died).toBe(0);
     expect(r.lines.join(' ')).toMatch(/Kogoat/);

@@ -5,124 +5,22 @@
 // itself: it grows toward what its site can hold at the site's own pace,
 // works on one focus the player picks, and sends what it makes home. The site shapes the colony.
 
-import { RESOURCES, type ResourceId } from './data';
+import { type Focus, FOCUSES, SITE_KINDS, siteKind, type SiteKind, siteSeat } from './colony-sites';
+import { type ResourceId, RESOURCES } from './data';
 import { elderBonus, elderOf, fullName } from './named';
 import { mult, unlocked } from './research';
+import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
-import { adaptBonus, hasTrueForm, siteIs } from './sites';
-
-/** What a colony can work: one resource per focus. It picks a primary and a different secondary. */
-export type Focus = 'greens' | 'meat' | 'wood' | 'stone' | 'copper' | 'kobolds' | 'research';
-
-export const FOCUSES: { id: Focus; name: string; text: string }[] = [
-  { id: 'greens', name: 'Greens', text: 'grows greens and sends them home' },
-  { id: 'meat', name: 'Meat', text: 'raises grubs and catches fish, and sends the meat home for the dragon' },
-  { id: 'wood', name: 'Mushroom wood', text: 'cuts mushroom wood and sends it home' },
-  { id: 'stone', name: 'Stone', text: 'cuts stone and sends it home' },
-  { id: 'copper', name: 'Copper', text: 'digs copper (and iron, where there is some) for the hoard' },
-  { id: 'kobolds', name: 'Kobolds sent home', text: 'raises hatchlings and sends them home to the warren, while a bed is free' },
-  {
-    id: 'research',
-    name: 'Research',
-    text: 'Out here, with nobody to stop them, the kobolds poke at things they shouldn\'t and lick whatever they find. Whoever is still standing writes down what happened.',
-  },
-];
+import { nth, pick } from './dice';
 
 export function focusName(id: Focus): string {
   return FOCUSES.find((f) => f.id === id)?.name ?? id;
 }
 
-export interface SiteKind {
-  id: string;
-  name: string;
-  text: string;
-  /** How well each focus works here (×), matching what the text says. */
-  focus: Record<Focus, number>;
-  /** How many kobolds the colony can grow to (× the base). */
-  room: number;
-  /** How fast the colony grows (× the base). */
-  grow: number;
-  /** Iron alongside copper when copper is worked. */
-  iron?: boolean;
-}
-
-export const SITE_KINDS: SiteKind[] = [
-  {
-    id: 'flooded-cavern',
-    name: 'Flooded cavern',
-    text: 'Still water and soft moss everywhere. Food grows fast here, and there are fish, but there is little good stone.',
-    focus: { greens: 1.6, meat: 1.3, wood: 0.8, stone: 0.5, copper: 0.8, kobolds: 1, research: 1 },
-    room: 1,
-    grow: 1,
-  },
-  {
-    id: 'dwarf-hall',
-    name: 'Old dwarf hall',
-    text: 'Carved halls the dwarves left behind. Fine stone, old iron still in the walls, and carvings nobody can read yet.',
-    focus: { greens: 0.7, meat: 0.7, wood: 0.6, stone: 1.7, copper: 1.1, kobolds: 1, research: 1.3 },
-    room: 1,
-    grow: 1,
-    iron: true,
-  },
-  {
-    id: 'crystal-grotto',
-    name: 'Crystal grotto',
-    text: 'Glittering walls and narrow ledges. Rich in metal, but cramped. The glitter draws the curious in.',
-    focus: { greens: 0.6, meat: 0.6, wood: 0.6, stone: 1, copper: 1.8, kobolds: 0.8, research: 1.3 },
-    room: 0.7,
-    grow: 0.8,
-  },
-  {
-    id: 'fungal-forest',
-    name: 'Fungal forest',
-    text: 'Mushrooms the size of towers. Plenty of wood and food, and room to spread out.',
-    focus: { greens: 1.3, meat: 0.8, wood: 1.6, stone: 0.6, copper: 0.6, kobolds: 1, research: 1 },
-    room: 1.3,
-    grow: 1,
-  },
-  {
-    id: 'warm-vents',
-    name: 'Warm vents',
-    text: 'Warm air rises from below. Kobolds love it here, and the colony grows fast and big. Almost too comfortable to get anything done.',
-    focus: { greens: 1, meat: 1, wood: 0.9, stone: 0.9, copper: 0.9, kobolds: 2, research: 0.8 },
-    room: 1.5,
-    grow: 1.8,
-  },
-];
-
 /** A site's resources, best first (ties in the order FOCUSES lists them). */
 export function bestFocuses(kind: SiteKind): Focus[] {
   return FOCUSES.map((f) => f.id).sort((a, b) => kind.focus[b] - kind.focus[a]);
-}
-
-export function siteKind(id: string): SiteKind {
-  return SITE_KINDS.find((k) => k.id === id) ?? SITE_KINDS[0];
-}
-
-export const SEAT_PREFIX = 'site:';
-
-export function siteSeat(siteId: number): string {
-  return `${SEAT_PREFIX}${siteId}`;
-}
-
-export function isSiteSeat(seat: string): boolean {
-  return seat.startsWith(SEAT_PREFIX);
-}
-
-export function siteOf(state: GameState, seat: string) {
-  if (!isSiteSeat(seat)) return undefined;
-  const id = Number(seat.slice(SEAT_PREFIX.length));
-  return state.colonies.sites.find((x) => x.id === id);
-}
-
-export function siteName(state: GameState, seat: string): string {
-  const s = siteOf(state, seat);
-  return s ? `the ${siteKind(s.kind).name.toLowerCase()}` : 'a lost site';
-}
-
-export function wardenTitle(state: GameState, seat: string): string {
-  return `Warden of ${siteName(state, seat)}`;
 }
 
 /** Chance that one discovery also turns up a colony site, with bad-luck protection. */
@@ -130,7 +28,12 @@ export function siteChance(state: GameState): number {
   if (!unlocked(state, 'colonies')) return 0;
   const n = state.colonies.sites.length;
   const slow = TUNING.colony.siteRarity ** n;
-  return Math.min(1, ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) * mult(state, 'colonySites') * (siteIs(state, 'drowned-bog') ? TUNING.sites.bogColonySites : 1));
+  return Math.min(
+    1,
+    ((TUNING.colony.siteChance + TUNING.colony.sitePity * state.colonies.misses) / slow) *
+      mult(state, 'colonySites') *
+      (siteIs(state, 'drowned-bog') ? TUNING.sites.bogColonySites : 1),
+  );
 }
 
 /** Roll for a colony site after a discovery. Returns the chronicle line, or null. */
@@ -144,7 +47,7 @@ export function rollSite(state: GameState, t: number, rand: () => number): strin
   const taken = new Set(state.colonies.sites.map((s) => s.kind));
   const fresh = SITE_KINDS.filter((k) => !taken.has(k.id));
   const pool = fresh.length ? fresh : SITE_KINDS;
-  const kind = pool[Math.floor(rand() * pool.length) % pool.length];
+  const kind = pick(pool, rand);
   state.colonies.sites.push({ id: state.colonies.nextId++, kind: kind.id, foundAt: t, colony: null });
   return `The explorers found ${/^[AEIOU]/.test(kind.name) ? 'an' : 'a'} ${kind.name.toLowerCase()}, a place where a whole new warren could live. It needs a warden: move a named kobold to the seat in the Kobolds tab.`;
 }
@@ -154,7 +57,12 @@ export function foundingCost(state: GameState): { kobolds: number; wood: number;
   const founded = state.colonies.sites.filter((s) => s.colony).length;
   const k = TUNING.colony.costRise ** founded;
   const c = TUNING.colony.cost;
-  return { kobolds: Math.round(c.kobolds * k), wood: Math.round(c.wood * k), stone: Math.round(c.stone * k), greens: Math.round(c.greens * k) };
+  return {
+    kobolds: Math.round(c.kobolds * k),
+    wood: Math.round(c.wood * k),
+    stone: Math.round(c.stone * k),
+    greens: Math.round(c.greens * k),
+  };
 }
 
 /** Why a site can't be founded yet, or null. */
@@ -180,8 +88,8 @@ export function foundColony(state: GameState, siteId: number, t: number): string
   state.res.wood -= c.wood;
   state.res.stone -= c.stone;
   state.res.greens -= c.greens;
-  const [first, second] = bestFocuses(siteKind(s.kind));
-  s.colony = { focus: first, second, pop: c.kobolds, foundedAt: t, sent: 0 };
+  const best = bestFocuses(siteKind(s.kind));
+  s.colony = { focus: nth(best, 0), second: nth(best, 1), pop: c.kobolds, foundedAt: t, sent: 0 };
   const w = elderOf(state, siteSeat(s.id))!;
   return `${fullName(w)} led ${c.kobolds} kobolds out to the ${siteKind(s.kind).name.toLowerCase()} to start a new warren.`;
 }
@@ -214,7 +122,9 @@ export function hoursToFill(state: GameState, kind: SiteKind, from = foundingCos
 export function colonyRoom(state: GameState, siteId: number): number {
   const s = state.colonies.sites.find((x) => x.id === siteId);
   if (!s) return 0;
-  return Math.round(TUNING.colony.room * siteKind(s.kind).room * (1 + TUNING.colony.sprawling * perkCountAt(state, siteSeat(s.id), 'sprawling')));
+  return Math.round(
+    TUNING.colony.room * siteKind(s.kind).room * (1 + TUNING.colony.sprawling * perkCountAt(state, siteSeat(s.id), 'sprawling')),
+  );
 }
 
 function perkCountAt(state: GameState, seat: string, perk: string): number {
@@ -225,7 +135,11 @@ function perkCountAt(state: GameState, seat: string, perk: string): number {
 /** What a colony sends home per hour right now. */
 /** Colonies send home more for a Jade dragon, Webbed feet and Jade terraces. */
 export function lineColonies(state: GameState): number {
-  return (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) * (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies)) * mult(state, 'colonies');
+  return (
+    (hasTrueForm(state, 'jade') ? TUNING.trueForms.jadeColonies : 1) *
+    (1 + adaptBonus(state, 'webbed-feet', TUNING.adaptations.webbedColonies)) *
+    mult(state, 'colonies')
+  );
 }
 
 /** What a colony sends home: the warren's goods, plus research points and kobolds. */
@@ -247,7 +161,10 @@ export function colonyOutput(state: GameState, siteId: number, now = state.lastT
   const m = s.colony.pop * elderBonus(state, siteSeat(s.id), now) * lineColonies(state);
   const P = TUNING.colony.primaryShare;
   const out: Partial<Record<ColonyGood, number>> = {};
-  for (const [focus, share] of [[s.colony.focus, P], [s.colony.second, 1 - P]] as const)
+  for (const [focus, share] of [
+    [s.colony.focus, P],
+    [s.colony.second, 1 - P],
+  ] as const)
     for (const [k, n] of Object.entries(focusOutput(kind, focus, m * share))) out[k as ColonyGood] = (out[k as ColonyGood] ?? 0) + (n ?? 0);
   return out;
 }
@@ -257,7 +174,8 @@ export function colonyIncome(state: GameState, now = state.lastTick): Partial<Re
   const out: Partial<Record<ColonyGood, number>> = {};
   for (const s of state.colonies.sites) {
     if (!s.colony) continue;
-    for (const [res, n] of Object.entries(colonyOutput(state, s.id, now))) out[res as ColonyGood] = (out[res as ColonyGood] ?? 0) + (n ?? 0);
+    for (const [res, n] of Object.entries(colonyOutput(state, s.id, now)))
+      out[res as ColonyGood] = (out[res as ColonyGood] ?? 0) + (n ?? 0);
   }
   return out;
 }
@@ -304,9 +222,16 @@ export function colonyStep(
       } else if (RESOURCES.some((r) => r.id === res)) send(res as ResourceId, n * hours);
     }
     const room = colonyRoom(state, s.id);
+    // bigger than the site allows (its warden's Sprawling went with the warden): the extra kobolds move on
+    if (s.colony.pop >= room + 1)
+      lines.push(
+        `${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its warden it only has room for ${room}.`,
+      );
+    if (s.colony.pop > room) s.colony.pop = room;
     const before = Math.floor(s.colony.pop);
     s.colony.pop = Math.min(room, s.colony.pop + colonyGrowth(state, s.id) * hours);
-    if (before < room && Math.floor(s.colony.pop) >= room) lines.push(`The colony at the ${siteKind(s.kind).name.toLowerCase()} has grown as big as the site allows: ${room} kobolds.`);
+    if (before < room && Math.floor(s.colony.pop) >= room)
+      lines.push(`The colony at the ${siteKind(s.kind).name.toLowerCase()} has grown as big as the site allows: ${room} kobolds.`);
   }
   return lines;
 }

@@ -31,17 +31,17 @@ describe('the look of the Depths', () => {
     expect(deepFears(deep(10))).toContain('the heat');
   });
 
-  it('the scene is painted in the band\'s palette, and repainted when the light changes', () => {
+  it("the scene is painted in the band's palette, and repainted when the light changes", () => {
     const s = deep(4);
-    for (const id in s.rooms) s.rooms[id].size = Math.max(s.rooms[id].size, 200);
+    for (const id in s.rooms) s.rooms[id]!.size = Math.max(s.rooms[id]!.size, 200);
     const lit = layout(s);
     expect(lit.every((b) => b.look?.band === 1)).toBe(true);
     s.idle = 60;
     assign(s, 'grove', 20);
     s.oil = 0;
     const dark = layout(s);
-    expect(dark[0].look!.lit).toBeLessThan(1);
-    expect(dark[0].key).not.toBe(lit[0].key);
+    expect(dark[0]!.look!.lit).toBeLessThan(1);
+    expect(dark[0]!.key).not.toBe(lit[0]!.key);
     expect(layout(game()).every((b) => !b.look)).toBe(true);
   });
 });

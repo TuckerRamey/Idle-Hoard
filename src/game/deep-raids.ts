@@ -6,12 +6,15 @@
 // Watch, and the idle. Beaten off, it leaves trophies and maybe a page of From
 // below; lost, it carries off stores and a slice of the hoard.
 
-import { DEEP_TARGETS, type TargetDef } from './data';
+import { nth } from './dice';
+import { DEEP_TARGETS, RESOURCES, type TargetDef } from './data';
 import { defendHome } from './defence';
-import { bandOf, depthDanger, depthOf } from './depths';
-import { hoardValue, population, spare } from './economy';
+import { bandOf, depthDanger } from './depths';
+import { depthOf } from './state';
+import { hoardValue } from './economy';
+import { population, spare } from './rooms';
 import { loreFromBelow } from './lore';
-import { takeLoot } from './raids';
+import { resultWords, takeLoot } from './raids';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -50,14 +53,14 @@ const FOES = ["the fungus court's spearmen", 'eel-folk from the black water', 'g
 
 /** Who comes up out of the dark in this band. */
 export function deepFoe(state: GameState): string {
-  return FOES[bandOf(state.legacy.depth)];
+  return nth(FOES, bandOf(state.legacy.depth));
 }
 
 /** The band's quick place at this depth: what beaten raiders drop as trophies. */
 function trophySource(state: GameState): TargetDef {
   const d = depthOf(state);
   const slot = (Math.max(1, d) - 1) % D.band;
-  return DEEP_TARGETS.find((t) => t.deep!.band === bandOf(d) && t.deep!.slot === slot && !t.deep!.big) ?? DEEP_TARGETS[0];
+  return DEEP_TARGETS.find((t) => t.deep!.band === bandOf(d) && t.deep!.slot === slot && !t.deep!.big) ?? nth(DEEP_TARGETS, 0);
 }
 
 /** Hear them coming, and fight them when they arrive. */
@@ -76,7 +79,9 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   }
   if (!dr.warned && t >= dr.at - D.warnHours * HOUR * 1000) {
     dr.warned = true;
-    out.lines.push(`Drums in the deep. Something heard the warren, and it's coming up: ${deepFoe(state)}, about an hour away. Put kobolds on the Watch, or keep the dragon home.`);
+    out.lines.push(
+      `Drums in the deep. Something heard the warren, and it's coming up: ${deepFoe(state)}, about an hour away. Put kobolds on the Watch, or keep the dragon home.`,
+    );
   }
   if (t < dr.at) return out;
   const foe = deepFoe(state);
@@ -90,13 +95,18 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   const Foe = foe.charAt(0).toUpperCase() + foe.slice(1);
   if (o.won) {
     const got = takeLoot(state, src, rand, o.trophies * noise(state));
-    out.lines.push(`${Foe} came up out of the dark and were beaten back down it (a ${o.result}). They left behind ${got}.${fell}`);
-    if (rand() < D.loreChance) out.lines.push(...loreFromBelow(state, t, `One of ${foe} dropped something to read:`));
+    out.lines.push(
+      `${Foe} came up out of the dark and were beaten back down it (${resultWords(o.result)}). They left behind ${got}.${fell}`,
+    );
+    if (rand() < D.loreChance)
+      out.lines.push(...loreFromBelow(state, t, `One of ${foe.startsWith('the ') ? foe : `the ${foe}`} dropped something to read:`));
   } else {
     const taken = Object.entries(o.taken)
-      .map(([k, n]) => `${Math.floor(n ?? 0).toLocaleString('en-US')} ${k}`)
+      .map(([k, n]) => `${Math.floor(n ?? 0).toLocaleString('en-US')} ${RESOURCES.find((r) => r.id === k)?.name.toLowerCase() ?? k}`)
       .concat(o.gemsTaken ? [`${o.gemsTaken} gem${o.gemsTaken === 1 ? '' : 's'}`] : []);
-    out.lines.push(`${Foe} came up out of the dark and the warren couldn't hold them (a ${o.result}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`);
+    out.lines.push(
+      `${Foe} came up out of the dark and the warren couldn't hold them (${resultWords(o.result)}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`,
+    );
   }
   dr.at = t + raidEvery(state) * HOUR * 1000;
   dr.warned = false;

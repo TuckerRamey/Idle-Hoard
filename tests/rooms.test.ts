@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign, capacity, digCost, fits, food, inRoom, population, spare, tick, working, arrivalFood, arrive, beds, arrivalSeconds, nextArrival, foundWarren, nextSpotAt } from '../src/game/economy';
+import {
+  arrivalFood,
+  arrivalSeconds,
+  assign,
+  beds,
+  capacity,
+  digCost,
+  food,
+  foundWarren,
+  nextArrival,
+  nextSpotAt,
+} from '../src/game/economy';
+import { fits, inRoom, population, spare, working } from '../src/game/rooms';
+import { advanceTo, arrive, tick } from '../src/game/tick';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
 describe('a faster start', () => {
   it('the fields and den start bigger', () => {
     const s = game();
-    expect(s.rooms.fields.size).toBe(TUNING.fieldsStart);
-    expect(s.rooms.den.size).toBe(TUNING.denStart);
-    expect(s.rooms.quarry.size).toBe(TUNING.roomStart);
+    expect(s.rooms.fields!.size).toBe(TUNING.fieldsStart);
+    expect(s.rooms.den!.size).toBe(TUNING.denStart);
+    expect(s.rooms.quarry!.size).toBe(TUNING.roomStart);
   });
 
   it("a room's first paces dig faster, but not the den's, and cost the same per pace", async () => {
@@ -19,11 +32,11 @@ describe('a faster start', () => {
     s.crews.quarry = TUNING.roomStart / TUNING.pacesPerWorker + 5;
     expect(easyDig(s, 'quarry')).toBe(TUNING.easyDigMult);
     const fast = digRate(s, 'quarry');
-    s.rooms.quarry.size = TUNING.easyDigPaces;
+    s.rooms.quarry!.size = TUNING.easyDigPaces;
     s.crews.quarry = TUNING.easyDigPaces / TUNING.pacesPerWorker + 5;
     expect(easyDig(s, 'quarry')).toBe(1);
     expect(digRate(s, 'quarry')).toBeCloseTo(fast / TUNING.easyDigMult);
-    s.rooms.den.size = 10;
+    s.rooms.den!.size = 10;
     expect(easyDig(s, 'den')).toBe(1);
   });
 });
@@ -39,9 +52,9 @@ describe('rooms', () => {
     s.res.wood = 1000;
     s.res.stone = 1000;
     s.res.greens = 10_000;
-    const before = s.rooms.quarry.size;
+    const before = s.rooms.quarry!.size;
     tick(s, 3600);
-    expect(s.rooms.quarry.size).toBeGreaterThan(before + 5);
+    expect(s.rooms.quarry!.size).toBeGreaterThan(before + 5);
     expect(s.res.wood).toBeLessThan(1000);
   });
 
@@ -69,15 +82,15 @@ describe('rooms', () => {
     expect(digCost(s, 100, 'lair').wood).toBeCloseTo(digCost(s, 100).wood);
   });
 
-  it("diggers stop without wood or stone", () => {
+  it('diggers stop without wood or stone', () => {
     const s = game();
     s.idle = 3;
     assign(s, 'den', 3);
     s.res.wood = 0;
     s.res.greens = 10_000;
-    const before = s.rooms.den.size;
+    const before = s.rooms.den!.size;
     tick(s, 3600);
-    expect(s.rooms.den.size).toBe(before);
+    expect(s.rooms.den!.size).toBe(before);
   });
 
   it('a room holds a day of work at full capacity', () => {
@@ -135,7 +148,7 @@ describe('food', () => {
     expect(arrivalFood(s)).toBe(1);
   });
 
-  it('arrivals reach full speed with a few kobolds\' worth of greens to spare, scaling evenly below that', async () => {
+  it("arrivals reach full speed with a few kobolds' worth of greens to spare, scaling evenly below that", async () => {
     const { greensEaten, pensGreens, roomOutput, eatPerKobold } = await import('../src/game/economy');
     const s = game();
     s.idle = 3;
@@ -154,7 +167,7 @@ describe('food', () => {
   it('newcomers set to "where needed" go to the fields when food is short', () => {
     const s = game();
     s.newcomer = 'auto';
-    s.rooms.den.size = 500;
+    s.rooms.den!.size = 500;
     s.res.greens = 5000;
     advanceTo(s, T0 + 3 * H);
     expect(inRoom(s, 'fields')).toBeGreaterThan(0);
@@ -186,7 +199,7 @@ describe('a new warren', () => {
     s.res.greens = 5000;
     const small = arrivalSeconds(s);
     s.idle = TUNING.earlyKobolds;
-    s.rooms.den.size = 1000;
+    s.rooms.den!.size = 1000;
     expect(small).toBeLessThan(arrivalSeconds(s) / 4);
     expect(small).toBeLessThan(5 * 60);
   });
@@ -195,9 +208,9 @@ describe('a new warren', () => {
 describe('next spot', () => {
   it('says how big a room must get for one more worker or bed', () => {
     const s = game();
-    s.rooms.quarry.size = 25;
+    s.rooms.quarry!.size = 25;
     expect(nextSpotAt(s, 'quarry')).toBe(3 * TUNING.pacesPerWorker);
-    s.rooms.den.size = 50;
+    s.rooms.den!.size = 50;
     expect(nextSpotAt(s, 'den')).toBe(11 * TUNING.pacesPerBed);
     expect(nextSpotAt(s, 'lair')).toBe(null);
   });

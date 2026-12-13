@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adultGrow, growRate, hoardNeed, seasonCost, seasoningNow } from '../src/game/dragon';
-import { tick } from '../src/game/economy';
+import { hoardNeed, seasonCost, seasoningNow } from '../src/game/dragon';
+import { adultGrow, growRate } from '../src/game/dragon-step';
+import { tick } from '../src/game/tick';
 import { inTree, projectCost, researchDef, tierOf } from '../src/game/research';
 import { TUNING } from '../src/game/tuning';
 import { game, hatched } from './helpers';
@@ -10,7 +11,7 @@ const spiced = researchDef('spiced-meat')!;
 function adult(size = TUNING.adultSize) {
   const s = hatched(game(), size);
   s.research.done.push('scientific-method', 'spiced-meat');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   return s;
@@ -34,7 +35,7 @@ describe('growing past Adult', () => {
     }
   });
 
-  it("falls back to the next metal down, then plain meat, and does nothing without Spiced meat", () => {
+  it('falls back to the next metal down, then plain meat, and does nothing without Spiced meat', () => {
     const s = adult();
     s.dragon.seasoning = 'gold';
     s.res.silver = 1e9;

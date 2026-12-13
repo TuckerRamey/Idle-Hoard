@@ -1,11 +1,11 @@
 // Where everything sits in the cutaway: the lair on top, then each room as a
 // band beneath it, joined by a shaft down the left side. Pure: no DOM.
 
-import { roomSize } from '../game/economy';
-import { bandOf, depthOf } from '../game/depths';
+import { roomSize, slotRooms, subroomIn } from '../game/rooms';
+import { bandOf } from '../game/depths';
+import { depthOf } from '../game/state';
 import { litShare } from '../game/light';
 import { roomOpen } from '../game/named';
-import { slotRooms, subroomIn } from '../game/rooms';
 import type { GameState } from '../game/state';
 import { SCENE_W } from './manifest';
 
@@ -76,7 +76,10 @@ export function layout(state: GameState): Band[] {
     const paces = roomSize(state, room);
     const w = open ? floorWidth(paces, min) : 0;
     bands.push({
-      room, open, top, height,
+      room,
+      open,
+      top,
+      height,
       floorY: top + height - FLOOR_T,
       doorX: SHAFT_W,
       wallX: SHAFT_W + w,

@@ -6,24 +6,26 @@
 // and for what was poured into the tomb or sent down the deep stair, spent on
 // small boosts for the runs after.
 
-import { settle } from './rooms';
-import { siteOpen } from './sites';
-import { TARGETS } from './data';
-import { eatPerKobold, food, population, rawHoardValue } from './economy';
-import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
+import { nextLineage } from './bloodline';
+import { finishChallenge, reach } from './challenges';
+import { placeName, TARGETS } from './data';
+import { bandTop, depthPoints, depthsOpen, enterDepths } from './depths';
+import { eatPerKobold, food, rawHoardValue } from './economy';
 import { kindsOpen, plantDiscovery } from './expeditions';
 import { recordDeath } from './fears';
-import { CHALLENGES, challengeOn, hasMilestone, nextHeirTiers, milestoneDef, MILESTONES, pendingRank, rank, rankCost, type BoostId } from './heirlooms';
-import { STARTING_TREE, timesDone } from './research';
+import { DRAGON_FORMS, formName, inheritBloodline } from './forms';
+import { type BoostId, CHALLENGES, hasMilestone, MILESTONES, nextHeirTiers, pendingRank, rank, rankCost } from './heirlooms';
 import { packForNextRun } from './keepsakes';
-import { kogoatComesAlong } from './kogoat';
-import { findJar, snailsComeAlong } from './snails';
-import { formName, inheritBloodline } from './forms';
-import { nextLineage } from './bloodline';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
-import { newGame, newLegacy, rng, type GameState, type Legacy } from './state';
+import { kogoatComesAlong } from './kogoat';
+import { STARTING_TREE, timesDone } from './research';
+import { population, settle } from './rooms';
+import { S, SITES } from './sites';
+import { snailsComeAlong } from './snails';
+import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
-import { bandTop, depthPoints, enterDepths } from './depths';
+import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
+import { nth, must, pick } from './dice';
 
 const L = TUNING.legacy;
 
@@ -50,52 +52,17 @@ export function newRunsOpen(state: GameState): boolean {
 export function runGateText(state: GameState): string | null {
   const g = runGateNeeds(state);
   if (!g) return null;
-  const name = (TARGETS.find((t) => t.id === g.place)?.name ?? g.place).toLowerCase();
-  const hidden = !g.won && !state.legacy.found.includes(g.place) ? ` (nobody knows the way there yet: it turns up as the warren grows stronger, or from what a raid on the place before it brings home)` : '';
+  const t = TARGETS.find((x) => x.id === g.place);
+  const name = t ? placeName(t) : g.place;
+  const hidden =
+    !g.won && !state.legacy.found.includes(g.place)
+      ? ` (nobody knows the way there yet: it turns up as the warren grows stronger, or from what a raid on the place before it brings home)`
+      : '';
   const parts = [...(g.won ? [] : [`beat the ${name}${hidden}`]), ...(g.size ? [`raise the dragon to ${g.size} paces`] : [])];
   return `${parts.join(' and ')}${state.legacy.gate > 0 ? ' in this run' : ''}`;
 }
 
-/** Mark a milestone reached. Returns chronicle lines (none if it was already reached). */
-export function reach(state: GameState, id: string): string[] {
-  const leg = state.legacy;
-  if (leg.milestones.includes(id) || !milestoneDef(id)) return [];
-  leg.milestones.push(id);
-  leg.reached.push(id);
-  leg.points += L.milestonePoints;
-  return [`${milestoneDef(id)!.text} The heirloom comes into its own with the next warren.`];
-}
-
-/** A raid was won: note the place, and the milestone if it has one. */
-export function noteRaidWin(state: GameState, target: string, t: number): string[] {
-  const leg = state.legacy;
-  if (!leg.beaten.includes(target)) leg.beaten.push(target);
-  const out: string[] = [];
-  if (milestoneDef(`raid:${target}`)) out.push(...reach(state, `raid:${target}`));
-  if (target === 'market-town' && challengeOn(state, 'hurry')) out.push(...finishChallenge(state));
-  if (target === 'ancient-keep' && !leg.hourglass) {
-    leg.hourglass = true;
-    out.push('The dragon came back from the ancient keep with a cracked hourglass. The sand runs both ways. The Chief turned it over and remembered being younger. Then the Chief turned it over again and remembered being older, which was worse. From now on, a new warren can descend from any warren before it.');
-  }
-  if (target === 'wizard-tower') {
-    const jar = findJar(state, t);
-    if (jar) out.push(jar);
-  }
-  return out;
-}
-
-
 const SIZE_GOAL: Record<string, number> = { 'small-band': 200, peaceful: 250, 'copper-hearted': 200, unhurt: 200, unscientific: 150 };
-
-function finishChallenge(state: GameState): string[] {
-  const c = state.legacy.challenge;
-  if (!c || c.status !== 'on') return [];
-  c.status = 'done';
-  const def = CHALLENGES.find((x) => x.id === c.id);
-  const first = !hasMilestone(state, `challenge:${c.id}`);
-  if (first) state.legacy.points += L.challengePoints;
-  return [`Challenge done: ${def?.name ?? c.id}.`, ...reach(state, `challenge:${c.id}`)];
-}
 
 export function failChallenge(state: GameState, why: string): string[] {
   const c = state.legacy.challenge;
@@ -116,16 +83,18 @@ export function legacyStep(state: GameState, at: number): string[] {
   for (const n of L.sizeMilestones) if (size >= n && !hasMilestone(state, `size:${n}`)) out.push(...reach(state, `size:${n}`));
   const done = state.research.done;
   if (done.length) {
-    if (!hasMilestone(state, 'research:gold-to-platinum') && done.includes('gold-to-platinum')) out.push(...reach(state, 'research:gold-to-platinum'));
+    if (!hasMilestone(state, 'research:gold-to-platinum') && done.includes('gold-to-platinum'))
+      out.push(...reach(state, 'research:gold-to-platinum'));
     if (!hasMilestone(state, 'research:true-names') && done.includes('true-names')) out.push(...reach(state, 'research:true-names'));
     if (!hasMilestone(state, 'research:lore') && timesDone(state, 'hoard-lore') >= L.loreRounds) out.push(...reach(state, 'research:lore'));
-    if (!hasMilestone(state, 'research:tree') && done.length >= STARTING_TREE.length && STARTING_TREE.every((p) => done.includes(p.id))) out.push(...reach(state, 'research:tree'));
+    if (!hasMilestone(state, 'research:tree') && done.length >= STARTING_TREE.length && STARTING_TREE.every((p) => done.includes(p.id)))
+      out.push(...reach(state, 'research:tree'));
   }
   const c = leg.challenge;
   if (c && c.status === 'on') {
     if (c.id === 'unhurt' && state.losses.died > leg.stair) out.push(...failChallenge(state, 'a kobold died.'));
     else if (c.id === 'hurry' && at - state.createdAt > 5 * 86_400_000) out.push(...failChallenge(state, 'day 5 has passed.'));
-    else if (SIZE_GOAL[c.id] && size >= SIZE_GOAL[c.id]) out.push(...finishChallenge(state));
+    else if (size >= (SIZE_GOAL[c.id] ?? Infinity)) out.push(...finishChallenge(state));
   }
   return out;
 }
@@ -138,13 +107,20 @@ export function pourTomb(state: GameState, share: number): number {
   const f = Math.min(1, share);
   const before = rawHoardValue(state);
   for (const r of ['copper', 'silver', 'gold', 'platinum'] as const) state.res[r] -= Math.floor(state.res[r] * f);
-  for (const g of Object.keys(state.gems)) state.gems[g] -= Math.floor(state.gems[g] * f);
+  for (const [g, n] of Object.entries(state.gems)) state.gems[g] = n - Math.floor(n * f);
   const poured = Math.max(0, before - rawHoardValue(state));
   state.legacy.tomb += poured;
   return poured;
 }
 
-const STAIR_FEARS = ['the bottom', 'the dark between the steps', 'the thing that counts the steps', 'the echo on the stair', 'stairs in general', 'the stair looking back'];
+const STAIR_FEARS = [
+  'the bottom',
+  'the dark between the steps',
+  'the thing that counts the steps',
+  'the echo on the stair',
+  'stairs in general',
+  'the stair looking back',
+];
 
 /** Send idle crowd kobolds down the deep stair. Returns chronicle lines. */
 export function sendDownStair(state: GameState, n: number, t: number): string[] {
@@ -154,7 +130,7 @@ export function sendDownStair(state: GameState, n: number, t: number): string[] 
   const out: string[] = [];
   state.idle -= k;
   for (let i = 0; i < k; i++) {
-    const cause = STAIR_FEARS[Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery))];
+    const cause = nth(STAIR_FEARS, Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery)));
     state.legacy.stair++;
     const line = recordDeath(state, cause, 'deep stair', t);
     if (line) out.push(line);
@@ -206,7 +182,9 @@ export function commitToWork(state: GameState, id: string, n: number): string[] 
   const share = w.shares.find((x) => x.run === leg.run);
   if (share) share.n += k;
   else w.shares.push({ run: leg.run, chief, n: k });
-  const out = [`${k} kobold${k === 1 ? '' : 's'} left to work on ${def.name.toLowerCase()}. They took a lot of snacks. The warren will keep sending more until the egg leaves.`];
+  const out = [
+    `${k} kobold${k === 1 ? '' : 's'} left to work on ${def.name.toLowerCase()}. They took a lot of snacks. The warren will keep sending more until the egg leaves.`,
+  ];
   const need = workNeeds(def.id);
   const p = progressOf(w, def.id);
   if (!w.doneRun && p.total >= need.total && p.atMin >= need.warrens) {
@@ -235,7 +213,10 @@ export function legacyCard(state: GameState): LegacyCard {
   const rows: { what: string; points: number }[] = [];
   const size = state.dragon.size;
   rows.push({ what: `Dragon, ${Math.floor(size)} paces`, points: Math.max(0, (size - L.pointsFromPaces) / 10) * L.pointsPerTenPaces });
-  rows.push({ what: 'Hoard earned', points: Math.max(0, Math.log10(Math.max(1, state.totalEarned) / L.pointsFromWorth)) * L.pointsPerWorthDecade });
+  rows.push({
+    what: 'Hoard earned',
+    points: Math.max(0, Math.log10(Math.max(1, state.totalEarned) / L.pointsFromWorth)) * L.pointsPerWorthDecade,
+  });
   rows.push({ what: `Most kobolds at once, ${leg.peakKobolds}`, points: leg.peakKobolds / L.koboldsPerPoint });
   const projects = state.research.done.filter((x) => x !== 'scientific-method').length;
   rows.push({ what: `Research, ${projects} projects`, points: projects * L.pointsPerProject });
@@ -285,19 +266,51 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const storied = mostStoried(state);
   const stories = archivedStories(state);
   // the ancestors' storied kobolds, looked up before this warren joins the Line
-  const kin = [lineage.parent, lineage.parent2 ?? 0].filter((r) => r > 0).map((r) => storiedOf(state, r)).filter((x) => !!x);
+  const kin = [lineage.parent, lineage.parent2 ?? 0]
+    .filter((r) => r > 0)
+    .map((r) => storiedOf(state, r))
+    .filter((x) => !!x);
   const leg: Legacy = {
     ...newLegacy(),
     run: old.run + 1,
     record: Math.max(old.record, state.dragon.size),
     milestones: [...old.milestones],
-    ranks: Object.fromEntries([...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)])),
+    ranks: Object.fromEntries(
+      [...new Set([...Object.keys(old.ranks), ...Object.keys(old.bought)])].map((k) => [k, (old.ranks[k] ?? 0) + (old.bought[k] ?? 0)]),
+    ),
     points: old.points + card.total,
-    line: [...old.line, { run: old.run, ...(old.site !== 'old-cave' ? { site: old.site } : {}), chief: state.chief?.name ?? 'The Chief', size: Math.floor(state.dragon.size), days: Math.round(days * 10) / 10, milestones: [...old.reached], points: card.total, ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}), ...(old.earned.length ? { gifts: [...old.earned] } : {}), ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}), pass: inheritBloodline(state), era: old.era, gen: old.gen, parent: old.parent, ...(old.parent2 ? { parent2: old.parent2 } : {}), ...(storied ? { storied } : {}), ...(stories ? { stories } : {}), ...(work ? { work } : {}), ...(old.site === 'depths' ? { depth: Math.max(1, old.depth) } : {}) }].slice(-L.lineMax),
+    line: [
+      ...old.line,
+      {
+        run: old.run,
+        ...(old.site !== 'old-cave' ? { site: old.site } : {}),
+        chief: state.chief?.name ?? 'The Chief',
+        size: Math.floor(state.dragon.size),
+        days: Math.round(days * 10) / 10,
+        milestones: [...old.reached],
+        points: card.total,
+        ...(formName(state, state.dragon.jewelled) ? { form: formName(state, state.dragon.jewelled)! } : {}),
+        ...(old.earned.length ? { gifts: [...old.earned] } : {}),
+        ...(Object.keys(old.bloodline).length ? { blood: { ...old.bloodline } } : {}),
+        pass: inheritBloodline(state),
+        era: old.era,
+        gen: old.gen,
+        parent: old.parent,
+        ...(old.parent2 ? { parent2: old.parent2 } : {}),
+        ...(storied ? { storied } : {}),
+        ...(stories ? { stories } : {}),
+        ...(work ? { work } : {}),
+        ...(old.site === 'depths' ? { depth: Math.max(1, old.depth) } : {}),
+      },
+    ].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     gate: Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
-    kogoat: { ...old.kogoat, agesUsed: lineage.ages ? [...old.kogoat.agesUsed, lineage.era] : [...old.kogoat.agesUsed], pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } } },
+    kogoat: {
+      ...old.kogoat,
+      agesUsed: lineage.ages ? [...old.kogoat.agesUsed, lineage.era] : [...old.kogoat.agesUsed],
+      pile: { ...old.kogoat.pile, gems: { ...old.kogoat.pile.gems } },
+    },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
     snails: { ...old.snails },
     seen: [...old.seen],
@@ -319,7 +332,14 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   next.legacy = leg;
   // where the egg settles: the site picked at the send-off, if the new warren's era has it open
   // the Depths only if the line qualified at its parent's place (nextLineage marks it deep)
-  const site = old.nextSite === 'depths' ? (lineage.deep ? 'depths' : 'old-cave') : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline) ? old.nextSite : 'old-cave';
+  const site =
+    old.nextSite === 'depths'
+      ? lineage.deep
+        ? 'depths'
+        : 'old-cave'
+      : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline)
+        ? old.nextSite
+        : 'old-cave';
   // the deep line: a Depths warren descended from one starts at the top of the band its parent reached
   const depth = site === 'depths' ? bandTop(parentDepth(state, lineage.parent)) : 0;
   next.legacy.depth = depth;
@@ -331,7 +351,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   next.seed = state.seed;
   const b = TUNING.boosts;
   for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
-  next.rooms.den.size += b.den.each * rank(next, 'den');
+  must(next.rooms.den, 'the den').size += b.den.each * rank(next, 'den');
   // keepsakes come along with the egg
   for (const id of leg.keepsakes.came) next.oddities[id] = { count: state.oddities[id]?.count ?? 1, firstAt: now };
   kinArrive(next, kin, now);
@@ -353,7 +373,7 @@ function tunnelFind(state: GameState, now: number) {
   const kinds = kindsOpen(state);
   if (!kinds.length) return;
   const rand = rng(state);
-  const kind = kinds[Math.floor(rand() * kinds.length) % kinds.length];
+  const kind = pick(kinds, rand);
   plantDiscovery(state, kind.id, now, rand);
 }
 
@@ -370,3 +390,15 @@ export function newRunInDepths(state: GameState, now: number, depth: number): Ga
 }
 
 export { MILESTONES };
+
+/** Can a warren in `era` settle here? The vent also needs a metal form in the bestiary. */
+export function siteOpen(state: GameState, id: string, era: number, bloodline?: Record<string, number>): boolean {
+  const d = SITES.find((x) => x.id === id);
+  if (!d) return false;
+  if (era < d.era) return false;
+  if (id === DEPTHS) return depthsOpen(state, era, bloodline ?? {});
+  // a locked site: the next warren's line must carry its trait at rank 2
+  if (d.needs) return (bloodline?.[d.needs] ?? 0) >= S.lockedRank;
+  if (id === 'fire-vent') return state.legacy.bestiary.some((b) => b in DRAGON_FORMS);
+  return true;
+}

@@ -6,8 +6,7 @@
 import { elderOf, CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
-import { forgeIronCut, forgeSpeed } from './rooms';
-import { working } from './economy';
+import { forgeIronCut, forgeSpeed, working } from './rooms';
 import { adaptBonus } from './sites';
 import type { CraftMode, GameState } from './state';
 import { runedKnown } from './depths';
@@ -18,8 +17,13 @@ export function crafter(state: GameState) {
 }
 
 export function craftCost(mode: CraftMode, state?: GameState) {
-  const c: { iron: number; wood: number; platinum?: number } = mode === 'kits' ? TUNING.kitCost : mode === 'runed' ? TUNING.runedCost : TUNING.gearCost;
-  const save = state ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) * (mode !== 'kits' ? 1 - forgeIronCut(state) : 1) * mult(state, 'gearIron') : 1;
+  const c: { iron: number; wood: number; platinum?: number } =
+    mode === 'kits' ? TUNING.kitCost : mode === 'runed' ? TUNING.runedCost : TUNING.gearCost;
+  const save = state
+    ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) *
+      (mode !== 'kits' ? 1 - forgeIronCut(state) : 1) *
+      mult(state, 'gearIron')
+    : 1;
   return { iron: Math.ceil(c.iron * save), wood: c.wood, platinum: c.platinum ?? 0 };
 }
 
@@ -58,7 +62,13 @@ export function craftStep(state: GameState, hours: number, _t: number): string[]
   const c = craftCost(state.craft.mode, state);
   // work only goes in while there's enough for the next piece, so nothing is half paid for
   if (!canPay(state, c)) return [];
-  state.craft.progress += hours * TUNING.craftPerHour * (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) * (1 + forgeSpeed(state)) * (adaptBonus(state, 'lava-blooded') || 1) * (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1);
+  state.craft.progress +=
+    hours *
+    TUNING.craftPerHour *
+    (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) *
+    (1 + forgeSpeed(state)) *
+    (adaptBonus(state, 'lava-blooded') || 1) *
+    (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1);
   while (state.craft.progress >= 1 && canPay(state, c)) {
     state.craft.progress -= 1;
     state.res.iron -= c.iron;

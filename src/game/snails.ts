@@ -8,12 +8,14 @@
 // it's in.
 
 import { ROOMS } from './data';
-import { capacity, digCost, roomName, roomSize } from './economy';
+import { capacity, digCost, roomName } from './economy';
+import { roomSize } from './rooms';
 import { rank } from './heirlooms';
 import { kogoatActive, kogoatBuried } from './kogoat';
 import { roomOpen } from './named';
 import { addChronicle, newSnailRun, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { nth, pick } from './dice';
 
 const S = TUNING.snails;
 
@@ -44,7 +46,7 @@ const DRAGON_LINE = 'The dragon tried to eat a snail. The snail is still there. 
 const KOGOAT_LINES = [
   'The Kogoat walked into the {room}, saw the snails, and stared at them until they left. It took about four hours. Both sides consider it a win.',
   'The Kogoat headbutted a snail. The snail did not move. The Kogoat has gone to lie down.',
-  'The Kogoat and a snail stared at each other across the {room} since breakfast. Neither blinked. The snail left eventually, on its own terms.',
+  'The Kogoat and a snail have been staring at each other across the {room} since breakfast. Neither blinked. The snail left eventually, on its own terms.',
   "The Kogoat ate a snail's trail. Nobody knows why. The Kogoat doesn't either.",
 ];
 
@@ -109,7 +111,11 @@ function seats(state: GameState): string[] {
 export function shuffleSnails(state: GameState) {
   const rooms = seats(state);
   const out: Record<string, number> = {};
-  if (rooms.length) for (let i = 0; i < state.snails.n; i++) out[rooms[i % rooms.length]] = (out[rooms[i % rooms.length]] ?? 0) + 1;
+  if (rooms.length)
+    for (let i = 0; i < state.snails.n; i++) {
+      const room = nth(rooms, i % rooms.length);
+      out[room] = (out[room] ?? 0) + 1;
+    }
   state.snails.rooms = out;
 }
 
@@ -119,12 +125,13 @@ function later(at: number, hours: number): number {
   return at + hours * HOUR * 1000;
 }
 
-function pick<T>(xs: readonly T[], rand: () => number): T {
-  return xs[Math.floor(rand() * xs.length) % xs.length];
-}
-
 /** Their own business, every step: multiply, shuffle, and grow the rooms they're in. Returns chronicle lines and rooms grown. */
-export function snailStep(state: GameState, h: number, at: number, rand: () => number): { lines: string[]; grown: { room: string; before: number }[] } {
+export function snailStep(
+  state: GameState,
+  h: number,
+  at: number,
+  rand: () => number,
+): { lines: string[]; grown: { room: string; before: number }[] } {
   const out = { lines: [] as string[], grown: [] as { room: string; before: number }[] };
   if (!snailsActive(state)) return out;
   const sn = state.snails;
@@ -191,9 +198,9 @@ function lineStep(state: GameState, at: number, rand: () => number, out: { lines
   if (!sn.lineAt) sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());
   else if (at >= sn.lineAt) {
     sn.lineAt = later(at, S.lineHours[0] + (S.lineHours[1] - S.lineHours[0]) * rand());
-    const here = Object.keys(sn.rooms).filter((r) => (sn.rooms[r] ?? 0) > 0 && ROOM_LINES[r]);
+    const here = Object.entries(sn.rooms).flatMap(([r, n]) => (n > 0 && ROOM_LINES[r] ? [ROOM_LINES[r]] : []));
     const any = state.dragon.hatched ? [...ANY_LINES, DRAGON_LINE] : ANY_LINES;
-    out.lines.push(here.length && rand() < 0.6 ? ROOM_LINES[pick(here, rand)] : pick(any, rand));
+    out.lines.push(here.length && rand() < 0.6 ? pick(here, rand) : pick(any, rand));
   }
   return out;
 }
@@ -206,7 +213,7 @@ export function findJar(state: GameState, at: number): string | null {
   if (leg.jarRun) return null;
   leg.jarRun = state.legacy.run;
   state.oddities[JAR_ID] = { count: 1, firstAt: at };
-  return 'Among the wizard\'s things was a jar of snails labelled DO NOT. The kobolds took the jar. The jar was mostly what they took.';
+  return "Among the wizard's things was a jar of snails labelled DO NOT. The kobolds took the jar. The jar was mostly what they took.";
 }
 
 /** They're waiting in every new warren after the jar was found. Nobody packs them. */
@@ -216,7 +223,15 @@ export function snailsComeAlong(old: GameState, next: GameState, now: number) {
   next.oddities[JAR_ID] = { count: 1, firstAt: old.oddities[JAR_ID]?.firstAt ?? now };
   next.snails.n = Math.min(S.start, snailCap(next));
   shuffleSnails(next);
-  addChronicle(next, now, `${next.snails.n === 2 ? 'Two snails were' : `${next.snails.n} snails were`} already in the new warren when the egg arrived. Nobody packed them.`);
-  if ((next.legacy.ranks.snails ?? 0) > (old.legacy.ranks.snails ?? 0)) addChronicle(next, now, 'The snails were given a damp corner of their own. They did not say thank you. There will be more of them this time.');
+  addChronicle(
+    next,
+    now,
+    `${next.snails.n === 2 ? 'Two snails were' : `${next.snails.n} snails were`} already in the new warren when the egg arrived. Nobody packed them.`,
+  );
+  if ((next.legacy.ranks.snails ?? 0) > (old.legacy.ranks.snails ?? 0))
+    addChronicle(
+      next,
+      now,
+      'The snails were given a damp corner of their own. They did not say thank you. There will be more of them this time.',
+    );
 }
-

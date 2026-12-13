@@ -1,0 +1,2 @@
+# The same line length as Prettier uses for the web code.
+max_width = 140

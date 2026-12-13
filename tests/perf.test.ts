@@ -1,6 +1,6 @@
 // A day away must be cheap to work through, and the scene cheap to build.
 import { describe, expect, it } from 'vitest';
-import { advanceTo, emptyAdvance, mergeResult } from '../src/game/economy';
+import { advanceTo, emptyAdvance, mergeResult } from '../src/game/tick';
 import { buildScene, sceneKey } from '../src/render/scene';
 import { game, H, T0 } from './helpers';
 import { simulate } from './sim-player';

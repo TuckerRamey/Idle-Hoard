@@ -6,7 +6,7 @@ import { chiefPerkDef, chiefPerksEarned, chooseChiefPerk } from '../game/perks';
 import { perkCap } from '../game/forms';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { $, setHidden, setText } from './dom';
+import { $, perkButton, setHidden, setText } from './dom';
 import { formatHours } from '../game/format-time';
 import { formatNumber } from './format';
 
@@ -46,7 +46,10 @@ export class ChiefPanel {
     this.card.hidden = s.chief === null;
     if (!s.chief) return;
     setText(this.title, `Chief ${s.chief.name}`);
-    setText(this.line, `${s.legacy.run > 1 ? 'Carried the egg here from the old warren' : 'Found the egg'}, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`);
+    setText(
+      this.line,
+      `${s.legacy.run > 1 ? 'Carried the egg here from the old warren' : 'Found the egg'}, and still scavenges ${formatNumber(chiefRate(s))} copper an hour for the hoard by hand.`,
+    );
     this.showPerks(s);
   }
 
@@ -56,10 +59,13 @@ export class ChiefPanel {
     const offer = c.offer ?? [];
     const now = s.lastTick;
     const earned = chiefPerksEarned(s, now);
-    const next = !offer.length && c.since !== undefined && earned < perkCap(s) ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.` : '';
+    const next =
+      !offer.length && c.since !== undefined && earned < perkCap(s)
+        ? ` Next habit in ${formatHours((c.since + earned * TUNING.elderPerkDays * 86_400_000 - now) / 1000)}.`
+        : '';
     const list = taken.map((p) => {
       const d = chiefPerkDef(p);
-      return d ? `${d.name} (${d.text[0].toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;
+      return d ? `${d.name} (${d.text.charAt(0).toLowerCase()}${d.text.slice(1).replace(/\.$/, '')})` : p;
     });
     const text = `${list.length ? `Habits: ${list.join('; ')}.` : offer.length ? '' : 'No habits yet.'}${next}`;
     setText(this.perks, text);
@@ -72,12 +78,7 @@ export class ChiefPanel {
     btns.replaceChildren(
       ...offer.map((id) => {
         const def = chiefPerkDef(id)!;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'perk';
-        b.innerHTML = '<b></b><span class="desc"></span>';
-        b.querySelector('b')!.textContent = def.name;
-        b.querySelector('.desc')!.textContent = def.text;
+        const b = perkButton(def.name, def.text);
         b.addEventListener('click', () => {
           if (chooseChiefPerk(this.getState(), id)) this.onChange();
         });

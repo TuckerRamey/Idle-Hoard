@@ -5,15 +5,15 @@
 // so it starts with a founding band and grows from its brood room. Every
 // danger is worse down there and grows with each depth, and kobolds eat more.
 
+import { nth, must } from './dice';
 import { DEEP_TARGETS, type TargetDef } from './data';
+import { mult } from './research';
 import type { GameState } from './state';
+import { depthOf } from './state';
 import { TUNING } from './tuning';
 import { workDone } from './works';
-import { mult } from './research';
 
 const D = TUNING.depths;
-
-export const DEPTHS = 'depths';
 
 /** Does the line (this bloodline) qualify to settle in the Depths? */
 export function deepLine(bloodline: Record<string, number>): boolean {
@@ -28,17 +28,12 @@ export function depthsOpen(state: GameState, era: number, bloodline: Record<stri
   return workDone(state, 'gate') && era >= 3 && deepLine(bloodline);
 }
 
-/** How deep this warren is (0 on the surface). */
-export function depthOf(state: GameState): number {
-  return state.legacy.site === DEPTHS ? Math.max(1, state.legacy.depth) : 0;
-}
-
 /** Every danger down here: ×1.5 at depth 1 and ×1.2 more a depth. */
 export function depthDanger(state: GameState, depth = depthOf(state)): number {
   if (depth <= 0) return 1;
   // Darksight: the line sees in the dark (read straight off the bloodline, so this file needn't import sites)
   const r = Math.min(3, state.legacy.bloodline.darksight ?? 0);
-  return D.danger * D.dangerRise ** (depth - 1) * (1 - (r ? TUNING.adaptations.darksight[r - 1] : 0));
+  return D.danger * D.dangerRise ** (depth - 1) * (1 - (r ? nth(TUNING.adaptations.darksight, r - 1) : 0));
 }
 
 /** Kobolds eat ×1.1 more a depth below the first. */
@@ -68,7 +63,7 @@ const BAND_ROOMS: Record<string, string>[] = [
 
 /** The Depths' starting rooms at a depth: the usual five and the brood room, with the band's own swapped in. */
 export function depthRooms(depth: number): string[] {
-  const swap = BAND_ROOMS[bandOf(depth)];
+  const swap = nth(BAND_ROOMS, bandOf(depth));
   return ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'].map((id) => swap[id] ?? id);
 }
 
@@ -77,7 +72,8 @@ export function enterDepths(state: GameState, depth = 1) {
   state.legacy.depth = Math.max(1, Math.floor(depth));
   digDepthRooms(state);
   state.idle += D.foundingBand;
-  state.rooms.den.size = Math.max(state.rooms.den.size, D.foundingBand * TUNING.pacesPerBed);
+  const den = must(state.rooms.den, 'the den');
+  den.size = Math.max(den.size, D.foundingBand * TUNING.pacesPerBed);
 }
 
 /** Fresh Depths rooms after settling: the greens room big enough for the band, the pumps for their pumpers. (The buried city's brood room gets twice the den's space: see subSpace.) */
@@ -148,8 +144,11 @@ export function depthsStep(state: GameState): string[] {
   const d = depthOf(state);
   if (!d || !depthDone(state) || state.legacy.relics.includes(d)) return [];
   state.legacy.relics.push(d);
-  const runed = d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
-  return [`The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`];
+  const runed =
+    d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
+  return [
+    `The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`,
+  ];
 }
 
 // ---------- deep places to raid ----------
@@ -179,7 +178,7 @@ export function reachBlocked(state: GameState, target: TargetDef): string | null
   if (!target.deep) return d ? 'No surface place can be reached from the Depths.' : null;
   if (!d) return 'Only reached from the Depths.';
   const at = placeDepth(state, target);
-  if (!at) return `In ${BANDS[target.deep.band].toLowerCase()}, not this band.`;
+  if (!at) return `In ${nth(BANDS, target.deep.band).toLowerCase()}, not this band.`;
   if (at > d) return `Deeper down: reached from depth ${at}.`;
   return null;
 }
@@ -202,5 +201,5 @@ const DEEP_FEARS = [
 
 /** The band's own fears, added to a discovery's own down here. */
 export function deepFears(state: GameState): string[] {
-  return DEEP_FEARS[bandOf(state.legacy.depth)];
+  return nth(DEEP_FEARS, bandOf(state.legacy.depth));
 }

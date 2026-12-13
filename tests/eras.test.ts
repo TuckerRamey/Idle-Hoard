@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { childOf, furthestEra, nextLineage } from '../src/game/bloodline';
-import { newRun, noteRaidWin } from '../src/game/legacy';
+import { newRun } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { normalize } from '../src/game/save';
 import { targetDef } from '../src/game/data';
 import { game, T0 } from './helpers';
@@ -35,7 +36,7 @@ describe('eras and generations', () => {
     expect(s.legacy.bloodline).toEqual({ 'gold-hungry': 1 });
     expect(furthestEra(s)).toBe(2);
     const e = s.legacy.line[1];
-    expect([e.era, e.gen, e.parent]).toEqual([1, 1, 1]);
+    expect([e!.era, e!.gen, e!.parent]).toEqual([1, 1, 1]);
   });
 
   it('the ancient keep brings the hourglass, once, and it stays', () => {
@@ -67,7 +68,12 @@ describe('eras and generations', () => {
   it('old saves: past runs and this one become era 1, one generation after another', () => {
     const line = [1, 2, 3, 4].map((run) => ({ run, chief: 'Old', size: 100, days: 3, milestones: [], points: 5 }));
     const s = normalize({ legacy: { run: 5, line } }, T0);
-    expect(s.legacy.line.map((e) => [e.era, e.gen, e.parent])).toEqual([[1, 1, 0], [1, 2, 1], [1, 3, 2], [1, 3, 3]]);
+    expect(s.legacy.line.map((e) => [e.era, e.gen, e.parent])).toEqual([
+      [1, 1, 0],
+      [1, 2, 1],
+      [1, 3, 2],
+      [1, 3, 3],
+    ]);
     expect([s.legacy.era, s.legacy.gen, s.legacy.parent]).toEqual([1, 3, 4]);
     expect(normalize({}, T0).legacy.era).toBe(0);
   });

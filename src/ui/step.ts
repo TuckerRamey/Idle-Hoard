@@ -7,7 +7,8 @@ const pickers: HTMLElement[] = [];
 
 function show() {
   for (const el of pickers)
-    for (const b of el.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.n) === size || (b.dataset.n === 'all' && size === Infinity)));
+    for (const b of el.querySelectorAll<HTMLButtonElement>('button'))
+      b.setAttribute('aria-pressed', String(Number(b.dataset.n) === size || (b.dataset.n === 'all' && size === Infinity)));
 }
 
 export function stepPicker(el: HTMLElement) {

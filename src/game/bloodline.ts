@@ -87,7 +87,11 @@ export function joinBloodlines(a: Record<string, number>, b: Record<string, numb
 /** Does a joined bloodline hold more than the slots of either kind, or a pair that can't share a line? Then the player picks. */
 export function joinNeedsPick(joined: Record<string, number>): boolean {
   const ids = Object.keys(joined);
-  return ids.filter(isGift).length > TUNING.gifts.slots || ids.filter(isAdaptation).length > TUNING.adaptations.slots || ids.some((x) => clashes(joined, x));
+  return (
+    ids.filter(isGift).length > TUNING.gifts.slots ||
+    ids.filter(isAdaptation).length > TUNING.adaptations.slots ||
+    ids.some((x) => clashes(joined, x))
+  );
 }
 
 /**
@@ -97,13 +101,14 @@ export function joinNeedsPick(joined: Record<string, number>): boolean {
  */
 export function fillSlots(joined: Record<string, number>, pick: string[] | null): Record<string, number> {
   if (!joinNeedsPick(joined)) return { ...joined };
-  const order = pick ? pick.filter((x) => x in joined) : Object.keys(joined).sort((a, b) => joined[b] - joined[a]);
+  const order = pick ? pick.filter((x) => x in joined) : Object.keys(joined).sort((a, b) => (joined[b] ?? 0) - (joined[a] ?? 0));
   const out: Record<string, number> = {};
   for (const id of order) {
     const kind = isGift(id) ? isGift : isAdaptation;
     const slots = isGift(id) ? TUNING.gifts.slots : TUNING.adaptations.slots;
-    if (Object.keys(out).filter(kind).length >= slots || clashes(out, id)) continue;
-    out[id] = joined[id];
+    const rank = joined[id];
+    if (rank === undefined || Object.keys(out).filter(kind).length >= slots || clashes(out, id)) continue;
+    out[id] = rank;
   }
   return out;
 }
@@ -133,7 +138,8 @@ export function lineageFor(state: GameState, site: string): NextLineage {
 export function nextLineage(state: GameState): NextLineage {
   const leg = state.legacy;
   // the Kogoat of Ages leads a fresh line, with no gifts, into an era a line has reached
-  if (leg.agesEra && agesEras(state, furthestEra(state)).includes(leg.agesEra)) return { era: leg.agesEra, gen: 1, parent: 0, bloodline: {}, ages: true };
+  if (leg.agesEra && agesEras(state, furthestEra(state)).includes(leg.agesEra))
+    return { era: leg.agesEra, gen: 1, parent: 0, bloodline: {}, ages: true };
   const pick = leg.hourglass ? leg.ancestor : 0;
   if (pick === -1) return { era: 1, gen: 1, parent: 0, bloodline: {} };
   const past = pick > 0 ? leg.line.find((e) => e.run === pick) : undefined;

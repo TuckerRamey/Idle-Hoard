@@ -34,7 +34,7 @@ describe('the Depths', () => {
     const s = game();
     s.legacy.era = 3;
     s.legacy.gate = TUNING.legacy.runGates.length;
-    s.rooms.fields.size = 10_000;
+    s.rooms.fields!.size = 10_000;
     s.crews.fields = 200;
     s.idle = 100;
     s.res.stone = 120;
@@ -51,11 +51,11 @@ describe('the Depths', () => {
     expect(depthsOpen(s, 2, LINE)).toBe(false);
     expect(depthsOpen(s, 3, { ...LINE, 'fire-hardened': 1 })).toBe(false);
     expect(depthsOpen(s, 3, { 'fire-hardened': 3, 'webbed-feet': 2 })).toBe(false);
-    s.legacy.works.gate.doneRun = 0;
+    s.legacy.works.gate!.doneRun = 0;
     expect(depthsOpen(s, 3, LINE)).toBe(false);
   });
 
-  it('a Depths warren holds its parent\'s era and generation; its child counts on from there', () => {
+  it("a Depths warren holds its parent's era and generation; its child counts on from there", () => {
     let s = ready(3);
     expect(nextLineage(s)).toMatchObject({ era: 3, gen: 3, deep: true });
     s = newRun(s, T0 + DAY);
@@ -98,7 +98,7 @@ describe('the Depths', () => {
     expect(eatPerKobold(s) / eatPerKobold(top)).toBeCloseTo(D.eatRise ** 2);
     s.dragon.size = 200;
     top.dragon.size = 200;
-    const pts = (x: GameState) => legacyCard(x).rows[0].points;
+    const pts = (x: GameState) => legacyCard(x).rows[0]!.points;
     expect(pts(s) / pts(top)).toBeCloseTo(1 + 3 * D.pointsPerDepth, 1);
   });
 
@@ -106,7 +106,7 @@ describe('the Depths', () => {
     const s = newRunInDepths(game(), T0 + DAY, 1);
     s.dragon.size = 500;
     s.dragon.hatched = true;
-    expect(raidBlocked(s, TARGETS[0], s.lastTick)).toContain('Depths');
+    expect(raidBlocked(s, TARGETS[0]!, s.lastTick)).toContain('Depths');
   });
 
   it('saves keep the depth', () => {

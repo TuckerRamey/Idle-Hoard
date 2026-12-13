@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { garnishPerDay, hoardNeed, isJewelled, jewels, nextGarnish } from '../src/game/dragon';
-import { shine, tick } from '../src/game/economy';
+import { hoardNeed, isJewelled, jewels } from '../src/game/dragon';
+import { garnishPerDay, nextGarnish } from '../src/game/dragon-step';
+import { shine } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { jewelledGems, kindsOpen } from '../src/game/expeditions';
 import { inTree, researchDef } from '../src/game/research';
 import { newRun } from '../src/game/legacy';
@@ -10,7 +12,7 @@ import { game, hatched, T0 } from './helpers';
 function feasting(size = 300) {
   const s = hatched(game(), size);
   s.research.done.push('scientific-method', 'spiced-meat', 'jewelled-feasts');
-  s.rooms.lair.size = 1e5;
+  s.rooms.lair!.size = 1e5;
   s.res.meat = 1e7;
   s.res.greens = 1e7;
   s.res.platinum = hoardNeed(size + 100) / 1000;

@@ -52,12 +52,12 @@ describe('Dragon-taught research', () => {
   it('its effects reach the game', () => {
     const s = game();
     openResearch(s);
-    const before = { arrive: arrivalBoost(s), iron: craftCost('gear', s).iron, trip: tripHours(s, TARGETS[0]), copper: chiefRate(s) };
+    const before = { arrive: arrivalBoost(s), iron: craftCost('gear', s).iron, trip: tripHours(s, TARGETS[0]!), copper: chiefRate(s) };
     expect(before.copper).toBeGreaterThan(0);
     s.research.done.push('sweet-talk', 'sunforge', 'thunder-drums', 'coin-sniffing');
     expect(arrivalBoost(s)).toBeCloseTo(before.arrive * 1.15);
     expect(craftCost('gear', s).iron).toBeLessThan(before.iron);
-    expect(tripHours(s, TARGETS[0])).toBeCloseTo(before.trip * 0.85);
+    expect(tripHours(s, TARGETS[0]!)).toBeCloseTo(before.trip * 0.85);
     expect(chiefRate(s)).toBeCloseTo(before.copper * 1.25);
   });
 });

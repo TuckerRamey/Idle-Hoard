@@ -1,19 +1,87 @@
 name: CI
 
+# One pipeline for every change. Pull requests get the checks only. A push to
+# main also publishes the web game to GitHub Pages and builds the desktop app,
+# and a version tag (v0.2.0 and so on) builds the app as a draft release. Both
+# only start once the checks have passed, so nothing broken is ever published.
+
 on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      itch:
+        description: 'Also upload to itch.io (needs BUTLER_API_KEY and ITCH_GAME)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # a newer push to a pull request replaces the older run; main and tags always finish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  check:
+    name: Web game checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test
+      # typecheck, lint, format check and tests
+      - run: npm run check
       - run: npm run build
+      - run: npm run build:single
+
+  rust:
+    name: Desktop app checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          # pinned to a commit, so the toolchain is named here rather than taken from the tag
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install the libraries Tauri builds against on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      # the app embeds the web build; an empty folder is enough to check the Rust code
+      - run: mkdir -p dist
+      - run: cargo fmt --check
+        working-directory: src-tauri
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: src-tauri
+
+  pages:
+    name: Publish to GitHub Pages
+    needs: [check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+
+  desktop:
+    name: Desktop app
+    needs: [check, rust]
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write # only used to make the draft release on a version tag
+    uses: ./.github/workflows/desktop.yml
+    with:
+      itch: ${{ github.event_name == 'workflow_dispatch' && inputs.itch }}
+    secrets: inherit

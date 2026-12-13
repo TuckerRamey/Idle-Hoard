@@ -5,11 +5,12 @@
 // and work at half plus half the share lit. The sunless sea also floods
 // rooms that aren't kept dry by the pumps.
 
+import { nth } from './dice';
 import { roomDef } from './data';
-import { bandOf, depthOf } from './depths';
-import { working } from './economy';
+import { bandOf } from './depths';
+import { depthOf } from './state';
+import { roomFor, slotRooms, working } from './rooms';
 import { isDone, mult } from './research';
-import { roomFor, slotRooms } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 
@@ -23,7 +24,7 @@ export function oilNeed(state: GameState): number {
   // glowmoss lights field workers and those beside them
   if (isDone(state, 'glowmoss')) workers -= working(state, roomFor(state, 'fields')) * D.glowLights;
   const r = Math.min(3, state.legacy.bloodline.darksight ?? 0);
-  const sight = 1 - (r ? D.darksightLight[r - 1] : 0);
+  const sight = 1 - (r ? nth(D.darksightLight, r - 1) : 0);
   const magma = bandOf(state.legacy.depth) === 3 ? D.magmaOil : 1;
   return Math.max(0, workers) * D.oilPerWorker * sight * magma;
 }

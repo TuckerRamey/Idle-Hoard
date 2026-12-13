@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { advanceTo, appeal, arrivalBoost, chiefRate, digRate, foundWarren, generalMult } from '../src/game/economy';
+import { appeal, arrivalBoost, chiefRate, digRate, foundWarren, generalMult } from '../src/game/economy';
+import { advanceTo } from '../src/game/tick';
 import { CHIEF_PERKS, chiefPerksEarned, chooseChiefPerk, offerChiefPerk } from '../src/game/perks';
 import { targetLoot } from '../src/game/raids';
 import { TARGETS } from '../src/game/data';
@@ -39,7 +40,7 @@ describe('the Chief earns perks', () => {
       expect(new Set(offer).size).toBe(offer.length);
       for (const p of offer) expect(s.chief!.perks).not.toContain(p);
       expect(chooseChiefPerk(s, 'not-a-perk')).toBe(false);
-      expect(chooseChiefPerk(s, offer[0])).toBe(true);
+      expect(chooseChiefPerk(s, offer[0]!)).toBe(true);
     }
     expect(s.chief!.perks).toHaveLength(TUNING.elderPerks);
     expect(offerChiefPerk(s, T0 + 100 * DAY, rand)).toBeNull();
@@ -94,8 +95,8 @@ describe("what the Chief's perks do", () => {
   it('Haggler: raid loot', () => {
     const { s, before } = take('haggler');
     const target = TARGETS[TARGETS.length - 1];
-    const a = targetLoot(s, target);
-    const b = targetLoot(before, target);
+    const a = targetLoot(s, target!);
+    const b = targetLoot(before, target!);
     const k = Object.keys(b).find((x) => (b as any)[x] >= 100)!;
     expect((a as any)[k] / (b as any)[k]).toBeCloseTo(1 + TUNING.chiefPerk.haggler, 1);
   });
@@ -105,7 +106,10 @@ describe('old saves', () => {
   it('a Chief from before perks starts the clock at the last tick, and unknown perks are dropped', () => {
     const s = normalize({ chief: { name: 'Old' }, lastTick: T0 + H }, T0 + 2 * H);
     expect(s.chief).toEqual({ name: 'Old', since: T0 + H, perks: [], offer: [] });
-    const t = normalize({ chief: { name: 'Old', since: T0, perks: ['haggler', 'nonsense', 'haggler'], offer: ['haggler', 'rallying'] } }, T0);
+    const t = normalize(
+      { chief: { name: 'Old', since: T0, perks: ['haggler', 'nonsense', 'haggler'], offer: ['haggler', 'rallying'] } },
+      T0,
+    );
     expect(t.chief).toEqual({ name: 'Old', since: T0, perks: ['haggler'], offer: ['rallying'] });
   });
 });

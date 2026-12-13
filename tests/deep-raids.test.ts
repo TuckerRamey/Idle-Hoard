@@ -39,57 +39,57 @@ describe('deep places', () => {
     expect(DEEP_TARGETS.length).toBe(24);
     expect(new Set(DEEP_TARGETS.map((t) => t.id)).size).toBe(24);
     for (let b = 0; b < 4; b++) expect(DEEP_TARGETS.filter((t) => t.deep!.band === b).length).toBe(6);
-    expect(targetDef(DEEP_TARGETS[5].id)).toBe(DEEP_TARGETS[5]);
+    expect(targetDef(DEEP_TARGETS[5]!.id)).toBe(DEEP_TARGETS[5]);
   });
 
-  it('a warren raids its own depth\'s places and those above it in the band, and nothing on the surface', () => {
+  it("a warren raids its own depth's places and those above it in the band, and nothing on the surface", () => {
     const s = deep(2);
     const t = T0 + DAY;
     const places = deepPlaces(s);
     expect(places.map((p) => p.deep!.band)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(places.filter((p) => !raidBlocked(s, p, t)).map((p) => p.deep!.slot)).toEqual([0, 0, 1, 1]);
-    expect(raidBlocked(s, places[4], t)).toContain('depth 3');
-    expect(raidBlocked(s, TARGETS[0], t)).toContain('surface');
+    expect(raidBlocked(s, places[4]!, t)).toContain('depth 3');
+    expect(raidBlocked(s, TARGETS[0]!, t)).toContain('surface');
     const up = game();
     up.dragon.hatched = true;
     up.dragon.size = 300;
-    expect(raidBlocked(up, DEEP_TARGETS[0], t)).toContain('Depths');
+    expect(raidBlocked(up, DEEP_TARGETS[0]!, t)).toContain('Depths');
   });
 
   it('they grow with the depth they sit at, lap after lap', () => {
     const s = deep(1);
     const quick = deepPlaces(s)[0];
-    expect(targetPower(s, quick)).toBeCloseTo(D.quickPower);
+    expect(targetPower(s, quick!)).toBeCloseTo(D.quickPower);
     const s4 = deep(4);
     const q4 = deepPlaces(s4)[0];
-    expect(targetPower(s4, q4)).toBeCloseTo(D.quickPower * dangerAt(4) / D.danger);
+    expect(targetPower(s4, q4!)).toBeCloseTo((D.quickPower * dangerAt(4)) / D.danger);
     const s13 = deep(13); // the fungal deep again
-    expect(targetPower(s13, deepPlaces(s13)[0])).toBeCloseTo(D.quickPower * dangerAt(13) / D.danger);
-    expect(deepPlaces(s13)[1].power).toBe(D.bigPower);
+    expect(targetPower(s13, deepPlaces(s13)[0]!)).toBeCloseTo((D.quickPower * dangerAt(13)) / D.danger);
+    expect(deepPlaces(s13)[1]!.power).toBe(D.bigPower);
   });
 
   it('deep loot: eggs hatch, giant-forged arms are runed kit, oil goes in the lamps', () => {
     const s = deep(10); // the magma roots
     const arms = deepPlaces(s)[1];
     const before = s.runed;
-    takeLoot(s, arms, () => 0.5);
+    takeLoot(s, arms!, () => 0.5);
     expect(s.runed).toBeGreaterThan(before);
     const c = deep(7); // the buried city
     const idle = c.idle;
-    takeLoot(c, deepPlaces(c)[0], () => 0.5);
-    expect(c.idle).toBe(idle + (targetLoot(c, deepPlaces(c)[0]).eggs ?? 0));
+    takeLoot(c, deepPlaces(c)[0]!, () => 0.5);
+    expect(c.idle).toBe(idle + (targetLoot(c, deepPlaces(c)[0]!).eggs ?? 0));
     const f = deep(1);
-    takeLoot(f, deepPlaces(f)[0], () => 0.5);
-    expect(f.oil).toBe(targetLoot(f, deepPlaces(f)[0]).oil);
+    takeLoot(f, deepPlaces(f)[0]!, () => 0.5);
+    expect(f.oil).toBe(targetLoot(f, deepPlaces(f)[0]!).oil);
   });
 
   it('the buried city always has something to read: From below', () => {
     const s = deep(7);
     s.idle = 0;
     const place = deepPlaces(s)[0];
-    expect(sendRaid(s, place.id, 0, T0 + DAY)).toBe(true);
+    expect(sendRaid(s, place!.id, 0, T0 + DAY)).toBe(true);
     const r = raidReturn(s, s.dragon.raid!.until, () => 0);
-    expect(r.lines.join()).toContain("in the lore");
+    expect(r.lines.join()).toContain('in the lore');
     expect(s.legacy.lore['below-1']).toBeDefined();
     expect(LORE.filter((p) => p.chapter === 'below').length).toBe(8);
   });
@@ -103,7 +103,7 @@ describe('runed kit', () => {
     expect(bandMight(s, 3, 2, 1, 1)).toBeCloseTo(C.kit.runed * C.trained + C.kit.iron + C.kit.none);
   });
 
-  it('is made at the bench once depth 3\'s relic is held, for platinum on top', () => {
+  it("is made at the bench once depth 3's relic is held, for platinum on top", () => {
     const s = deep(1);
     s.research.done.push('raid-gear');
     s.legacy.relics = [];
@@ -119,7 +119,7 @@ describe('runed kit', () => {
     s.idle = 10;
     s.runed = 3;
     s.gear = 5;
-    sendRaid(s, deepPlaces(s)[0].id, 10, T0 + DAY);
+    sendRaid(s, deepPlaces(s)[0]!.id, 10, T0 + DAY);
     expect([s.runed, s.gear, s.dragon.raid!.runed]).toEqual([0, 0, 3]);
     raidReturn(s, s.dragon.raid!.until, () => 0.999);
     expect([s.runed, s.gear]).toEqual([3, 5]);
@@ -163,7 +163,7 @@ describe('noise and deep raids', () => {
     s.dragon.restUntil = Infinity; // away, as far as defending goes
     const home = homeDefence(s, T0 + DAY);
     expect(home.dragon).toBe(0);
-    expect(home.watch).toBeCloseTo(home.idle / 30 * 10 * C.watch, 0);
+    expect(home.watch).toBeCloseTo((home.idle / 30) * 10 * C.watch, 0);
     s.deepRaid.at = T0 + DAY;
     s.deepRaid.warned = true;
     for (const r of ['wood', 'stone'] as const) s.res[r] = 1000;
@@ -182,7 +182,7 @@ describe('noise and deep raids', () => {
     expect(d.deepRaid.at).toBe(0);
   });
 
-  it('Watch drills and Deep tactics are only in the Depths\' tree', () => {
+  it("Watch drills and Deep tactics are only in the Depths' tree", () => {
     const s = deep(1);
     for (const id of ['watch-drills', 'deep-tactics']) {
       expect(inTree(s, researchDef(id)!)).toBe(true);
@@ -194,7 +194,7 @@ describe('noise and deep raids', () => {
 });
 
 describe('the Watch and the stair', () => {
-  it('a full Watch halves the stair\'s losses, and marches down with the warren', () => {
+  it("a full Watch halves the stair's losses, and marches down with the warren", () => {
     const s = withWatch(deep(1), 50);
     s.idle = 300;
     const lost = stairLosses(s);

@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { arrivalBoost, assign, beds, digRate, perWorker, roomMult } from '../src/game/economy';
 import { danger, mineRate } from '../src/game/expeditions';
 import { keepableAdapt } from '../src/game/forms';
-import { newRun } from '../src/game/legacy';
+import { newRun, siteOpen } from '../src/game/legacy';
 import { tripHours } from '../src/game/raids';
 import { settle, slotRooms } from '../src/game/rooms';
-import { clashes, siteOpen, sitesStep } from '../src/game/sites';
+import { clashes } from '../src/game/sites';
+import { sitesStep } from '../src/game/sites-step';
 import { targetDef } from '../src/game/data';
 import type { Discovery } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
@@ -21,7 +22,17 @@ const on = (site: string, era = 2) => {
   settle(s, site);
   return s;
 };
-const seam = (): Discovery => ({ id: 1, kind: 'copper-seam', name: 'x', left: 100, total: 100, danger: 0.01, n: 0, foundAt: T0, deathAcc: 0 });
+const seam = (): Discovery => ({
+  id: 1,
+  kind: 'copper-seam',
+  name: 'x',
+  left: 100,
+  total: 100,
+  danger: 0.01,
+  n: 0,
+  foundAt: T0,
+  deathAcc: 0,
+});
 
 describe('locked sites open only to a line carrying their trait at rank 2', () => {
   it('the volcano needs Fire-hardened 2, the sky peak Silver-tongued 2', () => {
@@ -50,8 +61,8 @@ describe('the volcano', () => {
   it('fewer greens, more meat, charcoal, richer and deadlier seams', () => {
     const v = on('volcano');
     const c = game();
-    expect(perWorker(v, 'ash-garden') / (roomMult(c, 'fields'))).toBeCloseTo(18 * S.volcanoGreens);
-    expect(perWorker(v, 'lava-grubs') / (roomMult(c, 'pens'))).toBeCloseTo(16 * S.volcanoMeat);
+    expect(perWorker(v, 'ash-garden') / roomMult(c, 'fields')).toBeCloseTo(18 * S.volcanoGreens);
+    expect(perWorker(v, 'lava-grubs') / roomMult(c, 'pens')).toBeCloseTo(16 * S.volcanoMeat);
     expect(perWorker(v, 'charcoal-pits') / roomMult(v, 'charcoal-pits')).toBe(15);
     expect(mineRate(v, seam())).toBeCloseTo(mineRate(c, seam()) * S.volcanoSeams);
     expect(danger(v, seam())).toBeCloseTo(danger(c, seam()) * S.volcanoSeamDanger);
@@ -73,7 +84,7 @@ describe('the volcano', () => {
       x.idle = 10;
       assign(x, 'den', 10);
     }
-    expect(digRate(s, 'den')).toBeCloseTo(digRate(c, 'den') * TUNING.adaptations['lava-blooded'][1]);
+    expect(digRate(s, 'den')).toBeCloseTo(digRate(c, 'den') * TUNING.adaptations['lava-blooded'][1]!);
     const m = hatched(on('volcano'), TUNING.ancientSize);
     m.dragon.form = 'platinum';
     sitesStep(m, 0, () => 0.99);
@@ -89,7 +100,7 @@ describe('the sky peak', () => {
     expect(arrivalBoost(p)).toBeCloseTo(arrivalBoost(c) * S.skyArrivals);
     const t = targetDef('village')!;
     expect(tripHours(p, t)).toBeCloseTo(tripHours(c, t) * S.skyTrips);
-    p.rooms.eyrie.size = 200;
+    p.rooms.eyrie!.size = 200;
     p.idle = 10;
     assign(p, 'eyrie', 10);
     expect(tripHours(p, t)).toBeCloseTo(tripHours(c, t) * S.skyTrips * (1 - S.eyrie.cap));

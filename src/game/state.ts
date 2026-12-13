@@ -1,8 +1,8 @@
 // Everything that is saved. Keep it plain JSON.
 
 import type { Chief } from './chief';
-import type { Focus } from './colonies';
-import { ROOMS, type MetalId, type ResourceId } from './data';
+import type { Focus } from './colony-sites';
+import { type MetalId, type ResourceId, ROOMS } from './data';
 import { TUNING } from './tuning';
 
 export type MotionSetting = 'normal' | 'low';
@@ -32,7 +32,7 @@ export interface Discovery {
   id: number;
   kind: string;
   name: string;
-  /** How much is left to take, and how much it held when found (merges add to both). */
+  /** How much is left to take, and how much it held when found. */
   left: number;
   total: number;
   /** Deaths per kobold-hour. */
@@ -400,7 +400,55 @@ export interface WorkProgress {
 }
 
 export function newLegacy(): Legacy {
-  return { run: 1, record: 0, milestones: [], ranks: {}, bought: {}, points: 0, line: [], challenge: null, gate: 0, heirTiers: {}, kogoat: newKogoatLegacy(), keepsakes: { packed: [], came: [], levels: {}, humAt: 0 }, snails: newSnailLegacy(), peakKobolds: 0, tomb: 0, stair: 0, beaten: [], found: ['farmstead', 'hamlet', 'village'], reached: [], seen: [], bestiary: [], taught: [], lore: {}, earned: [], bloodline: {}, keep: null, drop: null, era: 0, gen: 0, parent: 0, parent2: 0, hourglass: false, ancestor: 0, agesEra: 0, join: 0, joinKeep: null, site: 'old-cave', nextSite: 'old-cave', keepAdapt: null, dropAdapt: null, works: {}, committed: 0, depth: 0, stairPts: 0, stairFound: false, carryStores: 0.25, relics: [] };
+  return {
+    run: 1,
+    record: 0,
+    milestones: [],
+    ranks: {},
+    bought: {},
+    points: 0,
+    line: [],
+    challenge: null,
+    gate: 0,
+    heirTiers: {},
+    kogoat: newKogoatLegacy(),
+    keepsakes: { packed: [], came: [], levels: {}, humAt: 0 },
+    snails: newSnailLegacy(),
+    peakKobolds: 0,
+    tomb: 0,
+    stair: 0,
+    beaten: [],
+    found: ['farmstead', 'hamlet', 'village'],
+    reached: [],
+    seen: [],
+    bestiary: [],
+    taught: [],
+    lore: {},
+    earned: [],
+    bloodline: {},
+    keep: null,
+    drop: null,
+    era: 0,
+    gen: 0,
+    parent: 0,
+    parent2: 0,
+    hourglass: false,
+    ancestor: 0,
+    agesEra: 0,
+    join: 0,
+    joinKeep: null,
+    site: 'old-cave',
+    nextSite: 'old-cave',
+    keepAdapt: null,
+    dropAdapt: null,
+    works: {},
+    committed: 0,
+    depth: 0,
+    stairPts: 0,
+    stairFound: false,
+    carryStores: 0.25,
+    relics: [],
+  };
 }
 
 export interface RoomState {
@@ -428,7 +476,6 @@ export interface GameState {
   rooms: Record<string, RoomState>;
   discoveries: Discovery[];
   nextDiscoveryId: number;
-  /** Exploring points toward the next discovery, and how many have been found ever. */
   /** Exploring: points toward the next discovery, discoveries made, and all the explorers have brought home. */
   explore: { points: number; found: number; brought: Partial<Record<ResourceId, number>> };
   named: NamedKobold[];
@@ -477,6 +524,10 @@ export interface GameState {
   snails: SnailRun;
   /** Evolutions not yet shown in their window: what the dragon became and what was gained. */
   evolved: Evolution[];
+  /** Rooms whose "first worker" line has been told this run (the chronicle only keeps the last lines, so it can't be asked). */
+  told: string[];
+  /** The last happening, so the next one isn't the same (kept across reloads). */
+  lastHappening: string;
 }
 
 export interface Evolution {
@@ -485,7 +536,26 @@ export interface Evolution {
 }
 
 export function newDragon(): DragonState {
-  return { hatched: false, hatchedAt: 0, size: 0, why: null, raid: null, restUntil: 0, cooldowns: {}, raided: {}, wins: {}, lastRaid: null, seasoning: 'none', seasoned: {}, garnish: false, eaten: {}, garnishDue: 0, form: null, jewelled: false, trueForm: null };
+  return {
+    hatched: false,
+    hatchedAt: 0,
+    size: 0,
+    why: null,
+    raid: null,
+    restUntil: 0,
+    cooldowns: {},
+    raided: {},
+    wins: {},
+    lastRaid: null,
+    seasoning: 'none',
+    seasoned: {},
+    garnish: false,
+    eaten: {},
+    garnishDue: 0,
+    form: null,
+    jewelled: false,
+    trueForm: null,
+  };
 }
 
 export function emptyRes(): Record<ResourceId, number> {
@@ -494,7 +564,12 @@ export function emptyRes(): Record<ResourceId, number> {
 
 export function newGame(now: number): GameState {
   const rooms: Record<string, RoomState> = {};
-  for (const r of ROOMS) if (!r.needs && !r.site) rooms[r.id] = { size: r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart };
+  for (const r of ROOMS)
+    if (!r.needs && !r.site)
+      rooms[r.id] = {
+        size:
+          r.id === 'lair' ? TUNING.lairStart : r.id === 'den' ? TUNING.denStart : r.id === 'fields' ? TUNING.fieldsStart : TUNING.roomStart,
+      };
   return {
     res: { ...emptyRes(), ...TUNING.startStock },
     gems: {},
@@ -534,6 +609,8 @@ export function newGame(now: number): GameState {
     kogoat: newKogoatRun(),
     snails: newSnailRun(),
     evolved: [],
+    told: [],
+    lastHappening: '',
   };
 }
 
@@ -547,7 +624,32 @@ export function rng(state: GameState): () => number {
   };
 }
 
+/** One crowd kobold leaves: an idle one, else one from the biggest crew. False if there's nobody. */
+export function takeFromCrowd(state: GameState): boolean {
+  if (state.idle >= 1) {
+    state.idle -= 1;
+    return true;
+  }
+  let best = '';
+  let most = 0;
+  for (const [room, n] of Object.entries(state.crews))
+    if (n >= 1 && n > most) {
+      best = room;
+      most = n;
+    }
+  if (!best) return false;
+  state.crews[best] = most - 1;
+  return true;
+}
+
 export function addChronicle(state: GameState, t: number, text: string) {
   state.chronicle.push({ t, text });
   if (state.chronicle.length > CHRONICLE_MAX) state.chronicle.splice(0, state.chronicle.length - CHRONICLE_MAX);
+}
+
+export const DEPTHS = 'depths';
+
+/** How deep this warren is (0 on the surface). */
+export function depthOf(state: GameState): number {
+  return state.legacy.site === DEPTHS ? Math.max(1, state.legacy.depth) : 0;
 }

@@ -3,7 +3,7 @@ import { bandTop, depthDanger, depthDone, depthsStep, goalSize, runedKnown, seam
 import { carryPlan, loads, moveDown, stairLosses } from '../src/game/descend';
 import { newRun, newRunInDepths } from '../src/game/legacy';
 import { hardiness } from '../src/game/raids';
-import { sitesStep } from '../src/game/sites';
+import { sitesStep } from '../src/game/sites-step';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
@@ -53,21 +53,21 @@ describe('going down', () => {
     expect(hardiness(n)).toBeGreaterThan(1);
   });
 
-  it('finishing a depth earns a Darksight rank; Darksight cuts the Depths\' danger', () => {
+  it("finishing a depth earns a Darksight rank; Darksight cuts the Depths' danger", () => {
     const s = deep(1);
     finish(s);
     sitesStep(s, 0, rand);
     expect(s.legacy.earned).toContain('darksight');
     const before = depthDanger(s);
     s.legacy.bloodline.darksight = 2;
-    expect(depthDanger(s)).toBeCloseTo(before * (1 - TUNING.adaptations.darksight[1]));
+    expect(depthDanger(s)).toBeCloseTo(before * (1 - TUNING.adaptations.darksight[1]!));
   });
 
   it('moving down: everyone comes, rooms and discoveries stay behind, a few are lost on the stair', () => {
     const s = deep(1);
     s.idle = 100;
     s.crews.quarry = 10;
-    s.rooms.quarry.size = 500;
+    s.rooms.quarry!.size = 500;
     s.discoveries.push({ id: 1, kind: 'stone-shelf', name: 'x', left: 100, total: 100, danger: 0, n: 5, foundAt: 0, deathAcc: 0 });
     finish(s);
     const lost = stairLosses(s);
@@ -76,13 +76,13 @@ describe('going down', () => {
     expect(lines[0]).toContain('depth 2');
     expect(s.legacy.depth).toBe(2);
     expect(s.discoveries).toEqual([]);
-    expect(s.rooms.quarry.size).toBe(TUNING.roomStart);
+    expect(s.rooms.quarry!.size).toBe(TUNING.roomStart);
     expect(s.idle + s.crews.quarry).toBe(100 + 10 + 5 - lost);
     expect(s.legacy.stairFound).toBe(false);
     expect(moveDown(s, T0)).toEqual([]);
   });
 
-  it('carrying: best worth for its weight first, with a share of the kobolds\' loads for stores', () => {
+  it("carrying: best worth for its weight first, with a share of the kobolds' loads for stores", () => {
     const s = deep(1);
     s.idle = 0;
     s.dragon.size = 10; // carries 10 × 40 × 2 = 800 weight

@@ -6,6 +6,7 @@
 // - loads each picture only when it's first needed
 // - stops completely while the tab or window is hidden
 
+import { nth } from '../game/dice';
 import type { GameState } from '../game/state';
 import { paintBand, type TileName, type Tiles } from './backdrop';
 import { bubbleOps, Chatter } from './chatter';
@@ -189,7 +190,10 @@ export class Renderer {
       const img = this.image(o.sprite);
       if (!img?.complete || img.naturalWidth === 0) return null; // not loaded yet: draw the layers one by one meanwhile
     }
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const o of ops) {
       const d = SPRITES[o.sprite];
       const k = d?.scale ?? 1;
@@ -223,10 +227,11 @@ export class Renderer {
       }
     }
     for (let i = 0; i < ops.length; i++) {
-      const g = ops[i].group;
+      const op = nth(ops, i);
+      const g = op.group;
       if (g) {
         let j = i;
-        while (j + 1 < ops.length && ops[j + 1].group === g) j++;
+        while (j + 1 < ops.length && ops[j + 1]?.group === g) j++;
         const run = ops.slice(i, j + 1);
         const pic = this.group(g, run);
         if (pic) ctx.drawImage(pic.canvas, pic.x, pic.y);
@@ -234,7 +239,7 @@ export class Renderer {
         i = j;
         continue;
       }
-      this.drawOp(ctx, ops[i]);
+      this.drawOp(ctx, op);
     }
     this.draws++;
   }
