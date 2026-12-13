@@ -5,7 +5,7 @@
 // (its tier), whatever else has been done.
 // Multiplying bonuses multiply with each other, so nothing ever reaches 0.
 
-import { depthOf } from './depths';
+import { depthOf } from './state';
 import type { ResourceId } from './data';
 import { challengeOn, hasMilestone, loreCost } from './heirlooms';
 import type { GameState } from './state';

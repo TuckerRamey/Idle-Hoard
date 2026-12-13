@@ -3,8 +3,8 @@
 
 import { KOBOLD_NAMES } from './chief';
 import { ODDITIES } from './oddities';
-import { chiefRate, inRoom, population, shinyRate, store } from './economy';
-import { roomFor } from './rooms';
+import { chiefRate, shinyRate, store } from './economy';
+import { inRoom, population, roomFor } from './rooms';
 import { addHistory, namedIn } from './named';
 import { addChronicle, type GameState, type NamedKobold } from './state';
 

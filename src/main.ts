@@ -4,17 +4,9 @@ import './style.css';
 import type { Chief } from './game/chief';
 import { ROOMS } from './game/data';
 import { findNextLore } from './game/lore';
-import {
-  advanceTo,
-  beds,
-  foundWarren,
-  emptyAdvance,
-  mergeResult,
-  offlineCap,
-  population,
-  roomName,
-  type AdvanceResult,
-} from './game/economy';
+import { beds, foundWarren, roomName } from './game/economy';
+import { inRoom, population } from './game/rooms';
+import { type AdvanceResult, advanceTo, emptyAdvance, mergeResult, offlineCap } from './game/tick';
 import { awayHappenings, happen, happeningChance } from './game/happenings';
 import { runInSlices } from './game/slices';
 import { idleMoment, idleMomentChance } from './game/idle-moments';
@@ -40,7 +32,6 @@ import { TabsView } from './ui/tabs';
 import { LineageView } from './ui/lineage-view';
 import { newRun, newRunInDepths, newRunsOpen } from './game/legacy';
 import { researchDef } from './game/research';
-import { inRoom } from './game/economy';
 
 const TICK_MS = 1000;
 const AUTOSAVE_MS = 60_000;

@@ -3,8 +3,9 @@
 
 import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
-import { GEMS, METALS, resourceDef } from '../game/data';
-import { growRate, hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
+import { GEMS, METALS, placeName, resourceDef, targetDef } from '../game/data';
+import { hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
+import { growRate } from '../game/dragon-step';
 import {
   arrivalSteps,
   arrivalSeconds,
@@ -22,7 +23,6 @@ import {
 } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
-import { placeName, targetDef } from '../game/data';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';

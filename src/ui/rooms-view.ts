@@ -2,42 +2,71 @@
 // what it fits; the rest dig it bigger.
 
 import { bareRoom } from '../game/words';
-import { ROOMS, type ResourceId, type RoomDef } from '../game/data';
+import { kindOf, type ResourceId, type RoomDef, roomDef, ROOMS } from '../game/data';
 import {
+  arrivalSeconds,
   assign,
+  assignDig,
   beds,
   capacity,
   digBlocked,
   digCost,
   digRate,
-  fits,
-  nextSpotAt,
+  fieldsFree,
   food,
-  population,
-  roomOutput,
-  roomSize,
-  spare,
-  working,
   hoardPaces,
   lairFree,
+  nextSpotAt,
   roomMult,
-  fieldsFree,
-  arrivalSeconds,
+  roomOutput,
+  subOutOfRoom,
+} from '../game/economy';
+import {
+  archiveBoost,
+  buildSubroom,
   crewCap,
   crewFull,
-  assignDig,
-  subOutOfRoom,
+  deepDigMult,
+  digKey,
+  eyrieCut,
+  fits,
+  forgeIronCut,
+  forgeSpeed,
+  freeSlots,
+  hasDigCrew,
+  kitchenCut,
+  nextDepth,
+  nurseryBoost,
+  parentOf,
+  population,
+  refitCost,
+  refitWait,
+  roomChoices,
+  roomSize,
+  scryingBoost,
+  setTrade,
+  slotCount,
+  slotRooms,
+  slotSources,
+  spare,
+  subBlocked,
+  subChoices,
+  subCost,
+  subRooms,
+  TRADE_GOODS,
   waitingIn,
-} from '../game/economy';
+  warCampCut,
+  working,
+} from '../game/rooms';
 import { onDiscoveries } from '../game/expeditions';
-import { depthOf } from '../game/depths';
+import { addChronicle, depthOf } from '../game/state';
 import { flooded, litShare, oilMade, oilNeed } from '../game/light';
 import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
 import { homeDefence } from '../game/defence';
 import { watchFull } from '../game/descend';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
-import { TUNING } from '../game/tuning';
+import { TUNING, TUNING as T } from '../game/tuning';
 import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
@@ -45,43 +74,7 @@ import { stepPicker, stepSize } from './step';
 import { KOGOAT_ICON, SNAIL_ICON, STONE_ICON, WOOD_ICON } from './icons';
 import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn, snailsOff } from '../game/snails';
-import { addChronicle } from '../game/state';
-import {
-  archiveBoost,
-  buildRoom,
-  changeBlocked,
-  forgeIronCut,
-  forgeSpeed,
-  deepDigMult,
-  freeSlots,
-  kitchenCut,
-  nextDepth,
-  nurseryBoost,
-  refitCost,
-  refitWait,
-  roomChoices,
-  scryingBoost,
-  eyrieCut,
-  setTrade,
-  slotCount,
-  slotRooms,
-  slotSources,
-  swapRoom,
-  TRADE_GOODS,
-  tradeOf,
-  tradeRate,
-  warCampCut,
-  buildSubroom,
-  digKey,
-  hasDigCrew,
-  parentOf,
-  subBlocked,
-  subChoices,
-  subCost,
-  subRooms,
-} from '../game/rooms';
-import { kindOf, roomDef } from '../game/data';
-import { TUNING as T } from '../game/tuning';
+import { buildRoom, changeBlocked, swapRoom, tradeOf, tradeRate } from '../game/room-actions';
 
 const MAKES: Partial<Record<string, ResourceId>> = { fields: 'greens', pens: 'meat', grove: 'wood', quarry: 'stone' };
 const SNAIL_FOLD_KEY = 'idle-hoard.snails-folded';

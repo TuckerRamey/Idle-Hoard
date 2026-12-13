@@ -6,11 +6,10 @@
 // beneath it (see layout.ts). Each room shows its kobolds at their job, and
 // its spare kobolds digging at the dig face on its right.
 
-import { GEMS, HOARD_SIZE_THRESHOLDS } from '../game/data';
+import { GEMS, HOARD_SIZE_THRESHOLDS, kindOf } from '../game/data';
 import { look } from '../game/dragon';
-import { digBlocked, hoardValue, inRoom, spare, working } from '../game/economy';
-import { refitting, subroomIn } from '../game/rooms';
-import { kindOf } from '../game/data';
+import { digBlocked, hoardValue } from '../game/economy';
+import { inRoom, refitting, spare, subroomIn, working } from '../game/rooms';
 import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
 import { namedIn } from '../game/named';
 import { ratio, tiers } from '../game/shaman';

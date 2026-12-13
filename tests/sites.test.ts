@@ -1,15 +1,18 @@
 // Sites (plan section 2): the vent, the bog and the ruin, their rooms, rules,
 // goals and adaptations, and the true forms at Ancient.
 import { describe, expect, it } from 'vitest';
-import { assign, digRate, eatPerKobold, perWorker, pensGreens, roomMult, shine, tick } from '../src/game/economy';
+import { assign, digRate, eatPerKobold, pensGreens, perWorker, roomMult, shine } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { siteChance } from '../src/game/colonies';
 import { danger, mineRate } from '../src/game/expeditions';
 import { inheritBloodline, formName } from '../src/game/forms';
-import { newRun } from '../src/game/legacy';
+import { newRun, siteOpen } from '../src/game/legacy';
 import { raidOdds } from '../src/game/raids';
-import { changeBlocked, roomFor, settle, slotRooms } from '../src/game/rooms';
+import { roomFor, settle, slotRooms } from '../src/game/rooms';
+import { changeBlocked } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
-import { goalDone, siteOpen, sitesStep } from '../src/game/sites';
+import { goalDone } from '../src/game/sites';
+import { sitesStep } from '../src/game/sites-step';
 import { targetDef } from '../src/game/data';
 import type { Discovery, GameState } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';

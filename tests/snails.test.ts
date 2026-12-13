@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { capacity, digCost, roomSize, tick } from '../src/game/economy';
-import { buyRank, newRun, noteRaidWin } from '../src/game/legacy';
+import { capacity, digCost } from '../src/game/economy';
+import { roomSize } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
+import { buyRank, newRun } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { deserialize, serialize } from '../src/game/save';
 import { JAR_ID, setSnailReserve, shuffleSnails, snailCap, snailFloor, snailsActive, snailsIn, snailStep } from '../src/game/snails';
 import type { GameState } from '../src/game/state';

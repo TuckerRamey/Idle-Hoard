@@ -3,7 +3,7 @@
 
 import { gameNow } from '../game/clock';
 import { roomName } from '../game/economy';
-import { isSiteSeat } from '../game/colonies';
+import { isSiteSeat } from '../game/colony-sites';
 import { thePlace } from '../game/fears';
 import { CRAFTER, appoint, appointedSeat, demote, elderBonus, emptySeats, fullName, seatName, seats } from '../game/named';
 import { addChronicle } from '../game/state';

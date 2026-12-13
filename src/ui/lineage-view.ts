@@ -25,7 +25,22 @@ import {
   needsDrop,
   needsDropAdapt,
 } from '../game/forms';
-import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, SITES, siteDef, siteOpen, TRUE_FORMS, trueFormDef } from '../game/sites';
+import { adaptLine, adaptName, adaptRank, goalDone, isAdaptation, siteDef, SITES, TRUE_FORMS, trueFormDef } from '../game/sites';
+import {
+  buyRank,
+  commitCap,
+  commitCost,
+  commitToWork,
+  failChallenge,
+  legacyCard,
+  newRunsOpen,
+  pourTomb,
+  runGateText,
+  sendDownStair,
+  siteOpen,
+  spareGreens,
+  spendablePoints,
+} from '../game/legacy';
 import type { MetalId } from '../game/data';
 import { aOrAn } from '../game/words';
 import { gameNow } from '../game/clock';
@@ -52,20 +67,6 @@ import {
   scaleMeat,
   type BoostId,
 } from '../game/heirlooms';
-import {
-  commitCap,
-  commitCost,
-  commitToWork,
-  failChallenge,
-  legacyCard,
-  newRunsOpen,
-  runGateText,
-  pourTomb,
-  sendDownStair,
-  spareGreens,
-  spendablePoints,
-  buyRank,
-} from '../game/legacy';
 import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered } from '../game/works';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
 import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';

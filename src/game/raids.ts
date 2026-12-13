@@ -7,16 +7,16 @@
 
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
-import { gemFits, population, store } from './economy';
+import { gemFits, store } from './economy';
+import { eyrieCut, population, warCampCut } from './rooms';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
-import { noteRaidWin } from './legacy';
+import { noteRaidWin } from './challenges';
 import { loreFromRaid } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
 import { mult } from './research';
-import { eyrieCut, warCampCut } from './rooms';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import type { GameState } from './state';

@@ -1,27 +1,25 @@
-import { buyRank } from '../src/game/legacy';
+import { buyRank, legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 // A scripted player, for balance. It checks in every `every` seconds and makes
 // the choices a reasonable player would: new kobolds go where they're needed
 // (the game's own "where needed"), full rooms get a digger, the den and lair
 // are dug when they fill, the cheapest research is picked, discoveries are
 // worked, and the dragon raids the strongest place it can win at.
 
-import { advanceTo, assign, foundWarren, beds, digBlocked, fits, food, inRoom, perWorker, population } from '../src/game/economy';
+import { assign, beds, digBlocked, food, foundWarren, hoardValue, perWorker, shine } from '../src/game/economy';
+import { fits, inRoom, population } from '../src/game/rooms';
+import { advanceTo } from '../src/game/tick';
 import { meatGrowing } from '../src/game/dragon';
 import { assignDiscovery, danger } from '../src/game/expeditions';
-import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src/game/research';
+import { available, projectCost, RESEARCH, shortOf, startResearch, unlocked } from '../src/game/research';
 import { raidBlocked, raidOdds, raidsOpen, sendRaid } from '../src/game/raids';
-import { roomOpen } from '../src/game/named';
+import { appoint, elderOf, roomOpen } from '../src/game/named';
 import { TARGETS } from '../src/game/data';
 import { newGame, type GameState } from '../src/game/state';
-import { hoardValue } from '../src/game/economy';
 import { setCraft } from '../src/game/craft';
-import { unlocked } from '../src/game/research';
 import { choosePerk } from '../src/game/perks';
-import { colonyKobolds, colonyRoom, foundColony, setFocus, siteSeat } from '../src/game/colonies';
-import { appoint, elderOf } from '../src/game/named';
+import { colonyKobolds, colonyRoom, foundColony, setFocus } from '../src/game/colonies';
+import { siteSeat } from '../src/game/colony-sites';
 import { BOOSTS, hasMilestone, heirloomTier, milestoneDef, rankCost } from '../src/game/heirlooms';
-import { legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
-import { shine } from '../src/game/economy';
 
 export interface SimReport {
   hatchHours: number | null;

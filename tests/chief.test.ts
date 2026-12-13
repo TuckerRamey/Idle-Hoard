@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { advanceTo, appeal, arrivalBoost, chiefRate, digRate, foundWarren, generalMult } from '../src/game/economy';
+import { appeal, arrivalBoost, chiefRate, digRate, foundWarren, generalMult } from '../src/game/economy';
+import { advanceTo } from '../src/game/tick';
 import { CHIEF_PERKS, chiefPerksEarned, chooseChiefPerk, offerChiefPerk } from '../src/game/perks';
 import { targetLoot } from '../src/game/raids';
 import { TARGETS } from '../src/game/data';

@@ -7,23 +7,22 @@
 // later are here too: what each one's workers do. Most of them are
 // subrooms now (T, 6 Dec): see the subrooms section below.
 
-import { kindOf, placeName, ROOMS, roomDef, targetDef, type ResourceId, type RoomDef } from './data';
-import { aRoom, bareRoom } from './words';
-import { capacity, crewCap, population, subSpace, working } from './economy';
-import { fullName, roomOpen } from './named';
-import { researchDef, unlocked } from './research';
-import { shuffleSnails } from './snails';
-import { siteDef } from './sites';
-import type { GameState } from './state';
-import { HOUR, TUNING } from './tuning';
-import { workActive } from './works';
+import { kindOf, placeName, type ResourceId, roomDef, type RoomDef, ROOMS, targetDef } from './data';
 import { bandOf, depthRooms } from './depths';
+import { elderOf, namedIn, roomOpen } from './named';
+import { perkCount } from './perks';
+import { researchDef, unlocked } from './research';
+import { siteDef } from './sites';
+import { depthOf, type GameState } from './state';
+import { HOUR, TUNING } from './tuning';
+import { aRoom, bareRoom } from './words';
+import { workActive } from './works';
 
 /** What the trading post can swap. Metals stay on the hoard. */
 export const TRADE_GOODS: ResourceId[] = ['wood', 'stone', 'greens', 'meat', 'iron'];
 
-const SLOTS = TUNING.slots;
-const NEW = TUNING.newRooms;
+export const SLOTS = TUNING.slots;
+export const NEW = TUNING.newRooms;
 
 /** The warren's work rooms, in the order they're listed. */
 export function slotRooms(state: GameState): RoomDef[] {
@@ -112,12 +111,12 @@ export function roomNeeds(def: RoomDef): string {
 }
 
 /** "It takes 12,000 mushroom wood and 8,000 stone." */
-function costText(c: { wood: number; stone: number }): string {
+export function costText(c: { wood: number; stone: number }): string {
   return `It takes ${c.wood.toLocaleString('en-US')} mushroom wood and ${c.stone.toLocaleString('en-US')} stone.`;
 }
 
 /** "The archive", "The ash pits", "The watch": a room's name to start a sentence. */
-function roomThe(name: string): string {
+export function roomThe(name: string): string {
   const n = name.toLowerCase().replace(/^the /, '');
   return `The ${n}`;
 }
@@ -142,86 +141,12 @@ export function refitCost(state?: GameState, swap = false): { wood: number; ston
   return { wood: Math.round(SLOTS.refit.wood * k), stone: Math.round(SLOTS.refit.stone * k) };
 }
 
-function pay(state: GameState, swap: boolean): boolean {
+export function pay(state: GameState, swap: boolean): boolean {
   const c = refitCost(state, swap);
   if (state.res.wood < c.wood || state.res.stone < c.stone) return false;
   state.res.wood -= c.wood;
   state.res.stone -= c.stone;
   return true;
-}
-
-/** Why a room can't be built or swapped in, or null. */
-export function changeBlocked(state: GameState, to: string, from?: string): string | null {
-  const def = roomDef(to);
-  if (!def?.slot) return 'No such room.';
-  if (state.rooms[to]) return `The warren already has ${aRoom(def.name)}.`;
-  if (!roomUnlocked(state, to)) {
-    if (def.site) return `Only at ${siteDef(def.site).name.toLowerCase()}.`;
-    if (!def.needs) return `${siteDef(state.legacy.site).name} has no ${bareRoom(def.name)}.`;
-    return `Not open yet: ${roomNeeds(def)}.`;
-  }
-  const same = def.kind && roomFor(state, def.kind);
-  if (same && same !== from && state.rooms[same]) return `The ${bareRoom(roomDef(same)!.name)} already does that job.`;
-  if (from) {
-    if (!roomDef(from)?.slot || !state.rooms[from]) return 'No such room to swap.';
-    if (refitting(state, from)) return 'That room is still being refitted.';
-    if (kindOf(from) === 'fields' && state.legacy.committed > 0)
-      return 'The kobolds committed to the grand work need these greens until the send-off.';
-  }
-  const c = refitCost(state, !!from);
-  if (state.res.wood < c.wood || state.res.stone < c.stone) return costText(c);
-  return null;
-}
-
-/** Dig a new room into a free slot. It starts at the usual size and opens once refitted. Returns a chronicle line, or null. */
-export function buildRoom(state: GameState, id: string, t: number): string | null {
-  if (changeBlocked(state, id) || !pay(state, false)) return null;
-  // its place in line: past the starting rooms, a step deeper for each (sources take steps off when it's dug)
-  const deep = Math.max(0, slotRooms(state).length + 1 - SLOTS.start);
-  state.rooms[id] = { size: TUNING.roomStart, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
-  shuffleSnails(state);
-  const def = roomDef(id)!;
-  return `The kobolds started fitting out ${aRoom(def.name)}. It will be ready in ${refitWait()}.`;
-}
-
-/**
- * Turn a room into another kind in place. It keeps its size and its crowd,
- * who take up the new job once it's refitted. A named kobold there goes back
- * to the crowd: the seat they held is gone.
- */
-export function swapRoom(state: GameState, from: string, to: string, t: number): string | null {
-  if (changeBlocked(state, to, from) || !pay(state, true)) return null;
-  const old = roomDef(from)!;
-  const def = roomDef(to)!;
-  const lost = dropSubroom(state, from);
-  // it keeps the old room's place, and so its depth
-  const deep = state.rooms[from].deep;
-  state.rooms[to] = { size: state.rooms[from].size, refit: t + SLOTS.refitHours * HOUR * 1000, ...(deep ? { deep } : {}) };
-  delete state.rooms[from];
-  const crowd = state.crews[from] ?? 0;
-  delete state.crews[from];
-  // its dig crew goes on digging the same room
-  const diggers = state.crews[digKey(from)] ?? 0;
-  delete state.crews[digKey(from)];
-  if (diggers) state.crews[digKey(to)] = diggers;
-  const left: string[] = [];
-  state.named = state.named.filter((k) => {
-    if (k.room !== from) return true;
-    left.push(fullName(k));
-    return false;
-  });
-  // a room with a crew cap (the nursery, the kitchen...) takes only that many; the rest go idle
-  const most = crewCap(state, to);
-  const into = Math.min(crowd + left.length, most);
-  state.crews[to] = into;
-  state.idle += crowd + left.length - into;
-  delete state.candidates[from];
-  if (state.newcomer === from) state.newcomer = to;
-  if (state.kogoat.room === from) state.kogoat.room = 'lair';
-  shuffleSnails(state);
-  const who = left.length ? ` ${left.join(' and ')} went back to the crowd: the ${bareRoom(old.name)} needs no elder now.` : '';
-  const gone = lost ? ` The ${lost.toLowerCase()} inside it went too, and its kobolds are idle.` : '';
-  return `${roomThe(old.name)} is being refitted as ${aRoom(def.name)}. It will be ready in ${refitWait()}.${who}${gone}`;
 }
 
 /** Settle a new warren on a site: its five starting rooms, the greens room at the moss fields' starting size. */
@@ -294,71 +219,6 @@ export function buildSubroom(state: GameState, id: string, t: number): string | 
   return `The kobolds started fitting out ${aRoom(def.name)} in the ${bareRoom(roomDef(parentOf(state, id))!.name)}. It will be ready in ${refitWait()}.`;
 }
 
-/** Take out a room's subroom (its parent is going): its kobolds go idle. Returns its name, or null. */
-export function dropSubroom(state: GameState, room: string): string | null {
-  const sub = subroomIn(state, room);
-  if (!sub) return null;
-  delete state.rooms[sub.id];
-  state.idle += state.crews[sub.id] ?? 0;
-  delete state.crews[sub.id];
-  for (const k of state.named) if (k.room === sub.id) k.room = 'idle';
-  delete state.candidates[sub.id];
-  if (state.newcomer === sub.id) state.newcomer = 'auto';
-  if (state.kogoat.room === sub.id) state.kogoat.room = 'lair';
-  return sub.name;
-}
-
-/**
- * After loading a save. Rooms that were full rooms before subrooms (a size of
- * their own) become subrooms in their parent: their slot is freed and their
- * crew moves with them. With no parent to sit in, or a parent already holding
- * one (the Depths' den keeps its brood room), the room is refunded and its
- * kobolds go idle. The Depths' brood room took a slot, so the rooms dug after
- * it sit a step shallower. Then every subroom's crew is cut to its spots.
- */
-export function loadSubrooms(state: GameState) {
-  const subs = ROOMS.filter((r) => r.parent && state.rooms[r.id]).sort((a, b) => Number(b.id === 'brood') - Number(a.id === 'brood'));
-  for (const def of subs) {
-    const r = state.rooms[def.id];
-    if (!(r.size > 0)) continue;
-    if (def.id === 'brood')
-      for (const id in state.rooms) {
-        const o = state.rooms[id];
-        if (!o.deep) continue;
-        if (o.deep > 1) o.deep -= 1;
-        else delete o.deep;
-      }
-    const parent = parentOf(state, def.id);
-    const taken = subRooms(state).some((x) => x.id !== def.id && parentOf(state, x.id) === parent && !(state.rooms[x.id].size > 0));
-    if (!roomOpen(state, parent) || taken) {
-      const c = subCost();
-      state.res.wood += c.wood;
-      state.res.stone += c.stone;
-      delete state.rooms[def.id];
-      state.idle += state.crews[def.id] ?? 0;
-      delete state.crews[def.id];
-      for (const k of state.named) if (k.room === def.id) k.room = 'idle';
-      if (state.newcomer === def.id) state.newcomer = 'auto';
-      continue;
-    }
-    state.rooms[def.id] = r.refit ? { size: 0, refit: r.refit } : { size: 0 };
-  }
-  for (const def of subRooms(state)) {
-    const most = Math.min(crewCap(state, def.id), subSpace(state, parentOf(state, def.id)));
-    const n = state.crews[def.id] ?? 0;
-    if (n > most) {
-      state.idle += n - most;
-      state.crews[def.id] = most;
-    }
-  }
-  // dig crews of rooms that can't have one go idle
-  for (const key of Object.keys(state.crews))
-    if (key.startsWith('dig:') && !hasDigCrew(state, key.slice(4))) {
-      state.idle += state.crews[key];
-      delete state.crews[key];
-    }
-}
-
 /** Where a room's dig crew is kept among the crews: kobolds who only dig, even while there are working spots free. */
 export const digKey = (room: string) => `dig:${room}`;
 
@@ -393,11 +253,6 @@ export const warCampCut = (s: GameState) => perWorker(s, 'war-camp', NEW.warCamp
 /** Raids this much sooner: the sky peak's eyrie. */
 export const eyrieCut = (s: GameState) => perWorker(s, 'eyrie', TUNING.sites.eyrie);
 
-/** The trading post's swap, defaulting to stone for wood. */
-export function tradeOf(state: GameState): { from: ResourceId; to: ResourceId } {
-  return state.rooms['trading-post']?.trade ?? { from: 'stone', to: 'wood' };
-}
-
 export function setTrade(state: GameState, from: ResourceId, to: ResourceId): boolean {
   const r = state.rooms['trading-post'];
   if (!r || from === to || !TRADE_GOODS.includes(from) || !TRADE_GOODS.includes(to)) return false;
@@ -405,45 +260,105 @@ export function setTrade(state: GameState, from: ResourceId, to: ResourceId): bo
   return true;
 }
 
-/** Goods the traders buy an hour at full pace (each costs `ratio` of the surplus). */
-export function tradeRate(state: GameState): number {
-  return working(state, 'trading-post') * NEW.trade.perHour;
-}
-
-/** Kobolds the pit trains an hour at full pace. */
-export function trainRate(state: GameState): number {
-  return working(state, 'training-pit') / NEW.trainHours;
-}
-
-/**
- * `h` hours of the new rooms' work (slowed by food, `f`): refits finishing,
- * the traders and the training pit. `keep` stores a good
- * and returns how much fit.
- */
-export function roomsStep(state: GameState, h: number, f: number, at: number, keep: (res: ResourceId, n: number) => number): string[] {
-  const out: string[] = [];
-  for (const def of [...slotRooms(state), ...subRooms(state)]) {
-    const r = state.rooms[def.id];
-    if (r.refit && at >= r.refit) {
-      delete r.refit;
-      out.push(`The ${bareRoom(def.name)} is ready. The ${def.worker}s have started work.`);
-    }
-  }
-  // the traders
-  if (state.rooms['trading-post'] && !refitting(state, 'trading-post')) {
-    const { from, to } = tradeOf(state);
-    const want = Math.min(tradeRate(state) * f * h, state.res[from] / NEW.trade.ratio, Math.max(0, capacity(state, to) - state.res[to]));
-    if (want > 0) {
-      const got = keep(to, want);
-      state.res[from] = Math.max(0, state.res[from] - got * NEW.trade.ratio);
-    }
-  }
-  // the training pit: never more trained than there are kobolds at home
-  state.trained = Math.min(state.trained + trainRate(state) * f * h, Math.max(0, population(state) - (state.dragon.raid?.sent ?? 0)));
-  return out;
-}
-
 /** Helper for the Rooms tab: the trainers' line. */
 export function trainedLine(state: GameState): string {
   return `${Math.floor(state.trained)} kobolds trained. Raiders who trained here fight ×${TUNING.combat.trained} as hard.`;
+}
+
+// ---------- who's in the rooms ----------
+
+/** Every kobold in the warren, named or not (not counting the Chief). */
+export function population(state: GameState): number {
+  let n = state.idle + state.named.length + (state.dragon.raid?.sent ?? 0);
+  for (const c of Object.values(state.crews)) n += c;
+  for (const d of state.discoveries) n += d.n;
+  return n;
+}
+
+/** Everyone put in a room: the crowd plus named kobolds. */
+export function inRoom(state: GameState, room: string): number {
+  return (state.crews[room] ?? 0) + namedIn(state, room).length;
+}
+
+export function roomSize(state: GameState, room: string): number {
+  return state.rooms[room]?.size ?? 0;
+}
+
+/** Working spots a room's size gives, before any subroom takes some. */
+export function rawFits(state: GameState, room: string): number {
+  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
+}
+
+/**
+ * The spots a room has for a subroom: its working spots, or for the den
+ * (which has beds, not spots) its size at the usual paces a worker. The den's
+ * subroom takes no beds.
+ */
+export function subSpace(state: GameState, room: string): number {
+  if (!roomOpen(state, room)) return 0;
+  // the buried city's den has room for twice the brood
+  const city = room === 'den' && depthOf(state) > 0 && bandOf(state.legacy.depth) === 2 ? TUNING.depths.cityBrood : 1;
+  return Math.floor(rawFits(state, room) * city + 1e-9);
+}
+
+/** Spots a room's subroom is using (none while it's being fitted out). */
+function subUse(state: GameState, room: string): number {
+  const sub = subroomIn(state, room);
+  if (!sub || refitting(state, sub.id)) return 0;
+  return Math.min(inRoom(state, sub.id), subSpace(state, room));
+}
+
+/** How many can work a room at once. The lair and den have no work: everyone there digs. A subroom works in its parent's spots, and takes them first. */
+export function fits(state: GameState, room: string): number {
+  const def = roomDef(room);
+  if (!def?.makes) return 0;
+  if (def.parent) return subSpace(state, parentOf(state, room));
+  return Math.max(0, rawFits(state, room) - subUse(state, room));
+}
+
+export function working(state: GameState, room: string): number {
+  // a room being refitted doesn't work yet
+  if (refitting(state, room)) return 0;
+  return Math.min(inRoom(state, room), fits(state, room));
+}
+
+/** Kobolds in a room beyond what it fits, and its dig crew. They dig it bigger. */
+export function spare(state: GameState, room: string): number {
+  // kobolds in a room being refitted wait for it rather than dig; a subroom is dug from its parent
+  if (refitting(state, room) || roomDef(room)?.parent) return 0;
+  // the den's elder looks after the den rather than digging it
+  const elder = room === 'den' && elderOf(state, 'den') ? 1 : 0;
+  return Math.max(0, inRoom(state, room) - elder - fits(state, room)) + (state.crews[digKey(room)] ?? 0);
+}
+
+/** A subroom's kobolds beyond the spots its parent has: they wait. */
+export function waitingIn(state: GameState, room: string): number {
+  if (!roomDef(room)?.parent || refitting(state, room)) return 0;
+  return Math.max(0, inRoom(state, room) - fits(state, room));
+}
+
+/**
+ * The most kobolds that can be put in a room, or Infinity. A room with a
+ * capped bonus (the nursery, kitchen, archive, dwarf forge, scrying pool and
+ * war camp) takes only as many as its bonus counts (its cap ÷ each one's share).
+ */
+export function crewCap(_state: GameState, room: string): number {
+  const b = CREW_CAPS[room];
+  return b ? Math.round(b.cap / b.per) : Infinity;
+}
+
+const NR = TUNING.newRooms;
+/** Rooms whose bonus stops at a cap take only as many kobolds as reach it (T, 7 Dec). */
+export const CREW_CAPS: Record<string, { per: number; cap: number }> = {
+  nursery: NR.nursery,
+  kitchen: NR.kitchen,
+  archive: NR.archive,
+  'dwarf-forge': NR.forge,
+  'scrying-pool': NR.scrying,
+  'war-camp': NR.warCamp,
+};
+
+/** Is a capped room full? */
+export function crewFull(state: GameState, room: string): boolean {
+  return (state.crews[room] ?? 0) >= crewCap(state, room);
 }

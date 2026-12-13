@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { childOf, furthestEra, nextLineage } from '../src/game/bloodline';
-import { newRun, noteRaidWin } from '../src/game/legacy';
+import { newRun } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { normalize } from '../src/game/save';
 import { targetDef } from '../src/game/data';
 import { game, T0 } from './helpers';

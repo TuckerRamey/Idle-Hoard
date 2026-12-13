@@ -6,7 +6,8 @@
 // margin scale as raids: luck of ±combat.luck, and close fights cost more.
 
 import { GEMS, TARGETS, type ResourceId } from './data';
-import { hoardValue, working } from './economy';
+import { hoardValue } from './economy';
+import { working } from './rooms';
 import { pickCause, recordDeath } from './fears';
 import { allKit, bandMight, dragonPower, fightResult, lootShare, marginLoss, raidBoost, winChance, type FightResult } from './raids';
 import { mult } from './research';

@@ -3,28 +3,14 @@
 
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
-import { TARGETS, targetDef, type TargetDef } from '../game/data';
-import { deepPlaces, depthOf } from '../game/depths';
-import {
-  adultGrow,
-  growBoost,
-  meatGrowing,
-  garnishOn,
-  garnishPerDay,
-  growRate,
-  hoardNeed,
-  isAdult,
-  isJewelled,
-  jewels,
-  look,
-  meatNeed,
-  seasonCost,
-  seasoningNow,
-} from '../game/dragon';
-import { GEMS, METALS, resourceDef } from '../game/data';
+import { GEMS, METALS, resourceDef, type TargetDef, targetDef, TARGETS } from '../game/data';
+import { deepPlaces } from '../game/depths';
+import { depthOf } from '../game/state';
+import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { adultGrow, garnishOn, garnishPerDay, growRate } from '../game/dragon-step';
 import { unlocked } from '../game/research';
 import { DRAGON_FORMS, formName } from '../game/forms';
-import type { Seasoning } from '../game/state';
+import type { GameState, Seasoning } from '../game/state';
 import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
@@ -44,7 +30,6 @@ import {
   tripHours,
   winsAt,
 } from '../game/raids';
-import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';

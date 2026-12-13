@@ -6,10 +6,10 @@
 // kobolds' loads for stores instead. A few kobolds are lost on the stair.
 
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
-import { BANDS, bandOf, depthDanger, depthDone, depthOf, digDepthRooms } from './depths';
-import { fits, population, working } from './economy';
+import { bandOf, BANDS, depthDanger, depthDone, digDepthRooms } from './depths';
+import { depthOf } from './state';
+import { fits, population, settle, working } from './rooms';
 import { recordDeath } from './fears';
-import { settle } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 

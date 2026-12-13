@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assign, eatPerKobold, fieldsFree, food, roomMult } from '../src/game/economy';
 import { commitCap, commitCost, commitToWork, newRun } from '../src/game/legacy';
-import { changeBlocked, slotCount } from '../src/game/rooms';
+import { slotCount } from '../src/game/rooms';
+import { changeBlocked } from '../src/game/room-actions';
 import { keysHeld } from '../src/game/research';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';

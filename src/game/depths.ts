@@ -6,14 +6,13 @@
 // danger is worse down there and grows with each depth, and kobolds eat more.
 
 import { DEEP_TARGETS, type TargetDef } from './data';
+import { mult } from './research';
 import type { GameState } from './state';
+import { depthOf } from './state';
 import { TUNING } from './tuning';
 import { workDone } from './works';
-import { mult } from './research';
 
 const D = TUNING.depths;
-
-export const DEPTHS = 'depths';
 
 /** Does the line (this bloodline) qualify to settle in the Depths? */
 export function deepLine(bloodline: Record<string, number>): boolean {
@@ -26,11 +25,6 @@ const ADAPTATION_IDS = new Set(['fire-hardened', 'webbed-feet', 'rune-marked', '
 /** Can a warren of this era and bloodline settle in the Depths? */
 export function depthsOpen(state: GameState, era: number, bloodline: Record<string, number>): boolean {
   return workDone(state, 'gate') && era >= 3 && deepLine(bloodline);
-}
-
-/** How deep this warren is (0 on the surface). */
-export function depthOf(state: GameState): number {
-  return state.legacy.site === DEPTHS ? Math.max(1, state.legacy.depth) : 0;
 }
 
 /** Every danger down here: ×1.5 at depth 1 and ×1.2 more a depth. */

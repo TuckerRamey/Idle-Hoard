@@ -8,8 +8,10 @@
 
 import { DEEP_TARGETS, RESOURCES, type TargetDef } from './data';
 import { defendHome } from './defence';
-import { bandOf, depthDanger, depthOf } from './depths';
-import { hoardValue, population, spare } from './economy';
+import { bandOf, depthDanger } from './depths';
+import { depthOf } from './state';
+import { hoardValue } from './economy';
+import { population, spare } from './rooms';
 import { loreFromBelow } from './lore';
 import { resultWords, takeLoot } from './raids';
 import type { GameState } from './state';

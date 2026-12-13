@@ -1,8 +1,8 @@
 // Everything that is saved. Keep it plain JSON.
 
 import type { Chief } from './chief';
-import type { Focus } from './colonies';
-import { ROOMS, type MetalId, type ResourceId } from './data';
+import type { Focus } from './colony-sites';
+import { type MetalId, type ResourceId, ROOMS } from './data';
 import { TUNING } from './tuning';
 
 export type MotionSetting = 'normal' | 'low';
@@ -627,4 +627,11 @@ export function rng(state: GameState): () => number {
 export function addChronicle(state: GameState, t: number, text: string) {
   state.chronicle.push({ t, text });
   if (state.chronicle.length > CHRONICLE_MAX) state.chronicle.splice(0, state.chronicle.length - CHRONICLE_MAX);
+}
+
+export const DEPTHS = 'depths';
+
+/** How deep this warren is (0 on the surface). */
+export function depthOf(state: GameState): number {
+  return state.legacy.site === DEPTHS ? Math.max(1, state.legacy.depth) : 0;
 }

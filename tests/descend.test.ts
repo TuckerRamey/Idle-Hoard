@@ -3,7 +3,7 @@ import { bandTop, depthDanger, depthDone, depthsStep, goalSize, runedKnown, seam
 import { carryPlan, loads, moveDown, stairLosses } from '../src/game/descend';
 import { newRun, newRunInDepths } from '../src/game/legacy';
 import { hardiness } from '../src/game/raids';
-import { sitesStep } from '../src/game/sites';
+import { sitesStep } from '../src/game/sites-step';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';

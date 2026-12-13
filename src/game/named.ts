@@ -15,7 +15,7 @@ import { mult, unlocked } from './research';
 import type { GameState, NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount, perksForSeat } from './perks';
-import { isSiteSeat, siteSeat, wardenTitle } from './colonies';
+import { isSiteSeat, siteSeat, wardenTitle } from './colony-sites';
 import { perkCap } from './forms';
 
 export const HAT_COUNT = 6;

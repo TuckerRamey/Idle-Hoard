@@ -1,20 +1,25 @@
 // Subrooms and dig crews (T, 6 Dec; built 9 Dec): a subroom sits inside its
 // parent, takes no slot and works in the parent's spots; a dig crew only digs.
 import { describe, expect, it } from 'vitest';
-import { assign, assignDig, digRate, fits, population, spare, subOutOfRoom, tick, working } from '../src/game/economy';
+import { assign, assignDig, digRate, subOutOfRoom } from '../src/game/economy';
 import {
   buildSubroom,
   digKey,
+  fits,
   freeSlots,
   parentOf,
+  population,
   slotRooms,
+  spare,
   subBlocked,
   subChoices,
   subCost,
   subroomIn,
   subRooms,
-  swapRoom,
+  working,
 } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
+import { swapRoom } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';

@@ -6,8 +6,7 @@
 import { elderOf, CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
-import { forgeIronCut, forgeSpeed } from './rooms';
-import { working } from './economy';
+import { forgeIronCut, forgeSpeed, working } from './rooms';
 import { adaptBonus } from './sites';
 import type { CraftMode, GameState } from './state';
 import { runedKnown } from './depths';

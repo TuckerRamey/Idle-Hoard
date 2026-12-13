@@ -14,12 +14,13 @@ import { hoardNeed } from '../src/game/dragon';
 import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
 import { DEEP_TARGETS, DISCOVERY_KINDS, roomDef, ROOMS, TARGETS } from '../src/game/data';
-import { CREW_CAPS } from '../src/game/economy';
+import { CREW_CAPS } from '../src/game/rooms';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
 import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/research';
 import { newGame } from '../src/game/state';
-import { bestFocuses, FOCUSES, focusOutput, SITE_KINDS } from '../src/game/colonies';
+import { bestFocuses, focusOutput } from '../src/game/colonies';
+import { FOCUSES, SITE_KINDS } from '../src/game/colony-sites';
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 

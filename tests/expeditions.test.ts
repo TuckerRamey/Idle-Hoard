@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { assign, capacity, digCost, fits, population, tick } from '../src/game/economy';
+import { assign, capacity, digCost } from '../src/game/economy';
+import { fits, population } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
 import { choosePerk, offerPerk } from '../src/game/perks';
 import { assignDiscovery, cacheAmount, discover, discoveryStep, exploreStep, mineRate, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';

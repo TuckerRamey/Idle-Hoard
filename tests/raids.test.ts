@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { targetDef } from '../src/game/data';
-import { population } from '../src/game/economy';
+import { population } from '../src/game/rooms';
 import { raidBlocked, raidOdds, raidReturn, raidsOpen, sendRaid } from '../src/game/raids';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';

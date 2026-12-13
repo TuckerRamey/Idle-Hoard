@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adultGrow, growRate, hoardNeed, seasonCost, seasoningNow } from '../src/game/dragon';
-import { tick } from '../src/game/economy';
+import { hoardNeed, seasonCost, seasoningNow } from '../src/game/dragon';
+import { adultGrow, growRate } from '../src/game/dragon-step';
+import { tick } from '../src/game/tick';
 import { inTree, projectCost, researchDef, tierOf } from '../src/game/research';
 import { TUNING } from '../src/game/tuning';
 import { game, hatched } from './helpers';

@@ -1,7 +1,8 @@
 // The one-line "what to aim for next" under the dragon.
 
 import { hoardNeed, isAdult, researchPacesLeft } from './dragon';
-import { food, hoardPaces, hoardValue, population, beds } from './economy';
+import { beds, food, hoardPaces, hoardValue } from './economy';
+import { population } from './rooms';
 import { researchOpen, unlocked } from './research';
 import { newRunsOpen, runGateText } from './legacy';
 import { raidsOpen } from './raids';

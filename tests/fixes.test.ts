@@ -1,7 +1,8 @@
 // Tests for the fixes from the December review: each one pins a bug that was
 // found so it can't come back.
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign } from '../src/game/economy';
+import { assign } from '../src/game/economy';
+import { advanceTo } from '../src/game/tick';
 import { discover, discoveryStep } from '../src/game/expeditions';
 import { deserialize, serialize } from '../src/game/save';
 import { rng, type Discovery } from '../src/game/state';

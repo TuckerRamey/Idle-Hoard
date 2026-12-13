@@ -13,10 +13,10 @@ import { fullName } from '../game/named';
 import { unlocked } from '../game/research';
 import type { CraftMode, Discovery, GameState } from '../game/state';
 import { $, confirmTap, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
-import { depthDone, depthOf, goalSize, stairCost } from '../game/depths';
+import { depthDone, goalSize, stairCost } from '../game/depths';
+import { addChronicle, depthOf } from '../game/state';
 import { carryPlan, moveDown, stairLosses } from '../game/descend';
 import { gameNow } from '../game/clock';
-import { addChronicle } from '../game/state';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
 

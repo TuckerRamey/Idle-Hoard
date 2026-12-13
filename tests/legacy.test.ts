@@ -1,9 +1,10 @@
-import { buyRank } from '../src/game/legacy';
+import { buyRank, legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, runGateText, sendDownStair } from '../src/game/legacy';
 import { describe, expect, it } from 'vitest';
-import { advanceTo, beds, digRate, hoardValue, population, rawHoardValue, shine } from '../src/game/economy';
-import { growRate } from '../src/game/dragon';
+import { beds, digRate, hoardValue, rawHoardValue, shine } from '../src/game/economy';
+import { population } from '../src/game/rooms';
+import { advanceTo } from '../src/game/tick';
+import { growRate } from '../src/game/dragon-step';
 import { eggShine, heirloomTier, nextHeirTiers, pendingRank, rank, rankCost } from '../src/game/heirlooms';
-import { legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, runGateText, sendDownStair } from '../src/game/legacy';
 import { raidBlocked, raidPower, raidReturn, sendRaid } from '../src/game/raids';
 import { available, projectCost, researchDef, startResearch, addPoints, openResearch, timesDone } from '../src/game/research';
 import { deserialize, serialize } from '../src/game/save';

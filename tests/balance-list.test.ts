@@ -1,14 +1,19 @@
 // The balance list (plans/balance-list.md, 6 and 7 Dec): one test or more per change.
 
 import { describe, expect, it } from 'vitest';
-import { colonyOutput, foundColony, setFocus, siteSeat } from '../src/game/colonies';
+import { colonyOutput, foundColony, setFocus } from '../src/game/colonies';
+import { siteSeat } from '../src/game/colony-sites';
 import { roomDef, TARGETS } from '../src/game/data';
-import { dragonStep, growBoost, meatGrowing, meatNeed } from '../src/game/dragon';
-import { arrivalSeconds, assign, beds, crewCap, crewFull, population, tick } from '../src/game/economy';
-import { newRun, noteRaidWin, runGateText } from '../src/game/legacy';
+import { growBoost, meatGrowing, meatNeed } from '../src/game/dragon';
+import { dragonStep } from '../src/game/dragon-step';
+import { arrivalSeconds, assign, beds } from '../src/game/economy';
+import { crewCap, crewFull, population, roomUnlocked } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
+import { newRun, runGateText } from '../src/game/legacy';
+import { noteRaidWin } from '../src/game/challenges';
 import { findPlaces, placeFound, raidBlocked, raidReturn, sendRaid } from '../src/game/raids';
 import { appoint } from '../src/game/named';
-import { buildRoom, roomUnlocked } from '../src/game/rooms';
+import { buildRoom } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
 import { setSnailReserve, snailsHeld, snailsOff, snailStep } from '../src/game/snails';
 import { newGame, type GameState } from '../src/game/state';

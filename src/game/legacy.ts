@@ -6,35 +6,25 @@
 // and for what was poured into the tomb or sent down the deep stair, spent on
 // small boosts for the runs after.
 
-import { settle } from './rooms';
-import { siteOpen } from './sites';
+import { nextLineage } from './bloodline';
+import { finishChallenge, reach } from './challenges';
 import { placeName, TARGETS } from './data';
-import { eatPerKobold, food, population, rawHoardValue } from './economy';
-import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
+import { bandTop, depthPoints, depthsOpen, enterDepths } from './depths';
+import { eatPerKobold, food, rawHoardValue } from './economy';
 import { kindsOpen, plantDiscovery } from './expeditions';
 import { recordDeath } from './fears';
-import {
-  CHALLENGES,
-  challengeOn,
-  hasMilestone,
-  nextHeirTiers,
-  milestoneDef,
-  MILESTONES,
-  pendingRank,
-  rank,
-  rankCost,
-  type BoostId,
-} from './heirlooms';
-import { STARTING_TREE, timesDone } from './research';
+import { DRAGON_FORMS, formName, inheritBloodline } from './forms';
+import { type BoostId, CHALLENGES, hasMilestone, MILESTONES, nextHeirTiers, pendingRank, rank, rankCost } from './heirlooms';
 import { packForNextRun } from './keepsakes';
-import { kogoatComesAlong } from './kogoat';
-import { findJar, snailsComeAlong } from './snails';
-import { formName, inheritBloodline } from './forms';
-import { nextLineage } from './bloodline';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
-import { newGame, newLegacy, rng, type GameState, type Legacy } from './state';
+import { kogoatComesAlong } from './kogoat';
+import { STARTING_TREE, timesDone } from './research';
+import { population, settle } from './rooms';
+import { S, SITES } from './sites';
+import { snailsComeAlong } from './snails';
+import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
-import { bandTop, depthPoints, enterDepths } from './depths';
+import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
 
 const L = TUNING.legacy;
 
@@ -71,47 +61,7 @@ export function runGateText(state: GameState): string | null {
   return `${parts.join(' and ')}${state.legacy.gate > 0 ? ' in this run' : ''}`;
 }
 
-/** Mark a milestone reached. Returns chronicle lines (none if it was already reached). */
-export function reach(state: GameState, id: string): string[] {
-  const leg = state.legacy;
-  if (leg.milestones.includes(id) || !milestoneDef(id)) return [];
-  leg.milestones.push(id);
-  leg.reached.push(id);
-  leg.points += L.milestonePoints;
-  return [`${milestoneDef(id)!.text} The heirloom comes into its own with the next warren.`];
-}
-
-/** A raid was won: note the place, and the milestone if it has one. */
-export function noteRaidWin(state: GameState, target: string, t: number): string[] {
-  const leg = state.legacy;
-  if (!leg.beaten.includes(target)) leg.beaten.push(target);
-  const out: string[] = [];
-  if (milestoneDef(`raid:${target}`)) out.push(...reach(state, `raid:${target}`));
-  if (target === 'market-town' && challengeOn(state, 'hurry')) out.push(...finishChallenge(state));
-  if (target === 'ancient-keep' && !leg.hourglass) {
-    leg.hourglass = true;
-    out.push(
-      'The dragon came back from the ancient keep with a cracked hourglass. The sand runs both ways. The Chief turned it over and remembered being younger. Then the Chief turned it over again and remembered being older, which was worse. From now on, a new warren can descend from any warren before it.',
-    );
-  }
-  if (target === 'wizard-tower') {
-    const jar = findJar(state, t);
-    if (jar) out.push(jar);
-  }
-  return out;
-}
-
 const SIZE_GOAL: Record<string, number> = { 'small-band': 200, peaceful: 250, 'copper-hearted': 200, unhurt: 200, unscientific: 150 };
-
-function finishChallenge(state: GameState): string[] {
-  const c = state.legacy.challenge;
-  if (!c || c.status !== 'on') return [];
-  c.status = 'done';
-  const def = CHALLENGES.find((x) => x.id === c.id);
-  const first = !hasMilestone(state, `challenge:${c.id}`);
-  if (first) state.legacy.points += L.challengePoints;
-  return [`Challenge done: ${def?.name ?? c.id}.`, ...reach(state, `challenge:${c.id}`)];
-}
 
 export function failChallenge(state: GameState, why: string): string[] {
   const c = state.legacy.challenge;
@@ -439,3 +389,15 @@ export function newRunInDepths(state: GameState, now: number, depth: number): Ga
 }
 
 export { MILESTONES };
+
+/** Can a warren in `era` settle here? The vent also needs a metal form in the bestiary. */
+export function siteOpen(state: GameState, id: string, era: number, bloodline?: Record<string, number>): boolean {
+  const d = SITES.find((x) => x.id === id);
+  if (!d) return false;
+  if (era < d.era) return false;
+  if (id === DEPTHS) return depthsOpen(state, era, bloodline ?? {});
+  // a locked site: the next warren's line must carry its trait at rank 2
+  if (d.needs) return (bloodline?.[d.needs] ?? 0) >= S.lockedRank;
+  if (id === 'fire-vent') return state.legacy.bestiary.some((b) => b in DRAGON_FORMS);
+  return true;
+}

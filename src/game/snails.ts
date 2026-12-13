@@ -8,7 +8,8 @@
 // it's in.
 
 import { ROOMS } from './data';
-import { capacity, digCost, roomName, roomSize } from './economy';
+import { capacity, digCost, roomName } from './economy';
+import { roomSize } from './rooms';
 import { rank } from './heirlooms';
 import { kogoatActive, kogoatBuried } from './kogoat';
 import { roomOpen } from './named';

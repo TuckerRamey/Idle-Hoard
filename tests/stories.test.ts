@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assign, tick } from '../src/game/economy';
+import { assign } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { discover } from '../src/game/expeditions';
 import { nameKobold, namedIn } from '../src/game/named';
 import { rng } from '../src/game/state';

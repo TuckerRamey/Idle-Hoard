@@ -6,10 +6,10 @@
 // rooms that aren't kept dry by the pumps.
 
 import { roomDef } from './data';
-import { bandOf, depthOf } from './depths';
-import { working } from './economy';
+import { bandOf } from './depths';
+import { depthOf } from './state';
+import { roomFor, slotRooms, working } from './rooms';
 import { isDone, mult } from './research';
-import { roomFor, slotRooms } from './rooms';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 

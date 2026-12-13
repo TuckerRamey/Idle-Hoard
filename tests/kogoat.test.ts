@@ -3,7 +3,8 @@ import { appeal, arrivalSeconds, generalMult, lairUsable, roomMult } from '../sr
 import { discoveryStep } from '../src/game/expeditions';
 import { eligible } from '../src/game/happenings';
 import { keepsakeLevel, keepsakeMult, togglePack } from '../src/game/keepsakes';
-import { kogoatActive, kogoatRoomBonus, kogoatStep, pilePaces } from '../src/game/kogoat';
+import { kogoatActive, kogoatRoomBonus, pilePaces } from '../src/game/kogoat';
+import { kogoatStep } from '../src/game/kogoat-step';
 import { newRun } from '../src/game/legacy';
 import { deserialize, serialize } from '../src/game/save';
 import type { GameState } from '../src/game/state';

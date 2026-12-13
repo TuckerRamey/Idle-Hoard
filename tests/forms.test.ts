@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoardNeed } from '../src/game/dragon';
-import { appeal, chiefRate, roomMult, tick } from '../src/game/economy';
+import { appeal, chiefRate, roomMult } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { formFromSeasoning, perkCap } from '../src/game/forms';
 import { newRun } from '../src/game/legacy';
 import { chiefPerksEarned, perksEarned } from '../src/game/perks';

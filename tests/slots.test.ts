@@ -1,22 +1,12 @@
 // Room slots, building and swapping, and the rooms that open later (plan 2b).
 import { describe, expect, it } from 'vitest';
-import { arrivalBoost, assign, digCost, eatPerKobold, roomMult, tick, working } from '../src/game/economy';
+import { arrivalBoost, assign, digCost, eatPerKobold, roomMult } from '../src/game/economy';
+import { buildSubroom, freeSlots, parentOf, refitCost, roomChoices, setTrade, slotCount, slotRooms, working } from '../src/game/rooms';
+import { tick } from '../src/game/tick';
 import { pointsForNext } from '../src/game/expeditions';
 import { craftCost } from '../src/game/craft';
 import { raidPower, sendRaid, tripHours } from '../src/game/raids';
-import {
-  buildRoom,
-  buildSubroom,
-  changeBlocked,
-  freeSlots,
-  parentOf,
-  refitCost,
-  roomChoices,
-  setTrade,
-  slotCount,
-  slotRooms,
-  swapRoom,
-} from '../src/game/rooms';
+import { buildRoom, changeBlocked, swapRoom } from '../src/game/room-actions';
 import { deserialize, serialize } from '../src/game/save';
 import { roomDef, targetDef } from '../src/game/data';
 import { roomOpen } from '../src/game/named';

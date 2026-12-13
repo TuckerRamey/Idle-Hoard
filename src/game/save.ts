@@ -10,9 +10,10 @@
 
 import type { Chief } from './chief';
 import { chiefPerkDef, perkDef } from './perks';
-import { FOCUSES, SITE_KINDS, type Focus } from './colonies';
+import { type Focus, FOCUSES, SITE_KINDS } from './colony-sites';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
-import { loadSubrooms, TRADE_GOODS } from './rooms';
+import { CREW_CAPS, inRoom, TRADE_GOODS } from './rooms';
+import { loadSubrooms } from './room-actions';
 import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
 import { isGift, maxGiftRank } from './forms';
 import { keepsakeDef } from './keepsakes';
@@ -20,7 +21,6 @@ import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { TUNING } from './tuning';
-import { CREW_CAPS, inRoom } from './economy';
 import {
   CHRONICLE_MAX,
   emptyRes,

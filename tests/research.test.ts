@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
-import { tick, assign, perWorker } from '../src/game/economy';
+import { assign, perWorker } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import {
   addPoints,
   available,

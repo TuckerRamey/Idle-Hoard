@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTo, assign } from '../src/game/economy';
+import { assign } from '../src/game/economy';
+import { advanceTo } from '../src/game/tick';
 import { BACKUP_KEY, deserialize, exportSave, importSave, load, SAVE_KEY, serialize, type KeyValueStore } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';

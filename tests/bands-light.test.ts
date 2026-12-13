@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bandOf, depthRooms, stairCost } from '../src/game/depths';
 import { moveDown } from '../src/game/descend';
-import { assign, roomMult, subSpace } from '../src/game/economy';
+import { assign, roomMult } from '../src/game/economy';
+import { roomUnlocked, subSpace } from '../src/game/rooms';
 import { newRunInDepths } from '../src/game/legacy';
 import { flooded, lightFactor, litShare, oilMade, oilNeed, oilStep } from '../src/game/light';
 import { effects, inTree, mult, researchDef, unlocked } from '../src/game/research';
-import { roomUnlocked } from '../src/game/rooms';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';

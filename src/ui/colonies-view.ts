@@ -4,21 +4,18 @@
 import { gameNow } from '../game/clock';
 import {
   bestFocuses,
-  focusName,
-  hoursToFill,
   colonyGrowth,
   colonyOutput,
   colonyRoom,
-  FOCUSES,
+  focusName,
   foundBlocked,
   foundColony,
   foundingCost,
+  hoursToFill,
   setFocus,
   siteChance,
-  siteKind,
-  siteSeat,
-  type Focus,
 } from '../game/colonies';
+import { type Focus, FOCUSES, siteKind, siteSeat } from '../game/colony-sites';
 import { elderOf, fullName } from '../game/named';
 import { unlocked } from '../game/research';
 import { addChronicle, type ColonySite, type GameState } from '../game/state';

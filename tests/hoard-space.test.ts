@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { hoardPaces, lairFree, lairUsable, store } from '../src/game/economy';
-import { lairRoom } from '../src/game/dragon';
+import { lairRoom } from '../src/game/dragon-step';
 import { raidReturn, sendRaid } from '../src/game/raids';
-import { tick } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { TUNING } from '../src/game/tuning';
 import { game, H, hatched, T0 } from './helpers';
 

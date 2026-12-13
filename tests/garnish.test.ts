@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { garnishPerDay, hoardNeed, isJewelled, jewels, nextGarnish } from '../src/game/dragon';
-import { shine, tick } from '../src/game/economy';
+import { hoardNeed, isJewelled, jewels } from '../src/game/dragon';
+import { garnishPerDay, nextGarnish } from '../src/game/dragon-step';
+import { shine } from '../src/game/economy';
+import { tick } from '../src/game/tick';
 import { jewelledGems, kindsOpen } from '../src/game/expeditions';
 import { inTree, researchDef } from '../src/game/research';
 import { newRun } from '../src/game/legacy';

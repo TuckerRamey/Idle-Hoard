@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceTo,
+  arrivalFood,
+  arrivalSeconds,
   assign,
+  beds,
   capacity,
   digCost,
-  fits,
   food,
-  inRoom,
-  population,
-  spare,
-  tick,
-  working,
-  arrivalFood,
-  arrive,
-  beds,
-  arrivalSeconds,
-  nextArrival,
   foundWarren,
+  nextArrival,
   nextSpotAt,
 } from '../src/game/economy';
+import { fits, inRoom, population, spare, working } from '../src/game/rooms';
+import { advanceTo, arrive, tick } from '../src/game/tick';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
 
