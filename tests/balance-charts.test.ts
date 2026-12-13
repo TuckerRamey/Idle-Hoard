@@ -1254,7 +1254,7 @@ export function balanceData() {
   };
 }
 
-it.runIf(env.CHARTS)('balance charts', async () => {
+it.runIf(env.CHARTS ?? (env.npm_lifecycle_event === 'charts' ? '1' : undefined))('balance charts', async () => {
   // no Node types in this project, so fs comes in untyped
   const mod = 'node:fs';
   const { readFileSync, writeFileSync } = (await import(/* @vite-ignore */ mod)) as {

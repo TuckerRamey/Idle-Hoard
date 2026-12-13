@@ -4,8 +4,10 @@ import { it } from 'vitest';
 import { simulate, simulateRuns } from './sim-player';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+// on by `npm run sim` itself, so it needs no SIM=1 (which Windows' shell can't set)
+const sim = env.SIM ?? (env.npm_lifecycle_event === 'sim' ? '1' : undefined);
 
-it.runIf(env.SIM)(
+it.runIf(sim)(
   'report',
   () => {
     const days = Number(env.SIM_DAYS ?? 21);
@@ -28,7 +30,7 @@ it.runIf(env.SIM)(
 );
 
 // `SIM_RUNS=5 npm run sim`: several runs back to back, each ending after SIM_DAYS (default 14).
-it.runIf(env.SIM && env.SIM_RUNS)(
+it.runIf(sim && env.SIM_RUNS)(
   'runs',
   () => {
     const runs = simulateRuns(Number(env.SIM_RUNS), Number(env.SIM_DAYS ?? 14), Number(env.SIM_EVERY ?? 1800));
