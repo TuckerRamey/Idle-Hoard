@@ -141,7 +141,7 @@ export class ExpeditionsView {
 
   private row(d: Discovery): HTMLElement {
     const li = html(
-      `<li><div class="row-main"><div><b></b> <span class="count num"></span></div><div class="desc left"></div><div class="bar"><div></div></div><div class="hint info danger"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Bring kobolds home">−</button><button type="button" class="small plus" aria-label="Send kobolds">+</button></div></li>`,
+      `<li><div class="row-main"><div><b></b></div><div class="count num"></div><div class="desc left"></div><div class="bar"><div></div></div><div class="hint info danger"></div></div><div class="job-buttons"><button type="button" class="small minus" aria-label="Bring kobolds home">−</button><button type="button" class="small plus" aria-label="Send kobolds">+</button></div></li>`,
     );
     li.querySelector('b')!.textContent = d.name;
     li.querySelector('.minus')!.addEventListener('click', () => {

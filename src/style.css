@@ -1005,3 +1005,7 @@ button.sub-btn {
 .sub-offer {
   font-size: 12px;
 }
+
+/* the discoveries list: the working count on its own line, hidden while nobody works there */
+div.count { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+div.count:empty { display: none; }
