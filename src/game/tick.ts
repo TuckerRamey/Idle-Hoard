@@ -305,8 +305,12 @@ export function emptyAdvance(elapsed: number, credited: number): AdvanceResult {
  * tick, so a hidden tab, a sleeping laptop and a closed game all work alike.
  */
 export function advanceTo(state: GameState, now: number): AdvanceResult {
-  // a clock set back: credit nothing and keep the last tick, so setting it forward again doesn't pay the same hours twice
-  if (now < state.lastTick) return emptyAdvance(0, 0);
+  // a clock set back a little: credit nothing and keep the last tick, so setting it forward again doesn't pay the same time twice
+  if (now < state.lastTick) {
+    // set back a long way (the clock had run fast, or the save came from another computer): count from now rather than stall for hours
+    if (state.lastTick - now > TUNING.clockBackMinutes * 60_000) state.lastTick = now;
+    return emptyAdvance(0, 0);
+  }
   const elapsed = Math.max(0, (now - state.lastTick) / 1000);
   const credited = Math.min(elapsed, offlineCap());
   if (Number.isFinite(now)) state.lastTick = now;

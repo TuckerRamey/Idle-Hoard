@@ -36,16 +36,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
 
-      - uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri -> target
 
       - run: npm ci
 
       # builds the web game (npm run build), then the app and its installers
-      - uses: tauri-apps/tauri-action@v1
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -98,12 +100,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # the itch.io key is only handed to the two steps that need it, not to every step of the job
     env:
-      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       ITCH_GAME: ${{ vars.ITCH_GAME }}
     steps:
       - name: Check itch.io is set up
         id: check
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: |
           if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_GAME" ]; then
             echo "BUTLER_API_KEY secret or ITCH_GAME variable not set: skipping the itch.io upload (see RELEASING.md)."
@@ -134,9 +138,13 @@ jobs:
           unzip -q butler.zip -d butler
           chmod +x butler/butler
           ./butler/butler -V
+          # recorded in the log, so a changed download can be traced
+          sha256sum butler/butler
 
       - name: Upload to itch.io
         if: steps.check.outputs.ready == 'true'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi

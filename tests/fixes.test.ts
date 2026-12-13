@@ -33,14 +33,23 @@ describe('review fixes', () => {
     expect(deserialize(serialize(s, T0), T0).legacy.ancestor).toBe(-1);
   });
 
-  it('a clock set back credits nothing, and setting it forward again pays the hours only once', () => {
+  it('a clock set back a little credits nothing, and setting it forward again pays the time only once', () => {
     const s = game();
     advanceTo(s, T0 + 2 * H);
     const earned = s.totalEarned;
-    const r = advanceTo(s, T0 + H);
+    const r = advanceTo(s, T0 + 2 * H - 5 * 60_000);
     expect(r.credited).toBe(0);
     expect(s.lastTick).toBe(T0 + 2 * H);
     expect(s.totalEarned).toBe(earned);
+  });
+
+  it('a clock set back a long way credits nothing and counts on from the new time, instead of stalling', () => {
+    const s = game();
+    advanceTo(s, T0 + 2 * H);
+    const r = advanceTo(s, T0 + H);
+    expect(r.credited).toBe(0);
+    expect(s.lastTick).toBe(T0 + H);
+    expect(advanceTo(s, T0 + H + 60_000).credited).toBe(60);
   });
 
   it('rooms already told about stay told after a save', () => {

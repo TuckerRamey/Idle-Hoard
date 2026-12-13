@@ -744,6 +744,12 @@ export const TUNING = {
   // ---------- general ----------
   /** The longest absence credited, in hours. */
   offlineCapHours: 24,
+  /**
+   * A clock set back by up to this many minutes credits nothing until it catches up again.
+   * Further back than that (a clock that had run fast, or a save from another computer),
+   * the game starts counting from now instead of waiting.
+   */
+  clockBackMinutes: 10,
   /** Absences longer than this (seconds) show a "while you were away" card. */
   awayNoticeSeconds: 5 * 60,
 };

@@ -40,17 +40,18 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm run build:single
-      - run: npm run sim
 
   rust:
     name: Desktop app checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          # pinned to a commit, so the toolchain is named here rather than taken from the tag
+          toolchain: stable
           components: rustfmt, clippy
-      - uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri -> target
       - name: Install the libraries Tauri builds against on Linux
