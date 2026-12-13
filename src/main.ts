@@ -157,11 +157,12 @@ function startNewRun(challenge: string | null) {
 }
 
 function startOver() {
-  const motion = app.state.settings.motion;
+  const { motion, debug: debugShown } = app.state.settings;
   app.state = newGame(Date.now());
   // starting over is the player's choice to replace what's stored
   hold.release();
   app.state.settings.motion = motion;
+  app.state.settings.debug = debugShown;
   // back to normal speed, and the settings buttons show the new game's settings
   loop.speed = 1;
   debug.showSpeed();

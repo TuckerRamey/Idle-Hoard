@@ -750,6 +750,7 @@ export function normalize(raw: unknown, now: number): GameState {
       motion: settings.motion === 'low' ? 'low' : 'normal',
       goal: settings.goal !== false,
       skew: Math.max(0, num(settings.skew, 0)),
+      debug: settings.debug === true,
       debugTime: {
         sped: Math.max(0, num(obj(settings.debugTime).sped, 0)),
         skipped: Math.max(0, num(obj(settings.debugTime).skipped, 0)),

@@ -1,4 +1,5 @@
-// Debug tools, folded away in settings: only in dev builds or with ?debug in
+// Debug tools, folded away in settings: shown by the Debug tools switch in
+// settings (the only way in the desktop app), in dev builds, or with ?debug in
 // the address. Speed-up, time skips and a tracker of the time they added,
 // the next lore page, a jump to the Depths, a full reset, and (with ?debug)
 // a draw counter and `hoard` in the console.
@@ -7,9 +8,15 @@ import type { App } from '../app/app';
 import type { Loop } from '../app/loop';
 import { newRunInDepths } from '../game/legacy';
 import { findNextLore } from '../game/lore';
+import type { Settings } from '../game/state';
 import { offlineCap } from '../game/tick';
 import { $, asyncHandler, confirmTap } from './dom';
 import { formatDuration } from './format';
+
+/** Whether settings shows the debug tools: the player's switch, a dev build, or ?debug in the address. */
+export function debugToolsOn(settings: Settings): boolean {
+  return settings.debug || import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
+}
 
 /** What the debug readout shows of the renderer. */
 export interface DrawCounter {
@@ -38,7 +45,6 @@ export class DebugTools {
     startOver: () => void,
   ) {
     const params = new URLSearchParams(location.search);
-    this.tools.hidden = !(import.meta.env.DEV || params.has('debug'));
     this.showSpeed();
     this.tools.addEventListener('toggle', () => this.showTime());
     $('#debug-time-clear').addEventListener('click', () => {
