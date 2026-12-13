@@ -7,6 +7,7 @@ import { awayHappenings, happen, happeningChance } from '../game/happenings';
 import { idleMoment, idleMomentChance } from '../game/idle-moments';
 import { population } from '../game/rooms';
 import { runInSlices } from '../game/slices';
+import { rng } from '../game/state';
 import { advanceTo, emptyAdvance, mergeResult, offlineCap, type AdvanceResult } from '../game/tick';
 import { TUNING } from '../game/tuning';
 import { bareRoom } from '../game/words';
@@ -130,7 +131,7 @@ export class Loop {
   }
 
   private maybeHappen(): boolean {
-    if (!happen(this.app.state, this.app.now(), Math.random)) return false;
+    if (!happen(this.app.state, this.app.now(), rng(this.app.state))) return false;
     this.scene.invalidate();
     return true;
   }
@@ -149,9 +150,11 @@ export class Loop {
       return;
     }
     this.creditTime(true);
-    if (Math.random() < happeningChance(app.state, TICK_MS / 1000)) this.maybeHappen();
+    // the save's own dice, so a run plays out the same from the same save
+    const rand = rng(app.state);
+    if (rand() < happeningChance(app.state, TICK_MS / 1000)) this.maybeHappen();
     // the dragon, home with nothing to do, does a little something now and then
-    if (Math.random() < idleMomentChance(app.state, TICK_MS / 1000)) idleMoment(app.state, app.now(), Math.random);
+    if (rand() < idleMomentChance(app.state, TICK_MS / 1000)) idleMoment(app.state, app.now(), rand);
     app.update();
   }
 

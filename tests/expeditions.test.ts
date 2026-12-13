@@ -123,7 +123,7 @@ describe('named kobolds and elders', () => {
     assign(s, 'quarry', 1);
     const k = nameKobold(s, 'quarry', 'the Test', '', T0, rng(s))!;
     expect(elderBonus(s, 'quarry', T0)).toBe(1);
-    namedStep(s, TUNING.elderHours * 3600, T0);
+    namedStep(s, TUNING.elderHours * 3600, T0, rng(s));
     expect(k.elderSince).toBe(T0);
     expect(elderBonus(s, 'quarry', T0)).toBeCloseTo(1 + TUNING.elderBase);
   });

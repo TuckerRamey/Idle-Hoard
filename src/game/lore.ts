@@ -272,7 +272,7 @@ export function scourgePage(era: number): LorePage | undefined {
 }
 
 /** A raid was won: the tower and the keep give their next page; a town gives this era's scourge page. */
-export function loreFromRaid(state: GameState, target: string, at: number, rand: () => number = Math.random): string[] {
+export function loreFromRaid(state: GameState, target: string, at: number, rand: () => number): string[] {
   // the Depths: the buried city's places always have something to read, the others sometimes
   const deep = DEEP_TARGETS.find((x) => x.id === target);
   if (deep)

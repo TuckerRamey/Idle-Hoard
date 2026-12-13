@@ -216,7 +216,7 @@ function candidateStep(state: GameState, dt: number, rand: () => number): string
  * long enough becomes the elder of their room. Kobolds ask for empty
  * benches and wardens' seats.
  */
-export function namedStep(state: GameState, dt: number, t: number, rand: () => number = Math.random): string[] {
+export function namedStep(state: GameState, dt: number, t: number, rand: () => number): string[] {
   const lines: string[] = [];
   for (const k of state.named) {
     if (k.room === 'idle') continue;
