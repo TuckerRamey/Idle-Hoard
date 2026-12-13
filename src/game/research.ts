@@ -169,7 +169,7 @@ export const RESEARCH: ResearchDef[] = [
     id: 'fat-grubs',
     name: 'Fat grubs',
     branch: 'food',
-    description: 'Grubs so rich the dragon is full sooner. The dragon eats 15% less meat.',
+    description: 'Grubs so rich the dragon is full sooner. The dragon needs 15% less meat.',
     start: true,
     requires: ['grub-breeding', 'better-cooking'],
     points: 14,
@@ -604,7 +604,8 @@ export const RESEARCH: ResearchDef[] = [
     id: 'wide-halls',
     name: 'Wide halls',
     branch: 'building',
-    description: 'Halls wide enough for two kobolds to pass without a fight. Room for one more work room (plan: up to 8).',
+    description:
+      'Halls wide enough for two kobolds to pass without a fight. One more work room sits near the surface: every deeper room is a step shallower, cheaper to fit out and to dig.',
     requires: ['stone-stairs'],
     points: 40,
     cost: { wood: 2_000, stone: 2_000 },

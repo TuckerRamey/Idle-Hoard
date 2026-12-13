@@ -78,7 +78,7 @@ export function roomFor(state: GameState, kind: string): string {
 }
 
 /** Can this kind of room (or subroom) be built or swapped in this run? */
-export function roomUnlocked(state: GameState, id: string): boolean {
+export function roomUnlocked(state: GameState, id: string, needs?: RoomDef['needs']): boolean {
   const def = roomDef(id);
   if (!def?.slot && !def?.parent) return false;
   // site rooms only on their site, and a site has no starting room its own rooms stand in for
@@ -86,10 +86,13 @@ export function roomUnlocked(state: GameState, id: string): boolean {
   if (def.band !== undefined && (state.legacy.site !== 'depths' || bandOf(state.legacy.depth) !== def.band)) return false;
   if (def.site) return state.legacy.site === def.site || !!def.alsoAt?.includes(state.legacy.site);
   if (siteDef(state.legacy.site).rooms.some((r) => roomDef(r)?.kind === id)) return false;
-  const n = def.needs;
+  const n = needs ?? def.needs;
   if (!n) return true;
   if (n.research && !n.research.every((x) => state.research.done.includes(x))) return false;
   if (n.win && !((state.dragon.wins[n.win] ?? 0) > 0)) return false;
+  if (n.clutch && !state.clutch) return false;
+  // a subroom only pays once its parent is big: below this its spots cost more than it gives
+  if (n.parentSpots && def.parent && rawFits(state, roomFor(state, def.parent)) < n.parentSpots) return false;
   return true;
 }
 
@@ -102,12 +105,19 @@ export function roomChoices(state: GameState): RoomDef[] {
 export function roomNeeds(def: RoomDef): string {
   const n = def.needs;
   if (!n) return '';
+  const names = (n.research ?? []).map((id) => researchDef(id)?.name ?? id);
   if (n.win) {
     const t = targetDef(n.win);
-    return `win against the ${t ? placeName(t) : n.win.replace(/-/g, ' ')}`;
+    names.push(`a win against the ${t ? placeName(t) : n.win.replace(/-/g, ' ')}`);
   }
-  const names = (n.research ?? []).map((id) => researchDef(id)?.name ?? id);
+  if (n.clutch) names.push(`a warren of ${TUNING.newRooms.clutchAt} kobolds laying eggs`);
+  if (n.parentSpots && def.parent) names.push(`${bareName(roomDef(def.parent)?.name ?? def.parent)} fitting ${n.parentSpots} workers`);
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+}
+
+/** "the moss fields" from "Moss fields". */
+function bareName(name: string): string {
+  return `the ${name.toLowerCase()}`;
 }
 
 /** "It takes 12,000 mushroom wood and 8,000 stone." */
@@ -189,6 +199,16 @@ export function subroomIn(state: GameState, room: string): RoomDef | undefined {
 /** Subrooms that could be built in this room now: unlocked and not already held. */
 export function subChoices(state: GameState, room: string): RoomDef[] {
   return ROOMS.filter((r) => r.parent && !state.rooms[r.id] && parentOf(state, r.id) === room && roomUnlocked(state, r.id));
+}
+
+/** Subrooms this room will take once it's dug big enough: everything else they need is done. For the room card. */
+export function subsWaitingForSize(state: GameState, room: string): RoomDef[] {
+  return ROOMS.filter((r) => {
+    if (!r.parent || state.rooms[r.id] || parentOf(state, r.id) !== room || !r.needs?.parentSpots || roomUnlocked(state, r.id))
+      return false;
+    const { parentSpots: _, ...rest } = r.needs;
+    return roomUnlocked(state, r.id, rest);
+  });
 }
 
 /** What a subroom costs: the plain fit-out, however deep its parent sits. */

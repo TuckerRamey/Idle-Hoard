@@ -48,8 +48,12 @@ export const TUNING = {
     kitchen: { per: 0.02, cap: 0.3 },
     /** Arrivals faster by this much per nurse, up to the cap. */
     nursery: { per: 0.02, cap: 0.4 },
+    /** The nursery opens once the warren reaches this many kobolds in a run: they start laying eggs of their own (T, 9 Dec). */
+    clutchAt: 100,
+    /** Every other subroom but the brood room opens once its parent fits this many workers (T, 9 Dec): below it, the spots it takes cost more than it gives. */
+    subroomSpots: 100,
     /** Research faster by this much per scribe, up to the cap. */
-    archive: { per: 0.01, cap: 0.3 },
+    archive: { per: 0.03, cap: 0.3 },
     /** Hours a kobold spends in the training pit to be trained (trained kobolds fight at combat.trained). */
     trainHours: 24,
     /** Goods a trader buys an hour, and how many of the surplus good each one costs. */

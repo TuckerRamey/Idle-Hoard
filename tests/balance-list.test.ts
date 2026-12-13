@@ -74,7 +74,7 @@ describe('3. the nursery', () => {
       crewCap(s, 'dwarf-forge'),
       crewCap(s, 'scrying-pool'),
       crewCap(s, 'war-camp'),
-    ]).toEqual([15, 30, 10, 10, 10]);
+    ]).toEqual([15, 10, 10, 10, 10]);
     expect(crewCap(s, 'pens')).toBe(Infinity);
     // an older save with too many: the extra go idle
     s.crews.nursery = 26;

@@ -197,6 +197,13 @@ export function trainRate(state: GameState): number {
  */
 export function roomsStep(state: GameState, h: number, f: number, at: number, keep: (res: ResourceId, n: number) => number): string[] {
   const out: string[] = [];
+  // a big enough warren starts laying eggs of its own: the nursery can be built (T, 9 Dec)
+  if (!state.clutch && population(state) >= TUNING.newRooms.clutchAt) {
+    state.clutch = true;
+    out.push(
+      'Some of the kobolds who wandered in have settled long enough to lay eggs. There is a clutch in the den. A nursery can be built in it now.',
+    );
+  }
   for (const def of [...slotRooms(state), ...subRooms(state)]) {
     const r = state.rooms[def.id];
     if (r?.refit && at >= r.refit) {

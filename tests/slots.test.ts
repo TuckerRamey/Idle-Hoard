@@ -32,8 +32,10 @@ function withRoom(s: GameState, id: string, n: number, from = 'expedition') {
   if (def.parent) {
     const p = roomDef(parentOf(s, id))!;
     if (p.requires && !s.research.done.includes(p.requires)) s.research.done.push(p.requires);
-    expect(buildSubroom(s, id, s.lastTick)).not.toBeNull();
+    // big enough for the subroom to open (subroomSpots), and the warren has laid eggs (the nursery)
     s.rooms[p.id]!.size = 1_000;
+    s.clutch = true;
+    expect(buildSubroom(s, id, s.lastTick)).not.toBeNull();
   } else {
     expect(swapRoom(s, from, id, s.lastTick)).not.toBeNull();
     s.rooms[id]!.size = 1_000;
@@ -167,7 +169,7 @@ describe('the rooms that open later', () => {
     withRoom(s, 'archive', 10);
     withRoom(s, 'scrying-pool', 10);
     expect(arrivalBoost(s)).toBeCloseTo(a * 1.2);
-    expect(roomMult(s, 'lab')).toBeCloseTo(lab * 1.1);
+    expect(roomMult(s, 'lab')).toBeCloseTo(lab * 1.3);
     expect(pointsForNext(s)).toBeCloseTo(next / 1.5);
   });
 

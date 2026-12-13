@@ -2,6 +2,8 @@
 // dragon can raid. Numbers that tune pacing live in tuning.ts.
 
 import { TUNING } from './tuning';
+/** The rooms that open later's tuning, for the subrooms' gates. */
+const NEW_ROOMS = TUNING.newRooms;
 
 export type ResourceId = 'copper' | 'silver' | 'gold' | 'platinum' | 'wood' | 'stone' | 'iron' | 'greens' | 'meat';
 export type MetalId = 'copper' | 'silver' | 'gold' | 'platinum';
@@ -79,7 +81,7 @@ export interface RoomDef {
    */
   parent?: string;
   /** Not one of the starting rooms: what lets it be built or swapped in. */
-  needs?: { research?: string[]; win?: string };
+  needs?: { research?: string[]; win?: string; clutch?: boolean; parentSpots?: number };
   /** One line on what it does, for the build list. */
   does?: string;
   /** A site room: the site it belongs to (it exists nowhere else)... */
@@ -221,7 +223,7 @@ export const ROOMS: RoomDef[] = [
     does: `${TUNING.newRooms.kitchen.per * 100}% greens saved per cook, up to ${TUNING.newRooms.kitchen.cap * 100}% at ${Math.round(TUNING.newRooms.kitchen.cap / TUNING.newRooms.kitchen.per)} cooks, the most it takes.`,
     makes: 'effect',
     parent: 'fields',
-    needs: { research: ['proper-kitchen'] },
+    needs: { research: ['proper-kitchen'], parentSpots: NEW_ROOMS.subroomSpots },
     seat: false,
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
@@ -384,11 +386,11 @@ export const ROOMS: RoomDef[] = [
     name: 'Nursery',
     worker: 'nurse',
     description:
-      'Where the eggs are kept warm and the hatchlings kept out of trouble. Word gets round that this is a good warren to grow up in.',
+      "The warren's own eggs, kept warm, and the hatchlings kept out of trouble. Between the newcomers and the hatchlings, the warren grows faster.",
     does: 'Arrivals 2% faster per nurse, up to 40% at 20 nurses, the most it takes.',
     makes: 'effect',
     parent: 'den',
-    needs: { research: ['bunk-beds', 'storytelling'] },
+    needs: { clutch: true },
     seat: false,
     sprite: 'kobold-herder',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
@@ -399,10 +401,10 @@ export const ROOMS: RoomDef[] = [
     name: 'Archive',
     worker: 'scribe',
     description: 'Shelves of scratched slates: everything the lab ever learned, and some of what it only thought it learned.',
-    does: 'Research 1% faster per scribe, up to 30% at 30 scribes, the most it takes.',
+    does: 'Research 3% faster per scribe, up to 30% at 10 scribes, the most it takes.',
     makes: 'effect',
     parent: 'lab',
-    needs: { research: ['lab-notebooks'] },
+    needs: { research: ['lab-notebooks'], parentSpots: NEW_ROOMS.subroomSpots },
     seat: false,
     sprite: 'kobold-researcher',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
@@ -416,7 +418,7 @@ export const ROOMS: RoomDef[] = [
     does: 'Every trainer who spends a day here fights at +1 power on raids, with or without gear.',
     makes: 'train',
     parent: 'pens',
-    needs: { research: ['war-drums'] },
+    needs: { research: ['war-drums'], parentSpots: NEW_ROOMS.subroomSpots },
     seat: false,
     sprite: 'kobold-digger',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
@@ -445,7 +447,7 @@ export const ROOMS: RoomDef[] = [
     does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
     makes: 'effect',
     parent: 'quarry',
-    needs: { win: 'dwarf-hold' },
+    needs: { win: 'dwarf-hold', parentSpots: NEW_ROOMS.subroomSpots },
     seat: false,
     sprite: 'kobold-miner',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
@@ -459,7 +461,7 @@ export const ROOMS: RoomDef[] = [
     does: 'Discoveries turn up 5% more often per seer, up to 50% at 10 seers, the most it takes.',
     makes: 'effect',
     parent: 'shrine',
-    needs: { win: 'wizard-tower' },
+    needs: { win: 'wizard-tower', parentSpots: NEW_ROOMS.subroomSpots },
     seat: false,
     sprite: 'kobold-shaman',
     motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
