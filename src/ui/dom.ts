@@ -1,4 +1,9 @@
-export const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+/** The page's element for `sel`. Throws if index.html lacks it, so a renamed id fails at start-up rather than on a tap. */
+export function $<T extends HTMLElement = HTMLElement>(sel: string): T {
+  const el = document.querySelector<T>(sel);
+  if (!el) throw new Error(`The page has no ${sel}`);
+  return el;
+}
 
 /** Only touch the DOM when the text actually changed. */
 export function setText(el: HTMLElement, text: string) {
