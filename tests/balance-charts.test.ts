@@ -855,28 +855,29 @@ export function balanceData() {
   const newRooms = [
     {
       room: 'Kitchen (in the moss fields)',
-      opens: 'Proper kitchen (after Better cooking)',
+      opens: `Proper kitchen (after Better cooking), once the moss fields fit ${NR.subroomSpots}`,
       each: `${pct(NR.kitchen.per)} greens saved`,
       full: `${pct(NR.kitchen.cap)} at ${full(NR.kitchen)} cooks, the most it takes`,
       vs: `beats putting the cooks in the moss fields once the warren has ${Math.round(PW.greens / (TUNING.greensPerKobold * NR.kitchen.per))}+ kobolds (base rates)`,
     },
     {
       room: 'Nursery (in the den)',
-      opens: 'Bunk beds and Storytelling',
+      opens: `a warren of ${NR.clutchAt} kobolds: they start laying eggs (no research)`,
       each: `arrivals +${pct(NR.nursery.per)}`,
       full: `+${pct(NR.nursery.cap)} at ${full(NR.nursery)} nurses, the most it takes`,
       vs: `${round(NR.nursery.cap / TUNING.boosts.eye.each, 1)} ranks of Chief's eye, for arrivals only`,
     },
     {
       room: 'Archive (in the lab)',
-      opens: 'Lab notebooks',
+      opens: `Lab notebooks, once the lab fits ${NR.subroomSpots}`,
       each: `research +${pct(NR.archive.per)}`,
       full: `+${pct(NR.archive.cap)} at ${full(NR.archive)} scribes, the most it takes`,
-      vs: `a scribe beats one more researcher once the lab has ${Math.round(1 / NR.archive.per)}+ researchers`,
+      // scribes take lab spots: research goes as (spots − scribes) × (1 + per × scribes)
+      vs: `a scribe beats the researcher it pushes out once the lab has ${Math.round(1 / NR.archive.per)}+ spots; a full archive in a ${NR.subroomSpots}-spot lab is +${round((((NR.subroomSpots - full(NR.archive)) * (1 + NR.archive.cap)) / NR.subroomSpots - 1) * 100)}% research`,
     },
     {
       room: 'Training pit (in the pens)',
-      opens: 'War drums',
+      opens: `War drums, once the pens fit ${NR.subroomSpots}`,
       each: `each kobold trained fights ×${TUNING.combat.trained} (a day each)`,
       full: `plain ${TUNING.combat.kit.none} to ${TUNING.combat.kit.none * TUNING.combat.trained}, iron kit ${TUNING.combat.kit.iron} to ${TUNING.combat.kit.iron * TUNING.combat.trained}`,
       vs: `10 trainers train 10 a day; a 100-pace dragon alone is ${Math.round(dragonPowerAt(100))} might`,
@@ -890,14 +891,14 @@ export function balanceData() {
     },
     {
       room: 'Dwarf forge (in the quarry)',
-      opens: 'a win at the dwarf hold',
+      opens: `a win at the dwarf hold, once the quarry fits ${NR.subroomSpots}`,
       each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`,
       full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
       vs: "the bench has one crafter, so this is the only way to speed it past the elder's tricks",
     },
     {
       room: 'Scrying pool (in the shaman circle)',
-      opens: "a win at the wizard's tower",
+      opens: `a win at the wizard's tower, once the shaman circle fits ${NR.subroomSpots}`,
       each: `discoveries +${pct(NR.scrying.per)} as often`,
       full: `+${pct(NR.scrying.cap)} at ${full(NR.scrying)} seers, the most it takes`,
       vs: `as many finds as ${round((NR.scrying.cap * 100) / 10, 0)} more explorers per 10 already out (but no extra shinies)`,
@@ -934,8 +935,9 @@ export function balanceData() {
     ],
   };
   // subrooms (T, 6 Dec; built 9 Dec): each takes its parent's working spots, so a full one is that many more spots to dig.
-  // Digging is costed from a parent already fit for 20 of its own (shallow), to 20 + the subroom's crew. The den's subrooms take no beds.
-  const ownSpots = 20;
+  // Digging is costed from a parent just big enough for subrooms to open (subroomSpots, shallow), to that + the subroom's crew
+  // (keeping all its own workers). The den's subrooms take no beds.
+  const ownSpots = TUNING.newRooms.subroomSpots;
   const subRows = ROOMS.filter((r) => r.parent).map((r) => {
     const b = CREW_CAPS[r.id];
     const crew = b ? full(b) : null;
@@ -989,6 +991,7 @@ export function balanceData() {
     newRooms,
     subRows,
     ownSpots,
+    clutchAt: TUNING.newRooms.clutchAt,
     ownWood: round(workDug(TUNING.roomStart, ownSpots * TUNING.pacesPerWorker)),
   };
 

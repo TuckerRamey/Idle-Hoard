@@ -604,7 +604,8 @@ export const RESEARCH: ResearchDef[] = [
     id: 'wide-halls',
     name: 'Wide halls',
     branch: 'building',
-    description: 'Halls wide enough for two kobolds to pass without a fight. One more work room sits near the surface: every deeper room is a step shallower, cheaper to fit out and to dig.',
+    description:
+      'Halls wide enough for two kobolds to pass without a fight. One more work room sits near the surface: every deeper room is a step shallower, cheaper to fit out and to dig.',
     requires: ['stone-stairs'],
     points: 40,
     cost: { wood: 2_000, stone: 2_000 },

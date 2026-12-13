@@ -494,6 +494,8 @@ export interface GameState {
   deepRaid: { at: number; warned: boolean };
   /** Kobolds the training pit has trained: they fight at +1 power on raids. */
   trained: number;
+  /** The warren has reached TUNING.newRooms.clutchAt kobolds this run: kobolds lay eggs of their own, and the nursery can be built. */
+  clutch: boolean;
   dragon: DragonState;
   research: { done: string[]; current: { id: string; need: number; have: number } | null; banked: number };
   chief: Chief | null;
@@ -592,6 +594,7 @@ export function newGame(now: number): GameState {
     runed: 0,
     deepRaid: { at: 0, warned: false },
     trained: 0,
+    clutch: false,
     dragon: newDragon(),
     research: { done: [], current: null, banked: 0 },
     chief: null,

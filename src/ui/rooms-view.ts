@@ -47,6 +47,8 @@ import {
   spare,
   subBlocked,
   subChoices,
+  subsWaitingForSize,
+  rawFits,
   subCost,
   subRooms,
   TRADE_GOODS,
@@ -506,8 +508,9 @@ export class RoomsView {
   private subBuild(li: HTMLElement, r: RoomDef, s: GameState) {
     const el = li.querySelector<HTMLElement>('.sub-build')!;
     const choices = r.parent ? [] : subChoices(s, r.id);
+    const later = r.parent ? [] : subsWaitingForSize(s, r.id);
     const c = subCost();
-    const key = choices.map((x) => `${x.id}${subBlocked(s, x.id) ? 0 : 1}`).join();
+    const key = `${choices.map((x) => `${x.id}${subBlocked(s, x.id) ? 0 : 1}`).join()}|${later.map((x) => x.id).join()}`;
     if (el.dataset.key === key) return;
     el.dataset.key = key;
     el.replaceChildren(
@@ -520,6 +523,12 @@ export class RoomsView {
         b.querySelector('span')!.textContent =
           `${x.does ?? ''} Sits in this room, takes no slot, uses some of its spots. ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone, ready in ${refitWait()}.${why ? ` ${why}` : ''}`;
         setDisabled(b.querySelector('button')!, !!why);
+        return b;
+      }),
+      // subrooms that only wait for this room to be dug bigger (T, 9 Dec)
+      ...later.map((x) => {
+        const b = html('<div class="sub-offer note"></div>');
+        b.textContent = `${x.name}: opens once this room fits ${x.needs?.parentSpots ?? 0} workers (${formatNumber(rawFits(s, r.id))} now). ${x.does ?? ''}`;
         return b;
       }),
     );

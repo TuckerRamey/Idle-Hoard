@@ -36,6 +36,9 @@ describe('subrooms', () => {
   it('a kitchen goes in the moss fields: no slot, the plain fit-out, and the fields work on meanwhile', () => {
     const s = rich(game());
     s.research.done.push('proper-kitchen');
+    // a subroom opens once its parent fits subroomSpots workers
+    expect(subChoices(s, 'fields')).toEqual([]);
+    s.rooms.fields!.size = 1_000;
     expect(subChoices(s, 'fields').map((r) => r.id)).toEqual(['kitchen']);
     expect(parentOf(s, 'kitchen')).toBe('fields');
     expect(buildSubroom(s, 'kitchen', T0)).toMatch(/kitchen in the moss fields/);
@@ -67,6 +70,7 @@ describe('subrooms', () => {
   it("a subroom fills only as far as its parent's spots, and its cap", () => {
     const s = rich(game());
     s.research.done.push('proper-kitchen');
+    s.rooms.fields!.size = 1_000;
     buildSubroom(s, 'kitchen', T0);
     delete s.rooms.kitchen!.refit;
     s.rooms.fields!.size = 80;
@@ -82,8 +86,15 @@ describe('subrooms', () => {
 
   it('the nursery sits in the den and takes no beds', () => {
     const s = rich(game());
-    s.research.done.push('bunk-beds', 'storytelling');
+    // no research: it opens once the warren lays eggs, at clutchAt kobolds
+    expect(subChoices(s, 'den').map((r) => r.id)).toEqual([]);
+    s.rooms.den!.size = 2_000;
+    s.idle = TUNING.newRooms.clutchAt;
+    const r = tick(s, 60, T0);
+    expect(s.clutch).toBe(true);
+    expect(r.events.some((e) => /clutch in the den/.test(e))).toBe(true);
     expect(subChoices(s, 'den').map((r) => r.id)).toEqual(['nursery']);
+    s.rooms.den!.size = 2_000;
     const before = JSON.stringify(s.rooms.den);
     buildSubroom(s, 'nursery', T0);
     expect(JSON.stringify(s.rooms.den)).toBe(before);
@@ -95,6 +106,7 @@ describe('subrooms', () => {
     const s = rich(game());
     s.research.done.push('war-drums');
     s.dragon.wins['market-town'] = 1;
+    s.rooms.pens!.size = 1_000;
     buildSubroom(s, 'training-pit', T0);
     s.crews['training-pit'] = 3;
     s.idle = 0;
@@ -109,6 +121,8 @@ describe('subrooms', () => {
     s.research.done.push('lab-notebooks');
     expect(subBlocked(s, 'archive')).toMatch(/needs a lab/);
     s.research.done.push('scientific-method');
+    expect(subBlocked(s, 'archive')).toMatch(/the laboratory fitting 100 workers/);
+    s.rooms.lab!.size = 1_000;
     expect(subBlocked(s, 'archive')).toBeNull();
   });
 
@@ -163,7 +177,9 @@ describe('dig crews', () => {
     expect(assignDig(s, 'lair', 1)).toBe(0);
     expect(assignDig(s, 'den', 1)).toBe(0);
     s.research.done.push('proper-kitchen');
+    s.rooms.fields!.size = 1_000;
     buildSubroom(s, 'kitchen', T0);
+    expect(s.rooms.kitchen).toBeDefined();
     expect(assignDig(s, 'kitchen', 1)).toBe(0);
   });
 
@@ -175,5 +191,30 @@ describe('dig crews', () => {
     swapRoom(s, 'expedition', 'trading-post', T0);
     expect(s.crews[digKey('trading-post')]).toBe(2);
     expect(s.crews[digKey('expedition')]).toBeUndefined();
+  });
+});
+
+describe('subrooms open when they pay (T, 9 Dec)', () => {
+  it('an old save with a nursery, or a big warren, has had its clutch; a small new one has not', () => {
+    const small = JSON.parse(serialize(game(), T0));
+    delete small.state.clutch;
+    expect(deserialize(JSON.stringify(small), T0).clutch).toBe(false);
+    const withNursery = JSON.parse(serialize(game(), T0));
+    delete withNursery.state.clutch;
+    withNursery.state.rooms.nursery = { size: 0 };
+    expect(deserialize(JSON.stringify(withNursery), T0).clutch).toBe(true);
+    const big = JSON.parse(serialize(game(), T0));
+    delete big.state.clutch;
+    big.state.idle = 60;
+    big.state.crews = { fields: 40 };
+    expect(deserialize(JSON.stringify(big), T0).clutch).toBe(true);
+  });
+
+  it('the dwarf forge waits for its win and a quarry that fits 100', () => {
+    const s = rich(game());
+    s.dragon.wins['dwarf-hold'] = 1;
+    expect(subBlocked(s, 'dwarf-forge')).toMatch(/fitting 100 workers/);
+    s.rooms.quarry!.size = 1_000;
+    expect(subBlocked(s, 'dwarf-forge')).toBeNull();
   });
 });

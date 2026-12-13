@@ -722,6 +722,11 @@ export function normalize(raw: unknown, now: number): GameState {
     runed: Math.floor(num(s.runed, 0)),
     deepRaid: { at: num(obj(s.deepRaid).at, 0), warned: obj(s.deepRaid).warned === true },
     trained: Math.max(0, num(s.trained, 0)),
+    // saves from before the clutch: a warren with a nursery already, or big enough, has had one
+    clutch:
+      s.clutch === true ||
+      !!obj(s.rooms).nursery ||
+      num(s.idle, 0) + Object.values(obj(s.crews)).reduce((a: number, b) => a + num(b, 0), 0) >= TUNING.newRooms.clutchAt,
     dragon,
     research,
     chief: normalizeChief(s.chief, num(s.lastTick, now)),
