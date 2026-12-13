@@ -10,7 +10,7 @@ import { addChronicle } from '../game/state';
 import type { GameState, NamedKobold } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { timeAgo } from './chronicle';
-import { $, confirmTap, html, setHidden, setText, syncList } from './dom';
+import { $, confirmTap, html, perkButton, setHidden, setText, syncList } from './dom';
 import { choosePerk, perkDef, perksEarned } from '../game/perks';
 import { perkCap } from '../game/forms';
 import { formatHours } from '../game/format-time';
@@ -85,12 +85,7 @@ export class KoboldsView {
     btns.replaceChildren(
       ...list.map((c, i) => {
         const def = perkDef(c.perk);
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'perk';
-        b.innerHTML = '<b></b><span class="desc"></span>';
-        b.querySelector('b')!.textContent = c.name;
-        b.querySelector('.desc')!.textContent = def ? `${def.name}: ${def.text}` : '';
+        const b = perkButton(c.name, def ? `${def.name}: ${def.text}` : '');
         b.addEventListener('click', () => {
           const st = this.getState();
           const k = appoint(st, seat, i, gameNow(st));
@@ -158,12 +153,7 @@ export class KoboldsView {
       btns.replaceChildren(
         ...k.offer.map((id) => {
           const def = perkDef(id)!;
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'perk';
-          b.innerHTML = '<b></b><span class="desc"></span>';
-          b.querySelector('b')!.textContent = def.name;
-          b.querySelector('.desc')!.textContent = def.text;
+          const b = perkButton(def.name, def.text);
           b.addEventListener('click', () => {
             if (choosePerk(this.getState(), k.id, id)) this.onChange();
           });

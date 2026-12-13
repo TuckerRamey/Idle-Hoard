@@ -32,7 +32,7 @@ import { ResearchView } from './ui/research-view';
 import { RoomsView } from './ui/rooms-view';
 import { SaveHoldCard } from './ui/save-hold';
 import { SettingsView } from './ui/settings-view';
-import { TabsView } from './ui/tabs';
+import { type TabId, TabsView } from './ui/tabs';
 
 const store = platform.store;
 const loaded = load(store, Date.now());
@@ -46,23 +46,17 @@ const app: App = {
     if (r === 'saved' || r === 'failed') settings.saveHealth(r === 'saved');
     else hold.show(r);
   },
+  /** The top of the page and the open tab: a hidden tab is filled in when it's opened. */
   updatePanels() {
     evolveCard.update();
     const now = app.now();
     hud.update(now);
-    roomsView.update();
-    expeditionsView.update();
-    coloniesView.update();
-    dragonView.update(now);
-    researchView.update(now);
-    koboldsView.update(now);
-    lineageView.update();
+    tabPanels[tabs.open](now);
   },
   update() {
     app.updatePanels();
     chiefPanel.update();
     chronicle.update(app.now());
-    oddities.update(app.now());
     tabs.update();
   },
   refresh() {
@@ -102,6 +96,22 @@ const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief), change
 const chronicle = new ChronicleView(getState);
 const oddities = new OdditiesView(getState);
 const tabs = new TabsView(getState);
+tabs.onOpen = () => app.update();
+const tabPanels: Record<TabId, (now: number) => void> = {
+  rooms: () => roomsView.update(),
+  expeditions: () => {
+    expeditionsView.update();
+    coloniesView.update();
+  },
+  dragon: (now) => dragonView.update(now),
+  research: (now) => researchView.update(now),
+  kobolds: (now) => {
+    koboldsView.update(now);
+    oddities.update(now);
+  },
+  lineage: () => lineageView.update(),
+  settings: () => {},
+};
 $('#settings-open').addEventListener('click', () => tabs.toggleSettings());
 const renderer = new Renderer($<HTMLCanvasElement>('#scene'), getState, $('#scene-view'));
 

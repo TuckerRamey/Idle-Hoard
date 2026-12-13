@@ -102,6 +102,67 @@ const TRACK_NAME: Record<string, string> = {
   crown: 'The crown',
 };
 
+/** The status line at the top of Lineage: the run, the era and site, records and what the line carries. */
+export function lineageLine(s: GameState): string {
+  const leg = s.legacy;
+  const beasts = leg.bestiary.map((id) =>
+    id === 'jewelled' ? JEWELLED.name : (DRAGON_FORMS[id as MetalId]?.name ?? trueFormDef(id)?.name ?? id),
+  );
+  const earned = leg.earned.map(traitName);
+  const blood = Object.entries(leg.bloodline)
+    .map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : ''))
+    .filter(Boolean);
+  const site = siteDef(leg.site);
+  return `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${
+    WORKS.some((w) => workDone(s, w.id))
+      ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id))
+          .map((w) => w.name.toLowerCase())
+          .join(', ')}.`
+      : ''
+  }${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`;
+}
+
+/** The heirloom rows: held ones, ones won for the next warren, the crown and the deep relics. */
+export function heirloomRows(s: GameState): { id: string; name: string; text: string }[] {
+  const leg = s.legacy;
+  const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
+  const rows: { id: string; name: string; text: string }[] = held.map((h) => ({
+    id: h.id,
+    name: heirloomName(s, h.id),
+    text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}`,
+  }));
+  if (hasCrown(s))
+    rows.push({
+      id: 'crown',
+      name: "The old king's crown",
+      text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.`,
+    });
+  // won this run: they go with the kobold who carries the egg to the next warren
+  for (const h of HEIRLOOMS)
+    if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
+      rows.push({
+        id: `${h.id}-next`,
+        name: `${heirloomName(s, h.id, true)}, from the next warren`,
+        text: heirloomTier(s, h.id)
+          ? 'Won this run. It takes its new colour when the egg goes to a new warren.'
+          : 'Won this run. It works from the next warren on.',
+      });
+  if (hasCrown(s, true) && !hasCrown(s))
+    rows.push({
+      id: 'crown-next',
+      name: "The old king's crown, from the next warren",
+      text: 'Won this run. It works from the next warren on.',
+    });
+  if (leg.relics.length)
+    rows.push({
+      id: 'relics',
+      name: `Deep relics, ${leg.relics.length}`,
+      text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}`,
+    });
+  if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the village to bring back the egg the villagers stole.' });
+  return rows;
+}
+
 export class LineageView {
   private line = $('#lineage-line');
   private heirlooms = $('#heirlooms');
@@ -257,60 +318,8 @@ export class LineageView {
   update() {
     const s = this.getState();
     const leg = s.legacy;
-    const beasts = leg.bestiary.map((id) =>
-      id === 'jewelled' ? JEWELLED.name : (DRAGON_FORMS[id as MetalId]?.name ?? trueFormDef(id)?.name ?? id),
-    );
-    const earned = leg.earned.map(traitName);
-    const blood = Object.entries(leg.bloodline)
-      .map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : ''))
-      .filter(Boolean);
-    const site = siteDef(leg.site);
-    setText(
-      this.line,
-      `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${
-        WORKS.some((w) => workDone(s, w.id))
-          ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id))
-              .map((w) => w.name.toLowerCase())
-              .join(', ')}.`
-          : ''
-      }${earned.length ? ` Earned this run: ${earned.join(', ')}.` : ''}`,
-    );
-    // heirlooms
-    const held = HEIRLOOMS.filter((h) => heirloomTier(s, h.id) > 0);
-    const rows: { id: string; name: string; text: string }[] = held.map((h) => ({
-      id: h.id,
-      name: heirloomName(s, h.id),
-      text: `${h.lines[heirloomTier(s, h.id) - 1]} ${heirloomBonus(s, h.id)}`,
-    }));
-    if (hasCrown(s))
-      rows.push({
-        id: 'crown',
-        name: "The old king's crown",
-        text: `Far too small. Every heirloom's bonus is ${Math.round(TUNING.legacy.crown * 100)}% bigger.`,
-      });
-    // won this run: they go with the kobold who carries the egg to the next warren
-    for (const h of HEIRLOOMS)
-      if (heirloomTier(s, h.id, true) > heirloomTier(s, h.id))
-        rows.push({
-          id: `${h.id}-next`,
-          name: `${heirloomName(s, h.id, true)}, from the next warren`,
-          text: heirloomTier(s, h.id)
-            ? 'Won this run. It takes its new colour when the egg goes to a new warren.'
-            : 'Won this run. It works from the next warren on.',
-        });
-    if (hasCrown(s, true) && !hasCrown(s))
-      rows.push({
-        id: 'crown-next',
-        name: "The old king's crown, from the next warren",
-        text: 'Won this run. It works from the next warren on.',
-      });
-    if (leg.relics.length)
-      rows.push({
-        id: 'relics',
-        name: `Deep relics, ${leg.relics.length}`,
-        text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}`,
-      });
-    if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the village to bring back the egg the villagers stole.' });
+    setText(this.line, lineageLine(s));
+    const rows = heirloomRows(s);
     syncList(
       this.heirlooms,
       rows,

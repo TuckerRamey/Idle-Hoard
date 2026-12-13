@@ -1,7 +1,7 @@
 // The Rooms tab: every room in one list. Kobolds put in a room work it up to
 // what it fits; the rest dig it bigger.
 
-import { bareRoom } from '../game/words';
+import { aOrAn, bareRoom } from '../game/words';
 import { kindOf, type ResourceId, type RoomDef, roomDef, ROOMS } from '../game/data';
 import {
   arrivalSeconds,
@@ -9,9 +9,6 @@ import {
   assignDig,
   beds,
   capacity,
-  digBlocked,
-  digCost,
-  digRate,
   fieldsFree,
   food,
   hoardPaces,
@@ -26,7 +23,6 @@ import {
   buildSubroom,
   crewCap,
   crewFull,
-  deepDigMult,
   digKey,
   eyrieCut,
   fits,
@@ -71,7 +67,8 @@ import { ratio, stepSpeed, tiers } from '../game/shaman';
 import { $, html, setDisabled, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
-import { KOGOAT_ICON, SNAIL_ICON, STONE_ICON, WOOD_ICON } from './icons';
+import { setParts } from './rich';
+import { digLine } from './room-lines';
 import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn, snailsOff } from '../game/snails';
 import { buildRoom, changeBlocked, swapRoom, tradeOf, tradeRate } from '../game/room-actions';
@@ -305,8 +302,9 @@ export class RoomsView {
 
   private row(r: RoomDef): HTMLElement {
     const li = html(
-      `<li class="room${r.parent ? ' subroom' : ''}"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div><div class="sub-build"></div></div><div class="job-buttons"><div class="crew-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></div></li>`,
+      `<li class="room"><div class="row-main"><div class="room-head"><b></b><span class="goat"></span><span class="snail"></span><span class="count num"></span></div><div class="stats"></div><div class="desc note"></div><div class="dig"></div><div class="sub elder"></div><div class="sub-build"></div></div><div class="job-buttons"><div class="crew-buttons"><button type="button" class="small minus" aria-label="Take kobolds out">−</button><button type="button" class="small plus" aria-label="Put kobolds in">+</button></div></div></li>`,
     );
+    li.classList.toggle('subroom', !!r.parent);
     li.querySelector('b')!.textContent = r.parent ? `↳ ${r.name}` : r.name;
     if (!r.parent && r.makes) {
       // the dig crew: kobolds who only dig, even with spots free
@@ -378,10 +376,7 @@ export class RoomsView {
     const goat = li.querySelector('.goat') as HTMLElement;
     const bonus = kogoatRoomBonus(s, r.id);
     const goatHere = bonus > 0 || (r.id === 'lair' && kogoatActive(s) && kogoatBuried(s));
-    if (goat.dataset.on !== String(goatHere)) {
-      goat.dataset.on = String(goatHere);
-      goat.innerHTML = goatHere ? KOGOAT_ICON : '';
-    }
+    setParts(goat, goatHere ? [{ icon: 'kogoat' }] : []);
     goat.title =
       bonus > 0
         ? `The Kogoat is here: this room works ${Math.round(bonus * 100)}% better.`
@@ -390,10 +385,7 @@ export class RoomsView {
           : '';
     const sn = snailsIn(s, r.id);
     const snail = li.querySelector('.snail') as HTMLElement;
-    if (snail.dataset.n !== String(sn)) {
-      snail.dataset.n = String(sn);
-      snail.innerHTML = sn ? `${SNAIL_ICON}<span class="num">${sn}</span>` : '';
-    }
+    setParts(snail, sn ? [{ icon: 'snail' }, { num: String(sn) }] : []);
     snail.title = sn ? `${sn} snail${sn === 1 ? '' : 's'} here.` : '';
     if (r.id === 'lair') {
       stats.push([formatNumber(s.dragon.size), 'dragon'], [formatNumber(hoardPaces(s)), 'hoard'], [formatNumber(lairFree(s)), 'free']);
@@ -496,21 +488,8 @@ export class RoomsView {
     }
     setStats(li.querySelector('.stats')!, stats);
     setText(li.querySelector('.note')!, note);
-    let dig = '';
-    if (sp > 0) {
-      const blocked = digBlocked(s, r.id);
-      const c = digCost(s, size, r.id);
-      dig = blocked
-        ? `Digging stopped: out of ${blocked === 'wood' ? WOOD_ICON : STONE_ICON} ${blocked === 'wood' ? 'mushroom wood' : 'stone'}.`
-        : `<span class="num">${formatNumber(digRate(s, r.id))}</span> paces/h · <span class="num">${formatNumber(c.wood)}${WOOD_ICON} ${formatNumber(c.stone)}${STONE_ICON}</span> per pace${deepDigMult(s, r.id) > 1 ? ` · deep, harder stone ×${+deepDigMult(s, r.id).toFixed(2)}` : ''}`;
-    }
     const crew = s.crews[digKey(r.id)] ?? 0;
-    if (crew && sp > 0) dig = `${dig} · ⛏ ${formatNumber(crew)} in the dig crew`;
-    const digEl = li.querySelector<HTMLElement>('.dig')!;
-    if (digEl.dataset.html !== dig) {
-      digEl.dataset.html = dig;
-      digEl.innerHTML = dig;
-    }
+    setParts(li.querySelector<HTMLElement>('.dig')!, digLine(s, r.id, size, sp));
     const e = elderOf(s, r.id);
     setText(li.querySelector('.elder')!, e ? `Elder: ${fullName(e)}` : '');
     setDisabled(li.querySelector('.minus')!, (s.crews[r.id] ?? 0) < 1);
@@ -534,9 +513,10 @@ export class RoomsView {
     el.replaceChildren(
       ...choices.map((x) => {
         const why = subBlocked(s, x.id);
-        const b = html(
-          `<div class="sub-offer note"><button type="button" class="small sub-btn" data-sub="${x.id}">Build ${/^[aeiou]/i.test(x.name) ? 'an' : 'a'} ${x.name.toLowerCase()}</button> <span></span></div>`,
-        );
+        const b = html('<div class="sub-offer note"><button type="button" class="small sub-btn"></button> <span></span></div>');
+        const btn = b.querySelector('button')!;
+        btn.dataset.sub = x.id;
+        btn.textContent = `Build ${aOrAn(x.name.toLowerCase())}`;
         b.querySelector('span')!.textContent =
           `${x.does ?? ''} Sits in this room, takes no slot, uses some of its spots. ${formatNumber(c.wood)} wood and ${formatNumber(c.stone)} stone, ready in ${refitWait()}.${why ? ` ${why}` : ''}`;
         setDisabled(b.querySelector('button')!, !!why);

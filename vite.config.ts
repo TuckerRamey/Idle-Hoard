@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // base './' keeps every asset path relative, so the same build works on
@@ -16,6 +17,11 @@ export default defineConfig(({ mode }) => ({
     assetsInlineLimit: mode === 'single' ? 100_000_000 : 0,
   },
   test: {
-    include: ['tests/**/*.test.ts'],
+    // game rules run in plain Node; the page's views run in happy-dom, a fake browser page
+    projects: [
+      { extends: true, test: { name: 'game', include: ['tests/**/*.test.ts'], exclude: [...configDefaults.exclude, 'tests/ui/**'] } },
+      { extends: true, test: { name: 'ui', include: ['tests/ui/**/*.test.ts'], environment: 'happy-dom' } },
+    ],
+    coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text-summary', 'html'] },
   },
 }));

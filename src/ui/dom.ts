@@ -124,3 +124,17 @@ export class HoldHeight {
     this.hold();
   }
 }
+
+/** A choice button with a bold name and a line of description, as the perk offers use. */
+export function perkButton(name: string, text: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'perk';
+  const n = document.createElement('b');
+  n.textContent = name;
+  const d = document.createElement('span');
+  d.className = 'desc';
+  d.textContent = text;
+  b.append(n, d);
+  return b;
+}

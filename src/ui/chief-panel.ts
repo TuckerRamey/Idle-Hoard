@@ -6,7 +6,7 @@ import { chiefPerkDef, chiefPerksEarned, chooseChiefPerk } from '../game/perks';
 import { perkCap } from '../game/forms';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { $, setHidden, setText } from './dom';
+import { $, perkButton, setHidden, setText } from './dom';
 import { formatHours } from '../game/format-time';
 import { formatNumber } from './format';
 
@@ -78,12 +78,7 @@ export class ChiefPanel {
     btns.replaceChildren(
       ...offer.map((id) => {
         const def = chiefPerkDef(id)!;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'perk';
-        b.innerHTML = '<b></b><span class="desc"></span>';
-        b.querySelector('b')!.textContent = def.name;
-        b.querySelector('.desc')!.textContent = def.text;
+        const b = perkButton(def.name, def.text);
         b.addEventListener('click', () => {
           if (chooseChiefPerk(this.getState(), id)) this.onChange();
         });

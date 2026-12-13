@@ -2,7 +2,7 @@
 // box that scrolls, so new lines don't push the rest of the page around.
 
 import { CHRONICLE_MAX, type GameState } from '../game/state';
-import { $ } from './dom';
+import { $, setText, syncList } from './dom';
 
 const SHOWN = CHRONICLE_MAX;
 
@@ -28,16 +28,36 @@ export class ChronicleView {
     const key = `${entries.length}|${entries[0]?.t}|${entries[0]?.text}|${Math.floor(now / 60000)}`;
     if (key === this.key) return;
     this.key = key;
-    this.list.replaceChildren(
-      ...entries.map((e, i) => {
+    // lines stay put and only their "ago" labels change, so a text selection survives
+    const rows = keyed(entries);
+    syncList(
+      this.list,
+      rows,
+      (r) => r.key,
+      (r) => {
         const li = document.createElement('li');
-        if (i === 0) li.className = 'latest';
         const when = document.createElement('span');
         when.className = 'when';
-        when.textContent = timeAgo(now - e.t);
-        li.append(e.text, ' ', when);
+        li.append(r.e.text, ' ', when);
         return li;
-      }),
+      },
+      (li, r) => {
+        li.classList.toggle('latest', r === rows[0]);
+        setText(li.querySelector('.when')!, timeAgo(now - r.e.t));
+      },
     );
   }
+}
+
+type Entry = GameState['chronicle'][number];
+
+/** A stable key for each line: its time and text, counted when the same line comes twice. */
+export function keyed(entries: readonly Entry[]): { e: Entry; key: string }[] {
+  const seen = new Map<string, number>();
+  return entries.map((e) => {
+    const base = `${e.t}|${e.text}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return { e, key: `${base}|${n}` };
+  });
 }
