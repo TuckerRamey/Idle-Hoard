@@ -204,7 +204,8 @@ export function subChoices(state: GameState, room: string): RoomDef[] {
 /** Subrooms this room will take once it's dug big enough: everything else they need is done. For the room card. */
 export function subsWaitingForSize(state: GameState, room: string): RoomDef[] {
   return ROOMS.filter((r) => {
-    if (!r.parent || state.rooms[r.id] || parentOf(state, r.id) !== room || !r.needs?.parentSpots || roomUnlocked(state, r.id)) return false;
+    if (!r.parent || state.rooms[r.id] || parentOf(state, r.id) !== room || !r.needs?.parentSpots || roomUnlocked(state, r.id))
+      return false;
     const { parentSpots: _, ...rest } = r.needs;
     return roomUnlocked(state, r.id, rest);
   });
