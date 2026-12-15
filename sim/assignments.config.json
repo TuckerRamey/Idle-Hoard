@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "days": 7,
+    "seed": 7,
+    "everyMinutes": 30
+  },
+  "splits": [
+    "game-default",
+    "balanced",
+    "gathering",
+    "research",
+    "exploring",
+    "raiding",
+    "digging",
+    {
+      "name": "My split",
+      "description": "An example of your own split: edit the weights, or copy this block to add more (8 splits at most).",
+      "weights": { "grove": 2, "quarry": 2, "expedition": 2, "lab": 3, "shrine": 1, "mining": 2, "digging": 2, "raiding": 3 }
+    }
+  ]
+}

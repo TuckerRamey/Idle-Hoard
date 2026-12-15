@@ -17,10 +17,13 @@ Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `ho
 ```sh
 npm test           # rules, pacing targets, saves, performance
 npm run sim        # three weeks of a scripted player, printed day by day (SIM_DAYS=7 for fewer)
+npm run sim:assignments  # compare kobold job splits on the game's own code: writes balance/assignments.html
 npm run typecheck
 npm run charts     # rebuild balance/charts.html: the scaling curves worked out from tuning.ts
 npm run build
 ```
+
+`npm run sim:assignments` plays each job split in `sim/assignments.config.json` (presets by id, or your own weights) from the same seed for the same game time, and writes an HTML report with milestones, charts and a summary. Options go after `--`: `npm run sim:assignments -- --days 14 --seed 3`. The code is in `sim/assignments/`.
 
 `tests/sim-player.ts` is a scripted player who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
 
