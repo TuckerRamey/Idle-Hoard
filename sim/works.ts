@@ -20,17 +20,27 @@ export function workToHelp(s: GameState): string | null {
   return offered.find((w) => w !== 'gate') ?? null;
 }
 
+/** How many kobolds this warren should send to its work. */
+function share(s: GameState, id: string): number {
+  const def = workDef(id)!;
+  const need = workNeeds(def.id);
+  const have = progressOf(s.legacy.works[id], def.id);
+  return Math.max(need.each, Math.ceil((need.total - have.total) / Math.max(1, need.warrens - have.atMin)));
+}
+
+/** The stone this warren has to have in store at the end for the kobolds it sends (the Deep gate's take some down with them). */
+export function workStone(s: GameState): number {
+  const id = workToHelp(s);
+  return id ? share(s, id) * (workDef(id)?.provisions?.stone ?? 0) : 0;
+}
+
 export function helpWork(c: Ctx) {
   const { s } = c;
   const id = workToHelp(s);
   const def = id ? workDef(id) : undefined;
   if (!def) return;
-  const need = workNeeds(def.id);
-  const have = progressOf(s.legacy.works[def.id], def.id);
-  const left = need.total - have.total;
-  const warrensLeft = Math.max(1, need.warrens - have.atMin);
   callBack(s);
-  const want = Math.min(s.idle, Math.max(need.each, Math.ceil(left / warrensLeft)));
+  const want = Math.min(s.idle, share(s, def.id));
   // everyone it takes to feed them goes to the fields first
   const fields = roomFor(s, 'fields');
   const greens = want * commitCost(s) * 1.05;

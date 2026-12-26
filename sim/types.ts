@@ -80,10 +80,10 @@ export interface Path {
   open(s: GameState): boolean;
   /** At the send-off: pick the site, the ancestor and what the line keeps. */
   sendOff(s: GameState): void;
-  /** What only this path does at a check-in, after the raids and before the crews are shared out. */
+  /** What only this path does at a check-in, before anything else. */
   visit(c: Ctx): void;
-  /** Rooms this path wants crewed first: how many kobolds each. */
-  crews(c: Ctx): { room: string; n: number }[];
+  /** Rooms this path wants crewed: how many kobolds each, and whether they come before the dragon's meat. */
+  crews(c: Ctx): { room: string; n: number; first?: boolean }[];
   /** How much more this path cares about a kind of work right now (1: as usual). */
   weight(c: Ctx, kind: 'lab' | 'shrine' | 'explore' | 'seams' | 'wood' | 'stone'): number;
   /** The metal to season the dragon's meat with, or null for the best there is. */

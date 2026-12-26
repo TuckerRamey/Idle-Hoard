@@ -1,13 +1,13 @@
 // A whole line of warrens, one after another, carrying over what the game carries over.
 
-import { newRunsOpen } from '../src/game/legacy';
 import { foundWarren, hoardValue } from '../src/game/economy';
 import { formName } from '../src/game/forms';
-import { legacyCard } from '../src/game/legacy';
+import { legacyCard, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
 import { population } from '../src/game/rooms';
 import { type GameState, newGame } from '../src/game/state';
 import { KNOBS } from './knobs';
 import { PATHS, pathById, pathOf, type Plan } from './paths';
+import { callBack } from './skills/crews';
 import { sendOff } from './sendoff';
 import { T0 } from './styles';
 import type { Ctx, Knobs, Path, Style } from './types';
@@ -17,6 +17,8 @@ export interface RunResult extends WarrenResult {
   run: number;
   path: string;
   site: string;
+  /** How far its path had got by its end (the era, the depth). */
+  step: number;
   era: number;
   gen: number;
   /** The deepest it got (0 on the surface). */
@@ -80,6 +82,7 @@ function summary(c: Ctx, w: WarrenResult): RunResult {
     run: leg.run,
     path: c.path.id,
     site: leg.site,
+    step: c.path.step(s),
     era: leg.era,
     gen: leg.gen,
     depth: leg.site === 'depths' ? leg.depth : 0,
@@ -115,6 +118,13 @@ export function playLine(o: LineOptions): RunResult[] {
         .filter(([, x]) => x.doneRun > 0)
         .map(([id]) => id);
       s = next;
+    } else if (open) {
+      // the last warren's tomb and stair, on a copy, so its points count like the others'
+      const last = structuredClone(s);
+      callBack(last);
+      pourTomb(last, 1);
+      sendDownStair(last, last.idle, c.now);
+      r.points = legacyCard(last).total;
     }
     now = c.now;
     out.push(r);

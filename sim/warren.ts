@@ -17,7 +17,7 @@ import { rooms } from './skills/rooms';
 import { workshop } from './skills/workshop';
 import { nextVisit, gapAfter } from './styles';
 import type { Ctx, DiaryLine, Skill } from './types';
-import { dayOf, note } from './util';
+import { dayOf, HOUR_MS, note } from './util';
 
 export const SKILLS: Skill[] = [leaders, workshop, dragon, research, rooms, colonies, raids];
 
@@ -25,9 +25,23 @@ export const SKILLS: Skill[] = [leaders, workshop, dragon, research, rooms, colo
 export function visit(c: Ctx) {
   c.gap = gapAfter(c);
   callBack(c.s);
-  for (const k of SKILLS) k.visit(c);
+  // the path first: a warren ready to move on goes before the dragon is sent off raiding
   c.path.visit(c);
+  for (const k of SKILLS) k.visit(c);
   crews.visit(c);
+}
+
+/** More kobolds than any warren can use. Eggs from raids hatch bed or no bed, and past this the numbers run away in hours. */
+const OVERRUN = 20_000;
+
+/** Let the game's clock run, an hour at a time. Stops early if the warren is overrun, and says so. */
+function pass(c: Ctx, until: number): boolean {
+  while (c.now < until) {
+    c.now = Math.min(until, c.now + HOUR_MS);
+    advanceTo(c.s, c.now);
+    if (population(c.s) > OVERRUN) return false;
+  }
+  return true;
 }
 
 /** Play on, checking in now and at every check-in until `until`. */
@@ -36,12 +50,10 @@ export function playOn(c: Ctx, until: number) {
   for (;;) {
     const next = nextVisit(c.style, c.start, c.now);
     if (next >= until) break;
-    c.now = next;
-    advanceTo(c.s, c.now);
+    if (!pass(c, next)) return;
     visit(c);
   }
-  c.now = until;
-  advanceTo(c.s, until);
+  pass(c, until);
 }
 
 export interface Day {
@@ -123,8 +135,7 @@ export function playWarren(c: Ctx, rule: EndRule): WarrenResult {
   let nextDay = 1;
   visit(c);
   for (;;) {
-    c.now = nextVisit(c.style, c.start, c.now);
-    advanceTo(s, c.now);
+    const fine = pass(c, nextVisit(c.style, c.start, c.now));
     watch(c, firsts);
     if (s.dragon.hatched) held[s.dragon.why ?? ''] = (held[s.dragon.why ?? ''] ?? 0) + 1;
     const day = dayOf(c);
@@ -142,6 +153,7 @@ export function playWarren(c: Ctx, rule: EndRule): WarrenResult {
       nextDay = Math.floor(day) + 1;
     }
     const open = newRunsOpen(s);
+    if (!fine) return result('overrun by its own hatchlings');
     if (rule.fixedDays && day >= rule.fixedDays) return result(open ? `${rule.fixedDays} days were up` : 'stuck');
     if (day >= rule.maxDays) return result(open ? `still going after ${rule.maxDays} days` : 'stuck');
     if (!rule.fixedDays && open && day >= 4 && !s.dragon.raid) {

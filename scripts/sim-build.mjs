@@ -1,11 +1,14 @@
 // Builds the sim (sim/) with the game's rules into one folder Node can run.
 // The one difference from the game's own build: the sim may use a longer step
 // of the rules than 30 seconds (sim/clock.ts says when and why).
+import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const OUT = fileURLToPath(new URL('../node_modules/.cache/idle-hoard-sim/', import.meta.url));
+// its own folder for each sim, so two can run at once
+export const OUT = fileURLToPath(new URL(`../node_modules/.cache/idle-hoard-sim/${process.pid}/`, import.meta.url));
+process.on('exit', () => rmSync(OUT, { recursive: true, force: true }));
 
 const longSteps = {
   name: 'long-steps',

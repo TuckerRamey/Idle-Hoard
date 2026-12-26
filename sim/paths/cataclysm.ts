@@ -12,6 +12,7 @@ import { population } from '../../src/game/rooms';
 import type { GameState } from '../../src/game/state';
 import { TUNING } from '../../src/game/tuning';
 import type { Blocker, Path } from '../types';
+import { workStone } from '../works';
 import { keepTraits, pickAncestor, RANK } from './line-choices';
 
 /** Where to settle next: the open site whose adaptation the line needs most. */
@@ -64,6 +65,7 @@ export const cataclysm: Path = {
   crews: () => [],
   weight(c, kind) {
     // the dwarf ruin asks for the whole starting tree
+    if (kind === 'stone' && c.s.res.stone < workStone(c.s) * 1.2) return 2.5;
     if (kind === 'lab' && c.s.legacy.site === 'dwarf-ruin' && !goalDone(c.s)) return 2;
     return 1;
   },
@@ -75,6 +77,7 @@ export const cataclysm: Path = {
   },
   unfinished(s) {
     if (!newRunsOpen(s)) return runGateText(s);
+    if (s.res.stone < workStone(s)) return `stone for the grand work: ${Math.floor(s.res.stone)} of ${workStone(s)}`;
     if (!siteDef(s.legacy.site).adaptation || goalDone(s)) return null;
     if (s.legacy.site === 'dwarf-ruin') {
       const left = STARTING_TREE.filter((p) => !s.research.done.includes(p.id)).length;

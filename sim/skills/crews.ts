@@ -29,6 +29,7 @@ import { stepSpeed, tiers } from '../../src/game/shaman';
 import { digKey, fits, inRoom, population, refitting, roomFor } from '../../src/game/rooms';
 import type { GameState } from '../../src/game/state';
 import type { Ctx, Skill } from '../types';
+import { workStone } from '../works';
 import { savingFor } from './research';
 import { gearWanted, ironWanted } from './workshop';
 
@@ -148,6 +149,8 @@ function feed(c: Ctx, saving: { res: ResourceId; need: number }[]) {
     return Math.ceil((f.wanted * low + eatPerKobold(s) * 4 + save('greens') - Math.max(0, colonies)) / perField);
   };
   fill(s, fields, Math.min(want(), fits(s, fields)));
+  // a small warren's own needs come before a growing dragon's meat
+  for (const { room, n, first } of c.path.crews(c)) if (first && roomOpen(s, room)) fill(s, room, n);
   if (s.dragon.hatched) {
     const later = s.dragon.size + growRate(s) * ahead;
     const need = meatGrowing(s, later);
@@ -280,6 +283,8 @@ export const crews: Skill = {
   name: 'Crews, food and digging',
   visit(c) {
     const saving = savingFor(c.s);
+    // stone the grand work's kobolds will take has to fit in the store
+    if (workStone(c.s) > c.s.res.stone && c.now - c.start > 3 * 86_400_000) saving.push({ res: 'stone', need: workStone(c.s) });
     feed(c, saving);
     materials(c);
     digStores(c, saving);
