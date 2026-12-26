@@ -169,6 +169,7 @@ export class LineageView {
   private chBox = $('#challenge-box');
   private milestones = $('#milestones');
   private msSummary = $('#milestones-summary');
+  private cesrium = $('#cesrium-amount');
   private points = $('#points-line');
   private boosts = $('#boosts');
   private end = $('#rooms-end');
@@ -362,9 +363,10 @@ export class LineageView {
     );
     // legacy
     const spend = spendablePoints(s);
+    setText(this.cesrium, `${formatNumber(spend)} cesrium`);
     setText(
       this.points,
-      `${formatNumber(spend)} legacy points to spend. Points come from how far this run has got (they count straight away and keep growing until it ends), and from each milestone and challenge the first time. Ranks bought now take effect from the next warren.`,
+      `to spend. Cesrium is a metal that doesn't keep to time: it turns up as the run goes (it counts straight away and keeps growing until the run ends), and the first time each milestone and challenge is reached. Ranks bought now take effect from the next warren. It isn't hoard and the dragon never gets any.`,
     );
     syncList(
       this.boosts,
@@ -378,7 +380,7 @@ export class LineageView {
         const max = TUNING.boosts[b.id].max;
         setText(el.querySelector('b')!, `${b.name}${r ? ` · rank ${r}${max ? ` of ${max}` : ''}` : ''}${p ? ` · +${p} next warren` : ''}`);
         setText(el.querySelector('.desc')!, b.text(TUNING.boosts[b.id].each));
-        setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} points.`);
+        setText(el.querySelector('.sub')!, cost === null ? 'All ranks bought.' : `Next rank: ${formatNumber(cost)} cesrium.`);
         const go = el.querySelector('.go') as HTMLButtonElement;
         setHidden(go, cost === null);
         setDisabled(go, cost === null || spend < cost);
@@ -393,18 +395,18 @@ export class LineageView {
     if (open) {
       setText(
         this.tomb,
-        `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) is a legacy point at the end of the run. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`,
+        `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) turns into 1 cesrium by the end of the run: the gold in the tomb is older than it was yesterday. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`,
       );
       this.n = Math.min(this.n, s.idle);
       setText(this.stairN, String(this.n));
       setText(
         this.stair,
-        `A stair that goes down forever. Kobolds who go down never come back; each is worth ${TUNING.legacy.stairPoints} points. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`,
+        `A stair that goes down forever. Kobolds who go down never come back; each sends ${TUNING.legacy.stairPoints} cesrium back up. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`,
       );
       const card = legacyCard(s);
       const lines = [
         ...card.rows.map((r) => `${r.what}: ${formatNumber(r.points)}`),
-        `Ending the run now gives ${formatNumber(card.total)} points.`,
+        `Ending the run now gives ${formatNumber(card.total)} cesrium.`,
       ];
       syncList(
         this.card,
@@ -477,7 +479,7 @@ export class LineageView {
         if (el.dataset.built) return;
         el.dataset.built = '1';
         const text =
-          `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} points.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` +
+          `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} cesrium.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` +
           (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
         if (!e.stories?.length) return setText(el, text);
         const d = html('<details><summary></summary><ul class="list compact"></ul></details>');

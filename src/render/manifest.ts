@@ -82,7 +82,9 @@ function json(path: string): StripJson {
 /** A strip (or single image) described by its JSON. */
 function fromJson(dir: string, name: string, file?: string): SpriteDef {
   const j = json(`${dir}/${name}.json`);
-  const [w, h] = j.frame_size ?? j.size ?? [j.frame_width ?? 64, j.frame_height ?? j.frame_width ?? 64];
+  // some sheets use `size` for a word (the Kogoat's piles: "large"), so only a pair counts as a size
+  const size = Array.isArray(j.size) ? j.size : undefined;
+  const [w, h] = j.frame_size ?? size ?? [j.frame_width ?? 64, j.frame_height ?? j.frame_width ?? 64];
   const frames = j.frames ?? 1;
   return {
     src: art(`${dir}/${file ?? j.file}`),
@@ -213,6 +215,8 @@ function goatSprites(): Record<string, SpriteDef> {
   }
   for (const b of GOAT_BURIED) out[b] = fromJson('kogoat', b);
   for (const m of PILE_MATERIALS) for (const s of PILE_SIZES) out[`pile_${m}_${s}`] = fromJson('kogoat', `pile_${m}_${s}`);
+  // the Kogoat of Ages' pile: Cesrium, sky blue with a slow violet shimmer
+  for (const s of PILE_SIZES) out[`pile_cesrium_${s}`] = fromJson('kogoat', `pile_cesrium_${s}`);
   return out;
 }
 

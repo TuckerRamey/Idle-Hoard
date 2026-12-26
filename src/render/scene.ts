@@ -11,7 +11,9 @@ import { GEMS, HOARD_SIZE_THRESHOLDS, kindOf } from '../game/data';
 import { look } from '../game/dragon';
 import { digBlocked, hoardValue } from '../game/economy';
 import { inRoom, refitting, spare, subroomIn, working } from '../game/rooms';
-import { kogoatActive, kogoatBuried, pileGems, pilePaces } from '../game/kogoat';
+import { kogoatActive, kogoatBuried, kogoatOfAges, pileGems, pilePaces } from '../game/kogoat';
+import { spendablePoints } from '../game/legacy';
+import { TUNING } from '../game/tuning';
 import { namedIn } from '../game/named';
 import { ratio, tiers } from '../game/shaman';
 import type { GameState, MotionSetting, NamedKobold } from '../game/state';
@@ -233,6 +235,16 @@ function roomSeed(room: string): number {
   let h = 0;
   for (let i = 0; i < room.length; i++) h = (h * 31 + room.charCodeAt(i)) | 0;
   return h;
+}
+
+/** Which size of Cesrium pile the Kogoat of Ages sits on (−1: none, there's none to spend). */
+export function cesriumPileSize(state: GameState): number {
+  const c = spendablePoints(state);
+  let size = -1;
+  TUNING.kogoat.cesriumPile.forEach((at, i) => {
+    if (c >= at) size = i;
+  });
+  return size;
 }
 
 /** The rubble pile sits this far behind the last digger. */
@@ -583,6 +595,14 @@ class SceneBuilder {
       if (kogoatBuried(state, t)) {
         const b = nth(GOAT_BURIED, Math.min(GOAT_BURIED.length - 1, state.legacy.kogoat.evolution));
         this.ops.push(stand(b, PILE_X - drawnSize(b).w / 2, floor, 0));
+      } else if (kogoatOfAges(state)) {
+        // the Kogoat of Ages' pile is drawn as the Cesrium there is to spend (spending it spends the pile)
+        const c = cesriumPileSize(state);
+        if (c >= 0) {
+          const id = `pile_cesrium_${nth(PILE_SIZES, c)}`;
+          this.ops.push(stand(id, PILE_X - drawnSize(id).w / 2, floor, this.frame(id, t)));
+        }
+        if (state.kogoat.room === 'lair') this.goat(PILE_X, floor, c >= 0 ? nth(PILE_LIFT, c) : 0);
       } else {
         if (pile > 0) {
           // the richest thing in it shows

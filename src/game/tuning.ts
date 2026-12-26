@@ -593,6 +593,8 @@ export const TUNING = {
     encounterHours: [6, 12] as [number, number],
     /** Lost kobolds it brings home (the gold encounter), [min, max]. */
     lostKobolds: [2, 4] as [number, number],
+    /** As the Kogoat of Ages, its pile is drawn as the Cesrium there is to spend: at least this much for each size (small, medium, large, huge). */
+    cesriumPile: [1, 50, 250, 1_000],
   },
 
   // ---------- the snails: the wizard's experiment ----------

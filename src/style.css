@@ -10,6 +10,9 @@
   --copper: #e09a5c;
   --accent: #e8b830;
   --danger: #e0405a;
+  /* Cesrium: sky blue (cesium is named for it) with a slow violet shimmer */
+  --cesrium: #6ec8f2;
+  --cesrium-shine: #b896ff;
 }
 * {
   box-sizing: border-box;
@@ -1013,4 +1016,34 @@ div.count {
 }
 div.count:empty {
   display: none;
+}
+
+/* Cesrium, the metal that doesn't keep to time. The shimmer steps slowly (a repaint every 2 seconds), so it costs next to nothing on a side screen. */
+.cesrium {
+  color: var(--cesrium);
+  animation: cesrium-shimmer 8s steps(4) infinite;
+}
+.cesrium::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.3em;
+  background: currentColor;
+  transform: rotate(45deg);
+  vertical-align: 0.05em;
+}
+@keyframes cesrium-shimmer {
+  0%,
+  100% {
+    color: var(--cesrium);
+  }
+  50% {
+    color: var(--cesrium-shine);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cesrium {
+    animation: none;
+  }
 }
