@@ -1,11 +1,11 @@
-// `npm run sim`: three weeks of the scripted player, printed day by day.
+// `npm run sim:old`: three weeks of the scripted player, printed day by day.
 // Skipped in a plain `npm test` because it takes a while.
 import { it } from 'vitest';
 import { simulate, simulateRuns } from './sim-player';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
-// on by `npm run sim` itself, so it needs no SIM=1 (which Windows' shell can't set)
-const sim = env.SIM ?? (env.npm_lifecycle_event === 'sim' ? '1' : undefined);
+// on by `npm run sim:old` itself, so it needs no SIM=1 (which Windows' shell can't set)
+const sim = env.SIM ?? (env.npm_lifecycle_event === 'sim:old' ? '1' : undefined);
 
 it.runIf(sim)(
   'report',
@@ -29,7 +29,7 @@ it.runIf(sim)(
   600_000,
 );
 
-// `SIM_RUNS=5 npm run sim`: several runs back to back, each ending after SIM_DAYS (default 14).
+// `SIM_RUNS=5 npm run sim:old`: several runs back to back, each ending after SIM_DAYS (default 14).
 it.runIf(sim && env.SIM_RUNS)(
   'runs',
   () => {

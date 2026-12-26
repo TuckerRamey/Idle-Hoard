@@ -16,13 +16,25 @@ Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `ho
 
 ```sh
 npm test           # rules, pacing targets, saves, performance
-npm run sim        # three weeks of a scripted player, printed day by day (SIM_DAYS=7 for fewer)
+npm run sim        # a scripted player plays 30 warrens in a row and writes a report (see below)
 npm run typecheck
 npm run charts     # rebuild balance/charts.html: the scaling curves worked out from tuning.ts
 npm run build
 ```
 
-`tests/sim-player.ts` is a scripted player who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
+**The long-run sim** (`sim/`) plays the game's own rules, with no copied formulas, through one warren after another: raids, rooms, research, the dragon's meat, the send-off, sites, bloodlines and grand works. It plays three ways (looking in every 30 minutes, four times a day and once a day, always sleeping at night), several times each with different dice, and shows the middle, lowest and highest. `npm run sim -- --help` lists the options. The useful ones:
+
+```sh
+npm run sim -- --runs 5 --style steady        # shorter: five warrens, one way of playing
+npm run sim -- --only-check --check save.txt  # play the past warrens in an exported save again, side by side
+npm run sim -- --set raids.defenseGrowth=1.2 --compare old/results.json   # what a tuning change does
+npm run sim -- --from sim-results/saves/steady-1-run-08.txt               # carry on from any warren it played
+npm run sim -- --game-save sim-results/saves/steady-1-run-08.txt          # make that warren loadable in the game
+```
+
+The report (`sim-results/long-sim.html`) lists what the sim doesn't play yet, read from the code, so a new button shows up there by itself. To go faster it steps the rules every 2 minutes of game time, not every 30 seconds; `--exact` uses the game's own steps. It never runs in the automatic checks. Each part of the game has one small file in `sim/skills/`, and each path (age) one in `sim/paths/`.
+
+`tests/sim-player.ts` (`npm run sim:old`) is the earlier scripted player, who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
 
 ## How it plays
 

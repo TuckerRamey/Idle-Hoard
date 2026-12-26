@@ -9,7 +9,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'dist-single/', 'coverage/', 'src-tauri/', 'balance/', 'node_modules/'] },
+  { ignores: ['dist/', 'dist-single/', 'coverage/', 'src-tauri/', 'balance/', 'sim-results/', 'node_modules/'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
