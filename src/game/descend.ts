@@ -14,8 +14,8 @@ import type { GameState } from './state';
 import { TUNING } from './tuning';
 
 const D = TUNING.depths;
-/** Rooms that aren't work rooms come along as they are: the lair (the dragon needs it), the den, the lab, the shaman circle, and the Watch (it marches down with the warren). */
-const FIXED = new Set(['lair', 'den', 'lab', 'shrine', 'watch']);
+/** Rooms that aren't work rooms come along as they are: the lair (the dragon needs it), the den, the lab, the shaman circle, the workshop, and the Watch (it marches down with the warren). */
+const FIXED = new Set(['lair', 'den', 'lab', 'shrine', 'crafter', 'watch']);
 const W = TUNING.combat.weight;
 
 /** What the warren can carry down: the dragon's load and the kobolds'. */

@@ -325,6 +325,7 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
   const trained = trainedSent(state, n);
   const runed = runedSent(state, o.geared);
   state.idle -= n;
+  state.craft.band = Math.max(state.craft.band, n);
   state.runed -= runed;
   state.gear -= o.geared - runed;
   state.trained -= trained;

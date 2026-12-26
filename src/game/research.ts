@@ -307,13 +307,13 @@ export const RESEARCH: ResearchDef[] = [
     name: 'The crafting elder',
     branch: 'war',
     description:
-      "Builds a crafting bench with a new elder seat of its own, separate from the expedition room's elder. The crafting elder makes expedition kits (and later raid gear) out of iron and wood. Kits make discoveries less dangerous.",
+      "Opens a workshop, which takes no slot, with a crew of makers and an elder's seat. They make expedition kits (and later war gear) out of iron and wood. Kits make discoveries less dangerous.",
     start: true,
     requires: ['iron-sense'],
     points: 12,
     cost: { iron: 150, wood: 200 },
     effects: [{ kind: 'unlock', what: 'crafter' }],
-    doneText: 'A crafting bench went up by the expedition room, with a seat for an elder who knows what they are doing.',
+    doneText: 'A workshop opened below the shaman circle, with a seat for an elder who knows what they are doing.',
   },
   {
     id: 'wayfinding',
@@ -477,15 +477,15 @@ export const RESEARCH: ResearchDef[] = [
   // ---------- war ----------
   {
     id: 'raid-gear',
-    name: 'Raid gear',
+    name: 'War gear',
     branch: 'war',
-    description: 'The crafting elder can make spears and shields for kobolds who go raiding.',
+    description: 'The workshop can make war gear: spears and shields for kobolds who go raiding and for the Watch.',
     start: true,
     requires: ['crafting-elder'],
     points: 12,
     cost: { iron: 300 },
     effects: [{ kind: 'unlock', what: 'gear' }],
-    doneText: 'The crafting elder worked out how to make a spear. Then a shield. Then, eventually, which end of the spear goes forward.',
+    doneText: 'The makers worked out how to make a spear. Then a shield. Then, eventually, which end of the spear goes forward.',
   },
   {
     id: 'war-drums',
@@ -839,7 +839,7 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'dragon',
     taughtBy: 'sun',
     tier: 6,
-    description: "How the Sun dragon's light showed every flaw in the metal. Raid gear and kits take 25% less iron.",
+    description: "How the Sun dragon's light showed every flaw in the metal. War gear and kits take 25% less iron.",
     requires: ['scientific-method'],
     points: 40,
     cost: { iron: 200, wood: 300 },

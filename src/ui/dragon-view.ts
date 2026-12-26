@@ -143,7 +143,7 @@ export class DragonView {
     else
       setText(
         this.line,
-        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with raid gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
+        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
       );
     this.lastRaid(now);
     syncList(

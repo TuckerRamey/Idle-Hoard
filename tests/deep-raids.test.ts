@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { craftOpen, setCraft } from '../src/game/craft';
+import { nextPiece } from '../src/game/craft';
 import { DEEP_TARGETS, targetDef, TARGETS } from '../src/game/data';
 import { deepRaidStep, deepRaidStrength, noise, raidEvery } from '../src/game/deep-raids';
 import { homeDefence } from '../src/game/defence';
@@ -103,15 +103,17 @@ describe('runed kit', () => {
     expect(bandMight(s, 3, 2, 1, 1)).toBeCloseTo(C.kit.runed * C.trained + C.kit.iron + C.kit.none);
   });
 
-  it("is made at the bench once depth 3's relic is held, for platinum on top", () => {
+  it("is made in the workshop once depth 3's relic is held, once there are enough iron sets", () => {
     const s = deep(1);
-    s.research.done.push('raid-gear');
+    s.research.done.push('iron-sense', 'crafting-elder', 'raid-gear');
+    s.gear = TUNING.craft.autoGear;
+    s.crews.watch = 0;
     s.legacy.relics = [];
-    expect(craftOpen(s, 'runed')).toBe(false);
+    expect(nextPiece(s, 'gear')).toBe(null);
     s.legacy.relics = [D.runedDepth];
-    expect(craftOpen(s, 'runed')).toBe(craftOpen(s, 'gear'));
-    expect(TUNING.runedCost.platinum).toBeGreaterThan(0);
-    if (craftOpen(s, 'runed')) expect(setCraft(s, 'runed')).toBe(true);
+    expect(nextPiece(s, 'gear')).toBe('runed');
+    s.gear -= 1;
+    expect(nextPiece(s, 'gear')).toBe('gear');
   });
 
   it('goes raiding first and comes home with whoever survives', () => {
@@ -212,8 +214,7 @@ describe('the Watch and the stair', () => {
     const s = deep(1);
     s.runed = 4;
     s.deepRaid = { at: 123, warned: true };
-    s.craft.mode = 'runed';
     const b = normalize(JSON.parse(JSON.stringify(s)), T0);
-    expect([b.runed, b.deepRaid, b.craft.mode]).toEqual([4, { at: 123, warned: true }, 'runed']);
+    expect([b.runed, b.deepRaid]).toEqual([4, { at: 123, warned: true }]);
   });
 });

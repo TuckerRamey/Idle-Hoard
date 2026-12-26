@@ -10,12 +10,11 @@ import { fits, inRoom, population } from '../src/game/rooms';
 import { advanceTo } from '../src/game/tick';
 import { meatGrowing } from '../src/game/dragon';
 import { assignDiscovery, danger } from '../src/game/expeditions';
-import { available, projectCost, RESEARCH, shortOf, startResearch, unlocked } from '../src/game/research';
+import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src/game/research';
 import { raidBlocked, raidOdds, raidsOpen, sendRaid } from '../src/game/raids';
 import { appoint, elderOf, roomOpen } from '../src/game/named';
 import { TARGETS } from '../src/game/data';
 import { newGame, type GameState } from '../src/game/state';
-import { setCraft } from '../src/game/craft';
 import { choosePerk } from '../src/game/perks';
 import { colonyKobolds, colonyRoom, foundColony, setFocus } from '../src/game/colonies';
 import { siteSeat } from '../src/game/colony-sites';
@@ -71,7 +70,7 @@ function arrange(s: GameState) {
   // iron first, then a few on each safe-ish discovery
   const byUse = [...s.discoveries].sort((a, b) => (b.kind === 'iron-seam' ? 1 : 0) - (a.kind === 'iron-seam' ? 1 : 0));
   for (const d of byUse) if (danger(s, d) < 0.02) assignDiscovery(s, d.id, Math.min(s.idle, d.kind === 'iron-seam' ? 6 : 3));
-  for (const r of ['lab', 'grove', 'quarry', 'expedition', 'shrine']) if (roomOpen(s, r)) want(r, fits(s, r));
+  for (const r of ['lab', 'grove', 'quarry', 'expedition', 'shrine', 'crafter']) if (roomOpen(s, r)) want(r, fits(s, r));
   for (const r of ['fields', 'pens', 'lab', 'grove', 'quarry', 'expedition', 'shrine'])
     if (roomOpen(s, r) && inRoom(s, r) >= fits(s, r) && !digBlocked(s, r)) put(r, 1);
 }
@@ -81,7 +80,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
   if (log.firstRaidHours === null && s.dragon.raid) log.firstRaidHours = hours;
   for (const r of Object.keys(s.crews)) assign(s, r, -(s.crews[r] ?? 0));
   for (const d of s.discoveries) assignDiscovery(s, d.id, -d.n);
-  // the crafting bench: appoint the first kobold who asks
+  // the crafting elder: appoint the first kobold who asks
   if (s.candidates.crafter?.length) appoint(s, 'crafter', 0, now);
   // colonies (with everyone pulled back to idle first, so the founders can go): appoint the first warden who asks, found it when affordable, and mine metals
   for (const site of s.colonies.sites) {
@@ -103,8 +102,6 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
     );
     if (open[0] && startResearch(s, open[0].id)) log.researchTimes.push({ id: open[0].id, hours });
   }
-  if (unlocked(s, 'gear') && s.kits > 5) setCraft(s, 'gear');
-  else if (s.kits < 2) setCraft(s, 'kits');
   // raids: the strongest place it would probably win, with everyone who has gear (at least 5)
   if (raidsOpen(s) && !s.dragon.raid) {
     // a milestone place not beaten yet: pull the discovery workers in and go at even odds or better

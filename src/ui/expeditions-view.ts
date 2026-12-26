@@ -1,17 +1,14 @@
-// The Expeditions tab: how exploring is going, the crafting bench, and the
+// The Expeditions tab: how exploring is going, and the
 // discoveries kobolds can be sent to work.
 
 import { roomFor } from '../game/rooms';
 import { discoveryKind, GEMS, type ResourceId } from '../game/data';
 import { ODDITIES } from '../game/oddities';
-import { craftBlocked, craftCost, crafter, craftOpen, setCraft } from '../game/craft';
 import { roomOutput, food, lairFree } from '../game/economy';
 import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
 import { formatHours } from '../game/format-time';
-import { fullName } from '../game/named';
-import { unlocked } from '../game/research';
-import type { CraftMode, Discovery, GameState } from '../game/state';
+import type { Discovery, GameState } from '../game/state';
 import { $, confirmTap, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
 import { depthDone, goalSize, stairCost } from '../game/depths';
 import { addChronicle, depthOf } from '../game/state';
@@ -22,9 +19,6 @@ import { stepPicker, stepSize } from './step';
 
 export class ExpeditionsView {
   private line = $('#explore-line');
-  private craftBox = $('#craft-box');
-  private craftLine = $('#craft-line');
-  private modes = [...document.querySelectorAll<HTMLButtonElement>('#craft-mode button')];
   private list = $('#discoveries');
   private empty = $('#disc-empty');
   private broughtBox = $('#brought-box');
@@ -53,10 +47,6 @@ export class ExpeditionsView {
       for (const l of moveDown(s, gameNow(s))) addChronicle(s, gameNow(s), l);
       this.onChange();
     });
-    for (const b of this.modes)
-      b.addEventListener('click', () => {
-        if (setCraft(this.getState(), b.dataset.mode as CraftMode)) this.onChange();
-      });
   }
 
   update() {
@@ -70,26 +60,6 @@ export class ExpeditionsView {
         ? `The explorers should turn up the next discovery in about ${formatHours((left / rate) * 3600)}. ${formatNumber(s.kits)} kit${s.kits === 1 ? '' : 's'} ready: each makes one discovery safer.${lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1 ? " The lair is full, so the copper and gems they bring back don't fit on the hoard and are left behind. Dig the lair bigger, or have the shamans refine copper." : ''}`
         : 'Nobody is exploring. Put kobolds in the expedition room.',
     );
-    const c = crafter(s);
-    setHidden(this.craftBox, !unlocked(s, 'crafter'));
-    if (unlocked(s, 'crafter')) {
-      const cost = craftCost(s.craft.mode, s);
-      const b = craftBlocked(s);
-      const what = s.craft.mode === 'kits' ? 'expedition kits' : s.craft.mode === 'runed' ? 'runed kit' : 'raid gear';
-      const price = `${cost.iron} iron${cost.platinum ? `, ${cost.platinum} platinum` : ''} and ${cost.wood} wood each`;
-      setText(
-        this.craftLine,
-        !c
-          ? 'The crafting bench has no elder yet. A named kobold who has worked a room for a while will take the seat.'
-          : b
-            ? `${fullName(c)} is waiting for ${b === 'wood' ? 'mushroom wood' : b} to make ${what} (${price}).`
-            : `${fullName(c)} is making ${what}, about one an hour (${price}). ${formatNumber(s.kits)} kits, ${formatNumber(s.gear)} sets of gear${s.runed ? `, ${formatNumber(s.runed)} of runed kit` : ''}.`,
-      );
-      for (const btn of this.modes) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.mode === s.craft.mode));
-        setHidden(btn, !craftOpen(s, btn.dataset.mode as CraftMode));
-      }
-    }
     this.wayDown(s);
     setHidden(this.empty, s.discoveries.length > 0);
     syncList(
