@@ -22,6 +22,8 @@ export interface Job {
   set: Record<string, unknown>;
   /** An exported save to start from (or, for a replay, to read the past warrens of). */
   save?: string;
+  /** With a save: end its warren and start the next one at this depth, gate or no gate. */
+  depth?: number;
 }
 
 /** Change a tuning number for this process only. */

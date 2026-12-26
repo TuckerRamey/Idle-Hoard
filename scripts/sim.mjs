@@ -3,7 +3,7 @@
 import { fork } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { buildSim, OUT } from './sim-build.mjs';
@@ -14,10 +14,12 @@ const HELP = `npm run sim -- [what to change]
   --runs 30             warrens in a row
   --days 0              days each run lasts (0: until the dragon has nearly stopped growing)
   --max-days 45         the longest a run lasts
-  --style keen,steady,idle   how often the player looks in
-  --plan cataclysm      how the next path is picked
+  --style steady,keen,idle   how often the player looks in
+  --plan stuck          how the next path is picked: cataclysm, depths, turns or stuck (switch when stuck).
+                        With several, the first style plays them all and the other styles only the first
   --seeds 4             how many times to play each, with different dice (or a list: 3,8,21)
   --from save.txt       start from an exported save instead of a new game
+  --depth 7             with --from: start in the Depths, this deep
   --check save.txt      also play the past warrens in this save again, and show both
   --only-check          with --check: do nothing else
   --set raids.defenseGrowth=1.2   change a tuning number for this sim only (can be repeated)
@@ -26,6 +28,7 @@ const HELP = `npm run sim -- [what to change]
   --jobs 4              how many to play at once
   --out sim-results     the folder for the report, the numbers and the saves
 
+  --report results.json   write the report again from an earlier sim's numbers
   --game-save saves/steady-1-run-05.txt   turn one of the sim's saves into one the game can load`;
 
 const { values: o } = parseArgs({
@@ -34,10 +37,11 @@ const { values: o } = parseArgs({
     runs: { type: 'string', default: '30' },
     days: { type: 'string', default: '0' },
     'max-days': { type: 'string', default: '45' },
-    style: { type: 'string', default: 'keen,steady,idle' },
-    plan: { type: 'string', default: 'cataclysm' },
+    style: { type: 'string', default: 'steady,keen,idle' },
+    plan: { type: 'string', default: 'stuck' },
     seeds: { type: 'string', default: '4' },
     from: { type: 'string' },
+    depth: { type: 'string', default: '0' },
     check: { type: 'string' },
     'only-check': { type: 'boolean', default: false },
     set: { type: 'string', multiple: true, default: [] },
@@ -45,6 +49,7 @@ const { values: o } = parseArgs({
     exact: { type: 'boolean', default: false },
     jobs: { type: 'string', default: String(Math.min(4, availableParallelism())) },
     out: { type: 'string', default: 'sim-results' },
+    report: { type: 'string' },
     'game-save': { type: 'string' },
   },
 });
@@ -53,8 +58,30 @@ if (o.help) {
   process.exit(0);
 }
 
+/** Fill the page in with the numbers. */
+function writeReport(results, to) {
+  const before = o.compare ? JSON.parse(readFileSync(o.compare, 'utf8')) : null;
+  const page = readFileSync(new URL('sim-report.html', import.meta.url), 'utf8');
+  // a "<" in the numbers could end the script early
+  const embed = (x) => JSON.stringify(x).replaceAll('<', '\\u003c');
+  const slim = (r) => r && { ...r, lines: r.lines.map((l) => ({ ...l, runs: l.runs.map(({ diary: _d, days: _y, ...x }) => x) })) };
+  writeFileSync(
+    join(to, 'long-sim.html'),
+    page.replace('"__RESULTS__"', () => embed(results)).replace('"__BEFORE__"', () => embed(slim(before))),
+  );
+}
+
+if (o.report) {
+  writeReport(JSON.parse(readFileSync(o.report, 'utf8')), dirname(resolve(o.report)));
+  process.exit(0);
+}
+
 await buildSim();
 const load = (name) => import(pathToFileURL(join(OUT, `${name}.mjs`)).href);
+if (Number(o.depth) && !o.from) {
+  console.error('--depth needs a save to start from: --from save.txt');
+  process.exit(1);
+}
 if (o['game-save']) {
   const { forGame } = await load('forGame');
   const to = o['game-save'].replace(/(\.txt)?$/, '-for-game.txt');
@@ -84,8 +111,15 @@ const jobs = [];
 if (!o['only-check'])
   for (const seed of seeds)
     for (const plan of plans)
-      for (const style of styles)
-        jobs.push({ ...shared, kind: 'line', style, plan, seed, ...(o.from ? { save: readFileSync(o.from, 'utf8') } : {}) });
+      for (const style of plan === plans[0] ? styles : styles.slice(0, 1))
+        jobs.push({
+          ...shared,
+          kind: 'line',
+          style,
+          plan,
+          seed,
+          ...(o.from ? { save: readFileSync(o.from, 'utf8'), depth: Number(o.depth) } : {}),
+        });
 if (o.check)
   for (const seed of seeds)
     for (const style of styles) jobs.push({ ...shared, kind: 'replay', style, plan: plans[0], seed, save: readFileSync(o.check, 'utf8') });
@@ -147,14 +181,6 @@ const results = {
   lines,
 };
 writeFileSync(join(out, 'results.json'), JSON.stringify(results));
-const before = o.compare ? JSON.parse(readFileSync(o.compare, 'utf8')) : null;
-const page = readFileSync(new URL('sim-report.html', import.meta.url), 'utf8');
-// a "<" in the numbers could end the script early
-const embed = (x) => JSON.stringify(x).replaceAll('<', '\\u003c');
-const slim = (r) => r && { ...r, lines: r.lines.map((l) => ({ ...l, runs: l.runs.map(({ diary: _d, days: _y, ...x }) => x) })) };
-writeFileSync(
-  join(out, 'long-sim.html'),
-  page.replace('"__RESULTS__"', () => embed(results)).replace('"__BEFORE__"', () => embed(slim(before))),
-);
+writeReport(results, out);
 console.log(`\nDone in ${results.minutes} minutes. The report is ${join(out, 'long-sim.html')}.`);
 if (failed.length) process.exitCode = 1;

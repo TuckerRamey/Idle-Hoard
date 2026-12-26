@@ -1,12 +1,16 @@
 // Short checks that the long-run sim (sim/) still plays: `npm run sim` does the real work.
 import { describe, expect, it } from 'vitest';
+import { foundWarren } from '../src/game/economy';
+import { newRunInDepths } from '../src/game/legacy';
+import { population } from '../src/game/rooms';
 import { exportSave, importSave } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import { forGame } from '../sim/for-game';
 import { setTuning } from '../sim/job';
-import { firstWarren, playLine } from '../sim/line';
-import { planById } from '../sim/paths';
+import { firstWarren, makeCtx, playLine } from '../sim/line';
+import { pathOf, planById, PLANS } from '../sim/paths';
 import { startOf } from '../sim/replay';
+import { playWarren } from '../sim/warren';
 import { nextVisit, MIDNIGHT, styleOf, T0 } from '../sim/styles';
 import { game, H } from './helpers';
 
@@ -19,6 +23,35 @@ describe('the long-run sim', () => {
     expect(r!.kobolds).toBeGreaterThan(30);
     expect(r!.days).toHaveLength(2);
   }, 20_000);
+
+  it('settles in the Depths and grows its band from the brood room', () => {
+    const s = newRunInDepths(firstWarren(1), T0, 1);
+    foundWarren(s, { name: 'Snik' }, T0);
+    const c = makeCtx(s, { style: styleOf('steady'), path: pathOf(s), now: T0 });
+    expect(c.path.id).toBe('depths');
+    playWarren(c, { fixedDays: 2, maxDays: 2 });
+    expect(population(s)).toBeGreaterThan(40);
+    expect(s.dragon.hatched).toBe(true);
+  }, 20_000);
+
+  it('picks paths by the plan, and only ones that are open', () => {
+    const line = (...x: [string, number][]) => x.map(([path, step]) => ({ path, step, size: 100 }));
+    const s = firstWarren(1);
+    // with nothing but the first path open, every plan takes it
+    for (const p of PLANS) expect(p.next(s, line(['cataclysm', 1])).id).toBe('cataclysm');
+    // with the gate finished and a line fit for the Depths
+    s.legacy.era = 3;
+    s.legacy.gen = 1;
+    s.legacy.works.gate = { era: 3, shares: [], doneRun: 1 };
+    s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 2, 'lava-blooded': 2 };
+    expect(planById('turns').next(s, line(['cataclysm', 3])).id).toBe('depths');
+    expect(planById('turns').next(s, line(['cataclysm', 3], ['depths', 2])).id).toBe('cataclysm');
+    const stuck = line(['cataclysm', 3], ['depths', 5], ['depths', 4], ['depths', 5], ['depths', 5]);
+    expect(planById('stuck').next(s, stuck.slice(0, 4)).id).toBe('depths');
+    expect(planById('stuck').next(s, stuck).id).toBe('cataclysm');
+    // the Age of Dragons isn't built, so nothing can pick it
+    expect(planById('dragons').next(s, line(['cataclysm', 3])).id).toBe('cataclysm');
+  });
 
   it('sleeps at night, whatever the style', () => {
     for (const id of ['keen', 'steady', 'idle']) {

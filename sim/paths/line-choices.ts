@@ -2,6 +2,7 @@
 // past warren the next one descends from.
 
 import { childOf } from '../../src/game/bloodline';
+import { bandTop, deepLine } from '../../src/game/depths';
 import { keepable, keepableAdapt, needsDrop, needsDropAdapt } from '../../src/game/forms';
 import { adaptRank, type AdaptationId, isAdaptation } from '../../src/game/sites';
 import type { GameState, LineEntry } from '../../src/game/state';
@@ -38,7 +39,8 @@ export function keepTraits(s: GameState) {
   }
 }
 
-const strength = (e: LineEntry) => Object.values(e.pass ?? e.blood ?? {}).reduce((a, b) => a + b, 0);
+const total = (blood: Record<string, number> | undefined) => Object.values(blood ?? {}).reduce((a, b) => a + b, 0);
+const strength = (e: LineEntry) => total(e.pass ?? e.blood);
 
 /**
  * The next warren's ancestor. Usually this one. With the hourglass, while this
@@ -55,6 +57,30 @@ export function pickAncestor(s: GameState) {
   const stay = leg.line.filter((e) => childOf(e.era ?? 0, e.gen ?? 0).era === leg.era && (e.era ?? 0) > 0);
   const best = stay.sort((a, b) => strength(b) - strength(a) || b.run - a.run)[0];
   if (best) leg.ancestor = best.run;
+}
+
+/**
+ * For a Depths warren: the past warren that got deepest, since the next one
+ * starts at the top of the band it reached. This one, if nothing went deeper.
+ * A band where a warren of the line started and never got past its first
+ * depth is too deep to start in, so then it's the deepest above that.
+ */
+export function pickDeepest(s: GameState) {
+  const leg = s.legacy;
+  leg.ancestor = 0;
+  leg.join = 0;
+  leg.agesEra = 0;
+  if (!leg.hourglass) return;
+  const top = (d: number | undefined) => (d ? bandTop(d) : 0);
+  const line = [...leg.line, { run: leg.run, parent: leg.parent, depth: leg.depth, era: leg.era, pass: leg.bloodline }];
+  const failed = line
+    .filter((e) => e.depth && e.depth > 1 && e.depth === top(line.find((p) => p.run === e.parent)?.depth))
+    .map((e) => e.depth!);
+  const least = Math.min(Infinity, ...failed);
+  const best = line
+    .filter((e) => (e.era ?? 0) >= 3 && deepLine(e.pass ?? {}) && top(e.depth) < least)
+    .sort((a, b) => top(b.depth) - top(a.depth) || total(b.pass) - total(a.pass) || b.run - a.run)[0];
+  if (best && best.run !== leg.run) leg.ancestor = best.run;
 }
 
 export const RANK = TUNING.depths.rank;

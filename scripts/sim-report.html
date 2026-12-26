@@ -9,15 +9,15 @@
 /* Layout: one reading column. How far it got, then one chart per question, then the runs one by one. */
 :root{
   --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1b18;--muted:#6b665d;--line:#e6e2d9;--grid:#efece5;
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;--warn:#b3541e;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--warn:#b3541e;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--warn:#e0884f;color-scheme:dark}}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--warn:#e0884f;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#17150f;--panel:#1f1d17;--fg:#efece5;--muted:#a39e92;--line:#34312a;--grid:#2a2721;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--warn:#e0884f;color-scheme:dark}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--warn:#e0884f;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
@@ -46,7 +46,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
 tr:last-child td{border-bottom:0}
 th.l,td.l{text-align:left}
-td.w{white-space:normal;min-width:200px;text-align:left}
+td.w{white-space:normal;min-width:250px;text-align:left}
 th{font-weight:600;color:var(--muted);font-size:12px}
 .r{color:var(--muted);font-size:12px;display:block}
 ul.plain{margin:0;padding-left:20px}
@@ -81,7 +81,7 @@ ul.plain{margin:0;padding-left:20px}
 </section>
 <section>
   <h2>Run by run</h2>
-  <div class="pick"><label>Show <select id="measure"></select></label></div>
+  <div class="pick"><label>Show <select id="measure"></select></label><label id="l-by" hidden>Compare <select id="by"><option value="style">ways of playing</option><option value="plan">ways of picking the path</option></select></label></div>
   <div class="legend" id="lg-runs"></div>
   <div class="chart" id="c-runs"></div>
   <p class="note">The line is the middle of the seeds, the band their lowest and highest.</p>
@@ -89,6 +89,7 @@ ul.plain{margin:0;padding-left:20px}
 <section id="paths" hidden>
   <h2>The paths side by side</h2>
   <div class="tbl"><table id="t-paths"></table></div>
+  <p class="note">Points are for warrens after run 13. Ones overrun by hatching kobolds are left out, since sending those kobolds down the stair makes up most of their points.</p>
 </section>
 <section>
   <h2>When each thing first happens</h2>
@@ -116,6 +117,9 @@ const big = (x) => x >= 1e12 ? (x/1e12).toFixed(1)+'T' : x >= 1e9 ? (x/1e9).toFi
 const mid = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
 const range = (a, f = n0) => a.length ? `${f(mid(a))}${a.length > 1 ? `<span class="r">${f(Math.min(...a))} to ${f(Math.max(...a))}</span>` : ''}` : '-';
 const title = (s) => { const t = s.replace(/-/g, ' '); return t[0].toUpperCase() + t.slice(1); };
+const spanOf = (a) => Math.min(...a) === Math.max(...a) ? n0(a[0]) : `${n0(Math.min(...a))} to ${n0(Math.max(...a))}`;
+// too many kobolds hatching ends a warren early, and sending them down the stair makes its points mean nothing
+const overrun = (r) => r.end.startsWith('overrun') || r.kobolds > 3000;
 const count = (a) => Object.entries(a.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).sort((x, y) => y[1] - x[1]);
 
 // one group for each way of playing and plan
@@ -144,8 +148,8 @@ $('far').innerHTML = G.map((g) => {
   const top = g.lines.map((l) => Math.max(0, ...l.runs.map((r) => r.size)));
   const days = g.lines.map((l) => l.runs.reduce((n, r) => n + r.length, 0));
   const stuck = ends.filter((r) => r.end === 'stuck');
-  const span = (a) => Math.min(...a) === Math.max(...a) ? n0(a[0]) : `${n0(Math.min(...a))} to ${n0(Math.max(...a))}`;
-  return `<li><b>${esc(nameOf(g))}.</b> ${span(runs)} warrens in ${span(days)} days. Biggest dragon ${span(top)} paces. ${firstDeep.length ? `First in the Depths at run ${span(firstDeep)}${firstDeep.length < g.lines.length ? ` (${firstDeep.length} of ${g.lines.length} seeds)` : ''}, and down to depth ${span(depth)}.` : 'Never reached the Depths.'}${stuck.length ? ` Stuck for good in ${stuck.length} of ${g.lines.length} seeds: ${esc(stuck[0].blocker?.text ?? 'no reason found')}.` : ''}</li>`;
+  const span = spanOf, all = g.lines.flatMap((l) => l.runs), over = all.filter(overrun).length;
+  return `<li><b>${esc(nameOf(g))}.</b> ${span(runs)} warrens in ${span(days)} days. Biggest dragon ${span(top)} paces. ${firstDeep.length ? `First in the Depths at run ${span(firstDeep)}${firstDeep.length < g.lines.length ? ` (${firstDeep.length} of ${g.lines.length} seeds)` : ''}, and down to depth ${span(depth)}.` : 'Never reached the Depths.'}${over ? ` <b>${over} of its ${all.filter((r) => r.depth).length} warrens in the Depths were overrun by hatching kobolds.</b>` : ''}${stuck.length ? ` Stuck for good in ${stuck.length} of ${g.lines.length} seeds: ${esc(stuck[0].blocker?.text ?? 'no reason found')}.` : ''}</li>`;
 }).join('') || '<li>Only your save was played this time.</li>';
 $('missing').innerHTML = D.coverage.map((c) => `<li>${esc(c.what)}</li>`).join('') || '<li>Nothing: it uses every button.</li>';
 
@@ -193,24 +197,30 @@ const MEASURES = [
   ['depth', 'How deep it got', (r) => r.depth, n0],
 ];
 $('measure').innerHTML = MEASURES.map(([id, t]) => `<option value="${id}">${t}</option>`).join('');
-// three players at most on one chart: with more than one plan, only the first player's
-const shown = (many ? G.filter((g) => g.style === D.options.styles[0]) : G).slice(0, 3);
+// one kind of line at a time: the ways of playing on the first plan, or the plans played the first way
+$('l-by').hidden = !(many && D.options.styles.length > 1);
+if (many && D.options.styles.length < 2) $('by').value = 'plan';
+let shown = [];
 const color = (g) => `var(--s${shown.indexOf(g) + 1})`;
-$('lg-runs').innerHTML = shown.length > 1 ? shown.map((g) => `<span style="--c:${color(g)}">${esc(nameOf(g))}</span>`).join('') : '';
 function drawRuns() {
+  shown = G.filter((g) => $('by').value === 'plan' ? g.style === D.options.styles[0] : g.plan === D.options.plans[0]).slice(0, 4);
+  $('lg-runs').innerHTML = shown.length > 1 ? shown.map((g) => `<span style="--c:${color(g)}">${esc(nameOf(g))}</span>`).join('') : '';
   const [, t, f, fmt] = MEASURES.find((m) => m[0] === $('measure').value);
   chart($('c-runs'), shown.map((g) => ({ label: nameOf(g), color: color(g), pts: Array.from({ length: runsIn(g) }, (_, i) => { const v = at(g, i).map(f); return { x: at(g, i)[0].run, y: mid(v), lo: Math.min(...v), hi: Math.max(...v) }; }) })), { x: 'Run', y: t, fmt });
 }
-$('measure').onchange = drawRuns;
+$('measure').onchange = $('by').onchange = drawRuns;
 drawRuns();
 
 if (many) {
   $('paths').hidden = false;
-  $('t-paths').innerHTML = `<thead><tr><th class="l">Player and plan</th><th>Warrens</th><th>Days in all</th><th>Furthest era</th><th>Deepest</th><th>Biggest dragon</th><th>Points in all</th><th>Days a new depth or era</th></tr></thead><tbody>` + G.map((g) => {
+  const P = G.filter((g) => g.style === D.options.styles[0]);
+  $('t-paths').innerHTML = `<thead><tr><th class="l">Player and plan</th><th>Warrens</th><th>Days in all</th><th>Furthest era</th><th>Deepest</th><th>Biggest dragon</th><th>Points a warren, on the surface</th><th>Points a warren, in the Depths</th><th>Days for each new depth or era</th></tr></thead><tbody>` + P.map((g) => {
     const per = (f) => g.lines.map((l) => f(l.runs));
+    // from the first warren that could go either way, and none that were overrun
+    const points = (h, f) => h.lines.flatMap((l) => l.runs.filter((r) => r.run > 13 && f(r) && !overrun(r)).map((r) => r.points));
     const sum = (rs, f) => rs.reduce((n, r) => n + f(r), 0);
     const steps = (rs) => Math.max(...rs.map((r) => r.era)) + Math.max(...rs.map((r) => r.depth));
-    return `<tr><td class="l">${esc(nameOf(g))}</td><td>${range(per((r) => r.length))}</td><td>${range(per((r) => sum(r, (x) => x.length)))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.era))))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.depth))))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.size))))}</td><td>${range(per((r) => sum(r, (x) => x.points)))}</td><td>${range(per((r) => sum(r, (x) => x.length) / Math.max(1, steps(r))))}</td></tr>`;
+    return `<tr><td class="l">${esc(nameOf(g))}</td><td>${range(per((r) => r.length))}</td><td>${range(per((r) => sum(r, (x) => x.length)))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.era))))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.depth))))}</td><td>${range(per((r) => Math.max(...r.map((x) => x.size))))}</td><td>${range(points(g, (x) => !x.depth))}</td><td>${range(points(g, (x) => x.depth))}</td><td>${range(per((r) => sum(r, (x) => x.length) / Math.max(1, steps(r))))}</td></tr>`;
   }).join('') + '</tbody>';
 }
 
@@ -226,7 +236,7 @@ if (many) {
     const got = fs.map((f) => f[id]).filter(Boolean).sort((a, b) => a.run - b.run || a.day - b.day);
     if (!got.length) return '-';
     const t = (v) => `run ${v.run}, day ${v.day.toFixed(1)}`;
-    return `${t(got[(got.length - 1) >> 1])}<span class="r">${got.length > 1 ? `${t(got[0])} to ${t(got.at(-1))}` : ''}${got.length < fs.length ? ` (${got.length} of ${fs.length})` : ''}</span>`;
+    return `${t(got[(got.length - 1) >> 1])}<span class="r">${t(got[0]) !== t(got.at(-1)) ? `${t(got[0])} to ${t(got.at(-1))}` : ''}${got.length < fs.length ? ` (${got.length} of ${fs.length})` : ''}</span>`;
   };
   $('t-firsts').innerHTML = `<thead><tr><th class="l">First time</th>${G.map((g) => `<th>${esc(nameOf(g))}</th>`).join('')}</tr></thead><tbody>${ids.map((id) => `<tr><td class="l">${esc(nice(id))}</td>${per.map((fs) => `<td>${cell(fs, id)}</td>`).join('')}</tr>`).join('')}</tbody>`;
 }
@@ -236,7 +246,7 @@ $('who').innerHTML = G.map((g, i) => `<option value="${i}">${esc(nameOf(g))}</op
 // the same place in the way in several seeds is one line, with the first seed's numbers
 const wall = (r, rs) => {
   if (!r.blocker) return 'Nothing';
-  const what = (x) => x.blocker?.text.split(':')[0];
+  const what = (x) => x.blocker?.text.split(':')[0].replace(/[\d,]+/g, '');
   const b = rs.find((x) => what(x) === what(r)).blocker;
   return ({ strength: 'Strength', size: 'Size', warren: 'The warren' })[b.wall] + ': ' + b.text;
 };
@@ -250,7 +260,7 @@ function drawWho() {
   $('t-runs').innerHTML = `<thead><tr><th>Run</th><th class="l">Where</th><th>Days</th><th>Dragon</th><th>Kobolds</th><th>Hoard</th><th>Points</th><th class="l">Why it ended</th><th class="l">What was in the way</th></tr></thead><tbody>` + Array.from({ length: runsIn(g) }, (_, i) => {
     const rs = at(g, i);
     const say = (a) => count(a).map(([t, n]) => esc(t) + (rs.length > 1 && n < rs.length ? ` (${n} of ${rs.length})` : '')).join('<br>');
-    return `<tr><td>${rs[0].run}</td><td class="l">${say(rs.map((r) => title(r.site) + (r.depth ? `, depth ${r.depth}` : r.era ? `, era ${r.era}` : '')))}</td><td>${range(rs.map((r) => r.length))}</td><td>${range(rs.map((r) => r.size))}</td><td>${range(rs.map((r) => r.kobolds))}</td><td>${range(rs.map((r) => r.worth), big)}</td><td>${range(rs.map((r) => r.points))}</td><td class="w">${say(rs.map((r) => r.end))}</td><td class="w">${say(rs.map((r) => wall(r, rs)))}</td></tr>`;
+    return `<tr><td>${rs[0].run}</td><td class="l">${say(rs.map((r) => title(r.site) + (r.depth ? `, depth ${spanOf(rs.map((x) => x.depth).filter(Boolean))}` : r.era ? `, era ${r.era}` : '')))}</td><td>${range(rs.map((r) => r.length))}</td><td>${range(rs.map((r) => r.size))}</td><td>${range(rs.map((r) => r.kobolds))}</td><td>${range(rs.map((r) => r.worth), big)}</td><td>${range(rs.map((r) => r.points))}</td><td class="w">${say(rs.map((r) => r.end))}</td><td class="w">${say(rs.map((r) => wall(r, rs)))}</td></tr>`;
   }).join('') + '</tbody>';
   drawDay();
 }

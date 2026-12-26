@@ -1,6 +1,9 @@
 // What a job does once the tuning numbers are in place (see job.ts).
 
+import { foundWarren } from '../src/game/economy';
+import { newRunInDepths } from '../src/game/legacy';
 import { exportSave, importSave } from '../src/game/save';
+import type { GameState } from '../src/game/state';
 import type { Job } from './job';
 import { playLine, makeCtx, type RunResult } from './line';
 import { pathOf, planById } from './paths';
@@ -23,6 +26,14 @@ export type JobOut =
   | { id: number; kind: 'replayed'; result: Replayed }
   | { id: number; kind: 'done' };
 
+/** The next warren after this one, in the Depths at a chosen depth (the game's own debug tool). */
+function atDepth(s: GameState, depth: number): GameState {
+  const next = newRunInDepths(s, s.lastTick, depth);
+  foundWarren(next, { name: `Chief ${next.legacy.run}` }, s.lastTick);
+  next.newcomer = 'auto';
+  return next;
+}
+
 export function play(job: Job, post: (m: JobOut) => void) {
   const style = styleOf(job.style);
   if (job.kind === 'replay') {
@@ -39,7 +50,8 @@ export function play(job: Job, post: (m: JobOut) => void) {
       });
     }
   } else {
-    const from = job.save ? importSave(job.save, Date.now()) : undefined;
+    let from = job.save ? importSave(job.save, Date.now()) : undefined;
+    if (from && job.depth) from = atDepth(from, job.depth);
     // the same save with another seed is another roll of the dice
     if (from) from.seed = job.seed;
     playLine({

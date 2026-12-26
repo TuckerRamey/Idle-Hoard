@@ -29,10 +29,12 @@ npm run sim -- --runs 5 --style steady        # shorter: five warrens, one way o
 npm run sim -- --only-check --check save.txt  # play the past warrens in an exported save again, side by side
 npm run sim -- --set raids.defenseGrowth=1.2 --compare old/results.json   # what a tuning change does
 npm run sim -- --from sim-results/saves/steady-1-run-08.txt               # carry on from any warren it played
+npm run sim -- --from save.txt --depth 7 --runs 3                         # start in the Depths, seven down
+npm run sim -- --plan stuck,turns,depths,cataclysm                        # ways of picking the path, side by side
 npm run sim -- --game-save sim-results/saves/steady-1-run-08.txt          # make that warren loadable in the game
 ```
 
-The report (`sim-results/long-sim.html`) lists what the sim doesn't play yet, read from the code, so a new button shows up there by itself. To go faster it steps the rules every 2 minutes of game time, not every 30 seconds; `--exact` uses the game's own steps. It never runs in the automatic checks. Each part of the game has one small file in `sim/skills/`, and each path (age) one in `sim/paths/`.
+The report (`sim-results/long-sim.html`) lists what the sim doesn't play yet, read from the code, so a new button shows up there by itself. To go faster it steps the rules every 2 minutes of game time, not every 30 seconds; `--exact` uses the game's own steps. It never runs in the automatic checks. Each part of the game has one small file in `sim/skills/`, and each path (age) one in `sim/paths/`: to add one, write its file and list it in `sim/paths/index.ts`. A path that isn't built yet (the Age of Dragons) has an empty file that nothing can pick.
 
 `tests/sim-player.ts` (`npm run sim:old`) is the earlier scripted player, who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
 
