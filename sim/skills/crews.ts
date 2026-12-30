@@ -31,7 +31,7 @@ import type { GameState } from '../../src/game/state';
 import type { Ctx, Skill } from '../types';
 import { workStone } from '../works';
 import { savingFor } from './research';
-import { gearWanted, ironWanted, makersWanted } from './workshop';
+import { gearWanted, ironWanted } from './workshop';
 
 /** Call the whole crowd back to idle. */
 export function callBack(s: GameState) {
@@ -202,7 +202,6 @@ function helpers(c: Ctx) {
     ['kitchen', pop > 60 ? 15 : 0],
     ['nursery', pop > 80 ? 20 : 0],
     ['archive', inRoom(s, 'lab') || pop > 100 ? 10 : 0],
-    ['crafter', makersWanted(s)],
     ['dwarf-forge', gearWanted(s) > 0 ? 10 : 0],
     ['scrying-pool', pop > 120 ? 10 : 0],
     ['training-pit', pop > 80 && s.trained < pop * 0.6 ? Math.floor(pop * 0.12) : 0],
