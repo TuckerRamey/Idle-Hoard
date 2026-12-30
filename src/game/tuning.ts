@@ -294,12 +294,14 @@ export const TUNING = {
   refineRatio: 8,
 
   // ---------- expeditions and discoveries ----------
-  /** Exploring points for the first discovery... */
+  /** Exploring points for a discovery in the first terror (the ring of land next to home)... */
   discoveryPoints: 3,
-  /** ...and each one after costs this much more... */
-  discoveryRise: 1.05,
-  /** ...and holds this much more, so exploring points stay worth the same all run. */
-  discoveryGrowth: 1.05,
+  /** ...this many times more a terror further out (T, 29 Dec: try 1.5 first, 1.8 if it's too fast)... */
+  terrorRise: 1.5,
+  /** ...and finds are this many times richer a terror out, so exploring points stay worth the same all run. */
+  terrorGrowth: 1.5,
+  /** Discoveries in the first terror. Later ones hide more, by their area: ×3, ×5, ×7... */
+  terrorFinds: 4,
   /** Most discoveries open at once. Each find is its own place (no merging since 9 Dec). */
   maxDiscoveries: 12,
   /**

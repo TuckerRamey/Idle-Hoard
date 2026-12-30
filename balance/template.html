@@ -268,8 +268,10 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>Finds: richer, not bigger, and supply caches</h2>
-  <div class="tbl"><table id="t-finds"><thead><tr><th>Find</th><th>Copper seam before</th><th>Hours for 10, before</th><th>Copper seam now</th><th>Copper a kobold an hour now</th><th>Hours for 10, now</th></tr></thead><tbody></tbody></table></div>
+  <h2>Exploring: hours to make each find, by terror</h2>
+  <div class="legend" id="lg-terrors"></div>
+  <div class="chart"><canvas id="c-terrors" aria-label="Hours of exploring to make each find of a run"></canvas></div>
+  <div class="tbl"><table id="t-finds"><thead><tr><th>Terror</th><th class="l">Name</th><th>Finds in it</th><th>Finds so far</th><th>Points a find</th><th>Copper seam</th><th>Hours, 10 explorers</th><th>Hours, 30</th><th>Miners to keep up</th></tr></thead><tbody></tbody></table></div>
   <div class="tbl"><table id="t-caches"><thead><tr><th>Lair size</th><th>Wood (or stone) a cache brings</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-finds"></p>
 </section>
@@ -491,10 +493,11 @@ if(D.slots&&D.slots.subRows){const sb=document.querySelector('#t-subrooms tbody'
 
 if(D.finds){const F=D.finds;
   const fb=document.querySelector('#t-finds tbody');
-  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.beforeSize),c.beforeHours,n0(c.nowSize),n0(c.rate),c.nowHours].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,c.name,c.size,c.all,c.cost,n0(c.copper),n0(c.hours),n0(c.hours30),n0(c.hands)].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  legend('lg-terrors',F.sets.map(s=>s.label));
   const cb=document.querySelector('#t-caches tbody');
   F.caches.forEach(c=>{const tr=document.createElement('tr');[n0(c.size),n0(c.amount)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
-  document.getElementById('n-finds').textContent='A copper seam\'s middle roll at each find of a run, before research, the Prospector, deep exploring or the Depths. Before 9 Dec each find held ×'+F.growth+' the last and kobolds mined at a fixed rate, so late finds took ever longer (and cost ever more deaths) to work out. Now the ×'+F.growth+' also goes into how fast it\'s mined: a find still pays more as the run goes on, but takes the same hours to work out (and costs no more deaths), and nothing takes more than '+F.cap+' kobold-hours (10 kobolds for '+(F.cap/240)+' days) at its own rate; past that it is made richer instead. Each find is its own place now (no merging), and at most '+F.max+' are open at once. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
+  document.getElementById('n-finds').textContent='Terrors are rings of land around the warren. Each is wider than the last, so it hides finds by its area, and each find there costs ×'+F.rise+' the exploring points and is ×'+F.growth+' richer than a terror nearer home, so points are worth the same all run. Hours are to finish that terror from the start of a run at 1.1 points an explorer an hour, before research, elders, the scrying pool or perks. Copper is a seam\'s middle roll. Richer finds are mined that much faster too, so an average find takes about '+F.work+' kobold-hours wherever it is (every kind open, supply caches counted as none), and never more than '+F.cap+'. Miners to keep up is how many it takes to work finds out as fast as '+F.explorers+' explorers make them; with fewer, the '+F.max+' open places fill, and finds past that are left be and don\'t count toward the terror. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
 if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
@@ -609,6 +612,7 @@ function build(){
   make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
   make('c-elders',D.elders.sets,{xtitle:'Kobolds working the room',ytitle:'Hours',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' h',y:{min:0,max:70}});
   make('c-chatter',D.chatter.sets,{log:true,xtitle:'Kobolds the ripple reaches',ytitle:'% of ripples',xtip:x=>'at least '+x+' kobolds',tip:v=>(v>=1?v.toFixed(1):v.toPrecision(2))+'%',ytick:v=>[0.001,0.01,0.1,1,10,100].includes(v)?v+'%':'',y:{min:0.001,max:100}});
+  make('c-terrors',D.finds.sets,{log:true,xtitle:'Finds made this run',ytitle:'Hours',xtip:x=>'find '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e4}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}
