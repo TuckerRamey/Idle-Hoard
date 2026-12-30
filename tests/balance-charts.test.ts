@@ -15,7 +15,8 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { damageShare, dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
-import { DEEP_TARGETS, DISCOVERY_KINDS, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { DEEP_TARGETS, DISCOVERY_KINDS, placeName, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { METALS } from '../src/game/kogoat';
 import { CREW_CAPS } from '../src/game/rooms';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
@@ -23,6 +24,7 @@ import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/resear
 import { newGame } from '../src/game/state';
 import { bestFocuses, focusOutput } from '../src/game/colonies';
 import { FOCUSES, SITE_KINDS } from '../src/game/colony-sites';
+import { terrorCost, terrorName, terrorRichness, terrorSize } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
@@ -204,9 +206,9 @@ export function balanceData() {
     TUNING.appealPerDragonPace * 300 +
     TUNING.appealPerOddity * 10;
   // The Kogoat case: three burials (copper, silver, gold), so its lost-kobold encounter is on,
-  // with a pile of 50,000 copper and 50,000 silver, and the town bell at its top level.
+  // with the copper, silver and gold it buried itself in on its pile, and the town bell at its top level.
   const K = TUNING.kogoat;
-  const pile = 50_000 + 50_000 * 10;
+  const pile = K.buryPieces * (1 + 10 + 100);
   const pileAppeal = K.pileAppealPerWorthDecade * Math.log10(1 + pile);
   const bell = 1 + 0.03 * TUNING.keepsakes.maxLevel;
   const lostPerHour = (K.lostKobolds[0] + K.lostKobolds[1]) / 2 / ((K.encounterHours[0] + K.encounterHours[1]) / 2);
@@ -953,36 +955,73 @@ export function balanceData() {
       wood: paces === null || den ? '' : round(workDug(from, from + paces)),
     };
   });
-  // finds (balance list, 9 Dec): richer, not bigger. A copper seam's middle roll at each find, and the hours 10 kobolds take
-  // to work it out at the base rate, before (the size grew ×discoveryGrowth a find) and now (the rate does, capped at findCapHours).
+  // terrors (plans/exploration.md): rings of finds by area, each ring's finds dearer and richer. Hours are for the base
+  // rate, before research or an elder.
+  const PWx = TUNING.perWorkerPerHour.explore;
+  const EXPLORERS = 10;
+  const NT = 8;
+  const mid = (k: (typeof DISCOVERY_KINDS)[number]) => (k.amount[0] + k.amount[1]) / 2;
+  const allKinds = DISCOVERY_KINDS.reduce((a, k) => a + k.weight, 0);
+  // kobold-hours to work out an average find once every kind is open (supply caches take none)
+  const findWork = DISCOVERY_KINDS.reduce(
+    (a, k) => a + (k.cache ? 0 : (k.weight * Math.min(mid(k) / k.rate, TUNING.findCapHours)) / allKinds),
+    0,
+  );
   const cu = DISCOVERY_KINDS.find((k) => k.id === 'copper-seam')!;
-  const cuMid = (cu.amount[0] + cu.amount[1]) / 2;
-  const findRows = [1, 20, 40, 60, 80, 100].map((n) => {
-    const g = TUNING.discoveryGrowth ** (n - 1);
+  let foundAll = 0;
+  let hoursAll = 0;
+  const terrorRows = range(1, NT, 1).map((n) => {
+    const perHour = (EXPLORERS * PWx) / terrorCost(n);
+    foundAll += terrorSize(n);
+    hoursAll += terrorSize(n) / perHour;
     return {
       n,
-      beforeSize: round(cuMid * g),
-      beforeHours: round((cuMid * g) / (cu.rate * 10), 1),
-      nowSize: round(cuMid * g),
-      nowHours: round(Math.min(cuMid / cu.rate, TUNING.findCapHours) / 10, 1),
-      rate: round(cu.rate * g),
+      name: terrorName(n),
+      size: terrorSize(n),
+      all: foundAll,
+      cost: round(terrorCost(n), 1),
+      copper: round(mid(cu) * terrorRichness(n)),
+      hours: round(hoursAll),
+      hours30: round(hoursAll / 3),
+      hands: round(perHour * findWork),
     };
   });
+  // hours for 10 explorers to make each find, at other rises and with the old ×1.05 a find
+  const findHours = (cost: (find: number) => number) => {
+    let h = 0;
+    const pts: number[][] = [];
+    for (let f = 1; f <= foundAll; f++) {
+      h += cost(f) / (EXPLORERS * PWx);
+      if (f % 4 === 0) pts.push([f, round(h, 1)]);
+    }
+    return pts;
+  };
+  const byTerror = (rise: number) => (f: number) =>
+    TUNING.discoveryPoints * rise ** Math.floor(Math.sqrt((f - 1) / TUNING.terrorFinds) + 1e-9);
+  const finds = {
+    rows: terrorRows,
+    sets: [
+      { label: `×${TUNING.terrorRise} a terror (the game)`, pts: findHours(byTerror(TUNING.terrorRise)) },
+      { label: '×1.3 a terror', pts: findHours(byTerror(1.3)) },
+      { label: '×1.8 a terror', pts: findHours(byTerror(1.8)) },
+      { label: 'Before terrors (×1.05 a find)', pts: findHours((f) => TUNING.discoveryPoints * 1.05 ** (f - 1)) },
+    ],
+    caches: [] as { size: number; amount: number }[],
+    explorers: EXPLORERS,
+    work: round(findWork),
+    cap: TUNING.findCapHours,
+    paces: TUNING.cachePaces,
+    rise: TUNING.terrorRise,
+    growth: TUNING.terrorGrowth,
+    max: TUNING.maxDiscoveries,
+  };
   // supply caches: wood (or stone) for cachePaces of the lair at its size
-  const cacheRows = [200, 500, 1000, 1500, 2000].map((size) => {
+  finds.caches = [200, 500, 1000, 1500, 2000].map((size) => {
     let n = 0;
     for (let i = 0; i < TUNING.cachePaces; i++)
       n += TUNING.digCostBase.wood * (1 + TUNING.digCostRise) ** ((size + i + 0.5) / TUNING.digCostStep);
     return { size, amount: round(n) };
   });
-  const finds = {
-    rows: findRows,
-    caches: cacheRows,
-    cap: TUNING.findCapHours,
-    paces: TUNING.cachePaces,
-    growth: TUNING.discoveryGrowth,
-    max: TUNING.maxDiscoveries,
-  };
   const slots = {
     start: SL.start,
     refit: SL.refit,
@@ -1299,9 +1338,61 @@ export function balanceData() {
     fireHours: AL.fireHours,
   };
 
+  // the Kogoat's piles: what has to come in before it can bury itself in each, and two ways to get it
+  const PER = TUNING.refinePieces;
+  const made: Record<string, number> = { silver: PER.copper, gold: PER.silver, platinum: PER.gold };
+  const pileRows = ([...METALS, 'gems'] as const).map((k) => {
+    const need = k === 'gems' ? K.buryGems : K.buryPieces;
+    const come = need / K.takeShare;
+    // whole loot carried home, growing with each win at that place in one run
+    const wins = (loot: number) => {
+      let got = 0;
+      let n = 0;
+      while (got < come && n < 1000) got += loot * Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** n++);
+      return n;
+    };
+    const places = TARGETS.filter((t) => (t.loot[k] ?? 0) > 0)
+      .slice(-2)
+      .map((t) => ({ name: t.name, loot: t.loot[k]!, wins: wins(t.loot[k]!) }));
+    return {
+      kind: k,
+      need,
+      come,
+      worth: come * METAL_VALUE[k]!,
+      shamanHours: made[k] ? round(come / (made[k] / TUNING.refineRatio)) : 0,
+      places,
+    };
+  });
+  const kogoat = {
+    share: K.takeShare,
+    rows: pileRows,
+    // how full each pile gets, by wins in one run at the first place that brings a fair amount of it
+    sets: (
+      [
+        ['copper', 'village'],
+        ['silver', 'market-town'],
+        ['gold', 'walled-city'],
+        ['platinum', 'ancient-keep'],
+        ['gems', 'wizard-tower'],
+      ] as const
+    ).map(([k, id]) => {
+      const t = TARGETS.find((x) => x.id === id)!;
+      const need = pileRows.find((r) => r.kind === k)!.need;
+      let got = 0;
+      return {
+        label: `${k[0]!.toUpperCase()}${k.slice(1)}, from the ${placeName(t)}`,
+        pts: range(0, 20, 1).map((w) => {
+          if (w) got += t.loot[k]! * Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** (w - 1)) * K.takeShare;
+          return [w, round(Math.min(100, (got / need) * 100), 1)];
+        }),
+      };
+    }),
+  };
+
   return {
     alloys,
     workshop,
+    kogoat,
     made: new Date().toISOString().slice(0, 10),
     crowding,
     meat,

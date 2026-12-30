@@ -1,11 +1,11 @@
 // The kogoat each tick: wandering, burying, secrets, encounters and what it
 // brings back. Split from kogoat.ts, which holds its bonuses and its pile.
 
-import { GEMS, placeName, type TargetDef, TARGETS } from './data';
+import { placeName, type TargetDef, TARGETS } from './data';
 import { assign, autoRoom, beds, roomName } from './economy';
 import { plantDiscovery } from './expeditions';
 import { pick } from './dice';
-import { BURIALS, emerge, K, kogoatActive, kogoatBuried, METALS, pileGems } from './kogoat';
+import { BURIALS, emerge, K, kogoatActive, kogoatBuried, pileGems, pileGemWorth, pileKinds } from './kogoat';
 import { noteRaidWin } from './challenges';
 import { roomOpen } from './named';
 import { rebuildHours, takeLoot, winsAt } from './raids';
@@ -13,8 +13,6 @@ import { population } from './rooms';
 import { addChronicle, type GameState } from './state';
 import { HOUR } from './tuning';
 import { bareRoom } from './words';
-
-type Metal = (typeof METALS)[number];
 
 /** The rooms it wanders into, and what it does there. */
 export const WANDER: Record<string, string> = {
@@ -38,21 +36,16 @@ const STRANGE = [
 ];
 
 const DRAGON_LINES = [
-  "The dragon tried to take its copper back, but the goat just stared at it. The dragon backed off when the goat's pupils began to vibrate menacingly.",
+  "The dragon tried to take its share back, but the goat just stared at it. The dragon backed off when the goat's pupils began to vibrate menacingly.",
   'The dragon has decided the corner of the lair with the goat in it is not part of the lair.',
 ];
-
-/** Metals its pile collects: copper first, and each burial unlocks the next. */
-export function pileMetals(state: GameState): Metal[] {
-  return METALS.slice(0, Math.min(METALS.length, state.legacy.kogoat.evolution + 1));
-}
 
 /** The secret it's working toward: which burial, how much its pile needs, and how much it has. */
 export function nextSecret(state: GameState): { burial: (typeof BURIALS)[number]; need: number; have: number } | null {
   const e = state.legacy.kogoat.evolution;
   const burial = BURIALS[e];
   if (burial === undefined) return null;
-  if (burial === 'gems') return { burial, need: K.buryGems, have: pileGems(state) };
+  if (burial === 'gems') return { burial, need: K.buryGems, have: pileGemWorth(state) };
   // the hourglass's sand: it needs the hourglass on the hoard
   if (burial === 'sand') return { burial, need: 1, have: state.legacy.hourglass ? 1 : 0 };
   return { burial, need: K.buryPieces, have: state.legacy.kogoat.pile[burial] };
@@ -64,35 +57,12 @@ function later(at: number, [lo, hi]: [number, number], rand: () => number): numb
   return at + (lo + (hi - lo) * rand()) * HOUR * 1000;
 }
 
-/** A trip to the hoard: a mouthful of each metal it collects, while its pile is under its cap. */
-function takeFromHoard(state: GameState, rand: () => number): string | null {
+/** A line about what it's putting on its pile. The taking itself happens as things come in (skimMetal, skimGem). */
+function mouthful(state: GameState, rand: () => number): string | null {
   const pile = state.legacy.kogoat.pile;
-  const took: string[] = [];
-  for (const m of pileMetals(state)) {
-    const room = K.pileCap * state.res[m] - pile[m];
-    const n = Math.floor(Math.min(K.takeShare * state.res[m], room));
-    if (n >= 1) {
-      state.res[m] -= n;
-      pile[m] += n;
-      took.push(m);
-    }
-  }
-  if (state.legacy.kogoat.evolution >= 4) {
-    let any = false;
-    for (const g of GEMS) {
-      const have = state.gems[g.id] ?? 0;
-      const n = Math.floor(Math.min(K.takeShare * have, K.pileCap * have - (pile.gems[g.id] ?? 0)));
-      if (n >= 1) {
-        state.gems[g.id] = have - n;
-        pile.gems[g.id] = (pile.gems[g.id] ?? 0) + n;
-        any = true;
-      }
-    }
-    if (any) took.push('gems');
-  }
-  if (!took.length) return null;
-  const what = took.length === 1 ? took[0] : `${took.slice(0, -1).join(', ')} and ${took[took.length - 1]}`;
-  const line = `The Kogoat walked up to the hoard and left with a mouthful of ${what} for its pile.`;
+  const has = pileKinds(state).filter((k) => (k === 'gems' ? pileGems(state) : pile[k]) >= 1);
+  if (!has.length) return null;
+  const line = `The Kogoat came back from nowhere with a mouthful of ${pick(has, rand)} for its pile. What came in today is short by about a mouthful.`;
   return state.dragon.hatched ? `${line} ${pick(DRAGON_LINES, rand)}` : line;
 }
 
@@ -177,7 +147,7 @@ export function kogoatStep(state: GameState, at: number, rand: () => number): st
   if (!k.takeAt) k.takeAt = later(at, K.takeHours, rand);
   else if (at >= k.takeAt) {
     k.takeAt = later(at, K.takeHours, rand);
-    const l = takeFromHoard(state, rand);
+    const l = mouthful(state, rand);
     if (l) out.push(l);
   }
   if (!k.moveAt) k.moveAt = later(at, K.wanderHours, rand);

@@ -8,7 +8,7 @@
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
 import { bringEggs, eggRoom } from './eggs';
-import { gemFits, store } from './economy';
+import { addGem, gemFits, store } from './economy';
 import { eyrieCut, population, warCampCut, working } from './rooms';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
@@ -577,8 +577,7 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
           full = true;
           break;
         }
-        state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
-        state.totalEarned += g.value;
+        addGem(state, g.id);
         worth -= g.value;
         left -= C.weight.gem;
         count++;

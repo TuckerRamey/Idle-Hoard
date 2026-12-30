@@ -122,6 +122,14 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>The Kogoat's piles: what has to come in before each burial</h2>
+  <div class="legend" id="lg-kogoat"></div>
+  <div class="chart"><canvas id="c-kogoat" aria-label="How full each of the Kogoat's piles gets, by raid wins in one run"></canvas></div>
+  <div class="tbl"><table id="t-kogoat"><thead><tr><th class="l">Burial</th><th>Its pile needs</th><th>Has to come in</th><th>Worth of that</th><th>Shaman-hours to refine it</th><th class="l">Or raid wins in one run</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-kogoat"></p>
+</section>
+
+<section>
   <h2>The dragonslayer crusade (era 4): Watch guards needed to hold</h2>
   <div class="legend" id="lg-crusade"></div>
   <div class="chart"><canvas id="c-crusade" aria-label="Watch guards in iron kit needed to hold the first crusade, by dragon size"></canvas></div>
@@ -267,8 +275,10 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>Finds: richer, not bigger, and supply caches</h2>
-  <div class="tbl"><table id="t-finds"><thead><tr><th>Find</th><th>Copper seam before</th><th>Hours for 10, before</th><th>Copper seam now</th><th>Copper a kobold an hour now</th><th>Hours for 10, now</th></tr></thead><tbody></tbody></table></div>
+  <h2>Exploring: hours to make each find, by terror</h2>
+  <div class="legend" id="lg-terrors"></div>
+  <div class="chart"><canvas id="c-terrors" aria-label="Hours of exploring to make each find of a run"></canvas></div>
+  <div class="tbl"><table id="t-finds"><thead><tr><th>Terror</th><th class="l">Name</th><th>Finds in it</th><th>Finds so far</th><th>Points a find</th><th>Copper seam</th><th>Hours, 10 explorers</th><th>Hours, 30</th><th>Miners to keep up</th></tr></thead><tbody></tbody></table></div>
   <div class="tbl"><table id="t-caches"><thead><tr><th>Lair size</th><th>Wood (or stone) a cache brings</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-finds"></p>
 </section>
@@ -382,6 +392,9 @@ legend('lg-workshop',D.workshop.sets.map(s=>s.label));
 D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.mend,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
 D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(!i)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-mending tbody').append(tr)});
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
+legend('lg-kogoat',D.kogoat.sets.map(s=>s.label));
+D.kogoat.rows.forEach(r=>{const tr=document.createElement('tr'),gem=r.kind==='gems';[r.kind[0].toUpperCase()+r.kind.slice(1),n0(r.need)+(gem?' worth':''),n0(r.come)+(gem?' worth':''),fmt(r.worth),r.shamanHours?n0(r.shamanHours):'-',r.places.map(p=>p.name+' ×'+p.wins).join(', ')].forEach((v,i)=>{const td=document.createElement('td');if(!i||i===5)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-kogoat tbody').append(tr)});
+document.getElementById('n-kogoat').textContent='The Kogoat takes '+Math.round(D.kogoat.share*100)+'% of each metal, and of gems by worth, as they come in, from the run after it was found. It stops taking a kind once it has buried itself in it, and the piles carry over between runs, so these add up over as many runs as it takes. All of them fill at once, but it buries itself at most once a run, in this order; sand (the hourglass) is the sixth. Wins assume the whole load is carried home and the loot grows with each win there. Shaman-hours are at the base rate, with no bonuses, and with enough of the metal below to refine.';
 legend('lg-crusade',D.crusade.sets.map(s=>s.label));
 document.getElementById('n-crusade').textContent='The first crusade marches at '+n0(D.crusade.army)+' (1.2 × the king\'s castle × era 4\'s danger, ×1.5 each time it returns). It\'s fought at home: the dragon × hoard fury (on the hoard it needs at that size), Watch guards at ×2 (trained, iron kit), with run-5 raid boosts. A full line ('+D.crusade.ranks+' ranks) hardens kobolds ×'+D.crusade.hardy+'. Mithril gear needs about 38% as many and adamantite 15%; deep relics (×1.1 each) cut it further.';
 legend('lg-carry',D.carry300.map(s=>s.label));
@@ -434,7 +447,7 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
   add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
-  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), a pile of 50k copper and 50k silver (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
+  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), the copper, silver and gold it buried itself in on its pile (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
   document.getElementById('n-food').textContent='Warren size counts every kobold, the field kobolds and herders too, but not the Chief. One field kobold grows '+fd.greens+' greens an hour and everyone eats '+fd.eat+'; each herder\'s animals eat '+fd.herd+' more. Arrivals stop when greens grown only cover what is eaten and come at full speed with '+fd.spareK+' kobolds\' worth of eating to spare ('+(fd.spareK*fd.eat)+' greens an hour). Greens in store count as a twelfth an hour, so the '+fd.startGreens+' a new warren starts with add about '+(fd.startGreens/12/fd.eat).toFixed(1)+' kobolds until they are eaten. No research, elders or colonies.';
   document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
@@ -491,10 +504,11 @@ if(D.slots&&D.slots.subRows){const sb=document.querySelector('#t-subrooms tbody'
 
 if(D.finds){const F=D.finds;
   const fb=document.querySelector('#t-finds tbody');
-  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.beforeSize),c.beforeHours,n0(c.nowSize),n0(c.rate),c.nowHours].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,c.name,c.size,c.all,c.cost,n0(c.copper),n0(c.hours),n0(c.hours30),n0(c.hands)].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
+  legend('lg-terrors',F.sets.map(s=>s.label));
   const cb=document.querySelector('#t-caches tbody');
   F.caches.forEach(c=>{const tr=document.createElement('tr');[n0(c.size),n0(c.amount)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
-  document.getElementById('n-finds').textContent='A copper seam\'s middle roll at each find of a run, before research, the Prospector, deep exploring or the Depths. Before 9 Dec each find held ×'+F.growth+' the last and kobolds mined at a fixed rate, so late finds took ever longer (and cost ever more deaths) to work out. Now the ×'+F.growth+' also goes into how fast it\'s mined: a find still pays more as the run goes on, but takes the same hours to work out (and costs no more deaths), and nothing takes more than '+F.cap+' kobold-hours (10 kobolds for '+(F.cap/240)+' days) at its own rate; past that it is made richer instead. Each find is its own place now (no merging), and at most '+F.max+' are open at once. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
+  document.getElementById('n-finds').textContent='Terrors are rings of land around the warren. Each is wider than the last, so it hides finds by its area, and each find there costs ×'+F.rise+' the exploring points and is ×'+F.growth+' richer than a terror nearer home, so points are worth the same all run. Hours are to finish that terror from the start of a run at 1.1 points an explorer an hour, before research, elders, the scrying pool or perks. Copper is a seam\'s middle roll. Richer finds are mined that much faster too, so an average find takes about '+F.work+' kobold-hours wherever it is (every kind open, supply caches counted as none), and never more than '+F.cap+'. Miners to keep up is how many it takes to work finds out as fast as '+F.explorers+' explorers make them; with fewer, the '+F.max+' open places fill, and finds past that are left be and don\'t count toward the terror. Wood and stone finds are supply caches: carried home at once, no kobolds sent, no danger, enough for '+F.paces+' paces of the lair at its size (second table, before research that cuts digging costs; the stores may not hold it all).';}
 if(D.tiers){const tb=document.querySelector('#t-tiers tbody');
   D.tiers.forEach(c=>{const tr=document.createElement('tr');
     [c.tier,c.start,c.others,c.lo===c.hi?n0(c.lo):n0(c.lo)+' to '+n0(c.hi),c.start?n0(c.startPoints):'',(c.resRise)+'',c.big.amount?n0(c.big.amount)+' '+c.big.res+' ('+c.big.name+')':''].forEach((v,i)=>{const td=document.createElement('td');if(i===6)td.className='l';td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
@@ -591,6 +605,7 @@ function build(){
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-heat',D.alloys.heat,{xtitle:'Dragon, paces',ytitle:'Degrees',xtip:x=>x+' paces',tip:v=>n0(v)+'°'});
   make('c-workshop',D.workshop.sets,{log:true,xtitle:'Makers in the workshop',ytitle:'Hours',xtip:x=>x+' makers',tip:v=>v+' h',y:{min:1,max:1000}});
+  make('c-kogoat',D.kogoat.sets,{xtitle:'Wins there in one run',ytitle:'% of its pile',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-crusade',D.crusade.sets,{xtitle:'Dragon size on the day (paces)',ytitle:'Watch guards',xtip:paces,tip:v=>n0(v)+' guards',y:{min:0}});
   make('c-carry',D.carry300,{xtitle:'Wins there this run',ytitle:'% of loot worth',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});
@@ -609,6 +624,7 @@ function build(){
   make('c-snailcost',D.snails.cost,{log:true,xtitle:'Room size (paces)',xtip:paces,tip:v=>n0(v)+' wood / h',refs:[{label:'10 woodcutters',data:[{x:20,y:10*D.snails.woodPerWorker},{x:1000,y:10*D.snails.woodPerWorker}]}],y:{min:1,max:1e5}});
   make('c-elders',D.elders.sets,{xtitle:'Kobolds working the room',ytitle:'Hours',xtip:x=>n0(x)+' kobolds',tip:v=>v.toFixed(1)+' h',y:{min:0,max:70}});
   make('c-chatter',D.chatter.sets,{log:true,xtitle:'Kobolds the ripple reaches',ytitle:'% of ripples',xtip:x=>'at least '+x+' kobolds',tip:v=>(v>=1?v.toFixed(1):v.toPrecision(2))+'%',ytick:v=>[0.001,0.01,0.1,1,10,100].includes(v)?v+'%':'',y:{min:0.001,max:100}});
+  make('c-terrors',D.finds.sets,{log:true,xtitle:'Finds made this run',ytitle:'Hours',xtip:x=>'find '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e4}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}

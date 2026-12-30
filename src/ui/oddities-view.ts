@@ -56,7 +56,7 @@ export class OdditiesView {
     const key =
       `${view}|${pages}|` +
       found.map(({ o, rec }) => `${o.id}:${rec.count}`).join() +
-      `|${s.legacy.kogoat.evolution}|${s.legacy.keepsakes.came.join()}|` +
+      `|${s.legacy.kogoat.evolution}|${s.kogoat.buriedUntil > 0}|${s.legacy.keepsakes.came.join()}|` +
       Math.floor(now / 60000);
     if (key === this.key) return;
     this.key = key;

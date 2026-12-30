@@ -608,7 +608,8 @@ class SceneBuilder {
         if (pile > 0) {
           // the richest thing in it shows
           const p = state.legacy.kogoat.pile;
-          const top = pileGems(state) > 0 ? 'gems' : p.platinum > 0 ? 'platinum' : p.gold > 0 ? 'gold' : p.silver > 0 ? 'silver' : 'copper';
+          const top =
+            pileGems(state) >= 1 ? 'gems' : p.platinum >= 1 ? 'platinum' : p.gold >= 1 ? 'gold' : p.silver >= 1 ? 'silver' : 'copper';
           const id = `pile_${top}_${nth(PILE_SIZES, size)}`;
           this.ops.push(stand(id, PILE_X - drawnSize(id).w / 2, floor, 0));
         }

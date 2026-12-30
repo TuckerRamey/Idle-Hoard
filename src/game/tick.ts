@@ -120,8 +120,10 @@ export function tick(state: GameState, seconds: number, t = state.lastTick): Tic
 }
 
 function keep(state: GameState, r: TickResult, res: ResourceId, made: number): number {
+  const before = state.res[res];
   const kept = store(state, res, made);
-  r.gained[res] += kept;
+  // what the Kogoat took isn't on the hoard, but it wasn't lost for want of room either
+  r.gained[res] += state.res[res] - before;
   r.lost[res] += made - kept;
   return kept;
 }

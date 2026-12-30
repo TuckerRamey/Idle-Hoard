@@ -26,6 +26,13 @@ export function recordDeath(state: GameState, cause: string, where: string, t: n
   return `A kobold was lost to ${cause} at ${thePlace(where)}. The others carved a new fear on the wall: fear of ${cause}.`;
 }
 
+/** A new fear for the wall that nobody had to die of. True if it wasn't there yet. */
+export function carveFear(state: GameState, cause: string, where: string, t: number): boolean {
+  if (state.fears[cause]) return false;
+  state.fears[cause] = { count: 1, firstAt: t, where };
+  return true;
+}
+
 export function pickCause(causes: string[], rand: () => number): string {
   return pick(causes, rand);
 }

@@ -9,7 +9,7 @@ import { jewelShine, meatGrowing } from './dragon';
 import { giftBonus, hasForm } from './forms';
 import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from './heirlooms';
 import { keepsakeAll, keepsakeMult } from './keepsakes';
-import { kogoatAll, kogoatRoomBonus, pileAppeal, pilePaces } from './kogoat';
+import { kogoatAll, kogoatRoomBonus, type Metal, pileAppeal, pilePaces, skimGem, skimMetal } from './kogoat';
 import { lightFactor, litShare } from './light';
 import { elderBonus, roomOpen } from './named';
 import { chiefBonus, chiefHas, chiefPerkStrength, perkCount } from './perks';
@@ -288,14 +288,21 @@ export function gemFits(state: GameState): boolean {
   return lairFree(state) >= 1 / TUNING.hoardSpace.gemsPerPace;
 }
 
-/** Add a good, up to what its room can hold. Returns how much was kept. */
+/** A gem comes in: onto the hoard, or the Kogoat's pile. Check gemFits first. Returns whether the hoard got it. */
+export function addGem(state: GameState, id: string): boolean {
+  state.totalEarned += GEMS.find((g) => g.id === id)?.value ?? 0;
+  if (skimGem(state, id)) return false;
+  state.gems[id] = (state.gems[id] ?? 0) + 1;
+  return true;
+}
+
+/** Add a good, up to what its room can hold. Returns how much was kept, the Kogoat's share of a metal included. */
 export function store(state: GameState, res: ResourceId, amount: number): number {
   if (!(amount > 0)) return 0;
-  const room = (HOARD_METALS as readonly string[]).includes(res)
-    ? lairFree(state) * TUNING.hoardSpace.piecesPerPace
-    : capacity(state, res) - state.res[res];
+  const metal = (HOARD_METALS as readonly string[]).includes(res);
+  const room = metal ? lairFree(state) * TUNING.hoardSpace.piecesPerPace : capacity(state, res) - state.res[res];
   const kept = Math.min(amount, Math.max(0, room));
-  state.res[res] += kept;
+  state.res[res] += metal ? skimMetal(state, res as Metal, kept) : kept;
   const v = RESOURCES.find((r) => r.id === res)?.value;
   if (v) state.totalEarned += kept * v;
   return kept;
