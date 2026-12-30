@@ -3,15 +3,15 @@
 // there names a kobold in the room, so a busy room fills it sooner. Once
 // they've worked there long enough they become its elder, and the room works
 // better, more the longer they hold it. Named kobolds never move rooms. The
-// crafting bench and colony wardens have no crowd of their own, so crowd
-// kobolds ask to be appointed and the player picks one. Any elder can be sent
+// crafting elder and colony wardens are chosen instead: crowd kobolds ask to
+// be appointed and the player picks one. Any elder can be sent
 // back to the crowd to make way for someone new. Named kobolds stay at home,
 // so they never die.
 
 import { bareRoom } from './words';
 import { KOBOLD_NAMES } from './chief';
 import { ROOMS, roomDef } from './data';
-import { mult, unlocked } from './research';
+import { mult } from './research';
 import { takeFromCrowd, type GameState, type NamedKobold } from './state';
 import { TUNING } from './tuning';
 import { offerPerk, perkCount, perksForSeat } from './perks';
@@ -32,10 +32,9 @@ export function roomOpen(state: GameState, roomId: string): boolean {
   return !def.requires || state.research.done.includes(def.requires);
 }
 
-/** Every elder's seat open right now: one per open room that has one, plus the crafter's. */
+/** Every elder's seat open right now: one per open room that has one, plus the wardens'. */
 export function seats(state: GameState): string[] {
   const out = ROOMS.filter((r) => r.seat && roomOpen(state, r.id)).map((r) => r.id);
-  if (unlocked(state, 'crafter')) out.push(CRAFTER);
   for (const s of state.colonies.sites) out.push(siteSeat(s.id));
   return out;
 }
@@ -59,7 +58,7 @@ export function emptySeats(state: GameState): string[] {
   return seats(state).filter((x) => !holderOf(state, x));
 }
 
-/** Seats with no room of their own: filled by appointing someone who asks. */
+/** Seats filled by appointing someone who asks: the crafting elder's and the wardens'. */
 export function appointedSeat(seat: string): boolean {
   return seat === CRAFTER || isSiteSeat(seat);
 }
@@ -138,7 +137,7 @@ export function nameKobold(
   t: number,
   rand: () => number,
 ): NamedKobold | null {
-  if (!canName(state) || !roomDef(room)?.seat || !roomOpen(state, room) || holderOf(state, room)) return null;
+  if (!canName(state) || appointedSeat(room) || !roomDef(room)?.seat || !roomOpen(state, room) || holderOf(state, room)) return null;
   if ((state.crews[room] ?? 0) < 1) return null;
   state.crews[room] = (state.crews[room] ?? 0) - 1;
   const k = newKobold(state, newName(state, rand), title, room, Math.floor(rand() * HAT_COUNT) % HAT_COUNT);
@@ -174,7 +173,7 @@ export function appoint(state: GameState, seat: string, index: number, t: number
   return k;
 }
 
-/** While a bench or warden's seat is empty, crowd kobolds come forward to ask for it. */
+/** While the crafting elder's or a warden's seat is empty, crowd kobolds come forward to ask for it. */
 function candidateStep(state: GameState, dt: number, rand: () => number): string[] {
   const lines: string[] = [];
   const open = seats(state);
@@ -197,8 +196,8 @@ function candidateStep(state: GameState, dt: number, rand: () => number): string
 
 /**
  * Time passing for named kobolds: hours worked, and anyone who has worked
- * long enough becomes the elder of their room. Kobolds ask for empty
- * benches and wardens' seats.
+ * long enough becomes the elder of their room. Kobolds ask to be
+ * the crafting elder and wardens while those seats are empty.
  */
 export function namedStep(state: GameState, dt: number, t: number, rand: () => number): string[] {
   const lines: string[] = [];

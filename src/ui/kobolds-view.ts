@@ -34,7 +34,7 @@ export class KoboldsView {
     const empty = emptySeats(s);
     setText(
       this.line,
-      `${s.named.length} of ${all.length} seats filled. Each room has one elder's seat. While it's empty, the next work story there names the kobold it happened to, so busy rooms fill theirs sooner. After ${TUNING.elderHours} hours of work they become its elder. The crafting bench and wardens are filled by crowd kobolds who ask for the job.${empty.length ? ` Empty seats: ${empty.map((x) => (x === CRAFTER ? 'crafting bench' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
+      `${s.named.length} of ${all.length} seats filled. Each room has one elder's seat. While it's empty, the next work story there names the kobold it happened to, so busy rooms fill theirs sooner. After ${TUNING.elderHours} hours of work they become its elder. The crafting elder and wardens are picked from crowd kobolds who ask for the job.${empty.length ? ` Empty seats: ${empty.map((x) => (x === CRAFTER ? 'workshop' : isSiteSeat(x) ? seatName(x, s).toLowerCase() : roomName(x).toLowerCase())).join(', ')}.` : ''}`,
     );
     const asking = empty.filter((x) => appointedSeat(x));
     syncList(
@@ -120,7 +120,7 @@ export class KoboldsView {
     const s = this.getState();
     setText(li.querySelector('b')!, fullName(k));
     const pct = Math.round((elderBonus(s, k.room, now) - 1) * 100);
-    const bonus = k.room === CRAFTER || isSiteSeat(k.room) ? '' : k.room === 'den' ? `, +${pct}% appeal` : `, +${pct}%`;
+    const bonus = isSiteSeat(k.room) ? '' : k.room === 'den' ? `, +${pct}% appeal` : `, +${pct}%`;
     const where =
       k.elderSince !== null
         ? `${seatName(k.room, s)}${bonus}${k.offer.length ? ' · new trick to pick' : ''}`

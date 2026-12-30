@@ -228,7 +228,7 @@ export const TRUE_FORMS: TrueFormDef[] = [
     name: 'Forge dragon',
     site: 'fire-vent',
     from: 'copper',
-    text: 'Raid gear lasts twice as long.',
+    text: 'War gear lasts twice as long.',
     gift: 'tough-hides',
     adaptation: 'fire-hardened',
   },

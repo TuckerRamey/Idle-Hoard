@@ -179,7 +179,7 @@ describe('the rooms that open later', () => {
     const trip = tripHours(s, targetDef('village')!);
     withRoom(s, 'dwarf-forge', 10);
     withRoom(s, 'war-camp', 10, 'grove');
-    expect(craftCost('gear', s).iron).toBe(Math.ceil(TUNING.gearCost.iron * 0.8));
+    expect(craftCost('gear', s).iron).toBe(Math.ceil(TUNING.craft.cost.gear.iron * 0.8));
     expect(craftCost('gear', s).iron).toBeLessThanOrEqual(iron);
     expect(tripHours(s, targetDef('village')!)).toBeCloseTo(trip * 0.75);
   });

@@ -733,6 +733,7 @@ const STATION_POSE: Record<string, KoboldStrip> = {
   'training-pit': 'kobold_dig_claws',
   'trading-post': 'kobold_expedition_pack',
   'dwarf-forge': 'kobold_deephole_pick',
+  crafter: 'kobold_deephole_pick',
   'scrying-pool': 'kobold_sit_wait',
   'war-camp': 'kobold_stand',
   eyrie: 'kobold_stand',

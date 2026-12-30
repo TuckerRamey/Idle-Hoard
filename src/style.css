@@ -748,12 +748,55 @@ button.star[aria-pressed='true']:hover:not(:disabled) {
   font-size: 12.5px;
   color: var(--muted);
 }
-.craft {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+.list li.has-workshop {
+  flex-wrap: wrap;
+}
+.has-workshop > .row-main {
+  flex: 1 1 0;
+}
+/* the whole width of the card, under the crew buttons */
+.workshop {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 10px;
+}
+.craft-line {
+  display: grid;
+  gap: 2px;
+}
+.craft-line[hidden] {
+  display: none;
+}
+.craft-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.craft-top button {
+  padding-inline: 9px;
+}
+.craft-top .on {
+  min-width: 40px;
+}
+.craft-top .keep {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.craft-top .n {
+  min-width: 34px;
+  text-align: center;
+}
+.craft-top .on[aria-pressed='true'],
+.craft-top .auto[aria-pressed='true'] {
+  background: var(--accent);
+  color: #1c1524;
+  border-color: var(--accent);
+}
+.craft-top .star[aria-pressed='false'] {
+  opacity: 0.45;
 }
 .num {
   font-variant-numeric: tabular-nums;

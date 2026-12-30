@@ -11,7 +11,7 @@ import { challengeOn, eggShine, eyeAll, hatBeds, notebookResearch, rank } from '
 import { keepsakeAll, keepsakeMult } from './keepsakes';
 import { kogoatAll, kogoatRoomBonus, pileAppeal, pilePaces } from './kogoat';
 import { lightFactor, litShare } from './light';
-import { CRAFTER, elderBonus, roomOpen } from './named';
+import { elderBonus, roomOpen } from './named';
 import { chiefBonus, chiefHas, chiefPerkStrength, perkCount } from './perks';
 import { flat, isDone, lairShare, mult } from './research';
 import {
@@ -607,11 +607,11 @@ export function autoRoom(state: GameState): string {
   if (state.dragon.hatched && roomOutput(state, PENS) < meatGrowing(state) * 1.1 && working(state, PENS) < fits(state, PENS)) return PENS;
   // every basic room gets someone before any gets a second, then the rooms that open later
   const later = [...slotRooms(state), ...subRooms(state)].filter((r) => r.needs).map((r) => r.id);
-  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', ...later])
+  for (const id of [GROVE, QUARRY, EXPEDITION, PENS, 'lab', 'shrine', 'crafter', ...later])
     if (roomOpen(state, id) && inRoom(state, id) === 0 && fits(state, id) > 0 && !crewFull(state, id)) return id;
   let best = '';
   let room = 0;
-  for (const id of [EXPEDITION, QUARRY, GROVE, 'lab', 'shrine', PENS, FIELDS, ...later]) {
+  for (const id of [EXPEDITION, QUARRY, GROVE, 'lab', 'shrine', 'crafter', PENS, FIELDS, ...later]) {
     if (!roomOpen(state, id) || crewFull(state, id)) continue;
     const free = fits(state, id) - inRoom(state, id);
     if (free > room) {
@@ -639,5 +639,5 @@ export function nextArrival(state: GameState): { seconds: number } | { why: 'bed
 
 /** A room's display name. */
 export function roomName(id: string): string {
-  return id === CRAFTER ? 'Crafting bench' : id === 'idle' ? 'Idle' : (roomDef(id)?.name ?? id);
+  return id === 'idle' ? 'Idle' : (roomDef(id)?.name ?? id);
 }

@@ -823,7 +823,6 @@ export function balanceData() {
       warn: DP.warnHours,
       noise: DP.noise,
       watch: TUNING.combat.watch,
-      runedCost: TUNING.runedCost,
       lore: DP.loreChance,
       watchStair: DP.watchStair,
     },
@@ -894,7 +893,7 @@ export function balanceData() {
       opens: `a win at the dwarf hold, once the quarry fits ${NR.subroomSpots}`,
       each: `crafting +${pct(NR.forge.per)}, gear iron −${pct(NR.forge.iron)}`,
       full: `×${1 + NR.forge.cap} crafting, −${pct(NR.forge.ironCap)} iron at ${full(NR.forge)} smiths, the most it takes`,
-      vs: "the bench has one crafter, so this is the only way to speed it past the elder's tricks",
+      vs: 'ten smiths make the same crew of makers twice as fast, and take no spots in the workshop',
     },
     {
       room: 'Scrying pool (in the shaman circle)',
@@ -1198,7 +1197,35 @@ export function balanceData() {
     gate: L.runGates.includes(t.id) ? `run ${L.runGates.indexOf(t.id) + 1}` : '',
   }));
 
+  // the workshop (plans/crafting.md): hours for a crew to make 100 sets, and what a set takes
+  const CR = TUNING.craft;
+  const crew = range(3, 40, 1);
+  // an elder with no tricks, and a full dwarf forge
+  const led = (1 + TUNING.elderBase) * (1 + NR.forge.cap);
+  const hours100 = (hours: number, k: number) => crew.map((n) => [n, round((100 * hours) / (n * k), 1)]);
+  const workshop = {
+    led: round(led, 2),
+    sets: [
+      { label: 'Iron gear', pts: hours100(CR.hours.gear, 1) },
+      { label: 'Runed kit', pts: hours100(CR.hours.runed, 1) },
+      { label: 'Iron gear, elder and full forge', pts: hours100(CR.hours.gear, led) },
+      { label: 'Runed kit, elder and full forge', pts: hours100(CR.hours.runed, led) },
+    ],
+    rows: (['kits', 'gear', 'runed'] as const).map((p) => ({
+      name: { kits: 'Expedition kit', gear: 'Iron gear', runed: 'Runed kit (swaps an iron set)' }[p],
+      hours: CR.hours[p],
+      iron: CR.cost[p].iron,
+      wood: CR.cost[p].wood,
+      ironHour: round(CR.cost[p].iron / CR.hours[p], 1),
+      fight: p === 'kits' ? '-' : `×${TUNING.combat.kit[p === 'gear' ? 'iron' : 'runed']}`,
+    })),
+    reserve: CR.reserveStart,
+    autoKits: CR.autoKits,
+    autoGear: CR.autoGear,
+  };
+
   return {
+    workshop,
     made: new Date().toISOString().slice(0, 10),
     crowding,
     meat,
