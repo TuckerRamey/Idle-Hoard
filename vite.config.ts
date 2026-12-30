@@ -19,7 +19,15 @@ export default defineConfig(({ mode }) => ({
   test: {
     // game rules run in plain Node; the page's views run in happy-dom, a fake browser page
     projects: [
-      { extends: true, test: { name: 'game', include: ['tests/**/*.test.ts'], exclude: [...configDefaults.exclude, 'tests/ui/**'] } },
+      // tests/long-sim.test.ts is left out while the long-run sim is paused (see tsconfig.json)
+      {
+        extends: true,
+        test: {
+          name: 'game',
+          include: ['tests/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, 'tests/ui/**', 'tests/long-sim.test.ts'],
+        },
+      },
       { extends: true, test: { name: 'ui', include: ['tests/ui/**/*.test.ts'], environment: 'happy-dom' } },
     ],
     coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text-summary', 'html'] },
