@@ -5,6 +5,7 @@
 // explorers have got to follows from the run's finds alone, so nothing here
 // is saved, and every run starts again next to home.
 
+import type { DiscoveryKind } from './data';
 import { carveFear } from './fears';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
@@ -123,6 +124,11 @@ export function terrorCost(n: number): number {
 /** How much richer finds are in terror `n` than next to home. */
 export function terrorRichness(n: number): number {
   return TUNING.terrorGrowth ** (n - 1);
+}
+
+/** How often a kind of find turns up in terror `n`, against the others: copper gets rarer further out, platinum and gems commoner. */
+export function terrorWeight(kind: DiscoveryKind, n: number): number {
+  return kind.weight * (TUNING.terrorOdds[kind.id] ?? 1) ** (n - 1);
 }
 
 /** The explorers have just finished terror `n - 1` and set out for `n`. Returns chronicle lines. */

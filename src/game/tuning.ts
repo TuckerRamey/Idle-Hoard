@@ -302,6 +302,8 @@ export const TUNING = {
   terrorGrowth: 1.5,
   /** Discoveries in the first terror. Later ones hide more, by their area: ×3, ×5, ×7... */
   terrorFinds: 4,
+  /** How much more (or less) often a kind of find turns up, each terror further out. Kinds not here stay the same. */
+  terrorOdds: { 'copper-seam': 0.8, 'platinum-seam': 1.15, 'gem-vein': 1.15 } as Record<string, number>,
   /** Most discoveries open at once. Each find is its own place (no merging since 9 Dec). */
   maxDiscoveries: 12,
   /**

@@ -22,7 +22,7 @@ import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import { deepFears, depthDanger, seamSize, seamSpeed, stairStep } from './depths';
 import { depthOf } from './state';
 import type { Discovery, GameState, NamedKobold } from './state';
-import { reachTerror, terrorCost, terrorNow, terrorPlaces, terrorRichness } from './terrors';
+import { reachTerror, terrorCost, terrorNow, terrorPlaces, terrorRichness, terrorWeight } from './terrors';
 import { aOrAn } from './words';
 import { TUNING } from './tuning';
 import { nth, pick } from './dice';
@@ -95,9 +95,10 @@ function bringCache(state: GameState, kind: DiscoveryKind): { got: number; want:
 export function discover(state: GameState, t: number, rand: () => number): { line: string; kind: string } | null {
   const kinds = kindsOpen(state);
   if (!kinds.length) return null;
-  // the dwarf ruin: iron seams far more common
+  // further out, less copper and more platinum and gems; in the dwarf ruin, iron seams far more common
+  const n = terrorNow(state).n;
   const weight = (k: (typeof kinds)[number]) =>
-    k.weight * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
+    terrorWeight(k, n) * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
   let w = rand() * kinds.reduce((a, k) => a + weight(k), 0);
   let kind = nth(kinds, kinds.length - 1);
   for (const k of kinds) {
