@@ -1,0 +1,16 @@
+{
+  "file": "pile_cesrium_huge.png",
+  "frame_width": 80,
+  "frame_height": 80,
+  "bottom_row": 75,
+  "material": "cesrium",
+  "size": "huge",
+  "frames": 4,
+  "durations_ms": [
+    1500,
+    1500,
+    1500,
+    1500
+  ],
+  "loop": true
+}
