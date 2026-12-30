@@ -5,3 +5,5 @@ dist-single/
 .DS_Store
 coverage/
 sim-results/
+# built from balance/template.html by `npm run charts`; GitHub rebuilds it after every merge
+balance/charts.html
