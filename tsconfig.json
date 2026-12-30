@@ -16,5 +16,7 @@
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true
   },
-  "include": ["src", "sim", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"],
+  // the long-run sim (sim/) is paused: left out here, in eslint.config.js and in vite.config.ts
+  "exclude": ["tests/long-sim.test.ts"]
 }

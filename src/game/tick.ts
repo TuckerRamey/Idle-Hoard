@@ -8,6 +8,7 @@ import { craftStep } from './craft';
 import { type ResourceId, RESOURCES, roomDef, ROOMS } from './data';
 import { deepRaidStep } from './deep-raids';
 import { depthsStep } from './depths';
+import { hatchWaiting } from './eggs';
 import { dragonStep } from './dragon-step';
 import {
   arrivalSeconds,
@@ -267,6 +268,9 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += d.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
+  // eggs brought home with no bed for them hatch as beds come free
+  if (hatchWaiting(state) && !state.eggs)
+    r.events.push('The last of the waiting eggs hatched. The den is a little quieter, and then a lot louder.');
   const habit = offerChiefPerk(state, at, rand);
   if (habit) r.events.push(habit);
   r.events.push(...kogoatStep(state, at, rand));

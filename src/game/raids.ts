@@ -7,6 +7,7 @@
 
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
+import { bringEggs, eggRoom } from './eggs';
 import { gemFits, store } from './economy';
 import { eyrieCut, population, warCampCut } from './rooms';
 import { pickCause, recordDeath } from './fears';
@@ -445,13 +446,17 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
   let full = false;
   let left = carry;
   let heavy = false;
+  let noRoom = 0;
   const loot = targetLoot(state, target);
   const order = ['platinum', 'gems', 'arms', 'gold', 'silver', 'copper', 'eggs', 'iron', 'oil', 'wood', 'greens'] as const;
   const D = TUNING.depths;
   for (const k of order) {
-    const n = Math.floor((loot[k] ?? 0) * share);
+    const found = Math.floor((loot[k] ?? 0) * share);
+    // eggs the warren has no room for stay where they were, and weigh nothing
+    const n = k === 'eggs' ? Math.min(found, eggRoom(state)) : found;
+    if (n < found) noRoom = found - n;
     if (!n) continue;
-    // the Depths' loot: giant-forged arms fight as runed kit, eggs hatch at once, oil goes in the lamps
+    // the Depths' loot: giant-forged arms fight as runed kit, eggs hatch if there's a bed or wait for one, oil goes in the lamps
     if (k === 'arms' || k === 'eggs' || k === 'oil' || k === 'wood' || k === 'greens') {
       const w = k === 'arms' ? D.armsWeight : k === 'eggs' ? D.eggWeight : D.storeWeight;
       const lift = Math.min(n, Math.floor(left / w));
@@ -462,8 +467,13 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
         state.runed += lift;
         parts.push(`${lift} set${lift === 1 ? '' : 's'} of giant-forged arms`);
       } else if (k === 'eggs') {
-        state.idle += lift;
-        parts.push(`${lift} kobold egg${lift === 1 ? '' : 's'} (they hatched on the way home)`);
+        const { hatched, kept } = bringEggs(state, lift);
+        const how = !kept
+          ? 'hatched on the way home'
+          : !hatched
+            ? 'waiting for a bed'
+            : `${hatched} hatched on the way home, ${kept} waiting for a bed`;
+        parts.push(`${lift} kobold egg${lift === 1 ? '' : 's'} (${how})`);
       } else if (k === 'oil') {
         const got = Math.min(lift, Math.max(0, D.oilCap - state.oil));
         state.oil += got;
@@ -515,7 +525,10 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
   return (
     (parts.join(', ') || 'nothing much') +
     (heavy ? ' (all it could carry; the rest was too heavy)' : '') +
-    (full ? ' (the lair was too full for the rest, so it was left behind)' : '')
+    (full ? ' (the lair was too full for the rest, so it was left behind)' : '') +
+    (noRoom
+      ? ` (${noRoom.toLocaleString('en-US')} kobold egg${noRoom === 1 ? '' : 's'} left behind: no bed to hatch into, and no room to wait)`
+      : '')
   );
 }
 

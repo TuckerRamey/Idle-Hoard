@@ -510,6 +510,8 @@ export interface GameState {
   /** The workshop's settings and work under way. */
   craft: CraftState;
   kits: number;
+  /** Kobold eggs kept warm in the den until a bed is free (eggs.ts). */
+  eggs: number;
   /** Lantern oil, in the Depths. */
   oil: number;
   gear: number;
@@ -614,6 +616,7 @@ export function newGame(now: number): GameState {
     nextNamedId: 1,
     craft: newCraft(),
     kits: 0,
+    eggs: 0,
     oil: 0,
     gear: 0,
     runed: 0,

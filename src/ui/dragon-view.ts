@@ -1,6 +1,7 @@
 // The Dragon tab: what it needs, and raids. Before a raid goes, every place
 // shows the odds and the likely losses for the kobolds you'd send.
 
+import { eggRoom } from '../game/eggs';
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { GEMS, METALS, resourceDef, type TargetDef, targetDef, TARGETS } from '../game/data';
@@ -261,7 +262,7 @@ export class DragonView {
       ((L.copper ?? 0) + (L.silver ?? 0) + (L.gold ?? 0) + (L.platinum ?? 0)) * W.coin +
       (L.iron ?? 0) * W.iron +
       ((L.greens ?? 0) + (L.wood ?? 0) + (L.oil ?? 0)) * DP.storeWeight +
-      (L.eggs ?? 0) * DP.eggWeight +
+      Math.min(L.eggs ?? 0, eggRoom(s)) * DP.eggWeight +
       (L.arms ?? 0) * DP.armsWeight;
     const lift = carryWeight(s, this.n, o.geared);
     const carry =
@@ -282,7 +283,7 @@ const LOOT_WORDS: Record<string, string> = {
   gems: 'worth of gems',
   wood: 'mushroom wood',
   oil: 'lantern oil',
-  eggs: 'kobold eggs (they hatch on the way home)',
+  eggs: "kobold eggs (they hatch once there's a bed)",
   arms: 'sets of giant-forged arms (they fight as runed kit)',
 };
 

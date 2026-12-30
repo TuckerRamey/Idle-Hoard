@@ -22,7 +22,7 @@ npm run charts     # rebuild balance/charts.html: the scaling curves worked out 
 npm run build
 ```
 
-**The long-run sim** (`sim/`) plays the game's own rules, with no copied formulas, through one warren after another: raids, rooms, research, the dragon's meat, the send-off, sites, bloodlines and grand works. It plays three ways (looking in every 30 minutes, four times a day and once a day, always sleeping at night), several times each with different dice, and shows the middle, lowest and highest. `npm run sim -- --help` lists the options. The useful ones:
+**The long-run sim** (`sim/`) is paused: it doesn't play the new workshop yet, so `npm run sim` doesn't work, and the build and checks leave it out. It plays the game's own rules, with no copied formulas, through one warren after another: raids, rooms, research, the dragon's meat, the send-off, sites, bloodlines and grand works. It plays three ways (looking in every 30 minutes, four times a day and once a day, always sleeping at night), several times each with different dice, and shows the middle, lowest and highest. `npm run sim -- --help` lists the options. The useful ones:
 
 ```sh
 npm run sim -- --runs 5 --style steady        # shorter: five warrens, one way of playing

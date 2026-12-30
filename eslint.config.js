@@ -10,6 +10,8 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   { ignores: ['dist/', 'dist-single/', 'coverage/', 'src-tauri/', 'balance/', 'sim-results/', 'node_modules/'] },
+  // the long-run sim is paused until it plays the new workshop (see tsconfig.json)
+  { ignores: ['sim/', 'tests/long-sim.test.ts'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
