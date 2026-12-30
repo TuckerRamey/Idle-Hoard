@@ -252,6 +252,8 @@ export interface KogoatLegacy {
   secretRun: number;
   /** Its own pile: pieces of each metal, and gems by kind. Not hoard worth. */
   pile: { copper: number; silver: number; gold: number; platinum: number; gems: Record<string, number> };
+  /** Worth of gems it's owed: its share of those that came in, less what it took. */
+  gemsOwed: number;
 }
 
 /** The Kogoat, this run. Times are epoch ms; 0 means not set yet. */
@@ -274,7 +276,14 @@ export function newKogoatRun(): KogoatRun {
 }
 
 export function newKogoatLegacy(): KogoatLegacy {
-  return { foundRun: 0, evolution: 0, agesUsed: [], secretRun: 0, pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} } };
+  return {
+    foundRun: 0,
+    evolution: 0,
+    agesUsed: [],
+    secretRun: 0,
+    pile: { copper: 0, silver: 0, gold: 0, platinum: 0, gems: {} },
+    gemsOwed: 0,
+  };
 }
 
 /** The snails, kept from run to run. */

@@ -505,6 +505,7 @@ function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {
       platinum: Math.max(0, num(p.platinum, 0)),
       gems: normalizeCounts(p.gems),
     },
+    gemsOwed: Math.max(0, num(k.gemsOwed, 0)),
   };
 }
 

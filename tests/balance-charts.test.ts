@@ -13,7 +13,8 @@ import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
 import { damageShare, dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
-import { DEEP_TARGETS, DISCOVERY_KINDS, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { DEEP_TARGETS, DISCOVERY_KINDS, placeName, roomDef, ROOMS, TARGETS } from '../src/game/data';
+import { METALS } from '../src/game/kogoat';
 import { CREW_CAPS } from '../src/game/rooms';
 import { ADAPTATIONS, SITES, TRUE_FORMS } from '../src/game/sites';
 import { giftName } from '../src/game/forms';
@@ -203,9 +204,9 @@ export function balanceData() {
     TUNING.appealPerDragonPace * 300 +
     TUNING.appealPerOddity * 10;
   // The Kogoat case: three burials (copper, silver, gold), so its lost-kobold encounter is on,
-  // with a pile of 50,000 copper and 50,000 silver, and the town bell at its top level.
+  // with the copper, silver and gold it buried itself in on its pile, and the town bell at its top level.
   const K = TUNING.kogoat;
-  const pile = 50_000 + 50_000 * 10;
+  const pile = K.buryPieces * (1 + 10 + 100);
   const pileAppeal = K.pileAppealPerWorthDecade * Math.log10(1 + pile);
   const bell = 1 + 0.03 * TUNING.keepsakes.maxLevel;
   const lostPerHour = (K.lostKobolds[0] + K.lostKobolds[1]) / 2 / ((K.encounterHours[0] + K.encounterHours[1]) / 2);
@@ -1287,8 +1288,60 @@ export function balanceData() {
     autoGear: CR.autoGear,
   };
 
+  // the Kogoat's piles: what has to come in before it can bury itself in each, and two ways to get it
+  const PER = TUNING.refinePieces;
+  const made: Record<string, number> = { silver: PER.copper, gold: PER.silver, platinum: PER.gold };
+  const pileRows = ([...METALS, 'gems'] as const).map((k) => {
+    const need = k === 'gems' ? K.buryGems : K.buryPieces;
+    const come = need / K.takeShare;
+    // whole loot carried home, growing with each win at that place in one run
+    const wins = (loot: number) => {
+      let got = 0;
+      let n = 0;
+      while (got < come && n < 1000) got += loot * Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** n++);
+      return n;
+    };
+    const places = TARGETS.filter((t) => (t.loot[k] ?? 0) > 0)
+      .slice(-2)
+      .map((t) => ({ name: t.name, loot: t.loot[k]!, wins: wins(t.loot[k]!) }));
+    return {
+      kind: k,
+      need,
+      come,
+      worth: come * METAL_VALUE[k]!,
+      shamanHours: made[k] ? round(come / (made[k] / TUNING.refineRatio)) : 0,
+      places,
+    };
+  });
+  const kogoat = {
+    share: K.takeShare,
+    rows: pileRows,
+    // how full each pile gets, by wins in one run at the first place that brings a fair amount of it
+    sets: (
+      [
+        ['copper', 'village'],
+        ['silver', 'market-town'],
+        ['gold', 'walled-city'],
+        ['platinum', 'ancient-keep'],
+        ['gems', 'wizard-tower'],
+      ] as const
+    ).map(([k, id]) => {
+      const t = TARGETS.find((x) => x.id === id)!;
+      const need = pileRows.find((r) => r.kind === k)!.need;
+      let got = 0;
+      return {
+        label: `${k[0]!.toUpperCase()}${k.slice(1)}, from the ${placeName(t)}`,
+        pts: range(0, 20, 1).map((w) => {
+          if (w) got += t.loot[k]! * Math.min(TUNING.raids.lootCap, TUNING.raids.lootGrowth ** (w - 1)) * K.takeShare;
+          return [w, round(Math.min(100, (got / need) * 100), 1)];
+        }),
+      };
+    }),
+  };
+
   return {
     workshop,
+    kogoat,
     made: new Date().toISOString().slice(0, 10),
     crowding,
     meat,

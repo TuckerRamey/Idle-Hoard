@@ -9,6 +9,7 @@ import { mult, unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { giftBonus } from './forms';
+import { skimMetal } from './kogoat';
 
 /** The refining steps the shamans know, lowest first. */
 export function tiers(state: GameState): [MetalId, MetalId][] {
@@ -67,7 +68,7 @@ export function refineStep(state: GameState, work: number): string[] {
     const used = Math.min(share * speed, state.res[from]);
     if (used <= 0) continue;
     state.res[from] -= used;
-    state.res[to] += used / r;
+    state.res[to] += skimMetal(state, to, used / r);
     state.totalEarned += (used / r) * resourceDef(to).value! - used * value;
     left -= used / speed;
   }
