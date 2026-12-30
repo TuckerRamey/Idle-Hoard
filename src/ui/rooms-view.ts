@@ -58,6 +58,7 @@ import {
 } from '../game/rooms';
 import { onDiscoveries } from '../game/expeditions';
 import { addChronicle, depthOf } from '../game/state';
+import { eggCap } from '../game/eggs';
 import { flooded, litShare, oilMade, oilNeed } from '../game/light';
 import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
 import { homeDefence } from '../game/defence';
@@ -171,7 +172,7 @@ export class RoomsView {
     const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
     setText(
       this.pop,
-      `${formatNumber(population(s))} kobolds, ${formatNumber(beds(s))} beds. ${s.idle ? `${formatNumber(s.idle)} idle. ` : ''}${away ? `${formatNumber(away)} out at discoveries or raiding. ` : ''}`,
+      `${formatNumber(population(s))} kobolds, ${formatNumber(beds(s))} beds. ${s.idle ? `${formatNumber(s.idle)} idle. ` : ''}${away ? `${formatNumber(away)} out at discoveries or raiding. ` : ''}${s.eggs ? `${formatNumber(s.eggs)} egg${s.eggs === 1 ? '' : 's'} waiting for a bed (the den keeps up to ${formatNumber(eggCap(s))} warm). ` : ''}`,
     );
     this.light(s);
     const key = open.map((r) => r.id).join();

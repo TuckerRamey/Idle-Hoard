@@ -5,7 +5,7 @@
 import { DEEP_TARGETS, RESOURCES, type TargetDef, TARGETS } from '../../src/game/data';
 import { hoardNeed, sizeForHoard } from '../../src/game/dragon';
 import { growRate } from '../../src/game/dragon-step';
-import { beds, hoardValue, perWorker, shine } from '../../src/game/economy';
+import { hoardValue, perWorker, shine } from '../../src/game/economy';
 import { findSize } from '../../src/game/expeditions';
 import { carryWeight, raidBlocked, raidOdds, raidsOpen, sendRaid, targetLoot, tripHours, winsAt } from '../../src/game/raids';
 import { population, roomFor } from '../../src/game/rooms';
@@ -73,9 +73,7 @@ export const raids: Skill = {
     if (!raidsOpen(s) || s.dragon.raid || now < s.dragon.restUntil) return;
     // drums in the deep: keep the dragon home for the fight
     if (s.deepRaid.warned) return;
-    // eggs hatch on the way home, bed or no bed: past what the den and the fields can take, they starve the warren
-    const crowded = (t: TargetDef) => !!t.loot.eggs && population(s) + (targetLoot(s, t).eggs ?? 0) > beds(s) * 1.1;
-    const open = [...TARGETS, ...DEEP_TARGETS].filter((t) => !raidBlocked(s, t, now) && !crowded(t));
+    const open = [...TARGETS, ...DEEP_TARGETS].filter((t) => !raidBlocked(s, t, now));
     const most = canGo(s);
     // the strongest place not beaten yet that it can win at
     for (const t of [...open].reverse()) {

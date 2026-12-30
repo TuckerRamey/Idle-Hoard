@@ -753,6 +753,8 @@ export const TUNING = {
     watchStair: 0.5,
     /** Weight of a kobold egg and of a set of giant-forged arms carried home. */
     eggWeight: 20,
+    /** Eggs with no bed free are kept warm in the den, up to this many for each bed it has. */
+    eggsPerBed: 0.25,
     armsWeight: 30,
   },
 

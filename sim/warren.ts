@@ -31,7 +31,7 @@ export function visit(c: Ctx) {
   crews.visit(c);
 }
 
-/** More kobolds than any warren can use. Eggs from raids hatch bed or no bed, and past this the numbers run away in hours. */
+/** More kobolds than any warren should ever hold: past this something in the game is running away, and the sim says so. */
 const OVERRUN = 20_000;
 
 /** Let the game's clock run, an hour at a time. Stops early if the warren is overrun, and says so. */
