@@ -267,6 +267,8 @@ export function hoardPaces(state: GameState): number {
   for (const m of HOARD_METALS) pieces += state.res[m];
   let gems = 0;
   for (const g of GEMS) gems += state.gems[g.id] ?? 0;
+  // an artifact takes a gem's room
+  gems += state.artifacts.length;
   return pieces / TUNING.hoardSpace.piecesPerPace + gems / TUNING.hoardSpace.gemsPerPace;
 }
 
@@ -320,6 +322,7 @@ export function hoardValue(state: GameState): number {
 export function rawHoardValue(state: GameState): number {
   let v = 0;
   for (const r of RESOURCES) if (r.value) v += state.res[r.id] * r.value;
+  for (const a of state.artifacts) v += a.worth;
   let g = 0;
   for (const x of GEMS) g += (state.gems[x.id] ?? 0) * x.value;
   return v + g * mult(state, 'gemWorth');

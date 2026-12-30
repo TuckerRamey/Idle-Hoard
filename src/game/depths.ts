@@ -178,6 +178,7 @@ export function deepScale(state: GameState, target: TargetDef): number {
 /** Why a place can't be reached from where the warren is, or null. */
 export function reachBlocked(state: GameState, target: TargetDef): string | null {
   const d = depthOf(state);
+  if (target.guarded) return null;
   if (!target.deep) return d ? 'No surface place can be reached from the Depths.' : null;
   if (!d) return 'Only reached from the Depths.';
   const at = placeDepth(state, target);

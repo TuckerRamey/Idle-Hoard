@@ -1,6 +1,7 @@
 // Game content: resources, rooms, the kinds of discovery and the places the
 // dragon can raid. Numbers that tune pacing live in tuning.ts.
 
+import type { Guarded } from './state';
 import { TUNING } from './tuning';
 /** The rooms that open later's tuning, for the subrooms' gates. */
 const NEW_ROOMS = TUNING.newRooms;
@@ -814,6 +815,8 @@ export interface TargetDef {
   fears: string[];
   /** Deep places: the band they're in, which depth of the band (0 to 2), and whether it's the big one. */
   deep?: { band: number; slot: number; big: boolean };
+  /** A guarded place the explorers found (snoop.ts). */
+  guarded?: Guarded;
 }
 
 export const TARGETS: TargetDef[] = [

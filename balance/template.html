@@ -286,6 +286,12 @@ code{font-size:13px}
   <div class="legend" id="lg-odds"></div>
   <div class="chart"><canvas id="c-odds" aria-label="Share of finds that are each kind of seam, by terror"></canvas></div>
   <p class="note" id="n-odds"></p>
+
+  <h2>Guarded places, by terror</h2>
+  <div class="legend" id="lg-guarded"></div>
+  <div class="chart"><canvas id="c-guarded" aria-label="Strength of the guards by terror, beside the settlements"></canvas></div>
+  <div class="tbl"><table id="t-guarded"><thead><tr><th>Terror</th><th>Guards</th><th class="l">Strongest settlement they match</th><th>Dragon alone (paces)</th><th>Artifact worth</th><th>Of the hoard it needs</th><th>Ruin research</th><th>Rich copper vein</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-guarded"></p>
 </section>
 
 <section>
@@ -511,6 +517,9 @@ if(D.finds){const F=D.finds;
   const fb=document.querySelector('#t-finds tbody');
   F.rows.forEach(c=>{const tr=document.createElement('tr');[c.n,c.name,c.size,c.all,c.cost,n0(c.copper),n0(c.hours),n0(c.hours30),n0(c.hands)].forEach((v,i)=>{const td=document.createElement('td');if(i===1)td.className='l';td.textContent=v;tr.appendChild(td)});fb.appendChild(tr)});
   legend('lg-terrors',F.sets.map(s=>s.label));
+  legend('lg-guarded',F.guardSets.map(s=>s.label));
+  F.guards.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.power),c.near,n0(c.size),n0(c.artifact),c.share+'%',n0(c.ruin),n0(c.vein)].forEach((v,i)=>{const td=document.createElement('td');if(i===2)td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-guarded tbody').appendChild(tr)});
+  document.getElementById('n-guarded').textContent='Every terror hides one guarded place, and a second '+Math.round(F.guardedTuning.second*100)+'% of the time: a ruin, a vault or a rich vein, each as likely, never two of a kind in one terror. Guards are '+F.guardedTuning.power+' strong next to home and ×'+F.guardedTuning.powerRise+' a terror out. Dragon alone is the size whose might matches them with no kobolds or boosts, and the hoard is what a dragon that size needs to keep growing. An artifact is worth about an average seam of its terror and takes a gem\'s room. A rich vein is ×'+F.guardedTuning.veinRich+' as rich as others there, so it takes as long to work out.';
   legend('lg-odds',F.odds.map(s=>s.label));
   document.getElementById('n-odds').textContent='Share of all finds, with every kind open; the rest are wood and stone caches. Each terror further out, copper seams turn up ×'+F.kindOdds['copper-seam']+' as often, and platinum seams and gem veins ×'+F.kindOdds['platinum-seam']+'. Copper gets rarer but never stops. The dwarf ruin\'s extra iron is left out.';
   const cb=document.querySelector('#t-caches tbody');
@@ -633,6 +642,7 @@ function build(){
   make('c-chatter',D.chatter.sets,{log:true,xtitle:'Kobolds the ripple reaches',ytitle:'% of ripples',xtip:x=>'at least '+x+' kobolds',tip:v=>(v>=1?v.toFixed(1):v.toPrecision(2))+'%',ytick:v=>[0.001,0.01,0.1,1,10,100].includes(v)?v+'%':'',y:{min:0.001,max:100}});
   make('c-terrors',D.finds.sets,{log:true,xtitle:'Finds made this run',ytitle:'Hours',xtip:x=>'find '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e4}});
   make('c-odds',D.finds.odds,{xtitle:'Terror',ytitle:'% of finds',xtip:x=>'Terror '+x,tip:v=>v.toFixed(1)+'%',y:{min:0}});
+  make('c-guarded',D.finds.guardSets,{log:true,xtitle:'Terror',ytitle:'Strength',xtip:x=>'Terror '+x,tip:v=>n0(v),y:{min:100,max:1e5}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}

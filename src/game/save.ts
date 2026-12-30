@@ -29,6 +29,8 @@ import {
   type Gear,
   GRADES,
   noGear,
+  type Guarded,
+  type GuardedKind,
   CHRONICLE_MAX,
   emptyRes,
   newGame,
@@ -191,6 +193,20 @@ function normalizeAmounts(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, n] of Object.entries(obj(v))) if (typeof n === 'number' && Number.isFinite(n) && n > 0) out[k] = n;
   return out;
+}
+
+const GUARDED_KINDS: GuardedKind[] = ['ruin', 'vault', 'vein'];
+
+function normalizeSecrets(v: unknown): GameState['explore']['secrets'] {
+  const x = obj(v);
+  const terror = Math.floor(num(x.terror, 0));
+  if (terror < 1) return null;
+  return {
+    terror,
+    left: Math.floor(num(x.left, 0)),
+    found: Math.floor(num(x.found, 0)),
+    ...(oneOf(GUARDED_KINDS, x.kind) ? { kind: x.kind } : {}),
+  };
 }
 
 function normalizeCounts(v: unknown, keepZero = false): Record<string, number> {
@@ -695,6 +711,7 @@ export function normalize(raw: unknown, now: number): GameState {
       hurt: lr.hurt === true,
       sent: Math.floor(num(lr.sent, 0)),
       lost: Math.floor(num(lr.lost, 0)),
+      ...(typeof lr.place === 'string' ? { place: lr.place } : {}),
       ...(num(lr.damaged, 0) >= 1 ? { damaged: Math.floor(num(lr.damaged, 0)) } : {}),
     };
   const raid = obj(d.raid);
@@ -743,6 +760,20 @@ export function normalize(raw: unknown, now: number): GameState {
         ...(num(x.rich, 1) > 1 ? { rich: num(x.rich, 1) } : {}),
       };
     });
+  // the ids are the raid list's, so they have to be unique too
+  const guarded: Guarded[] = objs(obj(s.explore).guarded)
+    .filter((x) => oneOf(GUARDED_KINDS, x.kind) && num(x.terror, 0) >= 1)
+    .map((x) => {
+      let id = Math.floor(num(x.id, 1));
+      while (usedIds.has(id)) id++;
+      usedIds.add(id);
+      return {
+        id,
+        kind: x.kind as GuardedKind,
+        terror: Math.floor(num(x.terror, 1)),
+        ...(DISCOVERY_KINDS.some((k) => k.id === x.seam && !k.cache) ? { seam: str(x.seam) } : {}),
+      };
+    });
   const fears: GameState['fears'] = {};
   for (const [k, v] of Object.entries(obj(s.fears))) {
     const c = Math.floor(num(obj(v).count, 0));
@@ -786,12 +817,21 @@ export function normalize(raw: unknown, now: number): GameState {
     newcomer,
     rooms,
     discoveries,
-    nextDiscoveryId: Math.max(Math.floor(num(s.nextDiscoveryId, 1)), ...discoveries.map((x: { id: number }) => x.id + 1), 1),
+    nextDiscoveryId: Math.max(
+      Math.floor(num(s.nextDiscoveryId, 1)),
+      ...[...discoveries, ...guarded].map((x: { id: number }) => x.id + 1),
+      1,
+    ),
     explore: {
       points: num(obj(s.explore).points, 0),
       found: Math.floor(num(obj(s.explore).found, 0)),
       brought: normalizeAmounts(obj(s.explore).brought),
+      guarded,
+      secrets: normalizeSecrets(obj(s.explore).secrets),
     },
+    artifacts: objs(s.artifacts)
+      .filter((x) => typeof x.name === 'string' && num(x.worth, 0) > 0)
+      .map((x) => ({ name: str(x.name), worth: num(x.worth, 0), foundAt: num(x.foundAt, now) })),
     named,
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
     craft: normalizeCraft(s.craft, dragon),

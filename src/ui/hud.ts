@@ -3,7 +3,7 @@
 
 import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
-import { GEMS, METALS, placeName, resourceDef, targetDef } from '../game/data';
+import { GEMS, METALS, placeName, resourceDef } from '../game/data';
 import { hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
 import { growRate } from '../game/dragon-step';
 import {
@@ -24,6 +24,7 @@ import {
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { hoardShare } from '../game/kogoat';
+import { raidTarget } from '../game/raids';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';
@@ -69,6 +70,7 @@ export class Hud {
     const parts = METALS.filter((m) => s.res[m] >= 1).map((m) => `${formatNumber(s.res[m])} ${resourceDef(m).name.toLowerCase()}`);
     const gems = GEMS.reduce((a, g) => a + (s.gems[g.id] ?? 0), 0);
     if (gems) parts.push(`${formatNumber(gems)} gem${gems === 1 ? '' : 's'}`);
+    if (s.artifacts.length) parts.push(`${s.artifacts.length} artifact${s.artifacts.length === 1 ? '' : 's'}`);
     if (s.res.copper + s.res.silver + s.res.gold + s.res.platinum >= 1)
       parts.push(`hoard ${formatNumber(hoardPaces(s))} paces${lairFree(s) < 1 ? ' (lair full)' : ''}`);
     const sh = shine(s);
@@ -179,7 +181,7 @@ export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
   if (d.raid)
     return `Away raiding the ${(() => {
-      const x = targetDef(d.raid.target);
+      const x = raidTarget(s, d.raid.target);
       return x ? placeName(x) : 'neighbours';
     })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNow(s))} meat an hour`;

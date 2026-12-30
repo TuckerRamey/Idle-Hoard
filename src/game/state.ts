@@ -48,6 +48,24 @@ export interface Discovery {
   rich?: number;
 }
 
+export type GuardedKind = 'ruin' | 'vault' | 'vein';
+
+/** A guarded place the explorers snooped out, not taken yet. Its name, guards and loot follow from these. */
+export interface Guarded {
+  id: number;
+  kind: GuardedKind;
+  /** How many terrors out it is. */
+  terror: number;
+  /** A vein's kind of seam. */
+  seam?: string;
+}
+
+export interface Artifact {
+  name: string;
+  worth: number;
+  foundAt: number;
+}
+
 export interface ColonySite {
   id: number;
   /** A SITE_KINDS id. */
@@ -229,6 +247,8 @@ export type Seasoning = 'none' | MetalId;
 
 export interface LastRaid {
   target: string;
+  /** The place's name, when it was a guarded one (it leaves the list once taken). */
+  place?: string;
   at: number;
   won: boolean;
   /** What came home, as text ("2,000 copper, 3 gems"), or '' after a defeat. */
@@ -551,7 +571,17 @@ export interface GameState {
   discoveries: Discovery[];
   nextDiscoveryId: number;
   /** Exploring: points toward the next discovery, discoveries made, and all the explorers have brought home. */
-  explore: { points: number; found: number; brought: Partial<Record<ResourceId, number>> };
+  explore: {
+    points: number;
+    found: number;
+    brought: Partial<Record<ResourceId, number>>;
+    /** Guarded places found and not taken yet. */
+    guarded: Guarded[];
+    /** Secrets left to snoop out in a terror, how many have been, and what the last one was. */
+    secrets: { terror: number; left: number; found: number; kind?: GuardedKind } | null;
+  };
+  /** Artifacts on the hoard this run. */
+  artifacts: Artifact[];
   named: NamedKobold[];
   nextNamedId: number;
   /** The workshop's settings and work under way. */
@@ -659,7 +689,8 @@ export function newGame(now: number): GameState {
     rooms,
     discoveries: [],
     nextDiscoveryId: 1,
-    explore: { points: 0, found: 0, brought: {} },
+    explore: { points: 0, found: 0, brought: {}, guarded: [], secrets: null },
+    artifacts: [],
     named: [],
     nextNamedId: 1,
     craft: newCraft(),

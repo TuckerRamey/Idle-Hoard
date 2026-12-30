@@ -310,6 +310,11 @@ export function loreFromExplorers(state: GameState, oddity: string, at: number):
   return page ? find(state, lorePage(page), at, 'The explorers found something to read:') : [];
 }
 
+/** A guarded ruin: the next page from before anyone, if there is one left. */
+export function loreFromRuin(state: GameState, at: number): string[] {
+  return find(state, nextIn(state, 'before'), at, 'There was something to read in the ruin:');
+}
+
 /** Debug: find the next missing page, whatever it is. */
 export function findNextLore(state: GameState, at: number): string[] {
   return find(
