@@ -7,6 +7,7 @@ import { ODDITIES } from '../game/oddities';
 import { roomOutput, food, lairFree } from '../game/economy';
 import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
+import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
 import type { Discovery, GameState } from '../game/state';
 import { $, confirmTap, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
@@ -18,6 +19,9 @@ import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
 
 export class ExpeditionsView {
+  private terrorTitle = $('#terror-title');
+  private terrorBar = $('#terror-bar');
+  private terrorLine = $('#terror-line');
   private line = $('#explore-line');
   private list = $('#discoveries');
   private empty = $('#disc-empty');
@@ -60,6 +64,7 @@ export class ExpeditionsView {
         ? `The explorers should turn up the next discovery in about ${formatHours((left / rate) * 3600)}. ${formatNumber(s.kits)} kit${s.kits === 1 ? '' : 's'} ready: each makes one discovery safer.${lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1 ? " The lair is full, so the copper and gems they bring back don't fit on the hoard and are left behind. Dig the lair bigger, or have the shamans refine copper." : ''}`
         : 'Nobody is exploring. Put kobolds in the expedition room.',
     );
+    this.showTerror(s);
     this.wayDown(s);
     setHidden(this.empty, s.discoveries.length > 0);
     syncList(
@@ -68,6 +73,18 @@ export class ExpeditionsView {
       (d) => String(d.id),
       (d) => this.row(d),
       (el, d) => this.fill(el, d),
+    );
+  }
+
+  /** How far out the explorers are, and how much of that ring is found. */
+  private showTerror(s: GameState) {
+    const t = terrorNow(s);
+    setText(this.terrorTitle, `Terror ${t.n}: ${t.name}`);
+    setBar(this.terrorBar, t.found / t.size);
+    const full = s.discoveries.length >= TUNING.maxDiscoveries;
+    setText(
+      this.terrorLine,
+      `${t.found} of ${t.size} found. Each find here takes ${pointsForNext(s).toFixed(1)} exploring points. Further from home there is more to find, and each find takes longer and is richer.${full ? ` The warren is keeping track of ${TUNING.maxDiscoveries} places, which is all it can, so new ones are left be until one is worked out.` : ''}`,
     );
   }
 
