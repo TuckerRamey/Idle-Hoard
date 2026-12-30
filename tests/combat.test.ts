@@ -15,7 +15,7 @@ import {
   winChance,
 } from '../src/game/raids';
 import { TUNING } from '../src/game/tuning';
-import { game, H, hatched, T0 } from './helpers';
+import { gear, game, H, hatched, T0 } from './helpers';
 
 const C = TUNING.combat;
 
@@ -27,14 +27,14 @@ describe('strength in parts (plans/combat.md)', () => {
 
   it('kobolds: kit × trained, kit going to the trained first, × the line', () => {
     const s = hatched(game(), 100);
-    expect(bandMight(s, 10, 0, 0)).toBeCloseTo(10);
-    expect(bandMight(s, 10, 10, 0)).toBeCloseTo(30);
-    expect(bandMight(s, 10, 10, 10)).toBeCloseTo(45);
+    expect(bandMight(s, 10, gear(), 0)).toBeCloseTo(10);
+    expect(bandMight(s, 10, gear({ iron: 10 }), 0)).toBeCloseTo(30);
+    expect(bandMight(s, 10, gear({ iron: 10 }), 10)).toBeCloseTo(45);
     // 4 in kit, 4 trained: the 4 trained wear it
-    expect(bandMight(s, 10, 4, 4)).toBeCloseTo(4 * 4.5 + 6);
+    expect(bandMight(s, 10, gear({ iron: 4 }), 4)).toBeCloseTo(4 * 4.5 + 6);
     s.legacy.bloodline = { 'tough-hides': 2, 'fire-hardened': 1 };
     expect(hardiness(s)).toBeCloseTo(C.hardiness ** 3);
-    expect(bandMight(s, 10, 0, 0)).toBeCloseTo(10 * C.hardiness ** 3);
+    expect(bandMight(s, 10, gear(), 0)).toBeCloseTo(10 * C.hardiness ** 3);
   });
 });
 

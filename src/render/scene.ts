@@ -100,6 +100,7 @@ const TREE_STANDS_MS = 30000;
 /** Chance a lab pour goes wrong. */
 const EXPLODE_CHANCE = 1 / 200;
 const HOARD_X = 250; // centre of the hoard
+const PILE_AT = 350; // left edge of the workshop's pile, past the hoard
 const PILE_X = 64; // centre of the Kogoat's pile, by the lair door
 
 export function hoardSize(worth: number): number {
@@ -629,6 +630,14 @@ class SceneBuilder {
     this.ops.push({ sprite: sp, anim: 'main', frame: this.frame(sp, t), x: hx, y: hy });
     const pileTop = floor - info.pile_height;
     const hoardLeft = HOARD_X - info.pile_width / 2;
+
+    // the workshop's pile, stacked at the far side of the hoard, glowing once it's hot
+    const pile = state.craft.pile;
+    if (pile && pile.sets >= 1) {
+      this.ops.push(stand('rubble_pile', PILE_AT, floor, 0));
+      if (pile.stage !== 'stack' && !(pile.stage === 'fire' && pile.fire >= TUNING.alloys.fireHours))
+        this.ops.push(stand('shrine_glow_gold', PILE_AT, floor, this.frame('shrine_glow_gold', t)));
+    }
 
     // Egg or dragon on top of the hoard (the dragon is still the older art)
     const hatched = state.dragon.hatched;

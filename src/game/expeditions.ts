@@ -9,6 +9,7 @@ import { rollSite } from './colonies';
 import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type DiscoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
+import { dustPocket } from './craft';
 import { digCost, gemFits, generalMult, store } from './economy';
 import { isJewelled } from './dragon';
 import { addHistory, elderBonus, fullName, holderOf } from './named';
@@ -122,6 +123,13 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
   const deep = unlocked(state, 'deep');
   const who = finderOf(state);
   const finder = who ? fullName(who.k) : 'the explorers';
+  const dust = dustPocket(state, rand);
+  if (dust) {
+    // carried home at once, like a supply cache
+    state.explore.found += 1;
+    if (who) addHistory(who.k, t, 'Found a pocket of dust, and sneezed.');
+    return { line: `${cap(finder)} found a dust pocket: ${dust}. Somebody sneezed and it came out glittering.`, kind: 'dust-pocket' };
+  }
   if (kind.cache) {
     // a supply cache: carried home at once, nobody sent, nothing to fear
     state.explore.found += 1;

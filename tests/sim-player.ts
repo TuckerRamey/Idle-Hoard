@@ -14,7 +14,7 @@ import { available, projectCost, RESEARCH, shortOf, startResearch } from '../src
 import { raidBlocked, raidOdds, raidsOpen, sendRaid } from '../src/game/raids';
 import { appoint, elderOf, roomOpen } from '../src/game/named';
 import { TARGETS } from '../src/game/data';
-import { newGame, type GameState } from '../src/game/state';
+import { countGear, type GameState, newGame } from '../src/game/state';
 import { choosePerk } from '../src/game/perks';
 import { colonyKobolds, colonyRoom, foundColony, setFocus } from '../src/game/colonies';
 import { siteSeat } from '../src/game/colony-sites';
@@ -113,7 +113,7 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
       if (raidOdds(s, goal, all).chance >= 0.5) sendRaid(s, goal.id, all, now);
       else arrange(s);
     }
-    const n = Math.min(Math.max(5, s.gear), 40, s.idle);
+    const n = Math.min(Math.max(5, countGear(s.gear)), 40, s.idle);
     const best = s.dragon.raid ? undefined : [...TARGETS].reverse().find((t) => !raidBlocked(s, t, now) && raidOdds(s, t, n).chance >= 0.8);
     if (best) sendRaid(s, best.id, n, now);
   }

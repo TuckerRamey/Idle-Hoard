@@ -3,26 +3,38 @@
 // fighters stronger and harder to kill. Each line is made up to a number to
 // keep, then stops. The crafting elder leads: they're one of the makers and
 // the whole crew works faster for having them, but it works without one too.
+//
+// Mithril and adamantite gear takes three steps: the makers stack a pile of
+// iron, wood and dust in the lair, the dragon breathes on it, and the makers
+// beat the metal into sets, each taking the place of a lesser one.
 
-import { runedKnown } from './depths';
+import { dustAt, fireBlocked, fireHolds, hotEnough, recipeKnown } from './alloys';
+import type { TargetDef } from './data';
 import { capacity, roomMult } from './economy';
 import { CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
 import { forgeIronCut, forgeSpeed, inRoom, working } from './rooms';
 import { adaptBonus } from './sites';
-import type { CraftLine, GameState } from './state';
+import { type Alloy, ALLOYS, countGear, type CraftLine, type GameState, type Grade, GRADES } from './state';
 import { TUNING } from './tuning';
 
 const C = TUNING.craft;
+const A = TUNING.alloys;
 
 export const LINES: { id: CraftLine; name: string }[] = [
   { id: 'kits', name: 'Kits' },
   { id: 'gear', name: 'War gear' },
 ];
 
-/** What the makers can make: each line's grades. */
-export type Piece = 'kits' | 'gear' | 'runed';
+/** What the makers can make: kits, or a grade of war gear. */
+export type Piece = 'kits' | Grade;
+
+/** One bit of work: making a kit or an iron set outright, or stacking the pile, or beating its metal into a set. */
+export interface Job {
+  piece: Piece;
+  step: 'make' | 'stack' | 'beat';
+}
 
 export function workshopOpen(state: GameState): boolean {
   return unlocked(state, 'crafter');
@@ -42,25 +54,30 @@ export function craftCost(piece: Piece, state?: GameState): { iron: number; wood
   return { iron: Math.ceil(c.iron * save), wood: c.wood };
 }
 
+/** Sets of one grade the warren has, counting those out on a raid or being mended. */
+function heldOf(state: GameState, g: Grade): number {
+  return Math.floor(state.gear[g]) + state.mending.sets[g] + (state.dragon.raid?.gear[g] ?? 0);
+}
+
 /** War gear the warren has, counting what's out on a raid or being mended. */
 function gearHeld(state: GameState): number {
-  return Math.floor(state.gear) + Math.floor(state.runed) + toMend(state) + (state.dragon.raid?.geared ?? 0);
+  return GRADES.reduce((n, g) => n + heldOf(state, g), 0);
 }
 
 /** Damaged sets waiting to be mended. */
 export function toMend(state: GameState): number {
-  return state.mending.gear + state.mending.runed;
+  return countGear(state.mending.sets);
 }
 
 /** The grade the makers mend next (the best first), or null when nothing is damaged. */
-export function mendingNow(state: GameState): 'gear' | 'runed' | null {
-  return state.mending.runed >= 1 ? 'runed' : state.mending.gear >= 1 ? 'gear' : null;
+export function mendingNow(state: GameState): Grade | null {
+  return GRADES.find((g) => state.mending.sets[g] >= 1) ?? null;
 }
 
 /** Maker-hours to mend every damaged set. */
 export function mendHours(state: GameState): number {
-  const { gear, runed, work } = state.mending;
-  return Math.max(0, C.mend * (gear * C.hours.gear + runed * C.hours.runed) - work);
+  const { sets, work } = state.mending;
+  return Math.max(0, C.mend * GRADES.reduce((n, g) => n + sets[g] * C.hours[g], 0) - work);
 }
 
 /** How many of a line the warren has. */
@@ -79,23 +96,117 @@ export function keepOf(state: GameState, line: CraftLine): number {
   return l.auto ? autoKeep(state, line) : l.keep;
 }
 
+// ---------- the special metals ----------
+
+/** Sets still wanted in this metal or better, past those there are and those in the pile. */
+export function wanted(state: GameState, metal: Alloy): number {
+  let n = keepOf(state, 'gear');
+  for (const g of GRADES) {
+    n -= heldOf(state, g);
+    if (state.craft.pile?.metal === g) n -= state.craft.pile.sets;
+    if (g === metal) break;
+  }
+  return Math.max(0, n);
+}
+
 /**
- * What a line makes next, or null when it's full. War gear is iron until
- * there are enough sets; then each iron set is swapped for a better one, if
- * the warren knows how.
+ * The metal war gear is working on: the pile's, or else the best one the
+ * kobolds know, want, can heat and have dust for. If there's none, `short`
+ * says what the best one still wanted lacks.
  */
-export function nextPiece(state: GameState, line: CraftLine): Piece | null {
+export function metalNow(state: GameState): { metal: Alloy; short: 'dust' | 'heat' | null } | null {
+  if (state.craft.pile) return { metal: state.craft.pile.metal, short: null };
+  const list = ALLOYS.filter((m) => recipeKnown(state, m) && wanted(state, m) > 0);
+  const hot = list.filter((m) => hotEnough(state, m));
+  const ready = hot.find((m) => state.craft.dust[m] >= 1);
+  if (ready) return { metal: ready, short: null };
+  if (hot[0]) return { metal: hot[0], short: 'dust' };
+  return list.length ? { metal: list[list.length - 1]!, short: 'heat' } : null;
+}
+
+/** Sets the pile is stacked to before the dragon breathes on it. */
+export function pileFull(state: GameState, metal: Alloy): number {
+  const stacked = state.craft.pile?.sets ?? 0;
+  return Math.min(fireHolds(state.dragon.size, metal), stacked + Math.min(wanted(state, metal), state.craft.dust[metal]));
+}
+
+/** The worst sets ready to be swapped for this metal's, or null if there are none here. */
+function swapFor(state: GameState, metal: Alloy): Grade | null {
+  const worse = GRADES.slice(GRADES.indexOf(metal) + 1).reverse();
+  return worse.find((g) => state.gear[g] >= 1) ?? null;
+}
+
+/** Are there any lesser sets at all, here, out raiding or being mended? */
+function lesserHeld(state: GameState, metal: Alloy): boolean {
+  return GRADES.slice(GRADES.indexOf(metal) + 1).some((g) => heldOf(state, g) > 0);
+}
+
+/** Is a metal's dust wanted? Enough for every set still to make, and a pinch spare. */
+function dustWanted(state: GameState, metal: Alloy): boolean {
+  return (
+    lineOpen(state, 'gear') &&
+    state.craft.lines.gear.on &&
+    recipeKnown(state, metal) &&
+    state.craft.dust[metal] < wanted(state, metal) + A.sparePinches * A.setsPerPinch
+  );
+}
+
+/** The dust found next, out of the metals `from` allows: the best the dragon can heat, or failing that the easiest. */
+function dustFor(state: GameState, from: (m: Alloy) => boolean): Alloy | null {
+  const list = ALLOYS.filter((m) => from(m) && dustWanted(state, m));
+  return list.find((m) => hotEnough(state, m)) ?? list[list.length - 1] ?? null;
+}
+
+/** The dust a win at this place would bring home now, or null. */
+export function raidDust(state: GameState, target: TargetDef): Alloy | null {
+  return dustFor(state, (m) => dustAt(target, m));
+}
+
+function addDust(state: GameState, metal: Alloy, pinches: number): string {
+  const sets = pinches * A.setsPerPinch;
+  state.craft.dust[metal] += sets;
+  return `${pinches === 1 ? 'a pinch' : `${pinches} pinches`} of ${metal} dust, enough for ${sets} sets`;
+}
+
+/** A won raid brings dust for the metal war gear wants. Returns chronicle lines. */
+export function bringDust(state: GameState, target: TargetDef): string[] {
+  const metal = raidDust(state, target);
+  return metal ? [`The raiders also brought back ${addDust(state, metal, A.winPinches)}.`] : [];
+}
+
+/** Now and then, while dust is wanted, the explorers' find is a pocket of it. Returns what they found, or null for an ordinary find. */
+export function dustPocket(state: GameState, rand: () => number): string | null {
+  const metal = dustFor(state, () => true);
+  return metal && rand() < A.pocket ? addDust(state, metal, 1) : null;
+}
+
+/**
+ * What a line works on next, or null when there's nothing to do. War gear is
+ * iron until there are enough sets; then lesser sets are swapped for the best
+ * metal the warren can make.
+ */
+export function nextJob(state: GameState, line: CraftLine): Job | null {
   const keep = keepOf(state, line);
-  if (held(state, line) < keep) return line;
-  if (
-    line === 'gear' &&
-    keep > 0 &&
-    runedKnown(state) &&
-    state.gear >= 1 &&
-    Math.floor(state.runed) + state.mending.runed + (state.dragon.raid?.runed ?? 0) < keep
-  )
-    return 'runed';
-  return null;
+  if (line === 'kits') return held(state, line) < keep ? { piece: 'kits', step: 'make' } : null;
+  if (held(state, line) < keep) return { piece: 'iron', step: 'make' };
+  const now = metalNow(state);
+  if (!now || now.short) return null;
+  const { metal } = now;
+  const pile = state.craft.pile;
+  if (pile?.stage === 'beat') return swapFor(state, metal) || !lesserHeld(state, metal) ? { piece: metal, step: 'beat' } : null;
+  if (pile?.stage === 'fire') return null;
+  return (pile?.sets ?? 0) < pileFull(state, metal) ? { piece: metal, step: 'stack' } : null;
+}
+
+/** Maker-hours a job takes. */
+export function jobHours(job: Job): number {
+  const h = C.hours[job.piece];
+  return job.step === 'make' ? h : h * (job.step === 'stack' ? A.stackShare : 1 - A.stackShare);
+}
+
+/** Iron and wood a job uses. The pile's are paid as it's stacked, so beating the metal takes none. */
+function jobCost(state: GameState, job: Job): { iron: number; wood: number } {
+  return job.step === 'beat' ? { iron: 0, wood: 0 } : craftCost(job.piece, state);
 }
 
 /** Iron the workshop never touches. */
@@ -106,20 +217,30 @@ export function ironFloor(state: GameState): number {
 export type LineStatus =
   | { kind: 'off' }
   | { kind: 'full' }
-  | { kind: 'waiting'; piece: Piece; short: 'iron' | 'wood'; by: number }
-  | { kind: 'ready'; piece: Piece };
+  /** War gear only: the pile waits for the dragon, the metal for a set to swap, or the best metal for dust or heat. */
+  | { kind: 'fire' | 'swap' }
+  | { kind: 'metal'; metal: Alloy; short: 'dust' | 'heat' }
+  | { kind: 'waiting'; job: Job; short: 'iron' | 'wood'; by: number }
+  | { kind: 'ready'; job: Job };
 
 /** Is a line switched off, full, short of something, or ready to work on? */
 export function lineStatus(state: GameState, line: CraftLine): LineStatus {
   if (!state.craft.lines[line].on) return { kind: 'off' };
-  const piece = nextPiece(state, line);
-  if (!piece) return { kind: 'full' };
-  const c = craftCost(piece, state);
-  const iron = c.iron + ironFloor(state) - state.res.iron;
-  if (iron > 1e-9) return { kind: 'waiting', piece, short: 'iron', by: Math.ceil(iron) };
+  const job = nextJob(state, line);
+  if (!job) {
+    if (line === 'kits') return { kind: 'full' };
+    const pile = state.craft.pile;
+    if (pile && pile.stage !== 'beat') return { kind: 'fire' };
+    if (pile) return { kind: 'swap' };
+    const now = metalNow(state);
+    return now?.short ? { kind: 'metal', metal: now.metal, short: now.short } : { kind: 'full' };
+  }
+  const c = jobCost(state, job);
+  const iron = c.iron ? c.iron + ironFloor(state) - state.res.iron : 0;
+  if (iron > 1e-9) return { kind: 'waiting', job, short: 'iron', by: Math.ceil(iron) };
   const wood = c.wood - state.res.wood;
-  if (wood > 1e-9) return { kind: 'waiting', piece, short: 'wood', by: Math.ceil(wood) };
-  return { kind: 'ready', piece };
+  if (wood > 1e-9) return { kind: 'waiting', job, short: 'wood', by: Math.ceil(wood) };
+  return { kind: 'ready', job };
 }
 
 /** The lines in the order they're worked on: the starred one first. */
@@ -199,8 +320,8 @@ function mendStep(state: GameState, work: number): number {
     }
     work -= need;
     m.work = 0;
-    m[grade] -= 1;
-    state[grade] += 1;
+    m.sets[grade] -= 1;
+    state.gear[grade] += 1;
   }
   return work;
 }
@@ -212,25 +333,70 @@ export function craftStep(state: GameState, hours: number) {
   while (work > 0) {
     const line = workingOn(state);
     if (!line) return;
-    const piece = nextPiece(state, line)!;
+    const job = nextJob(state, line)!;
     const l = state.craft.lines[line];
-    const need = Math.max(0, C.hours[piece] - l.work);
+    const need = Math.max(0, jobHours(job) - l.work);
     if (work < need) {
       l.work += work;
       return;
     }
     // paid for as it's finished; work only goes in while there's enough for it
     work -= need;
-    l.work = Math.max(0, l.work - C.hours[piece]);
-    const c = craftCost(piece, state);
-    state.res.iron -= c.iron;
-    state.res.wood -= c.wood;
-    if (piece === 'kits') state.kits += 1;
-    else if (piece === 'gear') state.gear += 1;
-    else {
-      // the better set takes an iron one's place, and uses it up
-      state.gear -= 1;
-      state.runed += 1;
-    }
+    l.work = Math.max(0, l.work - jobHours(job));
+    finish(state, job);
   }
 }
+
+function finish(state: GameState, job: Job) {
+  const c = jobCost(state, job);
+  state.res.iron -= c.iron;
+  state.res.wood -= c.wood;
+  if (job.piece === 'kits') state.kits += 1;
+  else if (job.piece === 'iron') state.gear.iron += 1;
+  else if (job.step === 'stack') {
+    state.craft.pile ??= { metal: job.piece, sets: 0, stage: 'stack', fire: A.fireHours };
+    state.craft.pile.sets += 1;
+    state.craft.dust[job.piece] -= 1;
+  } else {
+    // the better set takes a lesser one's place, and uses it up; metal left once there are none makes a set outright
+    const old = swapFor(state, job.piece);
+    const pile = state.craft.pile;
+    if (!pile) return;
+    if (old) state.gear[old] -= 1;
+    state.gear[job.piece] += 1;
+    pile.sets -= 1;
+    if (pile.sets < 1) state.craft.pile = null;
+  }
+}
+
+/** Is the pile as big as it's going to get? Full, or short of what the next set takes. */
+export function pileReady(state: GameState): boolean {
+  const pile = state.craft.pile;
+  if (!pile || pile.sets < 1) return false;
+  if (pile.sets >= pileFull(state, pile.metal)) return true;
+  const c = craftCost(pile.metal, state);
+  return state.res.iron < c.iron + ironFloor(state) || state.res.wood < c.wood;
+}
+
+/** `h` hours of the dragon at home: it breathes on a stacked pile until it's metal. A raid or a rest only pauses it. */
+export function fireStep(state: GameState, h: number, t: number): string[] {
+  const pile = state.craft.pile;
+  if (!pile || pile.stage === 'beat') return [];
+  if (pile.stage === 'stack') {
+    if (!state.craft.lines.gear.on || !pileReady(state)) return [];
+    pile.stage = 'fire';
+  }
+  if (fireBlocked(state, t)) return [];
+  pile.fire -= h;
+  if (pile.fire > 1e-9) return [];
+  pile.fire = 0;
+  pile.stage = 'beat';
+  // only the first time it's made in a run, or it would fill the chronicle
+  return heldOf(state, pile.metal) ? [] : [FIRST_FIRE[pile.metal]];
+}
+
+const FIRST_FIRE: Record<Alloy, string> = {
+  mithril: 'The dragon breathed on the pile until it went white. It is mithril now. The Chief asked if the dragon could do soup.',
+  adamantite:
+    'The dragon breathed on the pile until it stopped being iron. It is adamantite now, and so is the shovel somebody left in it.',
+};

@@ -73,7 +73,7 @@ import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
-import { relicMight, runedKnown } from '../game/depths';
+import { adamantiteKnown, relicMight } from '../game/depths';
 import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
@@ -157,7 +157,7 @@ export function heirloomRows(s: GameState): { id: string; name: string; text: st
     rows.push({
       id: 'relics',
       name: `Deep relics, ${leg.relics.length}`,
-      text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${runedKnown(s) ? ' The relic from depth 3 taught runed kit.' : ''}`,
+      text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${adamantiteKnown(s) ? ' One of them taught the kobolds to make adamantite.' : ''}`,
     });
   if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the village to bring back the egg the villagers stole.' });
   return rows;

@@ -14,7 +14,11 @@ import {
   lineStatus,
   mendHours,
   mendingNow,
-  nextPiece,
+  jobHours,
+  type Job,
+  metalNow,
+  nextJob,
+  pileFull,
   nudgeKeep,
   type Piece,
   setIronReserve,
@@ -25,12 +29,24 @@ import {
   workingOn,
 } from '../game/craft';
 import { working } from '../game/rooms';
-import type { CraftLine, GameState } from '../game/state';
+import { dragonHeat, fireBlocked, hotEnough, recipeKnown, sizeFor } from '../game/alloys';
+import { mult } from '../game/research';
+import { ALLOYS, countGear, type CraftLine, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { html, setDisabled, setHidden, setText } from './dom';
 import { formatNumber } from './format';
+import { gearList } from './strength';
 
-const GRADE: Record<Piece, string> = { kits: 'expedition kits', gear: 'iron sets', runed: 'runed sets' };
+const GRADE: Record<Piece, string> = { kits: 'expedition kits', iron: 'iron sets', mithril: 'mithril sets', adamantite: 'adamantite sets' };
+
+/** "Making iron sets", "Stacking the pile for mithril sets", "Beating mithril sets out of the pile". */
+function doing(j: Job): string {
+  return j.step === 'make'
+    ? `Making ${GRADE[j.piece]}`
+    : j.step === 'stack'
+      ? `Stacking the pile for ${GRADE[j.piece]}`
+      : `Beating ${GRADE[j.piece]} out of the pile`;
+}
 
 /** The card's note: what the makers are doing. */
 export function workshopLine(s: GameState): string {
@@ -45,12 +61,18 @@ export function workshopLine(s: GameState): string {
   if (!working(s, 'crafter')) return 'Put makers here: they make kits and war gear out of iron and wood.';
   const on = workingOn(s);
   if (on) {
-    const piece = nextPiece(s, on)!;
-    const hours = TUNING.craft.hours[piece] / craftRate(s);
+    const job = nextJob(s, on)!;
+    const hours = jobHours(job) / craftRate(s);
     const each = hours >= 1 ? `one every ${formatNumber(Math.round(hours * 10) / 10)} h` : `${formatNumber(Math.round(1 / hours))} an hour`;
-    return `Making ${GRADE[piece]}, about ${each}.`;
+    return `${doing(job)}, about ${each}.`;
   }
-  return lineOrder(s).some((l) => lineStatus(s, l).kind === 'waiting')
+  if (lineOrder(s).some((l) => lineStatus(s, l).kind === 'fire')) return 'The makers are resting: the pile is waiting for the dragon.';
+  const metal = lineOrder(s)
+    .map((l) => lineStatus(s, l))
+    .find((st) => st.kind === 'metal');
+  if (metal?.kind === 'metal' && !lineOrder(s).some((l) => lineStatus(s, l).kind === 'waiting'))
+    return `The makers are resting until ${metal.short === 'dust' ? `there's ${metal.metal} dust` : `the dragon is hot enough for ${metal.metal}`}.`;
+  return lineOrder(s).some((l) => ['waiting', 'metal', 'swap'].includes(lineStatus(s, l).kind))
     ? 'The makers are resting: they are short of something.'
     : 'The makers are resting: there is nothing to make.';
 }
@@ -59,7 +81,7 @@ export function workshopBox(getState: () => GameState, onChange: () => void): HT
   const box = html('<div class="workshop"></div>');
   for (const { id, name } of LINES) {
     const row = html(
-      `<div class="craft-line" data-line="${id}"><div class="craft-top"><button type="button" class="small star" aria-label="Make ${name.toLowerCase()} first" title="Made first">★</button><b>${name}</b><button type="button" class="small on"></button><span class="keep"><button type="button" class="small less" aria-label="Keep fewer ${name.toLowerCase()}">−</button><span class="num n"></span><button type="button" class="small more" aria-label="Keep more ${name.toLowerCase()}">+</button></span><button type="button" class="small auto" title="Let the game pick how many to keep">Auto</button></div><div class="desc have"></div><div class="desc cost"></div></div>`,
+      `<div class="craft-line" data-line="${id}"><div class="craft-top"><button type="button" class="small star" aria-label="Make ${name.toLowerCase()} first" title="Made first">★</button><b>${name}</b><button type="button" class="small on"></button><span class="keep"><button type="button" class="small less" aria-label="Keep fewer ${name.toLowerCase()}">−</button><span class="num n"></span><button type="button" class="small more" aria-label="Keep more ${name.toLowerCase()}">+</button></span><button type="button" class="small auto" title="Let the game pick how many to keep">Auto</button></div><div class="desc have"></div><div class="desc cost"></div><div class="desc metal" hidden></div></div>`,
     );
     const on = (sel: string, act: (s: GameState) => void) =>
       row.querySelector(sel)!.addEventListener('click', () => {
@@ -110,13 +132,18 @@ export function fillWorkshop(box: HTMLElement, s: GameState) {
     setDisabled(row.querySelector('.more')!, keep >= TUNING.craft.keepMax);
     row.querySelector('.auto')!.setAttribute('aria-pressed', String(l.auto));
     setText(row.querySelector('.have')!, haveLine(s, id, keep));
-    const piece = nextPiece(s, id) ?? id;
+    const metal = id === 'gear' ? metalNow(s) : null;
+    const piece = nextJob(s, id)?.piece ?? metal?.metal ?? (id === 'gear' ? 'iron' : 'kits');
     const c = craftCost(piece, s);
-    const swap = piece === 'runed' ? ', and the iron set it replaces' : '';
+    const swap = piece === 'mithril' || piece === 'adamantite' ? ', and the lesser set it replaces' : '';
     setText(
       row.querySelector('.cost')!,
       `Each takes ${formatNumber(c.iron)} iron and ${formatNumber(c.wood)} mushroom wood${swap}. In store: ${formatNumber(Math.floor(s.res.iron))} and ${formatNumber(Math.floor(s.res.wood))}.`,
     );
+    const line = id === 'gear' ? metalLine(s) : '';
+    const el = row.querySelector<HTMLElement>('.metal')!;
+    setHidden(el, !line);
+    setText(el, line);
   }
   const pick = box.querySelector('select')!;
   const v = String(Math.round(s.craft.reserve * 100));
@@ -129,20 +156,15 @@ export function fillWorkshop(box: HTMLElement, s: GameState) {
   );
 }
 
-/** "81 of 100: 60 iron, 21 runed. Waiting for 40 more iron." */
+/** "81 of 100: 21 mithril, 60 iron. Waiting for 40 more iron." */
 function haveLine(s: GameState, id: CraftLine, keep: number): string {
   const st = lineStatus(s, id);
   const have = held(s, id);
   const away = id === 'gear' ? (s.dragon.raid?.geared ?? 0) : 0;
   const mend = id === 'gear' ? toMend(s) : 0;
   const parts =
-    id === 'gear' && (s.runed >= 1 || away || mend)
-      ? `: ${[
-          s.gear >= 1 ? `${formatNumber(Math.floor(s.gear))} iron` : '',
-          s.runed >= 1 ? `${formatNumber(Math.floor(s.runed))} runed` : '',
-          mend ? `${formatNumber(mend)} being mended` : '',
-          away ? `${formatNumber(away)} out raiding` : '',
-        ]
+    id === 'gear' && (countGear(s.gear) > s.gear.iron || away || mend)
+      ? `: ${[gearList(s.gear), mend ? `${formatNumber(mend)} being mended` : '', away ? `${formatNumber(away)} out raiding` : '']
           .filter(Boolean)
           .join(', ')}`
       : '';
@@ -153,8 +175,44 @@ function haveLine(s: GameState, id: CraftLine, keep: number): string {
         ? 'That is enough for now.'
         : st.kind === 'waiting'
           ? `Waiting for ${formatNumber(st.by)} more ${st.short === 'wood' ? 'mushroom wood' : 'iron'}.`
-          : st.piece === 'runed'
-            ? 'Swapping iron sets for runed ones.'
+          : st.kind === 'swap'
+            ? 'Waiting for the other sets to come home, to swap them.'
             : '';
   return `${formatNumber(have)} of ${formatNumber(keep)}${parts}. ${what}`.trim();
+}
+
+const degrees = (n: number) => `${Math.floor(n).toLocaleString('en-US')}°`;
+
+/** The metal war gear is on: its dust, the heat, the pile, and the one thing it's waiting for. Empty before any recipe. */
+function metalLine(s: GameState): string {
+  const A = TUNING.alloys;
+  if (!ALLOYS.some((m) => recipeKnown(s, m))) return '';
+  const now = metalNow(s);
+  if (!now) return '';
+  const { metal } = now;
+  const name = metal.charAt(0).toUpperCase() + metal.slice(1);
+  const need = A.metals[metal].heat;
+  const pile = s.craft.pile;
+  if (pile?.stage === 'fire') {
+    const why = fireBlocked(s, s.lastTick);
+    const left = Math.max(1, Math.ceil(pile.fire * 60));
+    const wait =
+      why &&
+      {
+        egg: 'for the egg to hatch',
+        away: 'for the dragon to come home',
+        resting: 'while the dragon rests',
+        hungry: 'for the dragon to be fed',
+      }[why];
+    return `${name}: a pile for ${formatNumber(pile.sets)} set${pile.sets === 1 ? '' : 's'}. ${wait ? `It's waiting ${wait}` : 'The dragon is breathing on it'}: ${left} minute${left === 1 ? '' : 's'} of fire to go.`;
+  }
+  if (pile?.stage === 'beat')
+    return `${name}: the metal is ready, enough for ${formatNumber(pile.sets)} more set${pile.sets === 1 ? '' : 's'}.`;
+  const heat = `Heat ${degrees(dragonHeat(s))} of ${degrees(need)}`;
+  if (!hotEnough(s, metal))
+    return `${name}: ${heat.toLowerCase()}. A ${formatNumber(sizeFor(metal, mult(s, 'kiln')))}-pace dragon would do it.`;
+  const dust = s.craft.dust[metal];
+  if (now.short === 'dust')
+    return `${name}: out of dust. ${heat}. Win a raid ${metal === 'mithril' ? 'on the dwarf hold or anywhere stronger' : 'on the walled city or anywhere stronger'}, or anywhere in the Depths, to bring some home. Explorers find a little too.`;
+  return `${name}: dust for ${formatNumber(dust)} set${dust === 1 ? '' : 's'}. ${heat}. Pile ${formatNumber(pile?.sets ?? 0)} of ${formatNumber(pileFull(s, metal))}.`;
 }

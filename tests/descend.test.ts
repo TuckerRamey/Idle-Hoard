@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandTop, depthDanger, depthDone, depthsStep, goalSize, runedKnown, seamSize, stairCost, stairStep } from '../src/game/depths';
+import { bandTop, depthDanger, depthDone, depthsStep, goalSize, adamantiteKnown, seamSize, stairCost, stairStep } from '../src/game/depths';
 import { carryPlan, loads, moveDown, stairLosses } from '../src/game/descend';
 import { newRun, newRunInDepths } from '../src/game/legacy';
 import { hardiness } from '../src/game/raids';
@@ -38,13 +38,13 @@ describe('going down', () => {
     expect(depthDone(s)).toBe(true);
   });
 
-  it('finishing a depth for the first time ever is a relic; depth 3 teaches runed kit', () => {
+  it('finishing a depth for the first time ever is a relic; one from deep enough teaches adamantite', () => {
     const s = deep(3);
     const might = hardiness(s);
     finish(s);
-    expect(depthsStep(s).join()).toContain('runed kit');
+    expect(depthsStep(s).join()).toContain('how to make adamantite');
     expect(s.legacy.relics).toEqual([3]);
-    expect(runedKnown(s)).toBe(true);
+    expect(adamantiteKnown(s)).toBe(true);
     expect(depthsStep(s)).toEqual([]);
     expect(hardiness(s)).toBeCloseTo(might * D.relicMight);
     // kept by the next warren, on the surface too
