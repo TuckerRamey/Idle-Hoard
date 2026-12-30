@@ -40,7 +40,7 @@ export const FORMS: { name: string; looks: string; now: string }[] = [
   {
     name: 'The Kogoat of Ages',
     looks: 'Sand runs out of its fleece in both directions.',
-    now: 'It has met your great-grandmother. It did not like her. Once an era it can lead a new warren, with no gifts, into any era a line has reached.',
+    now: 'It has met your great-grandmother. It did not like her. Once an era it can lead a new warren, with no gifts, into any era a line has reached. Its pile is cesrium now, and it ticks.',
   },
 ];
 
