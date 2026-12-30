@@ -11,7 +11,7 @@
 import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
-import { dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
+import { damageShare, dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
 import { DEEP_TARGETS, DISCOVERY_KINDS, roomDef, ROOMS, TARGETS } from '../src/game/data';
 import { CREW_CAPS } from '../src/game/rooms';
@@ -1252,12 +1252,37 @@ export function balanceData() {
     rows: (['kits', 'gear', 'runed'] as const).map((p) => ({
       name: { kits: 'Expedition kit', gear: 'Iron gear', runed: 'Runed kit (swaps an iron set)' }[p],
       hours: CR.hours[p],
+      mend: p === 'kits' ? '-' : CR.mend * CR.hours[p],
       iron: CR.cost[p].iron,
       wood: CR.cost[p].wood,
       ironHour: round(CR.cost[p].iron / CR.hours[p], 1),
       fight: p === 'kits' ? '-' : `×${TUNING.combat.kit[p === 'gear' ? 'iron' : 'runed']}`,
     })),
     reserve: CR.reserveStart,
+    // 100 sets sent, all in gear: what a fight leaves, and the makers who'd keep up with one fight every 8 hours
+    mending: (
+      [
+        ['Lost, 0.8', 0.8, false],
+        ['Even win, 1.0', 1, true],
+        ['Clean win, 1.5', 1.5, true],
+        ['Crushing win, 2.0', 2, true],
+      ] as const
+    ).map(([name, m, won]) => {
+      const lost = 100 * marginLoss(lossK, m, won) * TUNING.gearLoss;
+      const damaged = (100 - lost) * damageShare(m, won);
+      const makers = (k: 'gear' | 'runed', withLost: boolean) =>
+        round((damaged * CR.mend * CR.hours[k] + (withLost ? lost * (CR.hours[k] + (k === 'runed' ? CR.hours.gear : 0)) : 0)) / 8, 1);
+      return [
+        name,
+        round(lost),
+        round(damaged),
+        round(100 - lost - damaged),
+        makers('gear', false),
+        makers('gear', true),
+        makers('runed', false),
+        makers('runed', true),
+      ];
+    }),
     autoKits: CR.autoKits,
     autoGear: CR.autoGear,
   };

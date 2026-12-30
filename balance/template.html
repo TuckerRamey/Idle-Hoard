@@ -92,7 +92,7 @@ code{font-size:13px}
   <h2>How a fight goes, by strength ratio</h2>
   <div class="legend" id="lg-fight"></div>
   <div class="chart"><canvas id="c-fight" aria-label="Win chance, loot brought home and kobolds lost by strength ratio"></canvas></div>
-  <p class="note">Ratio = our strength ÷ theirs. Each fight rolls luck between ×0.8 and ×1.2, so only a ratio between 0.83 and 1.25 can go either way. Loot and losses follow the rolled margin; shown here at the ratio itself. Kobolds in kit lose half as many; a lost fight ×1.5; the dragon is hurt below a margin of 0.8.</p>
+  <p class="note">Ratio = our strength ÷ theirs. Each fight rolls luck between ×0.8 and ×1.2, so only a ratio between 0.83 and 1.25 can go either way. Loot and losses follow the rolled margin; shown here at the ratio itself. Kobolds in kit lose half as many; a lost fight ×1.5; the dragon is hurt below a margin of 0.8. The same share of the gear that comes through needs mending, never over half (see the workshop).</p>
 </section>
 
 <section>
@@ -106,8 +106,12 @@ code{font-size:13px}
   <h2>The workshop: hours to make 100 sets of gear</h2>
   <div class="legend" id="lg-workshop"></div>
   <div class="chart"><canvas id="c-workshop" aria-label="Hours to make 100 sets of gear, by makers in the workshop"></canvas></div>
-  <div class="tbl"><table id="t-workshop"><thead><tr><th class="l">Piece</th><th>Maker-hours</th><th>Iron</th><th>Wood</th><th>Iron an hour, each maker</th><th>In a fight</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-workshop"><thead><tr><th class="l">Piece</th><th>Maker-hours</th><th>To mend one</th><th>Iron</th><th>Wood</th><th>Iron an hour, each maker</th><th>In a fight</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-workshop"></p>
+
+  <h2>What a fight does to 100 sets of gear</h2>
+  <div class="tbl"><table id="t-mending"><thead><tr><th class="l">Fight (margin)</th><th>Lost</th><th>To mend</th><th>Ready</th><th>Makers, iron</th><th>+ lost</th><th>Makers, runed</th><th>+ lost</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">100 kobolds sent, all in gear, with no research or gifts that cut losses. Lost sets go with the fallen. Makers are how many keep the mending up with one such fight every 8 hours, and + lost is how many also replace the lost sets, with no elder or forge, before food. Mending takes no iron. Replacing a runed set counts the iron set it's made from.</p>
 </section>
 
 <section>
@@ -303,7 +307,7 @@ code{font-size:13px}
   <div class="tbl"><table id="t-commit"><thead><tr><th>Committed</th><th>Spare greens an hour, early</th><th>Extra field workers, early</th><th>Spare greens an hour, late</th><th>Extra field workers, late</th><th>Late, with the great larder</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-commit"></p>
   <h2>The Depths, by depth</h2>
-  <div class="tbl"><table id="t-depths"><thead><tr><th>Depth</th><th>Every danger</th><th>Eating</th><th>Legacy points</th><th>Greens a field worker</th><th>Kobolds a field worker feeds</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-depths"><thead><tr><th>Depth</th><th>Every danger</th><th>Eating</th><th>Cesrium</th><th>Greens a field worker</th><th>Kobolds a field worker feeds</th></tr></thead><tbody></tbody></table></div>
   <h2>The way down: each depth's goal, and rich seams against danger</h2>
   <div class="tbl"><table id="t-goal"><thead><tr><th>Depth</th><th>Dragon size</th><th>Stair, exploring points</th><th>Hours, 10 explorers</th><th>Seams hold</th><th>Seams worked</th><th>Size × speed</th><th>Danger</th></tr></thead><tbody></tbody></table></div>
   <h2>What moving down carries (weight)</h2>
@@ -366,7 +370,8 @@ legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-fight',D.fight.map(s=>s.label));
 legend('lg-workshop',D.workshop.sets.map(s=>s.label));
-D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
+D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.mend,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
+D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(!i)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-mending tbody').append(tr)});
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
 legend('lg-crusade',D.crusade.sets.map(s=>s.label));
 document.getElementById('n-crusade').textContent='The first crusade marches at '+n0(D.crusade.army)+' (1.2 × the king\'s castle × era 4\'s danger, ×1.5 each time it returns). It\'s fought at home: the dragon × hoard fury (on the hoard it needs at that size), Watch guards at ×2 (trained, iron kit), with run-5 raid boosts. A full line ('+D.crusade.ranks+' ranks) hardens kobolds ×'+D.crusade.hardy+'. Steel kit needs about 38% as many and runed kit 15%; deep relics (×1.1 each) cut it further.';

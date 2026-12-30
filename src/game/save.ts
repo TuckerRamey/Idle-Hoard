@@ -604,6 +604,15 @@ function normalizeCraft(v: unknown, dragon: DragonState): CraftState {
   return out;
 }
 
+function normalizeMending(v: unknown): GameState['mending'] {
+  const m = obj(v);
+  return {
+    gear: Math.floor(num(m.gear, 0)),
+    runed: Math.floor(num(m.runed, 0)),
+    work: Math.min(TUNING.craft.mend * TUNING.craft.hours.runed, num(m.work, 0)),
+  };
+}
+
 /** A save from before the workshop: a couple of idle kobolds join the elder, so gear is made about as fast as at the bench. */
 function staffWorkshop(state: GameState) {
   if (!roomOpen(state, 'crafter')) return;
@@ -653,6 +662,7 @@ export function normalize(raw: unknown, now: number): GameState {
       hurt: lr.hurt === true,
       sent: Math.floor(num(lr.sent, 0)),
       lost: Math.floor(num(lr.lost, 0)),
+      ...(num(lr.damaged, 0) >= 1 ? { damaged: Math.floor(num(lr.damaged, 0)) } : {}),
     };
   const raid = obj(d.raid);
   if (typeof raid.target === 'string')
@@ -753,9 +763,11 @@ export function normalize(raw: unknown, now: number): GameState {
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
     craft: normalizeCraft(s.craft, dragon),
     kits: Math.floor(num(s.kits, 0)),
+    eggs: Math.max(0, Math.floor(num(s.eggs, 0))),
     oil: Math.max(0, num(s.oil, 0)),
     gear: Math.floor(num(s.gear, 0)),
     runed: Math.floor(num(s.runed, 0)),
+    mending: normalizeMending(s.mending),
     deepRaid: { at: num(obj(s.deepRaid).at, 0), warned: obj(s.deepRaid).warned === true },
     trained: Math.max(0, num(s.trained, 0)),
     // saves from before the clutch: a warren with a nursery already, or big enough, has had one

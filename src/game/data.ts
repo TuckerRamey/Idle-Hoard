@@ -427,7 +427,7 @@ export const ROOMS: RoomDef[] = [
     name: 'Training pit',
     worker: 'trainer',
     description: 'A sandy pit where kobolds practise biting, scratching and running away in formation.',
-    does: 'Every trainer who spends a day here fights at +1 power on raids, with or without gear.',
+    does: 'Every trainer who spends a day here fights half again as hard from then on, with or without gear.',
     makes: 'train',
     parent: 'pens',
     needs: { research: ['war-drums'], parentSpots: NEW_ROOMS.subroomSpots },

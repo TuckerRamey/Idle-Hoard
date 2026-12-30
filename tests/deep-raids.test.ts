@@ -75,9 +75,11 @@ describe('deep places', () => {
     takeLoot(s, arms!, () => 0.5);
     expect(s.runed).toBeGreaterThan(before);
     const c = deep(7); // the buried city
+    c.rooms.den!.size = 5000; // beds for all of them
     const idle = c.idle;
     takeLoot(c, deepPlaces(c)[0]!, () => 0.5);
     expect(c.idle).toBe(idle + (targetLoot(c, deepPlaces(c)[0]!).eggs ?? 0));
+    expect(c.eggs).toBe(0);
     const f = deep(1);
     takeLoot(f, deepPlaces(f)[0]!, () => 0.5);
     expect(f.oil).toBe(targetLoot(f, deepPlaces(f)[0]!).oil);

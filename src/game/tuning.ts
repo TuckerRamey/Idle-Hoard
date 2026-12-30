@@ -414,6 +414,8 @@ export const TUNING = {
     reserveStep: 0.1,
     /** A save from before the workshop: up to this many idle kobolds join its elder as makers. */
     oldSaveMakers: 2,
+    /** Mending a damaged set takes this share of the work of making its grade new, and no materials. */
+    mend: 0.25,
   },
 
   // ---------- raids ----------
@@ -465,6 +467,11 @@ export const TUNING = {
   raidLossBase: 0.3,
   /** Kobolds with gear are lost at this share of the rate of those without. */
   gearLoss: 0.5,
+  /**
+   * After a fight, this share of the gear that came through (÷ margin², × combat.lostFightLoss
+   * if it was lost, never over `most`) is damaged and sits out until the makers mend it.
+   */
+  gearDamage: { base: 0.3, most: 0.5 },
   /** Hours the dragon rests after a raid, and after a bad one (× how badly it was outmatched). */
   raidRestHours: 1,
   hurtRestHours: 6,
@@ -606,6 +613,8 @@ export const TUNING = {
     encounterHours: [6, 12] as [number, number],
     /** Lost kobolds it brings home (the gold encounter), [min, max]. */
     lostKobolds: [2, 4] as [number, number],
+    /** As the Kogoat of Ages, its pile is drawn as the Cesrium there is to spend: at least this much for each size (small, medium, large, huge). */
+    cesriumPile: [1, 50, 250, 1_000],
   },
 
   // ---------- the snails: the wizard's experiment ----------
@@ -755,6 +764,8 @@ export const TUNING = {
     watchStair: 0.5,
     /** Weight of a kobold egg and of a set of giant-forged arms carried home. */
     eggWeight: 20,
+    /** Eggs with no bed free are kept warm in the den, up to this many for each bed it has. */
+    eggsPerBed: 0.25,
     armsWeight: 30,
   },
 

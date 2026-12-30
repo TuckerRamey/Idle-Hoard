@@ -14,7 +14,7 @@ import { depthOf } from './state';
 import { hoardValue } from './economy';
 import { population, spare } from './rooms';
 import { loreFromBelow } from './lore';
-import { resultWords, takeLoot } from './raids';
+import { mendingWords, resultWords, takeLoot } from './raids';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
@@ -92,11 +92,12 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   if (o.guardsLost) state.crews.watch = Math.max(0, (state.crews.watch ?? 0) - o.guardsLost);
   out.died = o.guardsLost + o.idleLost;
   const fell = out.died ? ` ${out.died} of the defenders fell.` : '';
+  const mend = mendingWords(o.damaged);
   const Foe = foe.charAt(0).toUpperCase() + foe.slice(1);
   if (o.won) {
     const got = takeLoot(state, src, rand, o.trophies * noise(state));
     out.lines.push(
-      `${Foe} came up out of the dark and were beaten back down it (${resultWords(o.result)}). They left behind ${got}.${fell}`,
+      `${Foe} came up out of the dark and were beaten back down it (${resultWords(o.result)}). They left behind ${got}.${fell}${mend}`,
     );
     if (rand() < D.loreChance)
       out.lines.push(...loreFromBelow(state, t, `One of ${foe.startsWith('the ') ? foe : `the ${foe}`} dropped something to read:`));
@@ -105,7 +106,7 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
       .map(([k, n]) => `${Math.floor(n ?? 0).toLocaleString('en-US')} ${RESOURCES.find((r) => r.id === k)?.name.toLowerCase() ?? k}`)
       .concat(o.gemsTaken ? [`${o.gemsTaken} gem${o.gemsTaken === 1 ? '' : 's'}`] : []);
     out.lines.push(
-      `${Foe} came up out of the dark and the warren couldn't hold them (${resultWords(o.result)}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`,
+      `${Foe} came up out of the dark and the warren couldn't hold them (${resultWords(o.result)}). They carried off ${taken.length ? taken.join(', ') : 'nothing much'}.${fell}${mend}${o.hurt ? ' The dragon was hurt and needs to rest.' : ''}`,
     );
   }
   dr.at = t + raidEvery(state) * HOUR * 1000;
