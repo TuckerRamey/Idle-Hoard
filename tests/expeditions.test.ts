@@ -240,7 +240,7 @@ describe('brought back', () => {
 });
 
 describe('mining that keeps up', () => {
-  it('finds grow as fast as they get dearer', async () => {
+  it('finds grow as fast as they get dearer, a terror at a time', async () => {
     const { findSize } = await import('../src/game/expeditions');
     const s = game();
     const p0 = pointsForNext(s),
@@ -282,13 +282,13 @@ describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
   it('a late find holds more and is mined faster by the same growth, so it takes as long', () => {
     const early = game();
     const late = game();
-    late.explore.found = 60;
+    late.explore.found = 60; // the fourth terror
     discover(early, T0, copper);
     discover(late, T0, copper);
     const [e, l] = [early.discoveries[0], late.discoveries[0]];
     expect(l!.kind).toBe('copper-seam');
-    expect(l!.total / e!.total).toBeCloseTo(TUNING.discoveryGrowth ** 60, 3);
-    expect(mineRate(late, l!) / mineRate(early, e!)).toBeCloseTo(TUNING.discoveryGrowth ** 60, 5);
+    expect(l!.total / e!.total).toBeCloseTo(TUNING.terrorGrowth ** 3, 3);
+    expect(mineRate(late, l!) / mineRate(early, e!)).toBeCloseTo(TUNING.terrorGrowth ** 3, 5);
   });
 
   it('no find takes more than findCapHours of work at its own rate', () => {
