@@ -23,6 +23,7 @@ import {
 } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
+import { hoardShare } from '../game/kogoat';
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';
@@ -80,7 +81,9 @@ export class Hud {
     const full = lairFree(s) * TUNING.hoardSpace.piecesPerPace < 1;
     setText(
       this.rate,
-      full ? 'Lair full: no copper fits' : `+${formatNumber(chiefRate(s) + shinyRate(s) + (colonyIncome(s).copper ?? 0))} copper / h`,
+      full
+        ? 'Lair full: no copper fits'
+        : `+${formatNumber((chiefRate(s) + shinyRate(s) + (colonyIncome(s).copper ?? 0)) * hoardShare(s, 'copper'))} copper / h`,
     );
     this.rate.classList.toggle('warn', full);
     const d = s.dragon;

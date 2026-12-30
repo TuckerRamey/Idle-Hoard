@@ -585,18 +585,16 @@ export const TUNING = {
     /** Everything this much better while it's on the shelf, plus this much more per evolution. */
     allBase: 0.02,
     allPer: 0.01,
-    /** Hours between its trips to the hoard, at random in [min, max]. */
+    /** It takes this share of each metal, and of gems by worth, as they come in, until it has buried itself in that kind. */
+    takeShare: 0.05,
+    /** Hours between chronicle lines about what it took, at random in [min, max]. */
     takeHours: [24, 48] as [number, number],
-    /** Each trip it takes this share of each metal it collects... */
-    takeShare: 0.005,
-    /** ...while its pile holds less than this share of the hoard's amount of that metal. */
-    pileCap: 0.05,
     /** Kobold appeal per tenfold of its pile's worth (the hoard gives appealPerWorthDecade). */
     pileAppealPerWorthDecade: 2,
     /** If its pile doesn't fit in a new lair, the lair is dug out to fit it plus this many paces. */
     digExtra: 5,
-    /** Pieces of a metal its pile needs to bury itself in (the secret), and gems for the last one. */
-    buryPieces: 50_000,
+    /** Pieces of a metal its pile needs to bury itself in (the secret), and worth of gems for the gem one. */
+    buryPieces: 25_000,
     buryGems: 10_000,
     /** Hours it stays buried before it comes out changed. */
     buryHours: 24,

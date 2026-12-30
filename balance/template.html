@@ -115,6 +115,14 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>The Kogoat's piles: what has to come in before each burial</h2>
+  <div class="legend" id="lg-kogoat"></div>
+  <div class="chart"><canvas id="c-kogoat" aria-label="How full each of the Kogoat's piles gets, by raid wins in one run"></canvas></div>
+  <div class="tbl"><table id="t-kogoat"><thead><tr><th class="l">Burial</th><th>Its pile needs</th><th>Has to come in</th><th>Worth of that</th><th>Shaman-hours to refine it</th><th class="l">Or raid wins in one run</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-kogoat"></p>
+</section>
+
+<section>
   <h2>The dragonslayer crusade (era 4): Watch guards needed to hold</h2>
   <div class="legend" id="lg-crusade"></div>
   <div class="chart"><canvas id="c-crusade" aria-label="Watch guards in iron kit needed to hold the first crusade, by dragon size"></canvas></div>
@@ -371,6 +379,9 @@ legend('lg-workshop',D.workshop.sets.map(s=>s.label));
 D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.mend,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
 D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(!i)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-mending tbody').append(tr)});
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
+legend('lg-kogoat',D.kogoat.sets.map(s=>s.label));
+D.kogoat.rows.forEach(r=>{const tr=document.createElement('tr'),gem=r.kind==='gems';[r.kind[0].toUpperCase()+r.kind.slice(1),n0(r.need)+(gem?' worth':''),n0(r.come)+(gem?' worth':''),fmt(r.worth),r.shamanHours?n0(r.shamanHours):'-',r.places.map(p=>p.name+' ×'+p.wins).join(', ')].forEach((v,i)=>{const td=document.createElement('td');if(!i||i===5)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-kogoat tbody').append(tr)});
+document.getElementById('n-kogoat').textContent='The Kogoat takes '+Math.round(D.kogoat.share*100)+'% of each metal, and of gems by worth, as they come in, from the run after it was found. It stops taking a kind once it has buried itself in it, and the piles carry over between runs, so these add up over as many runs as it takes. All of them fill at once, but it buries itself at most once a run, in this order; sand (the hourglass) is the sixth. Wins assume the whole load is carried home and the loot grows with each win there. Shaman-hours are at the base rate, with no bonuses, and with enough of the metal below to refine.';
 legend('lg-crusade',D.crusade.sets.map(s=>s.label));
 document.getElementById('n-crusade').textContent='The first crusade marches at '+n0(D.crusade.army)+' (1.2 × the king\'s castle × era 4\'s danger, ×1.5 each time it returns). It\'s fought at home: the dragon × hoard fury (on the hoard it needs at that size), Watch guards at ×2 (trained, iron kit), with run-5 raid boosts. A full line ('+D.crusade.ranks+' ranks) hardens kobolds ×'+D.crusade.hardy+'. Steel kit needs about 38% as many and runed kit 15%; deep relics (×1.1 each) cut it further.';
 legend('lg-carry',D.carry300.map(s=>s.label));
@@ -423,7 +434,7 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   add(false,'With its bonuses, the den keeps up until about 500 kobolds.','Beds for 350 kobolds cost '+fmt(at(db,350))+' wood and stone in all with every bonus in run 3, against '+fmt(at(dn,350))+' with none. Beds for 1,000 cost '+fmt(at(db,1000))+'.');
   const l=D.lair;const lp=l.find(p=>p[0]>=400);
   add(false,'Digging the lair is never the bottleneck.','Room for a 400-pace dragon costs about '+fmt(lp[1])+' wood and stone in all.');
-  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), a pile of 50k copper and 50k silver (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
+  document.getElementById('n-warren').textContent='Seconds between arrivals grow with crowding, (kobolds ÷ '+D.crowding.scale+') to the power '+D.crowding.power+'. Worked out at a 300-pace dragon on the hoard it needs and 10 kinds of oddity (appeal '+D.appeal+'), with food never short and no den elder. The hat\'s bed bonus also speeds arrivals. The Kogoat line has three burials behind it (so it brings '+D.lostPerHour+' lost kobolds an hour, whatever the crowding), the copper, silver and gold it buried itself in on its pile (+'+D.pileAppeal+' appeal) and the town bell at level 5 (×'+D.bell+'). Its den bonus is left out, since it is in the den only now and then. Shine is left out too: at a given dragon size the hoard needed already counts shine, so shine helps only by letting the dragon grow bigger.';
   document.getElementById('n-food').textContent='Warren size counts every kobold, the field kobolds and herders too, but not the Chief. One field kobold grows '+fd.greens+' greens an hour and everyone eats '+fd.eat+'; each herder\'s animals eat '+fd.herd+' more. Arrivals stop when greens grown only cover what is eaten and come at full speed with '+fd.spareK+' kobolds\' worth of eating to spare ('+(fd.spareK*fd.eat)+' greens an hour). Greens in store count as a twelfth an hour, so the '+fd.startGreens+' a new warren starts with add about '+(fd.startGreens/12/fd.eat).toFixed(1)+' kobolds until they are eaten. No research, elders or colonies.';
   document.getElementById('n-workdig').textContent='Wood for each worker\'s '+fd.pacesPerWorker+' paces, and the total from the starting room. Stone is the same. Work rooms dig as if they were '+wd.offset+' paces smaller, so the space for '+(wd.startFit+1)+' costs what the space for '+wd.startFit+' did when rooms started at '+(fd.roomStart-wd.offset)+' paces. Log scale. No digging research or Thrifty. The den and lair dig at their full size.';
   document.getElementById('n-den').textContent='Total from the starting den, log scale. All bonuses means every digging and bed research project, a den elder with Thrifty and three Snugs, and the hat at its best tier for that run. The den boost from legacy (25 paces a rank) is left out.';
@@ -579,6 +590,7 @@ function build(){
   make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-workshop',D.workshop.sets,{log:true,xtitle:'Makers in the workshop',ytitle:'Hours',xtip:x=>x+' makers',tip:v=>v+' h',y:{min:1,max:1000}});
+  make('c-kogoat',D.kogoat.sets,{xtitle:'Wins there in one run',ytitle:'% of its pile',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-crusade',D.crusade.sets,{xtitle:'Dragon size on the day (paces)',ytitle:'Watch guards',xtip:paces,tip:v=>n0(v)+' guards',y:{min:0}});
   make('c-carry',D.carry300,{xtitle:'Wins there this run',ytitle:'% of loot worth',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});

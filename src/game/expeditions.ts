@@ -9,7 +9,7 @@ import { rollSite } from './colonies';
 import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type DiscoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
-import { digCost, gemFits, generalMult, store } from './economy';
+import { addGem, digCost, gemFits, generalMult, store } from './economy';
 import { isJewelled } from './dragon';
 import { addHistory, elderBonus, fullName, holderOf } from './named';
 import { ODDITIES } from './oddities';
@@ -280,8 +280,8 @@ function gemFind(state: GameState, t: number, rand: () => number): string {
   if (!gemFits(state))
     return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}, but the lair is too full to fit it on the hoard. It was left by the door, and somebody else had it by morning.`;
   const first = !state.gems[g.id];
-  state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
-  state.totalEarned += g.value;
+  if (!addGem(state, g.id))
+    return `An explorer came back with ${/^[AEIOU]/.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()} for the hoard. The Kogoat was waiting by the door, and it's on the Kogoat's pile now.`;
   if (first) {
     const rec = state.oddities['first-gems'];
     if (rec) rec.count++;
@@ -350,9 +350,7 @@ export function discoveryStep(state: GameState, hours: number, t: number, rand: 
           break;
         }
         const g = randomGem(rand);
-        state.gems[g.id] = (state.gems[g.id] ?? 0) + 1;
-        state.totalEarned += g.value;
-        out.gems++;
+        if (addGem(state, g.id)) out.gems++;
       }
     } else out.gained[kind.gives] = (out.gained[kind.gives] ?? 0) + take;
     d.left -= take;
