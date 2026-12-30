@@ -71,6 +71,8 @@ import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
 import { setParts } from './rich';
 import { digLine } from './room-lines';
+import { fillWorkshop, workshopBox, workshopLine } from './workshop-view';
+import { craftRate } from '../game/craft';
 import { kogoatActive, kogoatBuried, kogoatRoomBonus, pilePaces } from '../game/kogoat';
 import { setSnailReserve, snailCap, snailFloor, snailsActive, snailsHeld, snailsIn, snailsOff } from '../game/snails';
 import { buildRoom, changeBlocked, swapRoom, tradeOf, tradeRate } from '../game/room-actions';
@@ -158,8 +160,8 @@ export class RoomsView {
 
   update() {
     const s = this.getState();
-    // the same order as the scene: the lair, the den, the work rooms, then the lab and the shaman circle; each subroom right under its parent
-    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine'].flatMap((id) => [
+    // the same order as the scene: the lair, the den, the work rooms, then the lab, the shaman circle and the workshop; each subroom right under its parent
+    const order = ['lair', 'den', ...slotRooms(s).map((r) => r.id), 'lab', 'shrine', 'crafter'].flatMap((id) => [
       id,
       ...subRooms(s)
         .filter((r) => parentOf(s, r.id) === id)
@@ -350,6 +352,10 @@ export class RoomsView {
       to.addEventListener('change', change);
       li.querySelector('.stats')!.after(row);
     }
+    if (r.id === 'crafter') {
+      li.classList.add('has-workshop');
+      li.append(workshopBox(this.getState, this.onChange));
+    }
     li.querySelector('.row-main')!.setAttribute('title', r.description);
     li.querySelector('.minus')!.addEventListener('click', () => {
       if (assign(this.getState(), r.id, -stepSize())) this.onChange();
@@ -459,6 +465,10 @@ export class RoomsView {
             ? `${formatNumber(home.guardKit)} of ${formatNumber(home.guards)} guards in kit${home.guardRuned ? ` (${formatNumber(home.guardRuned)} runed)` : ''}.${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}`
             : 'Put guards here: they hold the warren while the dragon is out.';
         }
+      } else if (r.makes === 'craft') {
+        stats.push([formatNumber(craftRate(s) * fed), 'work / h']);
+        note = workshopLine(s);
+        fillWorkshop(li.querySelector<HTMLElement>('.workshop')!, s);
       } else if (r.makes === 'trade') {
         const { from, to } = tradeOf(s);
         stats.push([formatNumber(tradeRate(s) * fed), `${to} / h`]);

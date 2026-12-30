@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { assign, capacity, digCost } from '../src/game/economy';
-import { fits, population } from '../src/game/rooms';
+import { fits, inRoom, population } from '../src/game/rooms';
 import { tick } from '../src/game/tick';
 import { choosePerk, offerPerk } from '../src/game/perks';
 import { assignDiscovery, cacheAmount, discover, discoveryStep, exploreStep, mineRate, pointsForNext } from '../src/game/expeditions';
 import { recordDeath } from '../src/game/fears';
 import { appoint, canName, demote, elderBonus, nameKobold, namedIn, namedStep, seats } from '../src/game/named';
-import { craftStep } from '../src/game/craft';
+import { craftCost, craftStep } from '../src/game/craft';
 import { rng, type Discovery } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
 import { game, H, T0 } from './helpers';
@@ -183,7 +183,7 @@ describe('named kobolds and elders', () => {
     expect(digCost(s, 100, 'quarry').wood).toBeCloseTo(before.cost * (1 - TUNING.perk.thrifty));
   });
 
-  it('crowd kobolds ask for the crafting bench, up to a few, and the player picks one', () => {
+  it('crowd kobolds ask for the seat of crafting elder, up to a few, and the player picks one', () => {
     const s = game();
     s.research.done.push('scientific-method', 'tunnel-maps', 'iron-sense', 'crafting-elder');
     s.idle = 5;
@@ -203,11 +203,13 @@ describe('named kobolds and elders', () => {
     // a held seat gets no more asking
     namedStep(s, 1000 * 3600, T0, () => 0);
     expect(s.candidates.crafter).toBeUndefined();
-    s.res.iron = 100;
+    // they lead the workshop, and work in it too
+    expect(inRoom(s, 'crafter')).toBe(1);
+    s.res.iron = 800;
     s.res.wood = 100;
-    craftStep(s, 3, T0);
-    expect(s.kits).toBe(3);
-    expect(s.res.iron).toBe(100 - 3 * TUNING.kitCost.iron);
+    craftStep(s, 4);
+    expect(s.kits).toBeGreaterThanOrEqual(2);
+    expect(s.res.iron).toBe(800 - s.kits * craftCost('kits', s).iron);
   });
 });
 

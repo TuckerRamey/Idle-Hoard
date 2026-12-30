@@ -69,7 +69,7 @@ export interface NamedKobold {
   name: string;
   /** From the event that named them, e.g. "the Singed". */
   title: string;
-  /** The room they work, or 'crafter' for the crafting elder. */
+  /** The room they work. */
   room: string;
   /** Hours worked since they were named. */
   hours: number;
@@ -105,7 +105,32 @@ export interface FearRecord {
   where: string;
 }
 
-export type CraftMode = 'kits' | 'gear' | 'runed';
+/** What the workshop makes: kits for discoveries, and war gear. */
+export type CraftLine = 'kits' | 'gear';
+
+/** One line's settings, and the maker-hours put into its next piece. */
+export interface CraftLineState {
+  on: boolean;
+  /** Keep what the game suggests, rather than `keep`. */
+  auto: boolean;
+  keep: number;
+  work: number;
+}
+
+export interface CraftState {
+  /** The line made first. */
+  star: CraftLine;
+  lines: Record<CraftLine, CraftLineState>;
+  /** The share of the iron store the makers leave alone. */
+  reserve: number;
+  /** The biggest band sent raiding this run. */
+  band: number;
+}
+
+export function newCraft(): CraftState {
+  const line = (): CraftLineState => ({ on: true, auto: true, keep: 0, work: 0 });
+  return { star: 'kits', lines: { kits: line(), gear: line() }, reserve: TUNING.craft.reserveStart, band: 0 };
+}
 
 export interface RaidState {
   target: string;
@@ -482,8 +507,8 @@ export interface GameState {
   explore: { points: number; found: number; brought: Partial<Record<ResourceId, number>> };
   named: NamedKobold[];
   nextNamedId: number;
-  /** What the crafting elder is making, and work toward the next piece. */
-  craft: { mode: CraftMode; progress: number };
+  /** The workshop's settings and work under way. */
+  craft: CraftState;
   kits: number;
   /** Lantern oil, in the Depths. */
   oil: number;
@@ -587,7 +612,7 @@ export function newGame(now: number): GameState {
     explore: { points: 0, found: 0, brought: {} },
     named: [],
     nextNamedId: 1,
-    craft: { mode: 'kits', progress: 0 },
+    craft: newCraft(),
     kits: 0,
     oil: 0,
     gear: 0,

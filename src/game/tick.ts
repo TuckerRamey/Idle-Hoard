@@ -221,7 +221,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
     r.died += m.died;
   }
   r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
-  r.events.push(...craftStep(state, f * h, at));
+  craftStep(state, f * h);
   r.events.push(...roomsStep(state, h, f, at, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
   r.events.push(...depthsStep(state));

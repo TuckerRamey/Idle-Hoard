@@ -16,13 +16,27 @@ Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `ho
 
 ```sh
 npm test           # rules, pacing targets, saves, performance
-npm run sim        # three weeks of a scripted player, printed day by day (SIM_DAYS=7 for fewer)
+npm run sim        # a scripted player plays 30 warrens in a row and writes a report (see below)
 npm run typecheck
 npm run charts     # rebuild balance/charts.html: the scaling curves worked out from tuning.ts
 npm run build
 ```
 
-`tests/sim-player.ts` is a scripted player who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
+**The long-run sim** (`sim/`) plays the game's own rules, with no copied formulas, through one warren after another: raids, rooms, research, the dragon's meat, the send-off, sites, bloodlines and grand works. It plays three ways (looking in every 30 minutes, four times a day and once a day, always sleeping at night), several times each with different dice, and shows the middle, lowest and highest. `npm run sim -- --help` lists the options. The useful ones:
+
+```sh
+npm run sim -- --runs 5 --style steady        # shorter: five warrens, one way of playing
+npm run sim -- --only-check --check save.txt  # play the past warrens in an exported save again, side by side
+npm run sim -- --set raids.defenseGrowth=1.2 --compare old/results.json   # what a tuning change does
+npm run sim -- --from sim-results/saves/steady-1-run-08.txt               # carry on from any warren it played
+npm run sim -- --from save.txt --depth 7 --runs 3                         # start in the Depths, seven down
+npm run sim -- --plan stuck,turns,depths,cataclysm                        # ways of picking the path, side by side
+npm run sim -- --game-save sim-results/saves/steady-1-run-08.txt          # make that warren loadable in the game
+```
+
+The report (`sim-results/long-sim.html`) lists what the sim doesn't play yet, read from the code, so a new button shows up there by itself. To go faster it steps the rules every 2 minutes of game time, not every 30 seconds; `--exact` uses the game's own steps. It never runs in the automatic checks. Each part of the game has one small file in `sim/skills/`, and each path (age) one in `sim/paths/`: to add one, write its file and list it in `sim/paths/index.ts`. A path that isn't built yet (the Age of Dragons) has an empty file that nothing can pick.
+
+`tests/sim-player.ts` (`npm run sim:old`) is the earlier scripted player, who checks in every 30 minutes and makes sensible choices. `tests/sim.test.ts` holds the game to the plan's time targets: the egg hatches in the first hour, research opens around hour 4, and the first raid goes at the start of day two.
 
 ## How it plays
 
@@ -42,9 +56,11 @@ npm run build
 
 **Expeditions and discoveries** (`src/game/expeditions.ts`). Explorers bring back copper, gems, oddities and now and then a discovery: a place with a set amount of wood, stone, copper, silver, gold, iron or platinum, and a danger rated when it's found. Kobolds sent there take from it until it runs out, then come home. They die at the place's danger. Every find is its own place (finds no longer merge), up to 12 open at once. Wood and stone finds are supply caches instead: the explorers bring them home at once (`cachePaces`). Iron only comes from iron seams. Each find costs ×1.05 more exploring than the last and holds ×1.05 more (`discoveryRise`, `discoveryGrowth`), so exploring points are worth the same all run. Miners get the expedition elder's bonus, and that elder can take Foreman (mining +20%, stacks) or Prospector (finds +25%). Mine carts and Deep shafts each speed mining ×1.3, and Charting repeats for exploring ×1.15 a round. The plan is `plans/mining.md`.
 
-**Named kobolds and elders** (`src/game/named.ts`). Each elder seat holds at most one named kobold: one per room, plus the crafting bench and colony wardens. Every room with a seat has its own work stories (`src/game/stories.ts`), one per 50 worker-hours there, each giving an hour of the room's work at once. While a room's seat is empty, its next story names the kobold it happened to, so busy rooms fill their seats sooner. That's the only way a room gets a named kobold: finds, lab mishaps, raids and happenings only add to the history of kobolds already named. After 12 hours of work a named kobold becomes the room's elder, and the room works better, more the longer they hold it. Named kobolds never move rooms. The crafting bench and wardens' seats have no crowd of their own, so while one is empty a crowd kobold asks for it about every 4 hours (up to 3 at once), each bringing a trick; the player appoints one and the rest go back to work. Any elder can be sent back to the crowd, losing their name and tricks, to make way for someone new. Named kobolds stay home, so they never die. The crafting elder turns iron and wood into expedition kits (safer discoveries) or raid gear. The den's elder doesn't dig; instead the warren's appeal is multiplied by their bonus.
+**Named kobolds and elders** (`src/game/named.ts`). Each elder seat holds at most one named kobold: one per room, plus colony wardens. Every room with a seat has its own work stories (`src/game/stories.ts`), one per 50 worker-hours there, each giving an hour of the room's work at once. While a room's seat is empty, its next story names the kobold it happened to, so busy rooms fill their seats sooner. That's the only way a room gets a named kobold: finds, lab mishaps, raids and happenings only add to the history of kobolds already named. After 12 hours of work a named kobold becomes the room's elder, and the room works better, more the longer they hold it. Named kobolds never move rooms. The workshop's elder and the wardens are chosen instead: while one of those seats is empty a crowd kobold asks for it about every 4 hours (up to 3 at once), each bringing a trick; the player appoints one and the rest go back to work. Any elder can be sent back to the crowd, losing their name and tricks, to make way for someone new. Named kobolds stay home, so they never die. The crafting elder leads the workshop. The den's elder doesn't dig; instead the warren's appeal is multiplied by their bonus.
 
-**Raids** (`src/game/raids.ts`). From 50 paces the dragon can raid the settlements above, with kobolds from Idle along. The list shows each place's odds and the likely losses before you send. Raid gear makes kobolds stronger and harder to kill. A failed raid against a place close to the dragon's power hurts it, and it has to rest. Each win at a place makes it richer (loot ×1.25, up to ×20), better guarded (×1.12) and slower to rebuild (the wait before the next raid is its trip time ×2, ×1.12 a win); all of that resets with a new run. A bigger dragon flies faster: trips take (50 ÷ size)^0.5 of their base time, never under a quarter. The numbers are under `raids` in `tuning.ts`; the plan is `plans/raids-grow.md`.
+**The workshop** (`src/game/craft.ts`). A room with a crew of makers, always there once researched and taking no slot. They turn iron and wood into two lines: expedition kits (safer discoveries) and war gear (iron, then runed once a deep relic teaches it, which swaps the iron sets one by one). Each piece takes maker-hours, so more makers, an elder and the dwarf forge all make it faster. Each line stops at a number to keep, picked by Auto (10 kits; a set for each guard and each of the biggest band sent raiding this run) or by the player, and the starred line is made first. The makers leave a share of the iron store alone, 30% to start with.
+
+**Raids** (`src/game/raids.ts`). From 50 paces the dragon can raid the settlements above, with kobolds from Idle along. The list shows each place's odds and the likely losses before you send. War gear makes kobolds stronger and harder to kill. A failed raid against a place close to the dragon's power hurts it, and it has to rest. Each win at a place makes it richer (loot ×1.25, up to ×20), better guarded (×1.12) and slower to rebuild (the wait before the next raid is its trip time ×2, ×1.12 a win); all of that resets with a new run. A bigger dragon flies faster: trips take (50 ÷ size)^0.5 of their base time, never under a quarter. The numbers are under `raids` in `tuning.ts`; the plan is `plans/raids-grow.md`.
 
 **The fear wall** (`src/game/fears.ts`). Every new way a kobold dies is carved on the wall the first time it happens, with a tally after.
 

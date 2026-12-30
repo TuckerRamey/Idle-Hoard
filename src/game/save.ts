@@ -14,19 +14,23 @@ import { type Focus, FOCUSES, SITE_KINDS } from './colony-sites';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
 import { CREW_CAPS, inRoom, TRADE_GOODS } from './rooms';
 import { loadSubrooms } from './room-actions';
+import { roomOpen } from './named';
 import { isAdaptation, maxAdaptRank, SITES, TRUE_FORMS, type AdaptationId } from './sites';
 import { isGift, maxGiftRank } from './forms';
 import { keepsakeDef } from './keepsakes';
 import { lorePage } from './lore';
 import { RESEARCH } from './research';
 import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
+import { snapReserve } from './craft';
 import { TUNING } from './tuning';
 import {
   CHRONICLE_MAX,
   emptyRes,
   newGame,
+  newCraft,
   newKogoatRun,
   newLegacy,
+  type CraftState,
   type DragonState,
   type GameState,
   type Legacy,
@@ -552,7 +556,7 @@ function normalizeKogoatRun(v: unknown): GameState['kogoat'] {
 }
 
 /**
- * Rooms. The lair, den, lab and shaman circle are always there. Work rooms
+ * Rooms. The lair, den, lab, shaman circle and workshop are always there. Work rooms
  * are kept only if the save has them: a room swapped out stays gone. A save
  * with no rooms at all gets the starting set.
  */
@@ -573,6 +577,39 @@ function normalizeRooms(v: unknown, start: Record<string, RoomState>): Record<st
     rooms[def.id] = room;
   }
   return rooms;
+}
+
+/**
+ * The workshop. Saves from before it have the bench's one `mode` and its
+ * progress (0 to 1) toward the next piece: that line gets the star and the work.
+ */
+function normalizeCraft(v: unknown, dragon: DragonState): CraftState {
+  const c = obj(v);
+  const out = newCraft();
+  const bench = typeof c.mode === 'string';
+  out.star = c.star === 'gear' || c.mode === 'gear' || c.mode === 'runed' ? 'gear' : 'kits';
+  for (const id of ['kits', 'gear'] as const) {
+    const l = obj(obj(c.lines)[id]);
+    out.lines[id] = {
+      on: l.on !== false,
+      auto: l.auto !== false,
+      keep: Math.min(TUNING.craft.keepMax, Math.floor(num(l.keep, 0))),
+      work: Math.min(TUNING.craft.hours.runed, num(l.work, 0)),
+    };
+  }
+  if (bench) out.lines[out.star].work = Math.min(1, num(c.progress, 0)) * TUNING.craft.hours[out.star];
+  out.reserve = snapReserve(num(c.reserve, out.reserve));
+  // the bench never kept count of the biggest band: the last one is the best guess
+  out.band = Math.floor(num(c.band, Math.max(dragon.lastRaid?.sent ?? 0, dragon.raid?.sent ?? 0)));
+  return out;
+}
+
+/** A save from before the workshop: a couple of idle kobolds join the elder, so gear is made about as fast as at the bench. */
+function staffWorkshop(state: GameState) {
+  if (!roomOpen(state, 'crafter')) return;
+  const n = Math.min(TUNING.craft.oldSaveMakers, state.idle);
+  state.idle -= n;
+  state.crews.crafter = (state.crews.crafter ?? 0) + n;
 }
 
 export function normalize(raw: unknown, now: number): GameState {
@@ -678,7 +715,6 @@ export function normalize(raw: unknown, now: number): GameState {
   // saves from before the Kogoat came along: one already on the shelf counts as found this run
   if (odd.kogoat && !legacy.kogoat.foundRun) legacy.kogoat.foundRun = legacy.run;
   const settings = obj(s.settings);
-  const craft = obj(s.craft);
   // kobolds in a kind of room the game no longer has (the gem cutters' bench) go idle
   const crews = normalizeCounts(s.crews, true);
   let idle = Math.floor(num(s.idle, 0));
@@ -715,7 +751,7 @@ export function normalize(raw: unknown, now: number): GameState {
     },
     named,
     nextNamedId: Math.max(Math.floor(num(s.nextNamedId, 1)), ...named.map((k) => k.id + 1), 1),
-    craft: { mode: craft.mode === 'gear' || craft.mode === 'runed' ? craft.mode : 'kits', progress: Math.min(1, num(craft.progress, 0)) },
+    craft: normalizeCraft(s.craft, dragon),
     kits: Math.floor(num(s.kits, 0)),
     oil: Math.max(0, num(s.oil, 0)),
     gear: Math.floor(num(s.gear, 0)),
@@ -774,6 +810,7 @@ export function normalize(raw: unknown, now: number): GameState {
     lastHappening: typeof s.lastHappening === 'string' ? s.lastHappening : '',
   };
   loadSubrooms(out);
+  if (!obj(s.rooms).crafter) staffWorkshop(out);
   // saves from before `told`: a room that already has workers has had its first line
   if (!Array.isArray(s.told)) out.told = ROOMS.filter((def) => inRoom(out, def.id) > 0).map((def) => def.id);
   return out;

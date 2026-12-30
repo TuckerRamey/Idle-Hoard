@@ -103,6 +103,14 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>The workshop: hours to make 100 sets of gear</h2>
+  <div class="legend" id="lg-workshop"></div>
+  <div class="chart"><canvas id="c-workshop" aria-label="Hours to make 100 sets of gear, by makers in the workshop"></canvas></div>
+  <div class="tbl"><table id="t-workshop"><thead><tr><th class="l">Piece</th><th>Maker-hours</th><th>Iron</th><th>Wood</th><th>Iron an hour, each maker</th><th>In a fight</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-workshop"></p>
+</section>
+
+<section>
   <h2>The dragonslayer crusade (era 4): Watch guards needed to hold</h2>
   <div class="legend" id="lg-crusade"></div>
   <div class="chart"><canvas id="c-crusade" aria-label="Watch guards in iron kit needed to hold the first crusade, by dragon size"></canvas></div>
@@ -355,6 +363,9 @@ function legend(id,labels,refs){
 legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '+D.gateSize+' paces']);
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-fight',D.fight.map(s=>s.label));
+legend('lg-workshop',D.workshop.sets.map(s=>s.label));
+D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
+document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
 legend('lg-crusade',D.crusade.sets.map(s=>s.label));
 document.getElementById('n-crusade').textContent='The first crusade marches at '+n0(D.crusade.army)+' (1.2 × the king\'s castle × era 4\'s danger, ×1.5 each time it returns). It\'s fought at home: the dragon × hoard fury (on the hoard it needs at that size), Watch guards at ×2 (trained, iron kit), with run-5 raid boosts. A full line ('+D.crusade.ranks+' ranks) hardens kobolds ×'+D.crusade.hardy+'. Steel kit needs about 38% as many and runed kit 15%; deep relics (×1.1 each) cut it further.';
 legend('lg-carry',D.carry300.map(s=>s.label));
@@ -521,7 +532,7 @@ if(D.depths){const P=D.depths,db=document.querySelector('#t-depths tbody'),bb=do
   (P.guards||[]).forEach(c=>row('#t-guards tbody',[c.depth,n0(c.strength),c.iron,c.runed,n0(c.dragon)+' ('+c.size+' paces)',c.homeIron]));
   (P.worth||[]).forEach(c=>{const tr=document.createElement('tr');[c.depth,c.band,fmt(c.quick),fmt(c.big),c.other,'×'+c.seams].forEach((v,i)=>{const td=document.createElement('td');if(i===1||i===4)td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-worth tbody').appendChild(tr)});
   if(P.deepRaid){const R=P.deepRaid;
-    document.getElementById('n-places').textContent='Strength and loot are × the danger where the place sits (×1.2 a depth), so each lap of the bands is stronger and richer than the last; the tables show the first lap. A warren raids its own depth\'s places and those above it in its band. Places grow with each win, like the surface ones. Eggs hatch on the way home; giant-forged arms fight as runed kit; oil goes in the lamps. Every win can turn up a page of From below ('+Math.round(R.lore*100)+'%; the buried city always). Runed kit at the bench (once depth 3\'s relic is held) costs '+R.runedCost.iron+' iron, '+R.runedCost.platinum+' platinum and '+R.runedCost.wood+' wood a set.';
+    document.getElementById('n-places').textContent='Strength and loot are × the danger where the place sits (×1.2 a depth), so each lap of the bands is stronger and richer than the last; the tables show the first lap. A warren raids its own depth\'s places and those above it in its band. Places grow with each win, like the surface ones. Eggs hatch on the way home; giant-forged arms fight as runed kit; oil goes in the lamps. Every win can turn up a page of From below ('+Math.round(R.lore*100)+'%; the buried city always). What runed kit costs (once depth 3\'s relic is held) is in the workshop table.';
     document.getElementById('n-guards').textContent='Something comes up about every '+R.every+' hours ÷ noise, heard '+R.warn+' hour ahead, at '+R.base+' × the depth\'s danger × noise (Darksight cuts the danger). Noise = '+R.noise.base+' + '+R.noise.per100+' a hundred kobolds + '+R.noise.perDecade+' a tenfold of hoard above '+fmt(R.noise.quietHoard)+' + '+R.noise.per10Diggers+' for every ten digging. Guards fight at ×'+R.watch+' with their kit and training; counts here are before research, the line\'s hardiness and relics, and need a margin of 1 for an even fight. The dragon at home fights at its might × hoard fury (here a 100k hoard, ×1.5). Beaten off, raiders leave trophies like the band\'s quick place; lost, they take up to 20% of stores and 5% of the hoard. A full Watch halves the stair\'s losses ('+Math.round(R.watchStair*100)+'% fewer).';
     document.getElementById('n-worth').textContent='Hoard worth only (copper 1, silver 10, gold 100, platinum 1,000, gems at their worth). The fungal deep and the magma roots pay in stores, oil and arms, not hoard; the sunless sea and the buried city pay in hoard. Seams are worth more the deeper you go, so the hoard comes mostly from seams in the fungal deep and the magma roots, and from raids in the sea and the city.';}
   (P.bands||[]).forEach(c=>{const tr=document.createElement('tr');[c.name,c.depths,c.rooms].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-bands tbody').appendChild(tr)});
@@ -562,6 +573,7 @@ function build(){
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0,max:1000}});
   make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
+  make('c-workshop',D.workshop.sets,{log:true,xtitle:'Makers in the workshop',ytitle:'Hours',xtip:x=>x+' makers',tip:v=>v+' h',y:{min:1,max:1000}});
   make('c-crusade',D.crusade.sets,{xtitle:'Dragon size on the day (paces)',ytitle:'Watch guards',xtip:paces,tip:v=>n0(v)+' guards',y:{min:0}});
   make('c-carry',D.carry300,{xtitle:'Wins there this run',ytitle:'% of loot worth',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-food',D.food.sets,{xtitle:'Moss fields size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>v.toFixed(1)+' kobolds',refs:[{label:'start',data:[{x:D.food.roomStart,y:0},{x:D.food.roomStart,y:45}]}],y:{min:0,max:45}});

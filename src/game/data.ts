@@ -69,8 +69,8 @@ export interface RoomDef {
    * What the room's work makes. 'effect' rooms make nothing: their workers
    * give a bonus, a little per worker up to a cap (plan 2b).
    */
-  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'trade' | 'train';
-  /** Research that opens it (the lab and the shaman circle, which take no slot). */
+  makes?: ResourceId | 'research' | 'explore' | 'refine' | 'effect' | 'trade' | 'train' | 'craft';
+  /** Research that opens it (the lab, the shaman circle and the workshop, which take no slot). */
   requires?: string;
   /** Takes a work-room slot. */
   slot?: boolean;
@@ -213,6 +213,18 @@ export const ROOMS: RoomDef[] = [
     motion: { kind: 'station', x: 186, y: 112, spacing: 8 },
     firstText: 'The first shaman painted their face with soot and chanted at a copper coin until it went a bit silvery.',
   },
+  {
+    id: 'crafter',
+    name: 'Workshop',
+    worker: 'maker',
+    description: 'Makers hammer iron and wood into kits for the explorers and war gear for the fighters. The crafting elder leads them.',
+    makes: 'craft',
+    requires: 'crafting-elder',
+    seat: true,
+    sprite: 'kobold-miner',
+    motion: { kind: 'station', x: 0, y: 0, spacing: 8 },
+    firstText: 'The first maker sat down in the workshop, picked up the hammer by the wrong end, and got to work.',
+  },
   // ---------- rooms that open later (plan 2b): each takes a slot ----------
   {
     id: 'kitchen',
@@ -321,8 +333,8 @@ export const ROOMS: RoomDef[] = [
     id: 'heat-forge',
     name: 'Heat forge',
     worker: 'stoker',
-    description: 'Magma close enough to cook on. Stokers bake the woody stalks hard, and the crafting bench works hotter for it.',
-    does: `18 wood a worker, and the crafting bench works ×${TUNING.depths.heatForge} while it's worked.`,
+    description: 'Magma close enough to cook on. Stokers bake the woody stalks hard, and the workshop works hotter for it.',
+    does: `18 wood a worker, and the workshop works ×${TUNING.depths.heatForge} while it's worked.`,
     makes: 'wood',
     kind: 'grove',
     rate: 18,
@@ -443,8 +455,8 @@ export const ROOMS: RoomDef[] = [
     id: 'dwarf-forge',
     name: 'Dwarf forge',
     worker: 'smith',
-    description: "The dwarf hold's forge, carried home in pieces and put back together mostly right. Smiths help the crafting bench.",
-    does: 'The crafting bench works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
+    description: "The dwarf hold's forge, carried home in pieces and put back together mostly right. Smiths help the workshop.",
+    does: 'The workshop works 10% faster per smith (twice as fast at 10), and gear takes 2% less iron per smith, up to 20%. It takes 10 smiths at most.',
     makes: 'effect',
     parent: 'quarry',
     needs: { win: 'dwarf-hold', parentSpots: NEW_ROOMS.subroomSpots },

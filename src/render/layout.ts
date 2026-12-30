@@ -29,13 +29,14 @@ const START_PACES = 30;
 
 /**
  * The rooms stacked under the lair, top to bottom: the den, the warren's work
- * rooms (plan 2b: only the ones it holds), then the lab and the shaman circle.
+ * rooms (plan 2b: only the ones it holds), then the lab and the shaman
+ * circle, and the workshop once it's open.
  */
 export function bandRooms(state: GameState): string[] {
-  return ['den', ...slotRooms(state).map((r) => r.id), 'lab', 'shrine'];
+  return ['den', ...slotRooms(state).map((r) => r.id), 'lab', 'shrine', ...(roomOpen(state, 'crafter') ? ['crafter'] : [])];
 }
 
-/** How tall the scene is for these bands. It changes only when a room is added or swapped. */
+/** How tall the scene is for these bands. It changes only when a room is added, opened or swapped. */
 export function sceneHeight(bands: Band[]): number {
   const last = bands[bands.length - 1];
   return last ? last.top + last.height : LAIR_H;

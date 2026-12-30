@@ -1,82 +1,203 @@
-// The crafting elder: once researched, a named kobold takes the seat at the
-// crafting bench and spends their time turning iron and wood into expedition
-// kits (which make discoveries safer) or, later, raid gear (which makes the
-// kobolds who go raiding stronger and harder to kill).
+// The workshop (plans/crafting.md): a room whose makers turn iron and wood
+// into two lines of goods. Kits make discoveries safer; war gear makes
+// fighters stronger and harder to kill. Each line is made up to a number to
+// keep, then stops. The crafting elder leads: they're one of the makers and
+// the whole crew works faster for having them, but it works without one too.
 
-import { elderOf, CRAFTER } from './named';
+import { runedKnown } from './depths';
+import { capacity, roomMult } from './economy';
+import { CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
-import { forgeIronCut, forgeSpeed, working } from './rooms';
+import { forgeIronCut, forgeSpeed, inRoom, working } from './rooms';
 import { adaptBonus } from './sites';
-import type { CraftMode, GameState } from './state';
-import { runedKnown } from './depths';
+import type { CraftLine, GameState } from './state';
 import { TUNING } from './tuning';
 
-export function crafter(state: GameState) {
-  return unlocked(state, 'crafter') ? elderOf(state, CRAFTER) : undefined;
+const C = TUNING.craft;
+
+export const LINES: { id: CraftLine; name: string }[] = [
+  { id: 'kits', name: 'Kits' },
+  { id: 'gear', name: 'War gear' },
+];
+
+/** What the makers can make: each line's grades. */
+export type Piece = 'kits' | 'gear' | 'runed';
+
+export function workshopOpen(state: GameState): boolean {
+  return unlocked(state, 'crafter');
 }
 
-export function craftCost(mode: CraftMode, state?: GameState) {
-  const c: { iron: number; wood: number; platinum?: number } =
-    mode === 'kits' ? TUNING.kitCost : mode === 'runed' ? TUNING.runedCost : TUNING.gearCost;
+export function lineOpen(state: GameState, line: CraftLine): boolean {
+  return workshopOpen(state) && (line === 'kits' || unlocked(state, 'gear'));
+}
+
+export function craftCost(piece: Piece, state?: GameState): { iron: number; wood: number } {
+  const c = C.cost[piece];
   const save = state
     ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) *
-      (mode !== 'kits' ? 1 - forgeIronCut(state) : 1) *
+      (piece !== 'kits' ? 1 - forgeIronCut(state) : 1) *
       mult(state, 'gearIron')
     : 1;
-  return { iron: Math.ceil(c.iron * save), wood: c.wood, platinum: c.platinum ?? 0 };
+  return { iron: Math.ceil(c.iron * save), wood: c.wood };
 }
 
-/** Can the bench make this? Raid gear needs its research, runed kit a deep relic. */
-export function craftOpen(state: GameState, mode: CraftMode): boolean {
-  if (mode === 'gear') return unlocked(state, 'gear');
-  if (mode === 'runed') return unlocked(state, 'gear') && runedKnown(state);
-  return true;
+/** War gear the warren has, counting what's out on a raid. */
+function gearHeld(state: GameState): number {
+  return Math.floor(state.gear) + Math.floor(state.runed) + (state.dragon.raid?.geared ?? 0);
 }
 
-function canPay(state: GameState, c: ReturnType<typeof craftCost>): boolean {
-  return state.res.iron >= c.iron && state.res.wood >= c.wood && state.res.platinum >= c.platinum;
+/** How many of a line the warren has. */
+export function held(state: GameState, line: CraftLine): number {
+  return line === 'kits' ? Math.floor(state.kits) : gearHeld(state);
 }
 
-/** Why the bench is idle, or null if it's working. */
-export function craftBlocked(state: GameState): 'no-crafter' | 'iron' | 'wood' | 'platinum' | null {
-  if (!crafter(state)) return 'no-crafter';
-  const c = craftCost(state.craft.mode, state);
-  if (state.res.iron < c.iron) return 'iron';
-  if (state.res.wood < c.wood) return 'wood';
-  if (state.res.platinum < c.platinum) return 'platinum';
+/** What Auto keeps: a few kits, and a set for each guard and each of the biggest band sent raiding. */
+export function autoKeep(state: GameState, line: CraftLine): number {
+  return line === 'kits' ? C.autoKits : inRoom(state, 'watch') + Math.max(C.autoGear, state.craft.band);
+}
+
+/** How many of a line the workshop keeps. */
+export function keepOf(state: GameState, line: CraftLine): number {
+  const l = state.craft.lines[line];
+  return l.auto ? autoKeep(state, line) : l.keep;
+}
+
+/**
+ * What a line makes next, or null when it's full. War gear is iron until
+ * there are enough sets; then each iron set is swapped for a better one, if
+ * the warren knows how.
+ */
+export function nextPiece(state: GameState, line: CraftLine): Piece | null {
+  const keep = keepOf(state, line);
+  if (held(state, line) < keep) return line;
+  if (
+    line === 'gear' &&
+    keep > 0 &&
+    runedKnown(state) &&
+    state.gear >= 1 &&
+    Math.floor(state.runed) + (state.dragon.raid?.runed ?? 0) < keep
+  )
+    return 'runed';
   return null;
 }
 
-export function setCraft(state: GameState, mode: CraftMode): boolean {
-  if (!craftOpen(state, mode)) return false;
-  if (state.craft.mode === mode) return false;
-  state.craft.mode = mode;
-  return true;
+/** Iron the workshop never touches. */
+export function ironFloor(state: GameState): number {
+  return state.craft.reserve * capacity(state, 'iron');
 }
 
-/** `hours` of the crafter's time (already slowed by food). */
-export function craftStep(state: GameState, hours: number, _t: number): string[] {
-  if (!(hours > 0) || !crafter(state)) return [];
-  if (!craftOpen(state, state.craft.mode)) state.craft.mode = 'kits';
-  const c = craftCost(state.craft.mode, state);
-  // work only goes in while there's enough for the next piece, so nothing is half paid for
-  if (!canPay(state, c)) return [];
-  state.craft.progress +=
-    hours *
-    TUNING.craftPerHour *
+export type LineStatus =
+  | { kind: 'off' }
+  | { kind: 'full' }
+  | { kind: 'waiting'; piece: Piece; short: 'iron' | 'wood'; by: number }
+  | { kind: 'ready'; piece: Piece };
+
+/** Is a line switched off, full, short of something, or ready to work on? */
+export function lineStatus(state: GameState, line: CraftLine): LineStatus {
+  if (!state.craft.lines[line].on) return { kind: 'off' };
+  const piece = nextPiece(state, line);
+  if (!piece) return { kind: 'full' };
+  const c = craftCost(piece, state);
+  const iron = c.iron + ironFloor(state) - state.res.iron;
+  if (iron > 1e-9) return { kind: 'waiting', piece, short: 'iron', by: Math.ceil(iron) };
+  const wood = c.wood - state.res.wood;
+  if (wood > 1e-9) return { kind: 'waiting', piece, short: 'wood', by: Math.ceil(wood) };
+  return { kind: 'ready', piece };
+}
+
+/** The lines in the order they're worked on: the starred one first. */
+export function lineOrder(state: GameState): CraftLine[] {
+  return LINES.map((l) => l.id)
+    .filter((l) => lineOpen(state, l))
+    .sort((a, b) => Number(b === state.craft.star) - Number(a === state.craft.star));
+}
+
+/** The line the makers are on now, or null if they're resting. */
+export function workingOn(state: GameState): CraftLine | null {
+  return lineOrder(state).find((l) => lineStatus(state, l).kind === 'ready') ?? null;
+}
+
+/** Maker-hours of work the whole crew does in an hour, before food. */
+export function craftRate(state: GameState): number {
+  return (
+    working(state, CRAFTER) *
+    roomMult(state, CRAFTER) *
     (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) *
     (1 + forgeSpeed(state)) *
     (adaptBonus(state, 'lava-blooded') || 1) *
-    (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1);
-  while (state.craft.progress >= 1 && canPay(state, c)) {
-    state.craft.progress -= 1;
+    (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1)
+  );
+}
+
+// ---------- the player's settings ----------
+
+export function setLineOn(state: GameState, line: CraftLine, on: boolean) {
+  state.craft.lines[line].on = on;
+}
+
+export function setLineAuto(state: GameState, line: CraftLine) {
+  state.craft.lines[line].auto = true;
+}
+
+export function setStar(state: GameState, line: CraftLine) {
+  if (lineOpen(state, line)) state.craft.star = line;
+}
+
+/** How far one press of − or + moves a number to keep: bigger steps for bigger numbers. */
+function keepStep(n: number): number {
+  return n < 10 ? 1 : n < 50 ? 5 : n < 200 ? 10 : n < 1000 ? 50 : 100;
+}
+
+/** Press − or + on a line's number to keep. It starts from the number shown, and turns Auto off. */
+export function nudgeKeep(state: GameState, line: CraftLine, dir: 1 | -1) {
+  const now = keepOf(state, line);
+  const l = state.craft.lines[line];
+  // going down from 50 steps like the forties do, so − undoes +
+  const step = keepStep(dir > 0 ? now : now - 1);
+  const to = dir > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step;
+  l.keep = Math.max(0, Math.min(C.keepMax, to));
+  l.auto = false;
+}
+
+export function setIronReserve(state: GameState, share: number) {
+  state.craft.reserve = snapReserve(share);
+}
+
+/** A share of the iron store, on one of the setting's steps. */
+export function snapReserve(share: number): number {
+  const v = Math.round(share / C.reserveStep) * C.reserveStep;
+  return Math.max(0, Math.min(1, Math.round(v * 100) / 100));
+}
+
+// ---------- each step ----------
+
+/** `hours` of the crew's time (already slowed by food). */
+export function craftStep(state: GameState, hours: number) {
+  if (!(hours > 0) || !workshopOpen(state)) return;
+  let work = hours * craftRate(state);
+  while (work > 0) {
+    const line = workingOn(state);
+    if (!line) return;
+    const piece = nextPiece(state, line)!;
+    const l = state.craft.lines[line];
+    const need = Math.max(0, C.hours[piece] - l.work);
+    if (work < need) {
+      l.work += work;
+      return;
+    }
+    // paid for as it's finished; work only goes in while there's enough for it
+    work -= need;
+    l.work = Math.max(0, l.work - C.hours[piece]);
+    const c = craftCost(piece, state);
     state.res.iron -= c.iron;
     state.res.wood -= c.wood;
-    state.res.platinum -= c.platinum;
-    if (state.craft.mode === 'kits') state.kits += 1;
-    else if (state.craft.mode === 'runed') state.runed += 1;
-    else state.gear += 1;
+    if (piece === 'kits') state.kits += 1;
+    else if (piece === 'gear') state.gear += 1;
+    else {
+      // the better set takes an iron one's place, and uses it up
+      state.gear -= 1;
+      state.runed += 1;
+    }
   }
-  return [];
 }

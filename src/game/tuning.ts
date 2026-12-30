@@ -58,7 +58,7 @@ export const TUNING = {
     trainHours: 24,
     /** Goods a trader buys an hour, and how many of the surplus good each one costs. */
     trade: { perHour: 30, ratio: 3 },
-    /** The crafting bench faster by this much per smith, up to the cap (×2 at 10 smiths); gear takes this much less iron per smith, up to the cap. */
+    /** The workshop faster by this much per smith, up to the cap (×2 at 10 smiths); gear takes this much less iron per smith, up to the cap. */
     forge: { per: 0.1, cap: 1, iron: 0.02, ironCap: 0.2 },
     /** Discoveries turn up this much more often per seer, up to the cap (+50% at 10). */
     scrying: { per: 0.05, cap: 0.5 },
@@ -188,7 +188,7 @@ export const TUNING = {
     webbedColonies: [0.1, 0.2, 0.3],
     /** Rune-marked: research this much faster. */
     'rune-marked': [0.1, 0.2, 0.3],
-    /** Lava-blooded: digging and the crafting bench this many times as fast. */
+    /** Lava-blooded: digging and the workshop this many times as fast. */
     'lava-blooded': [1.15, 1.3, 1.5],
     /** Storm-born: raids come home this much sooner. */
     'storm-born': [0.15, 0.3, 0.45],
@@ -341,7 +341,7 @@ export const TUNING = {
     /** Digging this much faster. */
     hardTaskmaster: 0.1,
   },
-  /** While the crafting bench or a warden's seat is empty, a crowd kobold asks for it about once per this many hours... */
+  /** While the crafting elder's or a warden's seat is empty, a crowd kobold asks for it about once per this many hours... */
   candidateHours: 4,
   /** ...and up to this many wait at once. */
   candidatesMax: 3,
@@ -396,12 +396,23 @@ export const TUNING = {
   },
 
   // ---------- crafting ----------
-  /** What the crafter makes per hour, and what each one costs. */
-  craftPerHour: 1,
-  kitCost: { iron: 10, wood: 5 },
-  gearCost: { iron: 25, wood: 5 },
-  /** Runed kit at the bench, once a deep relic teaches it: fights at combat.kit.runed. */
-  runedCost: { iron: 100, wood: 5, platinum: 50 },
+  /** The workshop (plans/crafting.md). */
+  craft: {
+    /** Maker-hours each piece takes. Runed kit opens once a deep relic teaches it. */
+    hours: { kits: 2, gear: 3, runed: 12 },
+    /** What each piece costs. Nothing here uses hoard metals (T, 26 Dec). A runed set also uses up the iron set it replaces. */
+    cost: { kits: { iron: 10, wood: 5 }, gear: { iron: 25, wood: 5 }, runed: { iron: 100, wood: 5 } },
+    /** Auto keeps this many kits, and a set of gear for each guard plus the biggest band sent raiding (at least this many). */
+    autoKits: 10,
+    autoGear: 10,
+    /** The most of a line the player can ask to keep. */
+    keepMax: 9900,
+    /** The share of the iron store the makers leave alone, to start with, and the setting's steps. */
+    reserveStart: 0.3,
+    reserveStep: 0.1,
+    /** A save from before the workshop: up to this many idle kobolds join its elder as makers. */
+    oldSaveMakers: 2,
+  },
 
   // ---------- raids ----------
   /** Size the dragon must reach before it can raid. */

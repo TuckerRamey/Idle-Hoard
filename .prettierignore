@@ -6,4 +6,6 @@ src-tauri/target/
 src-tauri/gen/
 package-lock.json
 balance/*.html
+scripts/*.html
 src/assets/
+sim-results/

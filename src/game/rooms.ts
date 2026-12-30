@@ -1,5 +1,5 @@
-// Room slots (plan 2b). The lair, den, lab and shaman circle are always
-// there. Every other room holds one of the warren's work-room slots: 5 to
+// Room slots (plan 2b). The lair, den, lab, shaman circle and workshop
+// are always there. Every other room holds one of the warren's work-room slots: 5 to
 // start, more from Wide halls and the dwarf masons, up to 8. Each kind of room
 // can be held once. A free slot can take a new room, and any room can be
 // swapped for another kind in place: it keeps its size and its kobolds, costs
@@ -262,7 +262,7 @@ export const kitchenCut = (s: GameState) => perWorker(s, 'kitchen', NEW.kitchen)
 export const nurseryBoost = (s: GameState) => perWorker(s, 'nursery', NEW.nursery);
 /** Research this much faster: the archive. */
 export const archiveBoost = (s: GameState) => perWorker(s, 'archive', NEW.archive);
-/** The crafting bench this much faster: the dwarf forge. */
+/** The workshop this much faster: the dwarf forge. */
 export const forgeSpeed = (s: GameState) => perWorker(s, 'dwarf-forge', NEW.forge);
 /** Share less iron gear takes: the dwarf forge. */
 export const forgeIronCut = (s: GameState) => perWorker(s, 'dwarf-forge', { per: NEW.forge.iron, cap: NEW.forge.ironCap });

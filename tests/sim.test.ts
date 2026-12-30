@@ -1,5 +1,5 @@
 // The scripted player checks the time targets from the plan. `npm run sim`
-// prints the full three-week report.
+// (sim/) plays whole lines of warrens; this is only the first days.
 import { describe, expect, it } from 'vitest';
 import { simulate } from './sim-player';
 

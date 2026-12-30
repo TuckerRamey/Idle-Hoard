@@ -348,6 +348,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   next.fears = state.fears;
   next.losses.died = 0;
   next.settings = state.settings;
+  next.craft.reserve = state.craft.reserve;
   next.seed = state.seed;
   const b = TUNING.boosts;
   for (const r of ['wood', 'stone', 'greens'] as const) next.res[r] += b.stores.each * rank(next, 'stores');
