@@ -12,6 +12,8 @@ import {
   lineOpen,
   lineOrder,
   lineStatus,
+  mendHours,
+  mendingNow,
   nextPiece,
   nudgeKeep,
   type Piece,
@@ -19,6 +21,7 @@ import {
   setLineAuto,
   setLineOn,
   setStar,
+  toMend,
   workingOn,
 } from '../game/craft';
 import { working } from '../game/rooms';
@@ -31,6 +34,14 @@ const GRADE: Record<Piece, string> = { kits: 'expedition kits', gear: 'iron sets
 
 /** The card's note: what the makers are doing. */
 export function workshopLine(s: GameState): string {
+  const broken = toMend(s);
+  const sets = `${formatNumber(broken)} set${broken === 1 ? '' : 's'} of war gear`;
+  if (broken && !working(s, 'crafter'))
+    return `${sets} need${broken === 1 ? 's' : ''} mending. Put makers here: they mend it first, for no iron.`;
+  if (mendingNow(s)) {
+    const h = mendHours(s) / craftRate(s);
+    return `Mending ${sets} before anything else, for no iron: ${h < 1 ? 'under an hour' : `about ${formatNumber(Math.ceil(h))} h`} to go.`;
+  }
   if (!working(s, 'crafter')) return 'Put makers here: they make kits and war gear out of iron and wood.';
   const on = workingOn(s);
   if (on) {
@@ -123,11 +134,13 @@ function haveLine(s: GameState, id: CraftLine, keep: number): string {
   const st = lineStatus(s, id);
   const have = held(s, id);
   const away = id === 'gear' ? (s.dragon.raid?.geared ?? 0) : 0;
+  const mend = id === 'gear' ? toMend(s) : 0;
   const parts =
-    id === 'gear' && (s.runed >= 1 || away)
+    id === 'gear' && (s.runed >= 1 || away || mend)
       ? `: ${[
           s.gear >= 1 ? `${formatNumber(Math.floor(s.gear))} iron` : '',
           s.runed >= 1 ? `${formatNumber(Math.floor(s.runed))} runed` : '',
+          mend ? `${formatNumber(mend)} being mended` : '',
           away ? `${formatNumber(away)} out raiding` : '',
         ]
           .filter(Boolean)

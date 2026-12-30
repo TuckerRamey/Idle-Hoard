@@ -42,9 +42,25 @@ export function craftCost(piece: Piece, state?: GameState): { iron: number; wood
   return { iron: Math.ceil(c.iron * save), wood: c.wood };
 }
 
-/** War gear the warren has, counting what's out on a raid. */
+/** War gear the warren has, counting what's out on a raid or being mended. */
 function gearHeld(state: GameState): number {
-  return Math.floor(state.gear) + Math.floor(state.runed) + (state.dragon.raid?.geared ?? 0);
+  return Math.floor(state.gear) + Math.floor(state.runed) + toMend(state) + (state.dragon.raid?.geared ?? 0);
+}
+
+/** Damaged sets waiting to be mended. */
+export function toMend(state: GameState): number {
+  return state.mending.gear + state.mending.runed;
+}
+
+/** The grade the makers mend next (the best first), or null when nothing is damaged. */
+export function mendingNow(state: GameState): 'gear' | 'runed' | null {
+  return state.mending.runed >= 1 ? 'runed' : state.mending.gear >= 1 ? 'gear' : null;
+}
+
+/** Maker-hours to mend every damaged set. */
+export function mendHours(state: GameState): number {
+  const { gear, runed, work } = state.mending;
+  return Math.max(0, C.mend * (gear * C.hours.gear + runed * C.hours.runed) - work);
 }
 
 /** How many of a line the warren has. */
@@ -76,7 +92,7 @@ export function nextPiece(state: GameState, line: CraftLine): Piece | null {
     keep > 0 &&
     runedKnown(state) &&
     state.gear >= 1 &&
-    Math.floor(state.runed) + (state.dragon.raid?.runed ?? 0) < keep
+    Math.floor(state.runed) + state.mending.runed + (state.dragon.raid?.runed ?? 0) < keep
   )
     return 'runed';
   return null;
@@ -172,10 +188,27 @@ export function snapReserve(share: number): number {
 
 // ---------- each step ----------
 
+/** Mending comes before either line, whatever is switched off, and takes no materials. Returns the work left over. */
+function mendStep(state: GameState, work: number): number {
+  const m = state.mending;
+  for (let grade = mendingNow(state); grade; grade = mendingNow(state)) {
+    const need = Math.max(0, C.mend * C.hours[grade] - m.work);
+    if (work < need) {
+      m.work += work;
+      return 0;
+    }
+    work -= need;
+    m.work = 0;
+    m[grade] -= 1;
+    state[grade] += 1;
+  }
+  return work;
+}
+
 /** `hours` of the crew's time (already slowed by food). */
 export function craftStep(state: GameState, hours: number) {
   if (!(hours > 0) || !workshopOpen(state)) return;
-  let work = hours * craftRate(state);
+  let work = mendStep(state, hours * craftRate(state));
   while (work > 0) {
     const line = workingOn(state);
     if (!line) return;

@@ -22,6 +22,10 @@ import {
   raidOdds,
   raidPower,
   raidsOpen,
+  runedSent,
+  spareForRaid,
+  trainedSent,
+  gearedSent,
   rebuildHours,
   resultWords,
   sendRaid,
@@ -30,15 +34,18 @@ import {
   tripHours,
   winsAt,
 } from '../game/raids';
+import { toMend } from '../game/craft';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
+import { strengthWords } from './strength';
 
 export class DragonView {
   private facts = $('#dragon-facts');
   private line = $('#raid-line');
   private send = $('#raid-send');
   private count = $('#raid-n');
+  private strength = $('#raid-strength');
   private list = $('#targets');
   private last = $('#last-raid');
   private seasonRow = $('#season-row');
@@ -143,8 +150,9 @@ export class DragonView {
     else
       setText(
         this.line,
-        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${formatNumber(s.gear)} sets${s.runed ? `, and ${formatNumber(s.runed)} of runed kit, worn first` : ''}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
+        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${gearWords(s)}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
       );
+    this.showStrength(s, open);
     this.lastRaid(now);
     syncList(
       this.list,
@@ -152,6 +160,26 @@ export class DragonView {
       (t) => t.id,
       (t) => this.row(t),
       (el, t) => this.fill(el, t, now),
+    );
+  }
+
+  /** What one of the kobolds going is worth, and what the band wears. */
+  private showStrength(s: GameState, open: boolean) {
+    const n = this.n;
+    setHidden(this.strength, !open || !n);
+    if (!open || !n) return;
+    const geared = gearedSent(s, n);
+    const runed = runedSent(s, geared);
+    const iron = geared - runed;
+    const trained = trainedSent(s, n);
+    const wear = [
+      runed ? `${formatNumber(runed)} in runed gear` : '',
+      iron ? `${formatNumber(iron)} in iron gear` : '',
+      geared < n ? `${formatNumber(n - geared)} without gear` : '',
+    ].filter(Boolean);
+    setText(
+      this.strength,
+      `Going: ${wear.join(', ')}${trained ? `; ${formatNumber(trained)} trained` : ''}. ${strengthWords(s, { n, runed, iron, trained }, { one: 'Each one', best: 'The best of them' })}`,
     );
   }
 
@@ -197,6 +225,7 @@ export class DragonView {
     const where = `${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}`;
     const lines = [r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.'];
     if (r.hurt) lines.push('The dragon was hurt.');
+    if (r.damaged) lines.push(`${r.damaged} set${r.damaged === 1 ? '' : 's'} of gear came home needing mending.`);
     if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
     // built from elements and textContent: the loot and place come from the save, which may have been shared
     const key = [head, where, ...lines].join('\n');
@@ -276,6 +305,20 @@ export class DragonView {
     );
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
+}
+
+/** The gear there is for a raid: "81 sets ready, 21 of them runed; 12 being mended; the Watch keeps 5". */
+function gearWords(s: GameState): string {
+  const spare = spareForRaid(s);
+  const n = spare.runed + spare.iron;
+  const mend = toMend(s);
+  return [
+    `${formatNumber(n)} set${n === 1 ? '' : 's'} ready${spare.runed ? `, ${formatNumber(spare.runed)} of them runed and worn first` : ''}`,
+    mend ? `${formatNumber(mend)} being mended` : '',
+    spare.kept ? `the Watch keeps ${formatNumber(spare.kept)} more` : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
 }
 
 const LOOT_WORDS: Record<string, string> = {
