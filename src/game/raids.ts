@@ -9,7 +9,7 @@ import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
 import { bringEggs, eggRoom } from './eggs';
 import { gemFits, store } from './economy';
-import { eyrieCut, population, warCampCut } from './rooms';
+import { eyrieCut, population, warCampCut, working } from './rooms';
 import { pickCause, recordDeath } from './fears';
 import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './challenges';
@@ -17,7 +17,7 @@ import { loreFromRaid } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
 import { chiefBonus } from './perks';
-import { mult } from './research';
+import { mult, unlocked } from './research';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import type { GameState } from './state';
@@ -122,9 +122,38 @@ export function hardiness(state: GameState): number {
   return C.hardiness ** lineRanks(state) * relicMight(state);
 }
 
+/** Kobolds on the Watch. The room comes with the Depths; until then there are none. */
+export function watchGuards(state: GameState): number {
+  return state.rooms.watch ? working(state, 'watch') : 0;
+}
+
+/**
+ * The gear and training left for a raid. The Watch keeps its own: a set for
+ * each guard, best first, and as many trained kobolds as it has guards.
+ */
+export function spareForRaid(state: GameState): { runed: number; iron: number; trained: number; kept: number } {
+  const guards = watchGuards(state);
+  const runed = Math.floor(state.runed);
+  const iron = Math.floor(state.gear);
+  const keepRuned = Math.min(guards, runed);
+  const keepIron = Math.min(guards - keepRuned, iron);
+  return {
+    runed: runed - keepRuned,
+    iron: iron - keepIron,
+    trained: Math.max(0, Math.floor(state.trained) - guards),
+    kept: keepRuned + keepIron,
+  };
+}
+
 /** How many of `sent` would be trained kobolds from the pit. */
 export function trainedSent(state: GameState, sent: number): number {
-  return Math.min(sent, Math.floor(state.trained));
+  return Math.min(sent, spareForRaid(state).trained);
+}
+
+/** How many of `sent` would have gear: whatever is ready and the Watch doesn't need. */
+export function gearedSent(state: GameState, sent: number): number {
+  const spare = spareForRaid(state);
+  return Math.min(sent, spare.runed + spare.iron);
 }
 
 /**
@@ -148,14 +177,57 @@ export function bandMight(state: GameState, sent: number, geared: number, traine
   return might * hardiness(state);
 }
 
-/** Of `geared` kit sets, how many are runed: the best goes first. */
-export function runedSent(state: GameState, geared: number): number {
-  return Math.min(geared, Math.floor(state.runed));
+/** One kobold's strength in its parts: gear × training × the line × (on the Watch) × the raid boosts. Parts that change nothing are left out. */
+export function fighterParts(state: GameState, grade: 'runed' | 'iron' | 'none', trained: boolean, watch = false): [string, number][] {
+  const parts: [string, number][] = [
+    [{ runed: 'runed gear', iron: 'iron gear', none: 'no gear' }[grade], C.kit[grade]],
+    ['trained', trained ? C.trained : 1],
+    ['the line', hardiness(state)],
+    ['on Watch', watch ? C.watch * mult(state, 'watch') : 1],
+    ['raid boosts', raidBoost(state)],
+  ];
+  return parts.filter(([, n], i) => i === 0 || Math.abs(n - 1) > 1e-9);
 }
 
-/** All kit, runed and iron. */
+/** Of `geared` kit sets, how many are runed: the best goes first. */
+export function runedSent(state: GameState, geared: number): number {
+  return Math.min(geared, spareForRaid(state).runed);
+}
+
+/** All kit ready to wear, runed and iron. */
 export function allKit(state: GameState): number {
   return Math.floor(state.gear) + Math.floor(state.runed);
+}
+
+/**
+ * After a fight, some of the gear that came through is damaged: more the
+ * closer it was, and more after a loss.
+ */
+export function damageShare(margin: number, won: boolean): number {
+  const D = TUNING.gearDamage;
+  return Math.min(D.most, (D.base / Math.max(0.05, margin) ** 2) * (won ? 1 : C.lostFightLoss));
+}
+
+/** Set `share` of these sets aside for mending. Returns how many of each grade are still ready. */
+export function damageGear(
+  state: GameState,
+  sets: { runed: number; iron: number },
+  share: number,
+  rand: () => number,
+): { runed: number; iron: number; damaged: number } {
+  // whole sets, with the odd part of one left to luck; with no workshop to mend it, nothing is set aside
+  const mends = unlocked(state, 'crafter');
+  const hit = (n: number) => (mends && n > 0 ? Math.min(n, Math.floor(n * share + rand())) : 0);
+  const runed = hit(sets.runed);
+  const iron = hit(sets.iron);
+  state.mending.runed += runed;
+  state.mending.gear += iron;
+  return { runed: sets.runed - runed, iron: sets.iron - iron, damaged: runed + iron };
+}
+
+/** "12 sets of gear need mending." for the end of a fight's line, or nothing. */
+export function mendingWords(n: number): string {
+  return n ? ` ${n} set${n === 1 ? '' : 's'} of gear need${n === 1 ? 's' : ''} mending.` : '';
 }
 
 /** Raid boosts: research, gifts, the egg, the war chief, keepsakes. */
@@ -172,7 +244,7 @@ export function raidBoost(state: GameState): number {
 export function raidPower(
   state: GameState,
   sent: number,
-  geared = Math.min(sent, allKit(state)),
+  geared = gearedSent(state, sent),
   trained = trainedSent(state, sent),
   runed = runedSent(state, geared),
 ): number {
@@ -231,7 +303,7 @@ export function marginLoss(lossK: number, margin: number, won: boolean): number 
 }
 
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
-  const geared = Math.min(sent, allKit(state));
+  const geared = gearedSent(state, sent);
   const power = raidPower(state, sent, geared, trainedSent(state, sent));
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const ratio = 1 / Math.max(1e-9, odds);
@@ -386,11 +458,18 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   out.died = lost;
   const home = raid.sent - lost;
   state.idle += home;
-  state.runed += runedWent - lostRuned;
-  state.gear += raid.geared - runedWent - (lostGeared - lostRuned);
+  const back = damageGear(
+    state,
+    { runed: runedWent - lostRuned, iron: raid.geared - runedWent - (lostGeared - lostRuned) },
+    damageShare(margin, won),
+    rand,
+  );
+  state.runed += back.runed;
+  state.gear += back.iron;
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
+  const mended = back.damaged ? { damaged: back.damaged } : {};
   const losses = lost
     ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.`
     : raid.sent
@@ -403,18 +482,20 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
-    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost };
-    out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}`);
+    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended };
+    out.lines.push(
+      `${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}${mendingWords(back.damaged)}`,
+    );
     out.lines.push(...noteRaidWin(state, target.id, t));
     out.lines.push(...findNext(state, target.id));
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
     const hurt = margin < C.hurtBelow;
-    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost };
+    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended };
     state.dragon.restUntil =
       t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
-      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}`,
+      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}${mendingWords(back.damaged)}`,
     );
   }
   // they rebuild: longer the more often they've been hit

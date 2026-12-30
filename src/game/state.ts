@@ -200,6 +200,8 @@ export interface LastRaid {
   hurt: boolean;
   sent: number;
   lost: number;
+  /** Sets of gear that came home needing mending. */
+  damaged?: number;
 }
 
 /** One past run, for the Line. */
@@ -514,12 +516,15 @@ export interface GameState {
   eggs: number;
   /** Lantern oil, in the Depths. */
   oil: number;
+  /** Iron sets of war gear, ready to wear. */
   gear: number;
-  /** Sets of runed kit (and giant-forged arms), worn before iron. */
+  /** Sets of runed kit (and giant-forged arms), ready to wear, worn before iron. */
   runed: number;
   /** The Depths: when something next comes up out of the dark, and whether the drums have been heard. */
   deepRaid: { at: number; warned: boolean };
-  /** Kobolds the training pit has trained: they fight at +1 power on raids. */
+  /** Gear damaged in a fight, by grade: it sits out until the makers mend it. `work` is maker-hours into the next mend. */
+  mending: { gear: number; runed: number; work: number };
+  /** Kobolds the training pit has trained: they fight ×combat.trained as hard. */
   trained: number;
   /** The warren has reached TUNING.newRooms.clutchAt kobolds this run: kobolds lay eggs of their own, and the nursery can be built. */
   clutch: boolean;
@@ -620,6 +625,7 @@ export function newGame(now: number): GameState {
     oil: 0,
     gear: 0,
     runed: 0,
+    mending: { gear: 0, runed: 0, work: 0 },
     deepRaid: { at: 0, warned: false },
     trained: 0,
     clutch: false,

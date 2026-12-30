@@ -412,6 +412,8 @@ export const TUNING = {
     reserveStep: 0.1,
     /** A save from before the workshop: up to this many idle kobolds join its elder as makers. */
     oldSaveMakers: 2,
+    /** Mending a damaged set takes this share of the work of making its grade new, and no materials. */
+    mend: 0.25,
   },
 
   // ---------- raids ----------
@@ -463,6 +465,11 @@ export const TUNING = {
   raidLossBase: 0.3,
   /** Kobolds with gear are lost at this share of the rate of those without. */
   gearLoss: 0.5,
+  /**
+   * After a fight, this share of the gear that came through (÷ margin², × combat.lostFightLoss
+   * if it was lost, never over `most`) is damaged and sits out until the makers mend it.
+   */
+  gearDamage: { base: 0.3, most: 0.5 },
   /** Hours the dragon rests after a raid, and after a bad one (× how badly it was outmatched). */
   raidRestHours: 1,
   hurtRestHours: 6,
