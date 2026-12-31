@@ -25,7 +25,7 @@ import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/resear
 import { newGame } from '../src/game/state';
 import { bestFocuses, focusOutput } from '../src/game/colonies';
 import { FOCUSES, SITE_KINDS } from '../src/game/colony-sites';
-import { terrorCost, terrorName, terrorRichness, terrorSize } from '../src/game/terrors';
+import { terrorCost, terrorName, terrorRichness, terrorSize, terrorWeight } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
@@ -962,12 +962,14 @@ export function balanceData() {
   const EXPLORERS = 10;
   const NT = 8;
   const mid = (k: (typeof DISCOVERY_KINDS)[number]) => (k.amount[0] + k.amount[1]) / 2;
-  const allKinds = DISCOVERY_KINDS.reduce((a, k) => a + k.weight, 0);
-  // kobold-hours to work out an average find once every kind is open (supply caches take none)
-  const findWork = DISCOVERY_KINDS.reduce(
-    (a, k) => a + (k.cache ? 0 : (k.weight * Math.min(mid(k) / k.rate, TUNING.findCapHours)) / allKinds),
-    0,
-  );
+  // odds of each kind in a terror, with every kind open
+  const oddsAt = (n: number) => {
+    const all = DISCOVERY_KINDS.reduce((a, k) => a + terrorWeight(k, n), 0);
+    return DISCOVERY_KINDS.map((k) => ({ k, share: terrorWeight(k, n) / all }));
+  };
+  // kobold-hours to work out an average find (supply caches take none)
+  const findWork = (n: number) =>
+    oddsAt(n).reduce((a, { k, share }) => a + (k.cache ? 0 : share * Math.min(mid(k) / k.rate, TUNING.findCapHours)), 0);
   const cu = DISCOVERY_KINDS.find((k) => k.id === 'copper-seam')!;
   let foundAll = 0;
   let hoursAll = 0;
@@ -984,7 +986,7 @@ export function balanceData() {
       copper: round(mid(cu) * terrorRichness(n)),
       hours: round(hoursAll),
       hours30: round(hoursAll / 3),
-      hands: round(perHour * findWork),
+      hands: round(perHour * findWork(n)),
     };
   });
   // hours for 10 explorers to make each find, at other rises and with the old ×1.05 a find
@@ -1009,7 +1011,12 @@ export function balanceData() {
     ],
     caches: [] as { size: number; amount: number }[],
     explorers: EXPLORERS,
-    work: round(findWork),
+    work: [round(findWork(1)), round(findWork(NT))],
+    odds: DISCOVERY_KINDS.filter((k) => !k.cache).map((k) => ({
+      label: k.name,
+      pts: range(1, NT, 1).map((n) => [n, round(oddsAt(n).find((o) => o.k === k)!.share * 100, 1)]),
+    })),
+    kindOdds: TUNING.terrorOdds,
     cap: TUNING.findCapHours,
     paces: TUNING.cachePaces,
     rise: TUNING.terrorRise,

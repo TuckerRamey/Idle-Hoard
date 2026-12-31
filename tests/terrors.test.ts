@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { discoveryKind } from '../src/game/data';
 import { exploreStep, findSize, pointsForNext } from '../src/game/expeditions';
 import { deserialize, serialize } from '../src/game/save';
-import { reachTerror, terrorName, terrorNow, terrorNumber, terrorPlaces, terrorSize } from '../src/game/terrors';
+import { reachTerror, terrorName, terrorNow, terrorNumber, terrorPlaces, terrorSize, terrorWeight } from '../src/game/terrors';
 import { TUNING } from '../src/game/tuning';
 import { T0, game } from './helpers';
 
@@ -51,6 +52,16 @@ describe('terrors', () => {
     s.explore.found = 16;
     exploreStep(s, pointsForNext(s) + 0.01, T0, () => 0.8);
     expect(terrorPlaces(3).some((p) => s.discoveries[0]!.name.endsWith(p))).toBe(true);
+  });
+
+  it('copper gets rarer further out without stopping, and platinum and gems commoner', () => {
+    const at = (id: string, n: number) => terrorWeight(discoveryKind(id)!, n);
+    for (const id of ['copper-seam', 'silver-seam', 'platinum-seam', 'gem-vein']) expect(at(id, 1)).toBe(discoveryKind(id)!.weight);
+    expect(at('copper-seam', 5) / at('copper-seam', 1)).toBeCloseTo(0.8 ** 4, 9);
+    expect(at('copper-seam', 30)).toBeGreaterThan(0);
+    expect(at('platinum-seam', 5)).toBeGreaterThan(at('platinum-seam', 1));
+    expect(at('gem-vein', 5)).toBeGreaterThan(at('gem-vein', 1));
+    expect(at('silver-seam', 5)).toBe(at('silver-seam', 1));
   });
 
   it('they go on past the named ones', () => {

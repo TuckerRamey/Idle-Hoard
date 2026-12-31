@@ -84,7 +84,7 @@ export class ExpeditionsView {
     const full = s.discoveries.length >= TUNING.maxDiscoveries;
     setText(
       this.terrorLine,
-      `${t.found} of ${t.size} found. Each find here takes ${pointsForNext(s).toFixed(1)} exploring points. Further from home there is more to find, and each find takes longer and is richer.${full ? ` The warren is keeping track of ${TUNING.maxDiscoveries} places, which is all it can, so new ones are left be until one is worked out.` : ''}`,
+      `${t.found} of ${t.size} found. Each find here takes ${pointsForNext(s).toFixed(1)} exploring points. Further from home there is more to find, and each find takes longer and is richer, with less copper among them.${full ? ` The warren is keeping track of ${TUNING.maxDiscoveries} places, which is all it can, so new ones are left be until one is worked out.` : ''}`,
     );
   }
 

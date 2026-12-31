@@ -277,7 +277,7 @@ describe('mining that keeps up', () => {
 });
 
 describe('finds grow richer, not bigger (balance list, 9 Dec)', () => {
-  const copper = () => 0.8; // the copper seam, with the wood and stone caches and copper open
+  const copper = () => 0.7; // the copper seam, with the wood and stone caches and copper open
 
   it('a late find holds more and is mined faster by the same growth, so it takes as long', () => {
     const early = game();
