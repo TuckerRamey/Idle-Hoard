@@ -400,10 +400,15 @@ export const TUNING = {
   // ---------- crafting ----------
   /** The workshop (plans/crafting.md). */
   craft: {
-    /** Maker-hours each piece takes. Runed kit opens once a deep relic teaches it. */
-    hours: { kits: 2, gear: 3, runed: 12 },
-    /** What each piece costs. Nothing here uses hoard metals (T, 26 Dec). A runed set also uses up the iron set it replaces. */
-    cost: { kits: { iron: 10, wood: 5 }, gear: { iron: 25, wood: 5 }, runed: { iron: 100, wood: 5 } },
+    /** Maker-hours each piece takes. */
+    hours: { kits: 2, iron: 3, mithril: 6, adamantite: 12 },
+    /** What each piece costs. Nothing here uses hoard metals (T, 26 Dec). A mithril or adamantite set also uses up the lesser set it replaces. */
+    cost: {
+      kits: { iron: 10, wood: 5 },
+      iron: { iron: 25, wood: 5 },
+      mithril: { iron: 50, wood: 10 },
+      adamantite: { iron: 100, wood: 10 },
+    },
     /** Auto keeps this many kits, and a set of gear for each guard plus the biggest band sent raiding (at least this many). */
     autoKits: 10,
     autoGear: 10,
@@ -418,6 +423,41 @@ export const TUNING = {
     mend: 0.25,
   },
 
+  // ---------- the special metals ----------
+  /**
+   * Mithril and adamantite: a dust from raids, iron, and the dragon's fire
+   * (plans/crafting.md 2b). Makers stack a pile, the dragon breathes on it,
+   * and the makers beat the metal into gear.
+   */
+  alloys: {
+    /** Degrees each needs. Its dust comes from surface places at least as strong as `from`, and from anywhere in the Depths. One fire heats a set for every `perPaces` of dragon. */
+    metals: {
+      mithril: { heat: 1_200, from: 'dwarf-hold', perPaces: 10 },
+      adamantite: { heat: 2_100, from: 'walled-city', perPaces: 20 },
+    },
+    /** Beating this place teaches mithril, for good. */
+    mithrilFrom: 'dwarf-hold',
+    /** Heat = the dragon's size × its stage × the kiln × this. */
+    degrees: 5,
+    /** Heat by stage: × this from that size up. */
+    stages: [
+      { from: 0, heat: 1 },
+      { from: 200, heat: 1.2 },
+      { from: 600, heat: 1.5 },
+      { from: 1_000, heat: 2 },
+    ],
+    /** This share of a set's work is stacking the pile; the rest is beating the metal. */
+    stackShare: 1 / 3,
+    /** Hours the dragon breathes on a pile. */
+    fireHours: 1,
+    /** Pinches of dust a won raid brings, sets a pinch makes, and pinches kept spare. */
+    winPinches: 2,
+    setsPerPinch: 10,
+    sparePinches: 1,
+    /** While dust is wanted, this share of the explorers' finds is a dust pocket: one pinch. */
+    pocket: 0.1,
+  },
+
   // ---------- raids ----------
   /** Size the dragon must reach before it can raid. */
   raidSize: 50,
@@ -429,7 +469,7 @@ export const TUNING = {
    */
   combat: {
     dragonSquare: 250,
-    kit: { none: 1, iron: 3, runed: 20 },
+    kit: { none: 1, iron: 3, mithril: 8, adamantite: 20 },
     trained: 1.5,
     /** Kobolds ×this for each gift or adaptation rank the line holds. */
     hardiness: 1.04,
@@ -714,8 +754,8 @@ export const TUNING = {
     seamsSpeed: 0.1,
     /** Each depth finished for the first time ever is a relic: every line's kobolds ×this in a fight. */
     relicMight: 1.1,
-    /** The relic for finishing this depth teaches runed kit. */
-    runedDepth: 3,
+    /** The relic for finishing this depth (or any deeper one) teaches adamantite. */
+    adamantiteDepth: 2,
     /** Depths in a band. */
     band: 3,
     /** Light (T's pick 2): lantern oil each worker in a work room burns an hour, and each herder renders from grub fat. */

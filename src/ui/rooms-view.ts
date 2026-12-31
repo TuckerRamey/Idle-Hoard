@@ -62,7 +62,8 @@ import { eggCap } from '../game/eggs';
 import { flooded, litShare, oilMade, oilNeed } from '../game/light';
 import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
 import { homeDefence } from '../game/defence';
-import { strengthWords } from './strength';
+import { gearList, strengthWords } from './strength';
+import { countGear } from '../game/state';
 import { watchFull } from '../game/descend';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
@@ -464,7 +465,7 @@ export class RoomsView {
           const home = homeDefence(s, s.lastTick);
           stats.push([formatNumber(home.watch), 'might at home']);
           note = home.guards
-            ? `${formatNumber(home.guardKit)} of ${formatNumber(home.guards)} guards have gear${home.guardRuned ? ` (${formatNumber(home.guardRuned)} runed)` : ''}. Their gear stays here when the dragon raids. ${strengthWords(s, { n: home.guards, runed: home.guardRuned, iron: home.guardKit - home.guardRuned, trained: home.guardTrained }, { one: 'One guard', best: 'The best guard' }, true)}${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}`
+            ? `${formatNumber(countGear(home.guardGear))} of ${formatNumber(home.guards)} guards have gear${countGear(home.guardGear) ? ` (${gearList(home.guardGear)})` : ''}. Their gear stays here when the dragon raids. ${strengthWords(s, { n: home.guards, gear: home.guardGear, trained: home.guardTrained }, { one: 'One guard', best: 'The best guard' }, true)}${watchFull(s) ? ' At full strength: half the losses on the stair down.' : ''}`
             : 'Put guards here: they hold the warren while the dragon is out.';
         }
       } else if (r.makes === 'craft') {

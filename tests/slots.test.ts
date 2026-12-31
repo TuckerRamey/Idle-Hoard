@@ -12,7 +12,7 @@ import { roomDef, targetDef } from '../src/game/data';
 import { roomOpen } from '../src/game/named';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
-import { game, H, hatched, T0 } from './helpers';
+import { gear, game, H, hatched, T0 } from './helpers';
 
 const reload = (s: GameState) => deserialize(serialize(s, T0), T0);
 
@@ -175,12 +175,12 @@ describe('the rooms that open later', () => {
 
   it('the dwarf forge and the war camp', () => {
     const s = hatched(game(), 100);
-    const iron = craftCost('gear', s).iron;
+    const iron = craftCost('iron', s).iron;
     const trip = tripHours(s, targetDef('village')!);
     withRoom(s, 'dwarf-forge', 10);
     withRoom(s, 'war-camp', 10, 'grove');
-    expect(craftCost('gear', s).iron).toBe(Math.ceil(TUNING.craft.cost.gear.iron * 0.8));
-    expect(craftCost('gear', s).iron).toBeLessThanOrEqual(iron);
+    expect(craftCost('iron', s).iron).toBe(Math.ceil(TUNING.craft.cost.iron.iron * 0.8));
+    expect(craftCost('iron', s).iron).toBeLessThanOrEqual(iron);
     expect(tripHours(s, targetDef('village')!)).toBeCloseTo(trip * 0.75);
   });
 
@@ -200,8 +200,8 @@ describe('the rooms that open later', () => {
     expect(s.trained).toBeGreaterThan(9);
     s.trained = 10;
     // trained: each fights ×combat.trained, through the same multipliers
-    const plain10 = raidPower(s, 10, 0, 0) - raidPower(s, 0, 0, 0);
-    expect(raidPower(s, 10, 0, 10) - raidPower(s, 0, 0, 0)).toBeCloseTo(plain10 * TUNING.combat.trained);
+    const plain10 = raidPower(s, 10, gear(), 0) - raidPower(s, 0, gear(), 0);
+    expect(raidPower(s, 10, gear(), 10) - raidPower(s, 0, gear(), 0)).toBeCloseTo(plain10 * TUNING.combat.trained);
     s.idle += 10;
     // it went hungry over the day (no pens here): fed, it can raid
     s.dragon.why = null;

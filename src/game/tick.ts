@@ -4,7 +4,7 @@
 
 import { must } from './dice';
 import { colonyStep } from './colonies';
-import { craftStep } from './craft';
+import { craftStep, fireStep } from './craft';
 import { type ResourceId, RESOURCES, roomDef, ROOMS } from './data';
 import { deepRaidStep } from './deep-raids';
 import { depthsStep } from './depths';
@@ -225,6 +225,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   }
   r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
   craftStep(state, f * h);
+  r.events.push(...fireStep(state, h, at));
   r.events.push(...roomsStep(state, h, f, at, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
   r.events.push(...depthsStep(state));
