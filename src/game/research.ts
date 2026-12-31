@@ -56,7 +56,8 @@ export type Effect =
         | 'oddities'
         | 'oil'
         | 'stair'
-        | 'watch';
+        | 'watch'
+        | 'kiln';
       mult: number;
     }
   /** The dragon can fill this share of the lair (the biggest one done counts). */
@@ -486,6 +487,17 @@ export const RESEARCH: ResearchDef[] = [
     cost: { iron: 300 },
     effects: [{ kind: 'unlock', what: 'gear' }],
     doneText: 'The makers worked out how to make a spear. Then a shield. Then, eventually, which end of the spear goes forward.',
+  },
+  {
+    id: 'firebrick-lining',
+    name: 'Firebrick lining',
+    branch: 'war',
+    description: "The dragon's fire is 10% hotter, so a smaller dragon can make mithril and adamantite.",
+    requires: ['raid-gear'],
+    points: 18,
+    cost: { stone: 600, iron: 150 },
+    effects: [{ kind: 'kiln', mult: 1.1 }],
+    doneText: 'The kobolds lined the fire pit with the good bricks. It holds the heat in. It also holds the smell in.',
   },
   {
     id: 'war-drums',

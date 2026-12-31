@@ -9,6 +9,8 @@
 // (War chief, Dragon-friend and so on) are left out, since how many a player
 // buys depends on their points. Where a formula needs game state, it is
 // written out here from TUNING; keep those in step with the rules if they change.
+import { fireHolds, heatAt, sizeFor } from '../src/game/alloys';
+import { ALLOYS, type Grade } from '../src/game/state';
 import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
@@ -721,7 +723,7 @@ export function balanceData() {
     relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
     walk: DP.walkLoads,
     weights: TUNING.combat.weight,
-    runedDepth: DP.runedDepth,
+    adamantiteDepth: DP.adamantiteDepth,
     hatch: [1, 3, 5, 10, 20].map((k) => ({
       keepers: k,
       perDay: round((24 / DP.broodHours) * k, 1),
@@ -791,14 +793,14 @@ export function balanceData() {
     guards: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((d) => {
       const strength = DP.raidBase * DP.danger * DP.dangerRise ** (d - 1);
       const iron = TUNING.combat.kit.iron * TUNING.combat.trained * TUNING.combat.watch;
-      const runed = TUNING.combat.kit.runed * TUNING.combat.trained * TUNING.combat.watch;
+      const adamantite = TUNING.combat.kit.adamantite * TUNING.combat.trained * TUNING.combat.watch;
       const size = DP.goalSize + DP.goalPerDepth * (d - 1);
       const dragon = (size + (size * size) / TUNING.combat.dragonSquare) * (1 + TUNING.combat.hoardFury * 5);
       return {
         depth: d,
         strength: round(strength),
         iron: Math.ceil(strength / iron),
-        runed: Math.ceil(strength / runed),
+        adamantite: Math.ceil(strength / adamantite),
         dragon: round(dragon),
         size,
         homeIron: Math.max(0, Math.ceil((strength - dragon) / iron)),
@@ -1246,19 +1248,24 @@ export function balanceData() {
   const workshop = {
     led: round(led, 2),
     sets: [
-      { label: 'Iron gear', pts: hours100(CR.hours.gear, 1) },
-      { label: 'Runed kit', pts: hours100(CR.hours.runed, 1) },
-      { label: 'Iron gear, elder and full forge', pts: hours100(CR.hours.gear, led) },
-      { label: 'Runed kit, elder and full forge', pts: hours100(CR.hours.runed, led) },
+      { label: 'Iron gear', pts: hours100(CR.hours.iron, 1) },
+      { label: 'Mithril gear', pts: hours100(CR.hours.mithril, 1) },
+      { label: 'Adamantite gear', pts: hours100(CR.hours.adamantite, 1) },
+      { label: 'Adamantite gear, elder and full forge', pts: hours100(CR.hours.adamantite, led) },
     ],
-    rows: (['kits', 'gear', 'runed'] as const).map((p) => ({
-      name: { kits: 'Expedition kit', gear: 'Iron gear', runed: 'Runed kit (swaps an iron set)' }[p],
+    rows: (['kits', 'iron', 'mithril', 'adamantite'] as const).map((p) => ({
+      name: {
+        kits: 'Expedition kit',
+        iron: 'Iron gear',
+        mithril: 'Mithril gear (swaps an iron set)',
+        adamantite: 'Adamantite gear (swaps a lesser set)',
+      }[p],
       hours: CR.hours[p],
       mend: p === 'kits' ? '-' : CR.mend * CR.hours[p],
       iron: CR.cost[p].iron,
       wood: CR.cost[p].wood,
       ironHour: round(CR.cost[p].iron / CR.hours[p], 1),
-      fight: p === 'kits' ? '-' : `×${TUNING.combat.kit[p === 'gear' ? 'iron' : 'runed']}`,
+      fight: p === 'kits' ? '-' : `×${TUNING.combat.kit[p]}`,
     })),
     reserve: CR.reserveStart,
     // 100 sets sent, all in gear: what a fight leaves, and the makers who'd keep up with one fight every 8 hours
@@ -1272,21 +1279,64 @@ export function balanceData() {
     ).map(([name, m, won]) => {
       const lost = 100 * marginLoss(lossK, m, won) * TUNING.gearLoss;
       const damaged = (100 - lost) * damageShare(m, won);
-      const makers = (k: 'gear' | 'runed', withLost: boolean) =>
-        round((damaged * CR.mend * CR.hours[k] + (withLost ? lost * (CR.hours[k] + (k === 'runed' ? CR.hours.gear : 0)) : 0)) / 8, 1);
+      const makers = (k: Grade, withLost: boolean) =>
+        round((damaged * CR.mend * CR.hours[k] + (withLost ? lost * (CR.hours[k] + (k === 'iron' ? 0 : CR.hours.iron)) : 0)) / 8, 1);
       return [
         name,
         round(lost),
         round(damaged),
         round(100 - lost - damaged),
-        makers('gear', false),
-        makers('gear', true),
-        makers('runed', false),
-        makers('runed', true),
+        ...(['iron', 'mithril', 'adamantite'] as const).flatMap((k) => [makers(k, false), makers(k, true)]),
       ];
     }),
     autoKits: CR.autoKits,
     autoGear: CR.autoGear,
+  };
+
+  // the special metals: the dragon's heat by size, and what each metal takes
+  const AL = TUNING.alloys;
+  const kiln = RESEARCH.flatMap((p) => p.effects).reduce((k, e) => (e.kind === 'kiln' ? k * e.mult : k), 1);
+  const heatPts = range(20, 1200, 10);
+  const alloys = {
+    kiln: round(kiln, 2),
+    heat: [
+      { label: "The dragon's heat", pts: heatPts.map((n) => [n, Math.round(heatAt(n))]) },
+      { label: 'With firebrick lining', pts: heatPts.map((n) => [n, Math.round(heatAt(n, kiln))]) },
+      ...ALLOYS.map((m) => ({
+        label: `${m === 'mithril' ? 'Mithril' : 'Adamantite'} needs`,
+        pts: heatPts.map((n) => [n, AL.metals[m].heat]),
+      })),
+    ],
+    needs: [...ALLOYS].reverse().map((m) => {
+      const lacks = 100;
+      const size = sizeFor(m);
+      return [
+        m === 'mithril' ? 'Mithril' : 'Adamantite',
+        AL.metals[m].heat,
+        size,
+        sizeFor(m, kiln),
+        TARGETS.find((t) => t.id === AL.metals[m].from)!.name,
+        lacks / (AL.winPinches * AL.setsPerPinch),
+        fireHolds(size, m),
+        Math.ceil(lacks / fireHolds(size, m)) * AL.fireHours,
+        lacks * CR.hours[m],
+      ];
+    }),
+    fires: [170, 200, 350, 500, 600, 1000, 2000].map((n) => [
+      n,
+      Math.round(heatAt(n)),
+      ...[...ALLOYS].reverse().map((m) => (heatAt(n) >= AL.metals[m].heat ? fireHolds(n, m) : '-')),
+    ]),
+    stages: AL.stages
+      .map((s) => `×${s.heat} from ${s.from}`)
+      .slice(1)
+      .join(', '),
+    degrees: AL.degrees,
+    pinch: AL.setsPerPinch,
+    winPinches: AL.winPinches,
+    pocket: AL.pocket,
+    stack: round(AL.stackShare, 2),
+    fireHours: AL.fireHours,
   };
 
   // the Kogoat's piles: what has to come in before it can bury itself in each, and two ways to get it
@@ -1341,6 +1391,7 @@ export function balanceData() {
   };
 
   return {
+    alloys,
     workshop,
     kogoat,
     made: new Date().toISOString().slice(0, 10),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextPiece } from '../src/game/craft';
+import { nextJob } from '../src/game/craft';
 import { DEEP_TARGETS, targetDef, TARGETS } from '../src/game/data';
 import { deepRaidStep, deepRaidStrength, noise, raidEvery } from '../src/game/deep-raids';
 import { homeDefence } from '../src/game/defence';
@@ -13,7 +13,7 @@ import { inTree, mult, researchDef } from '../src/game/research';
 import { normalize } from '../src/game/save';
 import type { GameState } from '../src/game/state';
 import { HOUR, TUNING } from '../src/game/tuning';
-import { game, T0 } from './helpers';
+import { gear, game, T0 } from './helpers';
 
 const DAY = 86_400_000;
 const D = TUNING.depths;
@@ -68,12 +68,12 @@ describe('deep places', () => {
     expect(deepPlaces(s13)[1]!.power).toBe(D.bigPower);
   });
 
-  it('deep loot: eggs hatch, giant-forged arms are runed kit, oil goes in the lamps', () => {
+  it('deep loot: eggs hatch, giant-forged arms are adamantite gear, oil goes in the lamps', () => {
     const s = deep(10); // the magma roots
     const arms = deepPlaces(s)[1];
-    const before = s.runed;
+    const before = s.gear.adamantite;
     takeLoot(s, arms!, () => 0.5);
-    expect(s.runed).toBeGreaterThan(before);
+    expect(s.gear.adamantite).toBeGreaterThan(before);
     const c = deep(7); // the buried city
     c.rooms.den!.size = 5000; // beds for all of them
     const idle = c.idle;
@@ -97,36 +97,38 @@ describe('deep places', () => {
   });
 });
 
-describe('runed kit', () => {
+describe('adamantite gear', () => {
   it('fights at ×20, worn before iron, by the trained first', () => {
     const s = deep(1);
     s.legacy.bloodline = {};
     s.legacy.relics = [];
-    expect(bandMight(s, 3, 2, 1, 1)).toBeCloseTo(C.kit.runed * C.trained + C.kit.iron + C.kit.none);
+    expect(bandMight(s, 3, gear({ iron: 1, adamantite: 1 }), 1)).toBeCloseTo(C.kit.adamantite * C.trained + C.kit.iron + C.kit.none);
   });
 
-  it("is made in the workshop once depth 3's relic is held, once there are enough iron sets", () => {
+  it('is worked on once a relic from deep enough is held and there are enough iron sets', () => {
     const s = deep(1);
     s.research.done.push('iron-sense', 'crafting-elder', 'raid-gear');
-    s.gear = TUNING.craft.autoGear;
+    s.gear.iron = TUNING.craft.autoGear;
     s.crews.watch = 0;
+    s.dragon.size = 1000;
+    s.craft.dust.adamantite = 10;
     s.legacy.relics = [];
-    expect(nextPiece(s, 'gear')).toBe(null);
-    s.legacy.relics = [D.runedDepth];
-    expect(nextPiece(s, 'gear')).toBe('runed');
-    s.gear -= 1;
-    expect(nextPiece(s, 'gear')).toBe('gear');
+    expect(nextJob(s, 'gear')).toBe(null);
+    s.legacy.relics = [D.adamantiteDepth];
+    expect(nextJob(s, 'gear')).toEqual({ piece: 'adamantite', step: 'stack' });
+    s.gear.iron -= 1;
+    expect(nextJob(s, 'gear')).toEqual({ piece: 'iron', step: 'make' });
   });
 
   it('goes raiding first and comes home with whoever survives', () => {
     const s = deep(1);
     s.idle = 10;
-    s.runed = 3;
-    s.gear = 5;
+    s.gear.adamantite = 3;
+    s.gear.iron = 5;
     sendRaid(s, deepPlaces(s)[0]!.id, 10, T0 + DAY);
-    expect([s.runed, s.gear, s.dragon.raid!.runed]).toEqual([0, 0, 3]);
+    expect([s.gear, s.dragon.raid!.gear]).toEqual([gear(), gear({ iron: 5, adamantite: 3 })]);
     raidReturn(s, s.dragon.raid!.until, () => 0.999);
-    expect([s.runed, s.gear]).toEqual([3, 5]);
+    expect(s.gear).toEqual(gear({ iron: 5, adamantite: 3 }));
   });
 });
 
@@ -212,11 +214,11 @@ describe('the Watch and the stair', () => {
     expect(s.crews.watch).toBe(5);
   });
 
-  it('saves keep runed kit and the next deep raid', () => {
+  it('saves keep adamantite gear and the next deep raid', () => {
     const s = deep(1);
-    s.runed = 4;
+    s.gear.adamantite = 4;
     s.deepRaid = { at: 123, warned: true };
     const b = normalize(JSON.parse(JSON.stringify(s)), T0);
-    expect([b.runed, b.deepRaid]).toEqual([4, { at: 123, warned: true }]);
+    expect([b.gear.adamantite, b.deepRaid]).toEqual([4, { at: 123, warned: true }]);
   });
 });

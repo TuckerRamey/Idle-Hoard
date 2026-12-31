@@ -6,7 +6,7 @@ import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { GEMS, METALS, resourceDef, type TargetDef, targetDef, TARGETS } from '../game/data';
 import { deepPlaces } from '../game/depths';
-import { depthOf } from '../game/state';
+import { countGear, depthOf, GRADES } from '../game/state';
 import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
 import { adultGrow, garnishOn, garnishPerDay, growRate } from '../game/dragon-step';
 import { unlocked } from '../game/research';
@@ -23,10 +23,9 @@ import {
   raidOdds,
   raidPower,
   raidsOpen,
-  runedSent,
   spareForRaid,
   trainedSent,
-  gearedSent,
+  gearSent,
   rebuildHours,
   resultWords,
   sendRaid,
@@ -35,11 +34,12 @@ import {
   tripHours,
   winsAt,
 } from '../game/raids';
-import { toMend } from '../game/craft';
+import { recipeKnown } from '../game/alloys';
+import { raidDust, toMend } from '../game/craft';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
-import { strengthWords } from './strength';
+import { gearList, strengthWords } from './strength';
 
 export class DragonView {
   private facts = $('#dragon-facts');
@@ -169,18 +169,16 @@ export class DragonView {
     const n = this.n;
     setHidden(this.strength, !open || !n);
     if (!open || !n) return;
-    const geared = gearedSent(s, n);
-    const runed = runedSent(s, geared);
-    const iron = geared - runed;
+    const gear = gearSent(s, n);
+    const geared = countGear(gear);
     const trained = trainedSent(s, n);
     const wear = [
-      runed ? `${formatNumber(runed)} in runed gear` : '',
-      iron ? `${formatNumber(iron)} in iron gear` : '',
+      ...GRADES.filter((g) => gear[g]).map((g) => `${formatNumber(gear[g])} in ${g} gear`),
       geared < n ? `${formatNumber(n - geared)} without gear` : '',
     ].filter(Boolean);
     setText(
       this.strength,
-      `Going: ${wear.join(', ')}${trained ? `; ${formatNumber(trained)} trained` : ''}. ${strengthWords(s, { n, runed, iron, trained }, { one: 'Each one', best: 'The best of them' })}`,
+      `Going: ${wear.join(', ')}${trained ? `; ${formatNumber(trained)} trained` : ''}. ${strengthWords(s, { n, gear, trained }, { one: 'Each one', best: 'The best of them' })}`,
     );
   }
 
@@ -268,12 +266,14 @@ export class DragonView {
     const o = raidOdds(s, t, this.n);
     const blocked = raidBlocked(s, t, now);
     const w = winsAt(s, t.id);
+    const dust = raidDust(s, t);
+    const A = TUNING.alloys;
     const loot = Object.entries(targetLoot(s, t))
       .map(([k, n]) => `${formatNumber(n ?? 0)} ${LOOT_WORDS[k] ?? k}`)
       .join(', ');
     setText(
       li.querySelector('.loot')!,
-      `${loot}. ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
+      `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
     );
     const def = targetPower(s, t);
     const losses = this.n
@@ -308,13 +308,13 @@ export class DragonView {
   }
 }
 
-/** The gear there is for a raid: "81 sets ready, 21 of them runed; 12 being mended; the Watch keeps 5". */
+/** The gear there is for a raid: "81 sets ready (21 adamantite, 60 iron), the best worn first; 12 being mended; the Watch keeps 5". */
 function gearWords(s: GameState): string {
   const spare = spareForRaid(s);
-  const n = spare.runed + spare.iron;
+  const n = countGear(spare.gear);
   const mend = toMend(s);
   return [
-    `${formatNumber(n)} set${n === 1 ? '' : 's'} ready${spare.runed ? `, ${formatNumber(spare.runed)} of them runed and worn first` : ''}`,
+    `${formatNumber(n)} set${n === 1 ? '' : 's'} ready${n > spare.gear.iron ? ` (${gearList(spare.gear)}), the best worn first` : ''}`,
     mend ? `${formatNumber(mend)} being mended` : '',
     spare.kept ? `the Watch keeps ${formatNumber(spare.kept)} more` : '',
   ]
@@ -327,7 +327,7 @@ const LOOT_WORDS: Record<string, string> = {
   wood: 'mushroom wood',
   oil: 'lantern oil',
   eggs: "kobold eggs (they hatch once there's a bed)",
-  arms: 'sets of giant-forged arms (they fight as runed kit)',
+  arms: 'sets of giant-forged arms (as good as adamantite)',
 };
 
 /** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */

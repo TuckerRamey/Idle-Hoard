@@ -1,5 +1,5 @@
 import { TARGETS } from '../src/game/data';
-import { newGame, type GameState } from '../src/game/state';
+import { type GameState, type Gear, newGame, noGear } from '../src/game/state';
 
 export const T0 = 1_700_000_000_000;
 export const H = 3_600_000;
@@ -21,4 +21,9 @@ export function hatched(s: GameState, size = 10): GameState {
   s.dragon.hatchedAt = s.lastTick;
   s.dragon.size = size;
   return s;
+}
+
+/** Sets of war gear, with none of any grade not named. */
+export function gear(some: Partial<Gear> = {}): Gear {
+  return { ...noGear(), ...some };
 }

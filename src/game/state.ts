@@ -117,6 +117,32 @@ export interface CraftLineState {
   work: number;
 }
 
+/** The grades of war gear, best first. */
+export const GRADES = ['adamantite', 'mithril', 'iron'] as const;
+export type Grade = (typeof GRADES)[number];
+/** The grades that take dust and the dragon's fire, best first. */
+export const ALLOYS = ['adamantite', 'mithril'] as const;
+export type Alloy = (typeof ALLOYS)[number];
+/** Sets of war gear, by grade. */
+export type Gear = Record<Grade, number>;
+
+export function noGear(): Gear {
+  return { iron: 0, mithril: 0, adamantite: 0 };
+}
+
+export function countGear(g: Gear): number {
+  return g.iron + g.mithril + g.adamantite;
+}
+
+/** The pile in the lair: stacked by the makers, breathed on by the dragon, then beaten into gear. */
+export interface PileState {
+  metal: Alloy;
+  sets: number;
+  stage: 'stack' | 'fire' | 'beat';
+  /** Hours of dragon's breath it still needs. */
+  fire: number;
+}
+
 export interface CraftState {
   /** The line made first. */
   star: CraftLine;
@@ -125,11 +151,21 @@ export interface CraftState {
   reserve: number;
   /** The biggest band sent raiding this run. */
   band: number;
+  /** Dust for each special metal, as the sets it's enough for. */
+  dust: Record<Alloy, number>;
+  pile: PileState | null;
 }
 
 export function newCraft(): CraftState {
   const line = (): CraftLineState => ({ on: true, auto: true, keep: 0, work: 0 });
-  return { star: 'kits', lines: { kits: line(), gear: line() }, reserve: TUNING.craft.reserveStart, band: 0 };
+  return {
+    star: 'kits',
+    lines: { kits: line(), gear: line() },
+    reserve: TUNING.craft.reserveStart,
+    band: 0,
+    dust: { mithril: 0, adamantite: 0 },
+    pile: null,
+  };
 }
 
 export interface RaidState {
@@ -139,8 +175,8 @@ export interface RaidState {
   /** Kobolds who went, and how many of them had gear. */
   sent: number;
   geared: number;
-  /** How many of the geared wore runed kit. */
-  runed?: number;
+  /** The gear they wore, by grade (`geared` in all). */
+  gear: Gear;
   /** How many who went were trained in the pit. */
   trained?: number;
   /** Fixed when it set out, so what happens matches what was shown. */
@@ -525,14 +561,12 @@ export interface GameState {
   eggs: number;
   /** Lantern oil, in the Depths. */
   oil: number;
-  /** Iron sets of war gear, ready to wear. */
-  gear: number;
-  /** Sets of runed kit (and giant-forged arms), ready to wear, worn before iron. */
-  runed: number;
+  /** Sets of war gear ready to wear. The best are worn first. */
+  gear: Gear;
   /** The Depths: when something next comes up out of the dark, and whether the drums have been heard. */
   deepRaid: { at: number; warned: boolean };
   /** Gear damaged in a fight, by grade: it sits out until the makers mend it. `work` is maker-hours into the next mend. */
-  mending: { gear: number; runed: number; work: number };
+  mending: { sets: Gear; work: number };
   /** Kobolds the training pit has trained: they fight ×combat.trained as hard. */
   trained: number;
   /** The warren has reached TUNING.newRooms.clutchAt kobolds this run: kobolds lay eggs of their own, and the nursery can be built. */
@@ -632,9 +666,8 @@ export function newGame(now: number): GameState {
     kits: 0,
     eggs: 0,
     oil: 0,
-    gear: 0,
-    runed: 0,
-    mending: { gear: 0, runed: 0, work: 0 },
+    gear: noGear(),
+    mending: { sets: noGear(), work: 0 },
     deepRaid: { at: 0, warned: false },
     trained: 0,
     clutch: false,

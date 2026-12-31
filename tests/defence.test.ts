@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { crusadeArmy, defendHome, dragonHome, homeDefence, homeLossSeverity, hoardFury } from '../src/game/defence';
 import { dragonPower, raidBoost } from '../src/game/raids';
 import { TUNING } from '../src/game/tuning';
-import { game, H, hatched, T0 } from './helpers';
+import { gear, game, H, hatched, T0 } from './helpers';
 
 const C = TUNING.combat;
 
@@ -20,13 +20,13 @@ describe('defence at home (plans/combat.md step 2)', () => {
   it('idle kobolds fight at ×1 with their kit; guards at ×2 get the kit first', () => {
     const s = hatched(game(), 100);
     s.idle = 10;
-    s.gear = 0;
+    s.gear.iron = 0;
     const b = raidBoost(s);
     expect(homeDefence(s, T0, 0).idle).toBeCloseTo(10 * b);
-    s.gear = 5;
+    s.gear.iron = 5;
     const d = homeDefence(s, T0, 5);
-    expect(d.guardKit).toBe(5);
-    expect(d.idleKit).toBe(0);
+    expect(d.guardGear).toEqual(gear({ iron: 5 }));
+    expect(d.idleGear).toEqual(gear());
     expect(d.watch).toBeCloseTo(5 * C.kit.iron * C.watch * b);
   });
 
