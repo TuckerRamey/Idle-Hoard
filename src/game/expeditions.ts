@@ -23,6 +23,7 @@ import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import { deepFears, depthDanger, seamSize, seamSpeed, stairStep } from './depths';
 import { depthOf } from './state';
 import type { Discovery, GameState, NamedKobold } from './state';
+import { snoop } from './snoop';
 import { reachTerror, terrorCost, terrorNow, terrorPlaces, terrorRichness, terrorWeight } from './terrors';
 import { aOrAn } from './words';
 import { TUNING } from './tuning';
@@ -35,9 +36,9 @@ export function pointsForNext(state: GameState): number {
 }
 
 /** How much richer the next discovery is than a first one: finds are richer the further out the explorers are, plus research and the Prospector. */
-export function findSize(state: GameState): number {
+export function findSize(state: GameState, terror = terrorNow(state).n): number {
   return (
-    terrorRichness(terrorNow(state).n) *
+    terrorRichness(terror) *
     mult(state, 'findSize') *
     (1 + TUNING.perk.prospector * perkCount(state, roomFor(state, 'expedition'), 'prospector'))
   );
@@ -70,8 +71,13 @@ function roll(lo: number, hi: number, rand: () => number) {
  * work at its own rate (deep exploring, the Depths' rich seams) is made
  * richer still, so it holds just as much but empties in that time.
  */
-export function rollFind(state: GameState, kind: DiscoveryKind, rand: () => number): { amount: number; rich: number } {
-  const rich = findSize(state);
+export function rollFind(
+  state: GameState,
+  kind: DiscoveryKind,
+  rand: () => number,
+  size = findSize(state),
+): { amount: number; rich: number } {
+  const rich = size;
   const amount =
     roll(kind.amount[0], kind.amount[1], rand) * (unlocked(state, 'deep') ? 2 : 1) * (isSeam(kind.id) ? seamSize(state) : 1) * rich;
   const hours = amount / (kind.rate * rich);
@@ -199,6 +205,33 @@ export function plantDiscovery(state: GameState, kindId: string, t: number, rand
   return { name, amount };
 }
 
+/** A guarded vein the dragon has won, in terror `n`: richer than the others there, and kept however many places are open. */
+export function plantVein(
+  state: GameState,
+  kindId: string,
+  n: number,
+  t: number,
+  rand: () => number,
+): { name: string; amount: number } | null {
+  const kind = discoveryKind(kindId);
+  if (!kind) return null;
+  const { amount, rich } = rollFind(state, kind, rand, findSize(state, n) * TUNING.guarded.veinRich);
+  const name = `Rich ${lc(kind.name)} ${pick(terrorPlaces(n), rand)}`;
+  state.discoveries.push({
+    id: state.nextDiscoveryId++,
+    kind: kind.id,
+    name,
+    left: amount,
+    total: amount,
+    danger: roll(kind.danger[0], kind.danger[1], rand) * (unlocked(state, 'deep') ? 1.5 : 1),
+    n: 0,
+    foundAt: t,
+    deathAcc: 0,
+    rich,
+  });
+  return { name, amount };
+}
+
 /** A random gem, cheap ones commonest. */
 export function randomGem(rand: () => number) {
   let i = 0;
@@ -235,13 +268,19 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
   if (stair) out.lines.push(stair);
   while (state.explore.points >= pointsForNext(state)) {
     state.explore.points -= pointsForNext(state);
-    const before = terrorNow(state).n;
+    const before = terrorNow(state);
+    const found = state.explore.found;
     const d = discover(state, t, rand);
     if (!d) break;
     out.lines.push(d.line);
     out.found.push(d.kind);
+    // a find left be isn't counted, and nobody goes snooping round it
+    if (state.explore.found > found) {
+      const secret = snoop(state, before.n, before.size - before.found, kindsOpen(state), rand);
+      if (secret) out.lines.push(secret);
+    }
     const n = terrorNow(state).n;
-    if (n > before) out.lines.push(...reachTerror(state, n, t));
+    if (n > before.n) out.lines.push(...reachTerror(state, n, t));
     const site = rollSite(state, t, rand);
     if (site) out.lines.push(site);
   }
@@ -259,7 +298,8 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
   return out;
 }
 
-function expeditionOddity(state: GameState, t: number, rand: () => number): string | null {
+/** An oddity from out there, with any page it brings. Null when there are none left to find. */
+export function expeditionOddity(state: GameState, t: number, rand: () => number): string | null {
   const pool = ODDITIES.filter((o) => o.expedition && (o.stacks || !state.oddities[o.id]));
   if (!pool.length) return null;
   const o = pick(pool, rand);

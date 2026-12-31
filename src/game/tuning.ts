@@ -304,6 +304,25 @@ export const TUNING = {
   terrorFinds: 4,
   /** How much more (or less) often a kind of find turns up, each terror further out. Kinds not here stay the same. */
   terrorOdds: { 'copper-seam': 0.8, 'platinum-seam': 1.15, 'gem-vein': 1.15 } as Record<string, number>,
+  /** Guarded places: the secrets snooped out in each terror, taken by raids (plans/exploration.md). */
+  guarded: {
+    /** Every terror hides one; this is the chance of a second. */
+    second: 0.5,
+    /** The guards' strength in the first terror, and how many times stronger a terror further out. */
+    power: 150,
+    powerRise: 1.8,
+    /** Hours there and back in the first terror, and how many more each one out. */
+    hours: 1.5,
+    hoursRise: 0.5,
+    /** An artifact's worth in the first terror, about an average seam's. It rises as finds do (terrorGrowth). */
+    artifactWorth: 20_000,
+    /** Research points in the first terror's ruin (about 23 hours of one researcher). They rise as the guards do. */
+    ruinResearch: 30,
+    /** Chance a ruin also has an oddity. */
+    ruinOddity: 0.4,
+    /** A guarded vein is this many times richer than others in its terror. */
+    veinRich: 3,
+  },
   /** Most discoveries open at once. Each find is its own place (no merging since 9 Dec). */
   maxDiscoveries: 12,
   /**

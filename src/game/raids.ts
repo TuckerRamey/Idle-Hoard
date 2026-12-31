@@ -25,6 +25,8 @@ import { bringDust } from './craft';
 import { HOUR, TUNING } from './tuning';
 import { deepScale, reachBlocked, relicMight } from './depths';
 import { nth, pick } from './dice';
+import { takeGuarded } from './guarded';
+import { guardedTargets } from './snoop';
 
 // ---------- places found ----------
 
@@ -377,6 +379,11 @@ export function rebuildHours(state: GameState, target: TargetDef): number {
   return target.hours * R.rebuildPerTripHour * R.rebuildGrowth ** winsAt(state, target.id);
 }
 
+/** A place by its id: a settlement, a deep place, or a guarded place the explorers found this run. */
+export function raidTarget(state: GameState, id: string): TargetDef | undefined {
+  return targetDef(id) ?? guardedTargets(state).find((x) => x.id === id);
+}
+
 /** Why a place can't be raided right now, or null if it can. */
 export function raidBlocked(state: GameState, target: TargetDef, t: number): string | null {
   const d = state.dragon;
@@ -394,7 +401,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
 
 /** Send the dragon, with `sent` kobolds from Idle. */
 export function sendRaid(state: GameState, id: string, sent: number, t: number): boolean {
-  const target = targetDef(id);
+  const target = raidTarget(state, id);
   if (!target || raidBlocked(state, target, t)) return false;
   const n = Math.max(0, Math.min(Math.floor(sent), state.idle));
   const o = raidOdds(state, target, n);
@@ -425,7 +432,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const raid = state.dragon.raid;
   if (!raid) return out;
   state.dragon.raid = null;
-  const target = targetDef(raid.target) ?? nth(TARGETS, 0);
+  const target = raidTarget(state, raid.target) ?? nth(TARGETS, 0);
   // luck: the roll decides the win (at the chance shown when it set out) and how wide the margin was
   const q = rand();
   const won = q < raid.chance;
@@ -463,6 +470,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
+  const place = target.guarded ? { place: target.name } : {};
   const mended = damaged ? { damaged } : {};
   const losses = lost
     ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.`
@@ -470,16 +478,22 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
       ? ` All ${raid.sent} kobolds came home.`
       : '';
   if (won) {
-    const loot = takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
+    const held = target.guarded ? takeGuarded(state, target.guarded, t, rand) : null;
+    const loot = held ? held.loot : takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
     state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
     state.dragon.restUntil = t + TUNING.raidRestHours * HOUR * 1000;
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
-    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended };
+    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended, ...place };
     out.lines.push(
       `${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}${mendingWords(damaged)}`,
     );
+    // a guarded place is taken once and for all: nothing to rebuild, and no way on from there
+    if (held) {
+      out.lines.push(...held.lines);
+      return out;
+    }
     const knew = state.legacy.beaten.includes(TUNING.alloys.mithrilFrom);
     out.lines.push(...noteRaidWin(state, target.id, t));
     if (!knew && target.id === TUNING.alloys.mithrilFrom) out.lines.push(MITHRIL_LEARNED);
@@ -488,7 +502,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
     const hurt = margin < C.hurtBelow;
-    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended };
+    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended, ...place };
     state.dragon.restUntil =
       t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(

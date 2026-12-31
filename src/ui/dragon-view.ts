@@ -37,6 +37,9 @@ import {
 import { recipeKnown } from '../game/alloys';
 import { raidDust, toMend } from '../game/craft';
 import { TUNING } from '../game/tuning';
+import { guardedHolds } from '../game/guarded';
+import { guardedTargets } from '../game/snoop';
+import { terrorName } from '../game/terrors';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { gearList, strengthWords } from './strength';
@@ -157,7 +160,7 @@ export class DragonView {
     this.lastRaid(now);
     syncList(
       this.list,
-      open ? (depthOf(s) ? deepPlaces(s) : foundPlaces(s)) : [],
+      open ? [...guardedTargets(s), ...(depthOf(s) ? deepPlaces(s) : foundPlaces(s))] : [],
       (t) => t.id,
       (t) => this.row(t),
       (el, t) => this.fill(el, t, now),
@@ -218,7 +221,7 @@ export class DragonView {
     const r = this.getState().dragon.lastRaid;
     setHidden(this.last, !r);
     if (!r) return;
-    const place = targetDef(r.target)?.name ?? 'somewhere';
+    const place = r.place ?? targetDef(r.target)?.name ?? 'somewhere';
     const ago = Math.max(0, now - r.at) / 1000;
     const head = `Last raid: ${r.won ? 'won' : 'lost'}`;
     const where = `${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}`;
@@ -273,7 +276,9 @@ export class DragonView {
       .join(', ');
     setText(
       li.querySelector('.loot')!,
-      `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
+      t.guarded
+        ? `Snooped out in ${terrorName(t.guarded.terror)}. ${guardedHolds(t.guarded)}. ${formatHours(tripHours(s, t) * 3600)} there and back.`
+        : `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
     );
     const def = targetPower(s, t);
     const losses = this.n

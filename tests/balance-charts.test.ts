@@ -25,6 +25,8 @@ import { projectCost, RESEARCH, STARTING_TREE, tierOf } from '../src/game/resear
 import { newGame } from '../src/game/state';
 import { bestFocuses, focusOutput } from '../src/game/colonies';
 import { FOCUSES, SITE_KINDS } from '../src/game/colony-sites';
+import { artifactWorth, ruinPoints } from '../src/game/guarded';
+import { guardPower } from '../src/game/snoop';
 import { terrorCost, terrorName, terrorRichness, terrorSize, terrorWeight } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
@@ -1001,6 +1003,36 @@ export function balanceData() {
   };
   const byTerror = (rise: number) => (f: number) =>
     TUNING.discoveryPoints * rise ** Math.floor(Math.sqrt((f - 1) / TUNING.terrorFinds) + 1e-9);
+  // guarded places: their strength beside the settlements', and what they hold. The dragon size is the one that matches the
+  // guards on its own, with no kobolds or boosts, and the hoard is what a dragon that size needs.
+  const dragonFor = (m: number) => {
+    let s = TUNING.raidSize;
+    while (dragonMight(s) < m && s < 5000) s += 1;
+    return s;
+  };
+  const guardRows = range(1, NT, 1).map((n) => {
+    const p = guardPower(n);
+    const size = dragonFor(p);
+    const near = [...TARGETS].reverse().find((t) => t.power <= p) ?? TARGETS[0]!;
+    return {
+      n,
+      power: p,
+      near: `${near.name} (${near.power.toLocaleString('en-US')})`,
+      size,
+      artifact: artifactWorth(n),
+      share: round((artifactWorth(n) / hoardNeed(size)) * 100, 1),
+      ruin: ruinPoints(n),
+      vein: round(mid(cu) * terrorRichness(n) * TUNING.guarded.veinRich),
+    };
+  });
+  const flat = (p: number) => range(1, NT, 1).map((n) => [n, p]);
+  const guardSets = [
+    { label: 'Guards', pts: guardRows.map((r) => [r.n, r.power]) },
+    ...['village', 'dwarf-hold', 'walled-city'].map((id) => {
+      const t = TARGETS.find((x) => x.id === id)!;
+      return { label: t.name, pts: flat(t.power) };
+    }),
+  ];
   const finds = {
     rows: terrorRows,
     sets: [
@@ -1012,6 +1044,9 @@ export function balanceData() {
     caches: [] as { size: number; amount: number }[],
     explorers: EXPLORERS,
     work: [round(findWork(1)), round(findWork(NT))],
+    guards: guardRows,
+    guardSets,
+    guardedTuning: TUNING.guarded,
     odds: DISCOVERY_KINDS.filter((k) => !k.cache).map((k) => ({
       label: k.name,
       pts: range(1, NT, 1).map((n) => [n, round(oddsAt(n).find((o) => o.k === k)!.share * 100, 1)]),

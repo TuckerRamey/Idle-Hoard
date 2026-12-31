@@ -2,11 +2,14 @@
 // discoveries kobolds can be sent to work.
 
 import { roomFor } from '../game/rooms';
-import { discoveryKind, GEMS, type ResourceId } from '../game/data';
+import { discoveryKind, GEMS, type ResourceId, type TargetDef } from '../game/data';
 import { ODDITIES } from '../game/oddities';
 import { roomOutput, food, lairFree } from '../game/economy';
 import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
+import { guardedHolds } from '../game/guarded';
+import { raidPower, raidsOpen } from '../game/raids';
+import { guardedTargets } from '../game/snoop';
 import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
 import type { Discovery, GameState } from '../game/state';
@@ -23,6 +26,9 @@ export class ExpeditionsView {
   private terrorBar = $('#terror-bar');
   private terrorLine = $('#terror-line');
   private line = $('#explore-line');
+  private secretsBox = $('#secrets-box');
+  private secretsLine = $('#secrets-line');
+  private secrets = $('#secrets');
   private list = $('#discoveries');
   private empty = $('#disc-empty');
   private broughtBox = $('#brought-box');
@@ -38,6 +44,7 @@ export class ExpeditionsView {
   constructor(
     private getState: () => GameState,
     private onChange: () => void,
+    private toRaids: () => void,
   ) {
     stepPicker($('#disc-step'));
     for (const b of this.carryBtns)
@@ -65,6 +72,7 @@ export class ExpeditionsView {
         : 'Nobody is exploring. Put kobolds in the expedition room.',
     );
     this.showTerror(s);
+    this.showSecrets(s);
     this.wayDown(s);
     setHidden(this.empty, s.discoveries.length > 0);
     syncList(
@@ -86,6 +94,41 @@ export class ExpeditionsView {
       this.terrorLine,
       `${t.found} of ${t.size} found. Each find here takes ${pointsForNext(s).toFixed(1)} exploring points. Further from home there is more to find, and each find takes longer and is richer, with less copper among them.${full ? ` The warren is keeping track of ${TUNING.maxDiscoveries} places, which is all it can, so new ones are left be until one is worked out.` : ''}`,
     );
+  }
+
+  /** Guarded places waiting to be raided, each with what it holds and how strong its guards are. */
+  private showSecrets(s: GameState) {
+    const list = guardedTargets(s);
+    const here = s.explore.secrets;
+    const n = here && here.terror === terrorNow(s).n ? here.found : 0;
+    setHidden(this.secretsBox, !list.length);
+    setText(
+      this.secretsLine,
+      `${n ? `${n} snooped out in this terror so far. ` : ''}Each is guarded, and the dragon has to take it in a raid${raidsOpen(s) ? '' : `, once it reaches ${TUNING.raidSize} paces`}.`,
+    );
+    syncList(
+      this.secrets,
+      list,
+      (t) => t.id,
+      (t) => this.secretRow(t),
+      (el, t) => {
+        setText(el.querySelector('.desc')!, `${guardedHolds(t.guarded!)}.`);
+        setText(
+          el.querySelector('.sub')!,
+          `Guards: ${formatNumber(t.power)}. ${s.dragon.raid?.target === t.id ? 'The dragon is there now.' : `The dragon and every idle kobold: ${formatNumber(raidPower(s, s.idle))}.`}`,
+        );
+        setHidden(el.querySelector('.go')!, !raidsOpen(s));
+      },
+    );
+  }
+
+  private secretRow(t: TargetDef): HTMLElement {
+    const li = html(
+      `<li><div class="row-main"><div><b></b></div><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Plan raid</button></li>`,
+    );
+    li.querySelector('b')!.textContent = t.name;
+    li.querySelector('.go')!.addEventListener('click', () => this.toRaids());
+    return li;
   }
 
   /** In the Depths: the next stair, the depth's goal, and what moving down would carry. */
@@ -166,6 +209,7 @@ export class ExpeditionsView {
       );
     const gems = GEMS.filter((g) => (s.gems[g.id] ?? 0) > 0);
     if (gems.length) lines.push(`Gems: ${gems.map((g) => `${s.gems[g.id]} ${g.name.toLowerCase()}`).join(', ')}.`);
+    if (s.artifacts.length) lines.push(`Artifacts: ${s.artifacts.map((a) => `${a.name} (${formatNumber(a.worth)})`).join('; ')}.`);
     const odd = ODDITIES.flatMap((o) => {
       const rec = o.expedition ? s.oddities[o.id] : undefined;
       return rec ? [o.stacks ? `${o.name.toLowerCase()} ×${rec.count}` : o.name.charAt(0).toLowerCase() + o.name.slice(1)] : [];

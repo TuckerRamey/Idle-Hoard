@@ -7,6 +7,7 @@
 
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
 import { bandOf, BANDS, depthDanger, depthDone, digDepthRooms } from './depths';
+import { guardedTarget } from './snoop';
 import { depthOf } from './state';
 import { fits, population, settle, working } from './rooms';
 import { recordDeath } from './fears';
@@ -68,6 +69,11 @@ export function carryPlan(state: GameState): CarryPlan {
     if (it.kind === 'metal') plan.metals[it.id as ResourceId] = take;
     else plan.gems[it.id] = take;
   }
+  // artifacts always come: the kobolds would sooner leave the Chief
+  for (const a of state.artifacts) {
+    plan.hoard += a.worth;
+    plan.worth += a.worth;
+  }
   // stores: the share of the kobolds' load, plus whatever the hoard left over, in proportion to what's held
   const room = l.kobolds * share + left;
   const held = STORES.reduce((a, r) => a + state.res[r] * storeWeight(r), 0);
@@ -107,6 +113,9 @@ export function moveDown(state: GameState, t: number): string[] {
   state.discoveries = [];
   state.explore.found = 0;
   state.explore.points = 0;
+  // so do the guarded places, but for one the dragon is at right now
+  state.explore.guarded = state.explore.guarded.filter((g) => state.dragon.raid?.target === guardedTarget(g).id);
+  state.explore.secrets = null;
   // the work rooms are dug fresh, the crowd in them goes on digging
   const crews = { ...state.crews };
   const from = depthOf(state);

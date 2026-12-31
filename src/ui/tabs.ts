@@ -27,7 +27,7 @@ function newsKey(s: GameState, tab: TabId): string {
     case 'research':
       return `${researchOpen(s)}|${s.research.done.length}|${s.research.current ? '' : 'idle'}`;
     case 'expeditions':
-      return `${s.discoveries.map((d) => d.id).join()}|${s.colonies.sites.length}`;
+      return `${s.discoveries.map((d) => d.id).join()}|${s.colonies.sites.length}|${s.explore.guarded.length}`;
     case 'dragon':
       return `${raidsOpen(s)}|${s.dragon.raid ? 'away' : 'home'}`;
     case 'kobolds':
