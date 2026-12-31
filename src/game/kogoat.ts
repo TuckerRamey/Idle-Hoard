@@ -1,10 +1,10 @@
 // The Kogoat. A lost goat that wanders in (from the second run on) and is
 // made an honorary kobold. From the run after it's found it comes along to
 // every new warren by itself, takes no keepsake slot, and begins behaving
-// oddly: it keeps a pile of its own in a corner of the lair, wanders from room
-// to room, and after each hidden secret buries itself in its pile and comes
-// out changed. Each change unlocks the next metal for its pile and one more
-// encounter only it can cause. No encounter ever wins a raid or changes raid
+// oddly: it takes a share of the metal and gems that come in for a pile of its
+// own in a corner of the lair, wanders from room to room, and after each hidden
+// secret buries itself in its pile and comes out changed. After each change it
+// leaves that metal alone, and there's one more encounter only it can cause. No encounter ever wins a raid or changes raid
 // odds. Nothing here is the player's to control.
 
 import { nth, must } from './dice';
@@ -15,6 +15,7 @@ import { TUNING } from './tuning';
 
 export const K = TUNING.kogoat;
 export const METALS = ['copper', 'silver', 'gold', 'platinum'] as const;
+export type Metal = (typeof METALS)[number];
 /** What it buries itself in, burial by burial. */
 export const BURIALS = ['copper', 'silver', 'gold', 'platinum', 'gems', 'sand'] as const;
 
@@ -116,12 +117,62 @@ export function kogoatText(state: GameState): string {
   const all = Math.round((kogoatAll(state) - 1) * 100);
   const form = e > 0 ? nth(FORMS, Math.min(FORMS.length, e) - 1) : null;
   const base = form ? `${form.looks} ${form.now}` : 'A lost goat, now an honorary kobold. Morale is up.';
-  return `${base} Everything +${all}%.${kogoatActive(state) ? ' It came along by itself. Nobody packed it.' : ''}`;
+  const takes = pileKinds(state);
+  const cut = takes.length ? ` It takes ${Math.round(K.takeShare * 100)}% of the ${listed(takes)} that come in for its own pile.` : '';
+  return `${base} Everything +${all}%.${kogoatActive(state) ? ` It came along by itself. Nobody packed it.${cut}` : ''}`;
 }
 
 /** Everything better while it's on the shelf, more with each burial. */
 export function kogoatAll(state: GameState): number {
   return state.oddities.kogoat ? 1 + K.allBase + K.allPer * state.legacy.kogoat.evolution : 1;
+}
+
+/** What its pile can be made of: the metals, then gems. */
+export const PILE_KINDS = [...METALS, 'gems'] as const;
+export type PileKind = (typeof PILE_KINDS)[number];
+
+/** Does it take a share of this as it comes in? Until it has buried itself in it, all of them at once. */
+export function collects(state: GameState, kind: PileKind): boolean {
+  const done = state.legacy.kogoat.evolution + (state.kogoat.buriedUntil > 0 ? 1 : 0);
+  return PILE_KINDS.indexOf(kind) >= done && kogoatActive(state);
+}
+
+/** Everything it takes a share of now. */
+export function pileKinds(state: GameState): PileKind[] {
+  return PILE_KINDS.filter((k) => collects(state, k));
+}
+
+/** The share of a metal coming in that reaches the hoard. */
+export function hoardShare(state: GameState, metal: Metal): number {
+  return collects(state, metal) ? 1 - K.takeShare : 1;
+}
+
+/** `n` pieces of a metal come in: its share goes on its pile. Returns what's left for the hoard. */
+export function skimMetal(state: GameState, metal: Metal, n: number): number {
+  const left = n * hoardShare(state, metal);
+  state.legacy.kogoat.pile[metal] += n - left;
+  return left;
+}
+
+/**
+ * A gem comes in. Its share of gems is counted by worth, and it takes a whole
+ * gem once it's owed that much, so it never gets ahead of its share. True if
+ * it took this one.
+ */
+export function skimGem(state: GameState, id: string): boolean {
+  if (!collects(state, 'gems')) return false;
+  const leg = state.legacy.kogoat;
+  const value = GEMS.find((g) => g.id === id)?.value ?? 0;
+  leg.gemsOwed += value * K.takeShare;
+  if (leg.gemsOwed < value - 1e-6) return false;
+  leg.gemsOwed = Math.max(0, leg.gemsOwed - value);
+  leg.pile.gems[id] = (leg.pile.gems[id] ?? 0) + 1;
+  return true;
+}
+
+/** "copper, silver and gems". */
+export function listed(kinds: readonly string[]): string {
+  return kinds.length < 2 ? kinds.join('') : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`;
 }
 
 export function pileGems(state: GameState): number {
@@ -136,12 +187,18 @@ export function pilePaces(state: GameState): number {
   return (p.copper + p.silver + p.gold + p.platinum) / TUNING.hoardSpace.piecesPerPace + pileGems(state) / TUNING.hoardSpace.gemsPerPace;
 }
 
+/** The worth of the gems in its pile. */
+export function pileGemWorth(state: GameState): number {
+  const { gems } = state.legacy.kogoat.pile;
+  let g = 0;
+  for (const x of GEMS) g += (gems[x.id] ?? 0) * x.value;
+  return g;
+}
+
 /** Its pile's worth in copper (not hoard worth). */
 export function pileWorth(state: GameState): number {
   const p = state.legacy.kogoat.pile;
-  let g = 0;
-  for (const x of GEMS) g += (p.gems[x.id] ?? 0) * x.value;
-  return p.copper + p.silver * 10 + p.gold * 100 + p.platinum * 1_000 + g;
+  return p.copper + p.silver * 10 + p.gold * 100 + p.platinum * 1_000 + pileGemWorth(state);
 }
 
 /** Kobolds come to look at the pile too. */
@@ -174,12 +231,8 @@ export function emerge(state: GameState): string[] {
   leg.evolution += 1;
   const f = nth(FORMS, leg.evolution - 1);
   if (leg.evolution >= 2) state.kogoat.stare = 1;
-  const next =
-    leg.evolution < METALS.length + 1
-      ? leg.evolution < METALS.length
-        ? ` Its pile collects ${METALS[leg.evolution]} now.`
-        : ' Its pile collects gems now.'
-      : '';
+  const had = PILE_KINDS[leg.evolution - 1];
+  const next = had ? ` It has had enough ${had}, and leaves what comes in alone now.` : '';
   return [`The Kogoat came out of its pile changed: ${f.name.charAt(0).toLowerCase() + f.name.slice(1)}. ${f.looks} ${f.now}${next}`];
 }
 

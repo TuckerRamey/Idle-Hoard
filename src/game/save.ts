@@ -24,6 +24,11 @@ import { CHALLENGES, HEIRLOOMS, MILESTONES } from './heirlooms';
 import { snapReserve } from './craft';
 import { TUNING } from './tuning';
 import {
+  ALLOYS,
+  countGear,
+  type Gear,
+  GRADES,
+  noGear,
   CHRONICLE_MAX,
   emptyRes,
   newGame,
@@ -505,6 +510,7 @@ function normalizeKogoatLegacy(v: unknown): Legacy['kogoat'] {
       platinum: Math.max(0, num(p.platinum, 0)),
       gems: normalizeCounts(p.gems),
     },
+    gemsOwed: Math.max(0, num(k.gemsOwed, 0)),
   };
 }
 
@@ -594,22 +600,49 @@ function normalizeCraft(v: unknown, dragon: DragonState): CraftState {
       on: l.on !== false,
       auto: l.auto !== false,
       keep: Math.min(TUNING.craft.keepMax, Math.floor(num(l.keep, 0))),
-      work: Math.min(TUNING.craft.hours.runed, num(l.work, 0)),
+      work: Math.min(TUNING.craft.hours.adamantite, num(l.work, 0)),
     };
   }
-  if (bench) out.lines[out.star].work = Math.min(1, num(c.progress, 0)) * TUNING.craft.hours[out.star];
+  if (bench) out.lines[out.star].work = Math.min(1, num(c.progress, 0)) * TUNING.craft.hours[out.star === 'gear' ? 'iron' : 'kits'];
   out.reserve = snapReserve(num(c.reserve, out.reserve));
   // the bench never kept count of the biggest band: the last one is the best guess
   out.band = Math.floor(num(c.band, Math.max(dragon.lastRaid?.sent ?? 0, dragon.raid?.sent ?? 0)));
+  for (const m of ALLOYS) out.dust[m] = Math.floor(num(obj(c.dust)[m], 0));
+  const p = obj(c.pile);
+  if (oneOf(ALLOYS, p.metal) && oneOf(PILE_STAGES, p.stage))
+    out.pile = {
+      metal: p.metal,
+      sets: Math.floor(num(p.sets, 0)),
+      stage: p.stage,
+      fire: Math.min(TUNING.alloys.fireHours, num(p.fire, 0)),
+    };
   return out;
+}
+
+const PILE_STAGES = ['stack', 'fire', 'beat'] as const;
+
+/** Gear by grade. Older saves kept iron and runed sets as two numbers: runed ones are adamantite now, as strong as they were. */
+function normalizeGear(v: unknown, runed: unknown): Gear {
+  const out = noGear();
+  if (typeof v === 'object') for (const g of GRADES) out[g] = Math.floor(num(obj(v)[g], 0));
+  else out.iron = Math.floor(num(v, 0));
+  out.adamantite += Math.floor(num(runed, 0));
+  return out;
+}
+
+/** What the band out raiding wears. Older saves kept how many had gear, and how many of those were runed. */
+function raidGear(raid: Record<string, unknown>): Gear {
+  if (raid.gear) return normalizeGear(raid.gear, 0);
+  const all = Math.floor(num(raid.geared, 0));
+  const runed = Math.min(all, Math.floor(num(raid.runed, 0)));
+  return normalizeGear(all - runed, runed);
 }
 
 function normalizeMending(v: unknown): GameState['mending'] {
   const m = obj(v);
   return {
-    gear: Math.floor(num(m.gear, 0)),
-    runed: Math.floor(num(m.runed, 0)),
-    work: Math.min(TUNING.craft.mend * TUNING.craft.hours.runed, num(m.work, 0)),
+    sets: m.sets ? normalizeGear(m.sets, 0) : normalizeGear(m.gear, m.runed),
+    work: Math.min(TUNING.craft.mend * TUNING.craft.hours.adamantite, num(m.work, 0)),
   };
 }
 
@@ -670,8 +703,8 @@ export function normalize(raw: unknown, now: number): GameState {
       target: raid.target,
       until: num(raid.until, now),
       sent: Math.floor(num(raid.sent, 0)),
-      geared: Math.floor(num(raid.geared, 0)),
-      runed: Math.floor(num(raid.runed, 0)),
+      geared: countGear(raidGear(raid)),
+      gear: raidGear(raid),
       trained: Math.floor(num(raid.trained, 0)),
       chance: Math.min(1, num(raid.chance, 0.5)),
       lossShare: Math.min(1, num(raid.lossShare, 0)),
@@ -765,8 +798,7 @@ export function normalize(raw: unknown, now: number): GameState {
     kits: Math.floor(num(s.kits, 0)),
     eggs: Math.max(0, Math.floor(num(s.eggs, 0))),
     oil: Math.max(0, num(s.oil, 0)),
-    gear: Math.floor(num(s.gear, 0)),
-    runed: Math.floor(num(s.runed, 0)),
+    gear: normalizeGear(s.gear, s.runed),
     mending: normalizeMending(s.mending),
     deepRaid: { at: num(obj(s.deepRaid).at, 0), warned: obj(s.deepRaid).warned === true },
     trained: Math.max(0, num(s.trained, 0)),

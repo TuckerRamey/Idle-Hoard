@@ -17,7 +17,7 @@ describe('raids', () => {
     const s = hatched(game(), 60);
     const t = targetDef('hamlet')!;
     const bare = raidOdds(s, t, 10);
-    s.gear = 10;
+    s.gear.iron = 10;
     const geared = raidOdds(s, t, 10);
     expect(geared.chance).toBeGreaterThan(bare.chance);
     expect(geared.lossHigh).toBeLessThanOrEqual(bare.lossHigh);

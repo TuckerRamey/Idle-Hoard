@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Publishes the game to https://<owner>.github.io/<repo>/. CI runs this after
-# its checks pass on a push to main; it can also be run by hand from the
-# Actions tab to publish main again.
+# Publishes the game to https://<owner>.github.io/<repo>/, with the balance
+# charts next to it at /charts.html. CI runs this after its checks pass on a
+# push to main; it can also be run by hand from the Actions tab to publish
+# main again.
 # One-time setup: repo Settings > Pages > Build and deployment > Source: "GitHub Actions".
 
 on:
@@ -25,6 +26,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # the balance charts, rebuilt from the current formulas and tuning; they aren't kept in the repo
+      - run: npm run charts
+      - run: cp balance/charts.html dist/charts.html
+      # also on the run's page under "Artifacts", as a plain file that opens in the browser
+      - uses: actions/upload-artifact@v7
+        with:
+          path: balance/charts.html
+          archive: false
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

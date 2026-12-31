@@ -9,7 +9,6 @@ import {
   keepOf,
   lineOpen,
   lineStatus,
-  nextPiece,
   nudgeKeep,
   setIronReserve,
   setLineAuto,
@@ -90,8 +89,8 @@ describe('the two lines', () => {
     setStar(s, 'gear');
     const iron = s.res.iron;
     craftStep(s, 2.5);
-    expect(s.gear).toBe(2);
-    expect(s.res.iron).toBe(iron - 2 * craftCost('gear', s).iron);
+    expect(s.gear.iron).toBe(2);
+    expect(s.res.iron).toBe(iron - 2 * craftCost('iron', s).iron);
     expect(s.craft.lines.gear.work).toBeCloseTo(1.5);
     expect(s.kits).toBe(0);
   });
@@ -100,10 +99,10 @@ describe('the two lines', () => {
     const s = shop();
     s.res.iron = 1e6;
     craftStep(s, (C.autoKits * C.hours.kits) / 3 + 1e-6);
-    expect([s.kits, s.gear]).toEqual([C.autoKits, 0]);
+    expect([s.kits, s.gear.iron]).toEqual([C.autoKits, 0]);
     expect(workingOn(s)).toBe('gear');
     craftStep(s, 1000);
-    expect([s.kits, s.gear]).toEqual([C.autoKits, C.autoGear]);
+    expect([s.kits, s.gear.iron]).toEqual([C.autoKits, C.autoGear]);
     expect(workingOn(s)).toBe(null);
     s.kits -= 1;
     expect(workingOn(s)).toBe('kits');
@@ -115,7 +114,7 @@ describe('the two lines', () => {
     setLineOn(s, 'kits', false);
     expect(lineStatus(s, 'kits').kind).toBe('off');
     craftStep(s, 1);
-    expect([s.kits, s.gear]).toEqual([0, 1]);
+    expect([s.kits, s.gear.iron]).toEqual([0, 1]);
   });
 
   it('leaves the iron it is told to alone, and says what it is short of', () => {
@@ -148,9 +147,9 @@ describe('how many to keep', () => {
     s.crews.watch = 0;
     expect(autoKeep(s, 'gear')).toBe(C.autoGear);
     s.idle = 30;
-    s.gear = 25;
+    s.gear.iron = 25;
     expect(sendRaid(s, TARGETS[0]!.id, 30, T0)).toBe(true);
-    expect(s.gear).toBe(0);
+    expect(s.gear.iron).toBe(0);
     expect([held(s, 'gear'), keepOf(s, 'gear')]).toEqual([25, 30]);
     s.crews.watch = 5;
     expect(keepOf(s, 'gear')).toBe(35);
@@ -173,22 +172,6 @@ describe('how many to keep', () => {
   });
 });
 
-describe('runed kit', () => {
-  it('swaps iron sets one for one, for no hoard metal, and stops when all are swapped', () => {
-    const s = shop();
-    s.legacy.relics = [TUNING.depths.runedDepth];
-    s.gear = C.autoGear;
-    s.kits = C.autoKits;
-    s.res.iron = 1e6;
-    s.res.platinum = 70;
-    expect(nextPiece(s, 'gear')).toBe('runed');
-    craftStep(s, C.hours.runed / 3 + 1e-6);
-    expect([s.gear, s.runed]).toEqual([C.autoGear - 1, 1]);
-    craftStep(s, 10_000);
-    expect([s.gear, s.runed, s.res.platinum]).toEqual([0, C.autoGear, 70]);
-  });
-});
-
 describe('old saves and new warrens', () => {
   /** A save from when crafting was one elder at a bench. */
   function bench(mode: string, idle: number) {
@@ -196,19 +179,21 @@ describe('old saves and new warrens', () => {
     delete s.crews.crafter;
     elder(s);
     s.idle = idle;
-    s.gear = 7;
-    s.runed = 2;
+    s.gear.iron = 7;
+    s.gear.adamantite = 2;
     const raw = JSON.parse(JSON.stringify(s));
     raw.craft = { mode, progress: 0.5 };
+    raw.gear = 7;
+    raw.runed = 2;
     delete raw.rooms.crafter;
     return raw;
   }
 
   it('the bench becomes a workshop: the elder stays, two idle kobolds join, and nothing is lost', () => {
     const b = normalize(bench('gear', 5), T0);
-    expect([b.crews.crafter, b.idle, b.gear, b.runed]).toEqual([2, 3, 7, 2]);
+    expect([b.crews.crafter, b.idle, b.gear.iron, b.gear.adamantite]).toEqual([2, 3, 7, 2]);
     expect(b.craft.star).toBe('gear');
-    expect(b.craft.lines.gear.work).toBeCloseTo(C.hours.gear / 2);
+    expect(b.craft.lines.gear.work).toBeCloseTo(C.hours.iron / 2);
     expect(craftRate(b)).toBeGreaterThanOrEqual(3);
     // and only once
     const again = normalize(JSON.parse(JSON.stringify(b)), T0);

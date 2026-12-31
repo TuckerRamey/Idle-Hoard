@@ -124,9 +124,9 @@ export function relicMight(state: GameState): number {
   return D.relicMight ** state.legacy.relics.length;
 }
 
-/** Does the line know how to make runed kit (the relic for finishing depth 3)? */
-export function runedKnown(state: GameState): boolean {
-  return state.legacy.relics.includes(D.runedDepth);
+/** Do the kobolds know how to make adamantite? A relic from adamantiteDepth or deeper taught it, for every line. */
+export function adamantiteKnown(state: GameState): boolean {
+  return state.legacy.relics.some((d) => d >= D.adamantiteDepth);
 }
 
 /** Rich seams: discoveries down here hold more... */
@@ -143,11 +143,14 @@ export function seamSpeed(state: GameState): number {
 export function depthsStep(state: GameState): string[] {
   const d = depthOf(state);
   if (!d || !depthDone(state) || state.legacy.relics.includes(d)) return [];
+  const knew = adamantiteKnown(state);
   state.legacy.relics.push(d);
-  const runed =
-    d === D.runedDepth ? ' Scratched on its back is a way of beating runes into iron. Every warren can make runed kit from now on.' : '';
+  const recipe =
+    !knew && adamantiteKnown(state)
+      ? ' Scratched on its back is how to make adamantite: a pinch of black dust, a lot of iron, and a very hot dragon. Every warren can make it from now on.'
+      : '';
   return [
-    `The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${runed}`,
+    `The kobolds brought back something from depth ${d} that nobody has ever held before: a relic. Kobolds of every line will fight a little harder for knowing it exists.${recipe}`,
   ];
 }
 

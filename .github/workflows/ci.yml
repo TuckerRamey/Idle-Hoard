@@ -38,6 +38,8 @@ jobs:
       - run: npm ci
       # typecheck, lint, format check and tests
       - run: npm run check
+      # the balance charts are only published after a merge, so make sure here that they still build
+      - run: npm run charts
       - run: npm run build
       - run: npm run build:single
 
