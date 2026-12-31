@@ -1,5 +1,6 @@
 // `npm run charts`: the balance curves, worked out straight from the formulas
-// and TUNING (no scripted player), written to balance/charts.html.
+// and TUNING (no scripted player), written to balance/charts.html. That page
+// isn't kept in the repo: GitHub rebuilds it after every merge to main.
 // Skipped in a plain `npm test`.
 //
 // The curves show the best case a run allows: every heirloom at the highest

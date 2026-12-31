@@ -18,9 +18,11 @@ Add `?debug` to the URL to see how often the canvas is redrawn, and to get a `ho
 npm test           # rules, pacing targets, saves, performance
 npm run sim        # a scripted player plays 30 warrens in a row and writes a report (see below)
 npm run typecheck
-npm run charts     # rebuild balance/charts.html: the scaling curves worked out from tuning.ts
+npm run charts     # build balance/charts.html: the scaling curves worked out from tuning.ts (see below)
 npm run build
 ```
+
+**The balance charts** are built from `tests/balance-charts.test.ts` (the numbers) and `balance/template.html` (the page). Change those two when a mechanic changes. The built page, `balance/charts.html`, isn't in the repo, so pull requests can't clash over it: GitHub rebuilds it after every merge to `main`. To see the latest, open the newest finished **CI** run for `main` under the repo's **Actions** tab and pick `charts.html` under **Artifacts** (kept for 90 days). Once GitHub Pages is on, it's also at `https://tuckerramey.github.io/Idle-Hoard/charts.html`.
 
 **The long-run sim** (`sim/`) is paused: it doesn't play the new workshop yet, so `npm run sim` doesn't work, and the build and checks leave it out. It plays the game's own rules, with no copied formulas, through one warren after another: raids, rooms, research, the dragon's meat, the send-off, sites, bloodlines and grand works. It plays three ways (looking in every 30 minutes, four times a day and once a day, always sleeping at night), several times each with different dice, and shows the middle, lowest and highest. `npm run sim -- --help` lists the options. The useful ones:
 
