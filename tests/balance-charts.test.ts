@@ -695,6 +695,7 @@ export function balanceData() {
   const DP = TUNING.depths;
   const depths = {
     band: DP.foundingBand,
+    placeRise: DP.placeRise,
     broodHours: DP.broodHours,
     greens: DP.greens,
     rows: [1, 2, 3, 4, 5, 6, 8, 10, 12].map((d) => ({
@@ -709,7 +710,8 @@ export function balanceData() {
       const pts = DP.stairPoints * DP.stairRise ** (d - 1);
       return {
         depth: d,
-        paces: DP.goalSize + DP.goalPerDepth * (d - 1),
+        source: round(DP.bigPower * DP.placeRise ** (d - 1)),
+        band: DP.foundingBand + DP.foundingPer * d,
         stair: round(pts),
         hours10: round(pts / (10 * TUNING.perWorkerPerHour.explore), 1),
         seamSize: round(1 + DP.seamsSize * d, 2),
@@ -718,13 +720,6 @@ export function balanceData() {
         danger: round(DP.danger * DP.dangerRise ** (d - 1), 2),
       };
     }),
-    carry: [250, 400, 600, 1000].map((size) => ({
-      size,
-      dragon: size * TUNING.combat.dragonCarry * DP.walkLoads,
-      k50: 50 * TUNING.combat.koboldCarry * DP.walkLoads,
-      k100: 100 * TUNING.combat.koboldCarry * DP.walkLoads,
-      k200: 200 * TUNING.combat.koboldCarry * DP.walkLoads,
-    })),
     relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
     walk: DP.walkLoads,
     weights: TUNING.combat.weight,
@@ -799,7 +794,8 @@ export function balanceData() {
       const strength = DP.raidBase * DP.danger * DP.dangerRise ** (d - 1);
       const iron = TUNING.combat.kit.iron * TUNING.combat.trained * TUNING.combat.watch;
       const adamantite = TUNING.combat.kit.adamantite * TUNING.combat.trained * TUNING.combat.watch;
-      const size = DP.goalSize + DP.goalPerDepth * (d - 1);
+      // a dragon growing with the layers (assumed: 250 paces on layer 1, 50 more a layer)
+      const size = 250 + 50 * (d - 1);
       const dragon = (size + (size * size) / TUNING.combat.dragonSquare) * (1 + TUNING.combat.hoardFury * 5);
       return {
         depth: d,
@@ -1420,6 +1416,24 @@ export function balanceData() {
     items: SHOP.map((x) => [x.name, x.shelf, shopPrice(x) / TUNING.shop.perTier, shopPrice(x)]),
     C: L.cesrium,
     perTier: TUNING.shop.perTier,
+    // kobold traits: level n is open after n layers first finished; price and effect by level, all in one trait
+    traits: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((n) => {
+      const TR = TUNING.traits;
+      let total = 0;
+      for (let i = 0; i < n; i++) total += Math.round(TR.price * TR.rise ** i);
+      const x = (v: number) => '×' + v.toFixed(2);
+      return [
+        n,
+        Math.round(TR.price * TR.rise ** (n - 1)),
+        total,
+        x(Math.max(1 - TR.cap, TR.scalesDeaths ** n)),
+        `+${Math.round(TR.eyesExplore * n * 100)}%, light ${x(Math.max(1 - TR.cap, TR.eyesLight ** n))}`,
+        `${x(TR.clawsMight ** n)}, dig +${Math.round(TR.clawsDig * n * 100)}%`,
+        `+${Math.round(TR.backsCarry * n * 100)}%`,
+        x(TUNING.depths.relicMight ** n * TR.clawsMight ** n),
+        x(1.1 ** n),
+      ];
+    }),
   };
   const kogoat = {
     share: K.takeShare,

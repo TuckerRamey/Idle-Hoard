@@ -587,6 +587,8 @@ export const TUNING = {
     /** Legacy points each milestone and challenge gives the first time. */
     milestonePoints: 10,
     challengePoints: 20,
+    /** Nobody gets hurt: the lab works this carefully (research ×this). */
+    cowardResearch: 0.5,
     /**
      * Cesrium at the end of a run: scale × (the biggest the hoard got this
      * run, worth before shine, ÷ per) ^ power. With a cube root, each tenfold
@@ -615,6 +617,19 @@ export const TUNING = {
 
   /** The shop of ages: research bought for every warren costs this much cesrium a tier of where it sits in the tree (T, 1 Jan: price by tier). */
   shop: { perTier: 5 },
+  /** Kobold traits (B3): each layer first finished ever opens a level; price × rise a level paid for. */
+  traits: {
+    price: 20,
+    rise: 1.5,
+    scalesDeaths: 0.92,
+    eyesExplore: 0.1,
+    eyesLight: 0.9,
+    clawsMight: 1.05,
+    clawsDig: 0.05,
+    backsCarry: 0.25,
+    /** No mix cuts deaths or light needed by more than this. */
+    cap: 0.75,
+  },
 
   // ---------- keepsakes: special oddities that come along to the next warren ----------
   keepsakes: {
@@ -722,30 +737,27 @@ export const TUNING = {
 
   // ---------- the Depths (plan 6, step 6) ----------
   depths: {
-    /** To settle in the Depths, the line needs this many adaptations at `rank` or more, one of them Fire-hardened. */
-    adaptations: 3,
-    rank: 2,
-    /** Nobody wanders in: a Depths warren starts with this many kobolds... */
+    /** Nobody wanders in: a Depths warren starts with this many kobolds, and foundingPer more a layer down... */
     foundingBand: 30,
+    foundingPer: 5,
     /** ...and moss fields dug big enough for 20 field workers, since the band can't live on the usual 6. */
     fieldsStart: 200,
     /** ...and each brood-keeper hatches one every this many hours, while food allows. */
     broodHours: 6,
-    /** Every danger at depth 1, and how much more each depth below. */
+    /** Every danger at depth 1, and how much more each layer below (a layer takes a run, so it grows gently: T, 26 Dec). */
     danger: 1.5,
-    dangerRise: 1.2,
-    /** Kobolds eat this much more each depth below the first. */
-    eatRise: 1.1,
+    dangerRise: 1.08,
+    /** Kobolds eat this much more each layer below the first. */
+    eatRise: 1.04,
+    /** Deep places are this much stronger (and richer) each layer below the first. */
+    placeRise: 1.1,
     /** Greens down there: the moss grows badly without the sky's leftovers. */
     greens: 0.5,
     /** Legacy points ×(1 + this × the deepest depth reached in the run). */
     pointsPerDepth: 0.25,
-    /** A depth's goal: the dragon this big (goalSize + goalPerDepth × (depth − 1))... */
-    goalSize: 250,
-    goalPerDepth: 50,
-    /** ...and the next stair found: this many exploring points at depth 1, × stairRise a depth. */
+    /** The layer goal: the stair found (this many exploring points on layer 1, × stairRise a layer), the source beaten, the founding band set aside. */
     stairPoints: 200,
-    stairRise: 1.3,
+    stairRise: 1.1,
     /** Moving down: loads × this (kobolds walk the stair several times); stores weigh this a unit (iron as in combat). */
     walkLoads: 2,
     storeWeight: 1,
@@ -755,7 +767,7 @@ export const TUNING = {
     seamsSize: 0.25,
     seamsSpeed: 0.1,
     /** Each depth finished for the first time ever is a relic: every line's kobolds ×this in a fight. */
-    relicMight: 1.1,
+    relicMight: 1.05,
     /** The relic for finishing this depth (or any deeper one) teaches adamantite. */
     adamantiteDepth: 2,
     /** Depths in a band. */

@@ -13,11 +13,9 @@ import { guardedTargets } from '../game/snoop';
 import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
 import type { Discovery, GameState } from '../game/state';
-import { $, confirmTap, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
-import { depthDone, goalSize, stairCost } from '../game/depths';
-import { addChronicle, depthOf } from '../game/state';
-import { carryPlan, moveDown, stairLosses } from '../game/descend';
-import { gameNow } from '../game/clock';
+import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
+import { depthDone, foundersNeeded, layerSource, setFounders, sourceBeaten, stairCost } from '../game/depths';
+import { depthOf } from '../game/state';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
 
@@ -36,9 +34,7 @@ export class ExpeditionsView {
   private downTitle = $('#down-title');
   private downLine = $('#down-line');
   private downBar = $('#down-bar');
-  private downCarry = $('#down-carry');
-  private downGo = $<HTMLButtonElement>('#down-go');
-  private carryBtns = [...document.querySelectorAll<HTMLButtonElement>('#down-stores button')];
+  private foundersN = $('#founders-n');
   private brought = $('#brought');
 
   constructor(
@@ -47,17 +43,10 @@ export class ExpeditionsView {
     private toRaids: () => void,
   ) {
     stepPicker($('#disc-step'));
-    for (const b of this.carryBtns)
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-founders]'))
       b.addEventListener('click', () => {
-        this.getState().legacy.carryStores = Number(b.dataset.carry);
-        this.onChange();
+        if (setFounders(this.getState(), Number(b.dataset.founders))) this.onChange();
       });
-    this.downGo.addEventListener('click', () => {
-      const s = this.getState();
-      if (!depthDone(s) || !confirmTap(this.downGo, 'Tap again: the rooms stay behind')) return;
-      for (const l of moveDown(s, gameNow(s))) addChronicle(s, gameNow(s), l);
-      this.onChange();
-    });
   }
 
   update() {
@@ -137,36 +126,31 @@ export class ExpeditionsView {
     setHidden(this.downBox, !d);
     if (!d) return;
     const leg = s.legacy;
-    const need = goalSize(d);
     const cost = stairCost(s);
-    setText(this.downTitle, `The way down, from depth ${d}`);
+    setText(this.downTitle, `Layer ${d}`);
     const rate = roomOutput(s, roomFor(s, 'expedition')) * food(s).factor;
     const stair = leg.stairFound
       ? 'The stair down is found.'
       : `The explorers are looking for the stair down: ${formatNumber(leg.stairPts)} of ${formatNumber(cost)} exploring points${rate > 0 ? `, about ${formatHours(((cost - leg.stairPts) / rate) * 3600)} to go` : ''}.`;
-    const size =
-      s.dragon.size >= need - 1e-9
-        ? `The dragon is big enough (${formatNumber(need)} paces).`
-        : `The dragon has to reach ${formatNumber(need)} paces first (${formatNumber(s.dragon.size)} now).`;
-    const relic = leg.relics.includes(d) ? '' : ' Finishing this depth brings back a relic, the first ever from here.';
+    const src = layerSource(s);
+    const source = src
+      ? sourceBeaten(s)
+        ? `${src.name} is beaten: the deep raids came from there.`
+        : `The deep raids come from ${src.name.replace(/^The /, 'the ')}: beat it with a raid.`
+      : '';
+    const need = foundersNeeded(s);
+    const band =
+      leg.founders >= need
+        ? `The founding band is ready (${formatNumber(leg.founders)} kobolds).`
+        : `Set aside ${formatNumber(need)} kobolds as the founding band for the layer below (${formatNumber(leg.founders)} so far). They stay in the den and eat, but don't work.`;
+    setText(this.foundersN, String(leg.founders));
+    const relic = leg.relics.includes(d) ? '' : ' Finishing this layer brings back a relic, the first ever from here.';
+    const done = depthDone(s) ? ' This layer is finished: the next warren can start a layer below.' : '';
     setText(
       this.downLine,
-      `${stair} ${size}${relic} Moving down is never forced: the work rooms and discoveries stay behind and are dug fresh below.`,
+      `${stair} ${source} ${band}${relic} A warren lives on one layer; finishing it lets its children start on the layer below.${done}`,
     );
     setBar(this.downBar, leg.stairFound ? 1 : Math.min(1, leg.stairPts / cost));
-    for (const b of this.carryBtns) b.setAttribute('aria-pressed', String(Number(b.dataset.carry) === leg.carryStores));
-    const plan = carryPlan(s);
-    const share = plan.hoard > 0 ? Math.round((plan.worth / plan.hoard) * 100) : 100;
-    const stores = Object.entries(plan.stores)
-      .filter(([, n]) => (n ?? 0) > 0)
-      .map(([r, n]) => `${formatNumber(n)} ${r}`)
-      .join(', ');
-    const lost = stairLosses(s);
-    setText(
-      this.downCarry,
-      `Going down now, they could carry ${share}% of the hoard's worth (best worth for its weight first)${stores ? `, and ${stores}` : ', and no stores'}. ${lost ? `About ${formatNumber(lost)} kobold${lost === 1 ? '' : 's'} would be lost on the stair.` : ''}`,
-    );
-    setDisabled(this.downGo, !depthDone(s));
   }
 
   private row(d: Discovery): HTMLElement {

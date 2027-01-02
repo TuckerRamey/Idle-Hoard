@@ -3,7 +3,7 @@ import { nextJob } from '../src/game/craft';
 import { DEEP_TARGETS, targetDef, TARGETS } from '../src/game/data';
 import { deepRaidStep, deepRaidStrength, noise, raidEvery } from '../src/game/deep-raids';
 import { homeDefence } from '../src/game/defence';
-import { dangerAt, deepPlaces, depthDanger, stairCost, stairStep } from '../src/game/depths';
+import { deepPlaces, depthDanger, stairCost, stairStep } from '../src/game/depths';
 import { moveDown, stairLosses, watchFull } from '../src/game/descend';
 import { assign } from '../src/game/economy';
 import { newRunInDepths } from '../src/game/legacy';
@@ -62,9 +62,9 @@ describe('deep places', () => {
     expect(targetPower(s, quick!)).toBeCloseTo(D.quickPower);
     const s4 = deep(4);
     const q4 = deepPlaces(s4)[0];
-    expect(targetPower(s4, q4!)).toBeCloseTo((D.quickPower * dangerAt(4)) / D.danger);
+    expect(targetPower(s4, q4!)).toBeCloseTo(D.quickPower * D.placeRise ** 3);
     const s13 = deep(13); // the fungal deep again
-    expect(targetPower(s13, deepPlaces(s13)[0]!)).toBeCloseTo((D.quickPower * dangerAt(13)) / D.danger);
+    expect(targetPower(s13, deepPlaces(s13)[0]!)).toBeCloseTo(D.quickPower * D.placeRise ** 12);
     expect(deepPlaces(s13)[1]!.power).toBe(D.bigPower);
   });
 

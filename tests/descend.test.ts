@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { bandTop, depthDanger, depthDone, depthsStep, goalSize, adamantiteKnown, seamSize, stairCost, stairStep } from '../src/game/depths';
+import {
+  bandTop,
+  depthDanger,
+  depthDone,
+  depthsStep,
+  foundersNeeded,
+  layerSource,
+  setFounders,
+  adamantiteKnown,
+  seamSize,
+  stairCost,
+  stairStep,
+} from '../src/game/depths';
 import { carryPlan, loads, moveDown, stairLosses } from '../src/game/descend';
 import { newRun, newRunInDepths } from '../src/game/legacy';
 import { hardiness } from '../src/game/raids';
+import { population } from '../src/game/rooms';
 import { sitesStep } from '../src/game/sites-step';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
@@ -20,21 +33,32 @@ function deep(depth = 1): GameState {
   return s;
 }
 
-/** Finish this depth: the dragon big enough and the stair found. */
+/** Finish this layer: the stair found, the source beaten, the founding band set aside. */
 function finish(s: GameState) {
-  s.dragon.size = goalSize(s.legacy.depth);
   stairStep(s, stairCost(s));
+  s.legacy.beaten.push(layerSource(s)!.id);
+  s.idle += foundersNeeded(s);
+  setFounders(s, foundersNeeded(s));
 }
 
 describe('going down', () => {
-  it('a depth is finished with the dragon big enough and the stair found', () => {
+  it('a layer is finished with the stair found, the source beaten and the founding band set aside', () => {
     const s = deep(2);
     expect(stairCost(s)).toBeCloseTo(D.stairPoints * D.stairRise);
     expect(stairStep(s, stairCost(s) - 1)).toBeNull();
     expect(stairStep(s, 1)).toContain('stair');
     expect(depthDone(s)).toBe(false);
-    s.dragon.size = goalSize(2);
-    expect(goalSize(2)).toBe(D.goalSize + D.goalPerDepth);
+    const src = layerSource(s)!;
+    expect(src.deep).toMatchObject({ big: true, slot: 1 });
+    s.legacy.beaten.push(src.id);
+    expect(depthDone(s)).toBe(false);
+    expect(foundersNeeded(s)).toBe(D.foundingBand + 2 * D.foundingPer);
+    s.idle = 100;
+    const pop = population(s);
+    expect(setFounders(s, 1000)).toBe(100);
+    expect(population(s)).toBe(pop); // they stay, and eat
+    setFounders(s, -(100 - foundersNeeded(s)));
+    expect(s.legacy.founders).toBe(foundersNeeded(s));
     expect(depthDone(s)).toBe(true);
   });
 
@@ -104,7 +128,7 @@ describe('going down', () => {
     expect(seamSize(deep(4))).toBeCloseTo(1 + 4 * D.seamsSize);
   });
 
-  it('the deep line starts at the top of the band its parent reached', () => {
+  it("a layer a run: a child starts on its parent's layer, or one below once the parent finished it", () => {
     expect([1, 3, 4, 6, 7].map(bandTop)).toEqual([1, 1, 4, 4, 7]);
     const s = deep(5);
     s.legacy.era = 3;
@@ -112,11 +136,17 @@ describe('going down', () => {
     s.legacy.gate = TUNING.legacy.runGates.length;
     s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 2, 'rune-marked': 2 };
     s.legacy.works.gate = { era: 3, shares: [], doneRun: 1 };
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
     s.legacy.nextSite = 'depths';
     const n = newRun(s, T0 + 2 * DAY);
     expect(n.legacy.site).toBe('depths');
-    expect(n.legacy.depth).toBe(4);
+    expect(n.legacy.depth).toBe(5);
     expect(n.legacy.line.at(-1)?.depth).toBe(5);
+    finish(s);
+    const m = newRun(s, T0 + 2 * DAY);
+    expect(m.legacy.depth).toBe(6);
+    expect(m.legacy.line.at(-1)?.cleared).toBe(true);
   });
 
   it('saves keep the stair, the carry share and the relics', () => {

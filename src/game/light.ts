@@ -5,6 +5,7 @@
 // and work at half plus half the share lit. The sunless sea also floods
 // rooms that aren't kept dry by the pumps.
 
+import { cutLight } from './traits';
 import { nth } from './dice';
 import { roomDef } from './data';
 import { bandOf } from './depths';
@@ -26,7 +27,7 @@ export function oilNeed(state: GameState): number {
   const r = Math.min(3, state.legacy.bloodline.darksight ?? 0);
   const sight = 1 - (r ? nth(D.darksightLight, r - 1) : 0);
   const magma = bandOf(state.legacy.depth) === 3 ? D.magmaOil : 1;
-  return Math.max(0, workers) * D.oilPerWorker * sight * magma;
+  return Math.max(0, workers) * D.oilPerWorker * cutLight(state, sight) * magma;
 }
 
 /** Oil the herders render an hour. */

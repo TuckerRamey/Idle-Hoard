@@ -1090,3 +1090,10 @@ div.count:empty {
     animation: none;
   }
 }
+.flavour {
+  font-style: italic;
+}
+.list li.picked {
+  outline: 1px solid var(--accent);
+  border-radius: 6px;
+}

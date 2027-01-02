@@ -48,6 +48,7 @@ import {
   type LoreFind,
   type RoomState,
   type WorkProgress,
+  type TraitId,
 } from './state';
 import { workDef } from './works';
 
@@ -354,6 +355,7 @@ function normalizeLegacy(v: unknown): Legacy {
         : {}),
       ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}),
       ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}),
+      ...(e.cleared === true ? { cleared: true } : {}),
       ...(typeof obj(e.work).id === 'string' && workDef(str(obj(e.work).id))
         ? { work: { id: str(obj(e.work).id), n: Math.max(0, Math.floor(num(obj(e.work).n, 0))) } }
         : {}),
@@ -407,6 +409,7 @@ function normalizeLegacy(v: unknown): Legacy {
     gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
     peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
     peakHoard: Math.max(0, num(l.peakHoard, 0)),
+    founders: Math.max(0, Math.floor(num(l.founders, 0))),
     // older saves: a warren that ever finished a depth had the Depths' research in reach, so it counts as earned
     shopEarned: [
       ...new Set(
@@ -418,6 +421,21 @@ function normalizeLegacy(v: unknown): Legacy {
       ),
     ],
     shopBought: [...new Set(strs(l.shopBought))],
+    challengeRuns: Object.fromEntries(
+      Object.entries(l.challengeRuns && typeof l.challengeRuns === 'object' ? (l.challengeRuns as Record<string, unknown>) : {}).map(
+        ([k, v]) => [k, Math.max(0, Math.floor(num(v, 0)))],
+      ),
+    ),
+    challengeTried: [...new Set(strs(l.challengeTried))],
+    traits: traitLevels(l.traits),
+    traitsNow: traitLevels(l.traitsNow),
+    // saves from before traits: one free level for each depth already finished
+    traitGift:
+      l.traits && typeof l.traits === 'object'
+        ? Math.max(0, Math.floor(num(l.traitGift, 0)))
+        : Array.isArray(l.relics)
+          ? new Set(l.relics).size
+          : 0,
     beaten: strs(l.beaten),
     // older saves: the first three, and every place already beaten or won a milestone at
     found: Array.isArray(l.found)
@@ -986,4 +1004,14 @@ export function importSave(text: string, now: number): GameState {
     throw new SaveError('That does not look like an exported save');
   }
   return deserialize(json, now);
+}
+
+function traitLevels(x: unknown): Partial<Record<TraitId, number>> {
+  const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
+  const out: Partial<Record<TraitId, number>> = {};
+  for (const id of ['scales', 'eyes', 'claws', 'backs'] as const) {
+    const n = Math.max(0, Math.floor(num(o[id], 0)));
+    if (n) out[id] = n;
+  }
+  return out;
 }

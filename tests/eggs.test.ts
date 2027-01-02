@@ -10,9 +10,9 @@ import { population } from '../src/game/rooms';
 import { exportSave, importSave, normalize } from '../src/game/save';
 import type { GameState } from '../src/game/state';
 import { advanceTo } from '../src/game/tick';
-import { game, H, T0 } from './helpers';
+import { game, H, T0, finishLayer } from './helpers';
 
-/** A warren in the buried city's second lap, where a raid leaves dozens of eggs, with this many beds free. */
+/** A warren in the buried city's second lap, where a raid leaves a dozen or more eggs, with this many beds free. */
 function city(free: number): GameState {
   const s = newRunInDepths(game(), T0, 19);
   s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
@@ -30,7 +30,7 @@ describe('kobold eggs', () => {
   it('all hatch while there are beds', () => {
     const s = city(300);
     const was = population(s);
-    expect(found(s)).toBeGreaterThan(50);
+    expect(found(s)).toBeGreaterThan(12);
     expect(raid(s)).toContain('hatched on the way home');
     expect(population(s)).toBe(was + found(s));
     expect(s.eggs).toBe(0);
@@ -91,7 +91,7 @@ describe('kobold eggs', () => {
     expect(importSave(exportSave(s, T0), T0).eggs).toBe(7);
     // saves from before eggs could wait
     expect(normalize({ ...s, eggs: undefined }, T0).eggs).toBe(0);
-    s.legacy.stairFound = true;
+    finishLayer(s);
     expect(moveDown(s, T0).length).toBeGreaterThan(0);
     expect(s.eggs).toBe(7);
   });

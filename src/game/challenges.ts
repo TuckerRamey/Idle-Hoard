@@ -46,5 +46,6 @@ export function finishChallenge(state: GameState): string[] {
   const def = CHALLENGES.find((x) => x.id === c.id);
   const first = !hasMilestone(state, `challenge:${c.id}`);
   if (first) state.legacy.points += L.challengePoints;
+  if (first) state.legacy.challengeRuns[c.id] = state.legacy.run;
   return [`Challenge done: ${def?.name ?? c.id}.`, ...reach(state, `challenge:${c.id}`)];
 }

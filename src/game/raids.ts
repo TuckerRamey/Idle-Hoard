@@ -5,6 +5,7 @@
 // don't come back, more the closer the fight. A raid too close to the
 // dragon's power can fail and hurt it, and it has to rest.
 
+import { backsCarry, clawsMight, cutDeaths } from './traits';
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
 import { bringEggs, eggRoom } from './eggs';
@@ -122,7 +123,7 @@ export function lineRanks(state: GameState): number {
 /** How much harder this line's kobolds hit: hardiness ^ ranks the line holds. */
 export function hardiness(state: GameState): number {
   // deep relics: every line's kobolds fight a little harder for each
-  return C.hardiness ** lineRanks(state) * relicMight(state);
+  return C.hardiness ** lineRanks(state) * relicMight(state) * clawsMight(state);
 }
 
 /** Kobolds on the Watch. The room comes with the Depths; until then there are none. */
@@ -312,7 +313,7 @@ export function raidOdds(state: GameState, target: TargetDef, sent: number): Rai
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const ratio = 1 / Math.max(1e-9, odds);
   const chance = winChance(ratio);
-  const lossK = TUNING.raidLossBase * mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides'));
+  const lossK = TUNING.raidLossBase * cutDeaths(state, mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
   const lossShare = marginLoss(lossK, ratio, true);
   const expected = (sent - geared) * lossShare + geared * lossShare * TUNING.gearLoss;
   // most of the time losses land in this range
@@ -389,6 +390,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
+  if (challengeOn(state, 'unhurt')) return 'No raids: nobody gets hurt this run.';
   if (!placeFound(state, target.id)) return 'Nobody knows the way there yet.';
   const reach = reachBlocked(state, target);
   if (reach) return reach;
@@ -525,7 +527,7 @@ const REBUILT = [
 /** Weight the raid can carry home: the dragon, and every kobold who came back (less if in kit). */
 export function carryWeight(state: GameState, home: number, geared: number): number {
   const g = Math.max(0, Math.min(home, geared));
-  return state.dragon.size * C.dragonCarry + (home - g) * C.koboldCarry + g * C.kitCarry;
+  return state.dragon.size * C.dragonCarry + ((home - g) * C.koboldCarry + g * C.kitCarry) * backsCarry(state);
 }
 
 /**

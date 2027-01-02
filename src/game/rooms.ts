@@ -289,7 +289,7 @@ export function trainedLine(state: GameState): string {
 
 /** Every kobold in the warren, named or not (not counting the Chief). */
 export function population(state: GameState): number {
-  let n = state.idle + state.named.length + (state.dragon.raid?.sent ?? 0);
+  let n = state.idle + state.legacy.founders + state.named.length + (state.dragon.raid?.sent ?? 0);
   for (const c of Object.values(state.crews)) n += c;
   for (const d of state.discoveries) n += d.n;
   return n;

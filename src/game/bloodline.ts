@@ -118,8 +118,8 @@ export function fillSlots(joined: Record<string, number>, pick: string[] | null)
  * moves them on: it takes its parent's place, so a warren descended from it
  * counts on from that parent as if the Depths run weren't there.
  */
-function place(state: GameState, p: Parent, bloodline: Record<string, number>): { era: number; gen: number; deep?: boolean } {
-  if (state.legacy.nextSite === 'depths' && depthsOpen(state, p.era, bloodline)) return { era: p.era, gen: p.gen, deep: true };
+function place(state: GameState, p: Parent): { era: number; gen: number; deep?: boolean } {
+  if (state.legacy.nextSite === 'depths' && depthsOpen(state)) return { era: p.era, gen: p.gen, deep: true };
   return childOf(p.era, p.gen);
 }
 
@@ -145,10 +145,10 @@ export function nextLineage(state: GameState): NextLineage {
   const past = pick > 0 ? leg.line.find((e) => e.run === pick) : undefined;
   const a = parentOf(state, past ? past.run : leg.run)!;
   const b = canJoin(state) && leg.join && leg.join !== a.run ? parentOf(state, leg.join) : undefined;
-  if (!b) return { ...place(state, a, a.pass), parent: a.run, bloodline: a.pass };
+  if (!b) return { ...place(state, a), parent: a.run, bloodline: a.pass };
   // joining two lines: one generation below the deeper, carrying both
   const d = deeper(b, a) ? b : a;
   const joined = joinBloodlines(a.pass, b.pass);
   const bloodline = fillSlots(joined, leg.joinKeep);
-  return { ...place(state, d, bloodline), parent: a.run, parent2: b.run, bloodline, joined };
+  return { ...place(state, d), parent: a.run, parent2: b.run, bloodline, joined };
 }

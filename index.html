@@ -143,15 +143,14 @@
             <p id="down-line" class="desc"></p>
             <div class="bar"><div id="down-bar"></div></div>
             <div class="step-row">
-              <span class="desc">Kobolds' loads for stores</span>
-              <div id="down-stores" class="step" role="group" aria-label="Share of the kobolds' loads for stores">
-                <button type="button" class="small" data-carry="0">None</button
-                ><button type="button" class="small" data-carry="0.25">A quarter</button
-                ><button type="button" class="small" data-carry="0.5">Half</button>
+              <span class="desc">Founding band for the layer below</span>
+              <div class="step">
+                <button type="button" class="small" data-founders="-10">−10</button
+                ><button type="button" class="small" data-founders="-1">−1</button><span id="founders-n" class="count num">0</span
+                ><button type="button" class="small" data-founders="1">+1</button
+                ><button type="button" class="small" data-founders="10">+10</button>
               </div>
             </div>
-            <p id="down-carry" class="desc"></p>
-            <button type="button" id="down-go" class="small">Go down</button>
           </section>
           <section id="colonies-box" hidden>
             <h2>Colony sites</h2>
@@ -244,9 +243,20 @@
           <ul id="heirlooms" class="list"></ul>
           <section id="challenge-box" class="current" hidden>
             <div><b id="challenge-name"></b> <span id="challenge-status" class="desc"></span></div>
+            <div id="challenge-flavour" class="desc flavour"></div>
             <div id="challenge-text" class="desc"></div>
+            <div id="challenge-progress" class="sub"></div>
+            <div id="challenge-reward" class="sub"></div>
             <button type="button" id="challenge-quit" class="small">Give up the challenge</button>
           </section>
+          <details id="challenges-box" class="folded">
+            <summary>Challenges</summary>
+            <p class="desc">
+              Challenges the Chief sets themself, to learn to run a warren when things aren't perfect. Pick one at the send-off. Only giving
+              up ends one.
+            </p>
+            <ul id="challenge-list" class="list"></ul>
+          </details>
           <details id="milestones-box" class="folded">
             <summary id="milestones-summary">Milestones</summary>
             <ul id="milestones" class="list compact"></ul>
@@ -341,10 +351,8 @@
               </div>
               <p id="site-text" class="desc"></p>
             </div>
-            <div class="step-row">
-              <label for="challenge-pick" class="desc">Challenge for the next run</label>
-              <select id="challenge-pick"></select>
-            </div>
+            <h3>A challenge for the next run</h3>
+            <ul id="challenge-board" class="list"></ul>
             <p id="challenge-pick-text" class="desc"></p>
             <button type="button" id="new-run" class="primary">Leave with the egg</button>
           </section>

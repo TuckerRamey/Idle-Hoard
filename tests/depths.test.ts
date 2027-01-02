@@ -25,6 +25,8 @@ function ready(gen = 2): GameState {
   s.legacy.gate = TUNING.legacy.runGates.length;
   s.legacy.bloodline = { ...LINE };
   s.legacy.works.gate = { era: 3, shares: [], doneRun: 9 };
+  s.legacy.kogoat.evolution = 6;
+  s.legacy.kogoat.foundRun = 2;
   s.legacy.nextSite = 'depths';
   return s;
 }
@@ -45,14 +47,15 @@ describe('the Depths', () => {
     expect(s.res.stone).toBeCloseTo(20);
   });
 
-  it('opens for a line with 3 adaptations at rank 2, one Fire-hardened, once the gate is done, from era 3', () => {
+  it('opens for any line once the Kogoat of Ages is out of the hourglass: no era, adaptations or gate', () => {
     const s = ready();
-    expect(depthsOpen(s, 3, LINE)).toBe(true);
-    expect(depthsOpen(s, 2, LINE)).toBe(false);
-    expect(depthsOpen(s, 3, { ...LINE, 'fire-hardened': 1 })).toBe(false);
-    expect(depthsOpen(s, 3, { 'fire-hardened': 3, 'webbed-feet': 2 })).toBe(false);
-    s.legacy.works.gate!.doneRun = 0;
-    expect(depthsOpen(s, 3, LINE)).toBe(false);
+    expect(depthsOpen(s)).toBe(true);
+    s.legacy.bloodline = {};
+    s.legacy.era = 0;
+    s.legacy.works = {};
+    expect(depthsOpen(s)).toBe(true);
+    s.legacy.kogoat.evolution = 5;
+    expect(depthsOpen(s)).toBe(false);
   });
 
   it("a Depths warren holds its parent's era and generation; its child counts on from there", () => {
@@ -67,9 +70,9 @@ describe('the Depths', () => {
     expect(nextLineage(s)).toMatchObject({ era: 4, gen: 1 });
   });
 
-  it('a line that does not qualify settles in the old cave instead, one generation on', () => {
+  it('before the Kogoat of Ages, the egg settles in the old cave instead, one generation on', () => {
     const s = ready(2);
-    s.legacy.bloodline = { 'fire-hardened': 2 };
+    s.legacy.kogoat.evolution = 5;
     expect(nextLineage(s).deep).toBeUndefined();
     const n = newRun(s, T0 + DAY);
     expect(n.legacy.site).toBe('old-cave');
