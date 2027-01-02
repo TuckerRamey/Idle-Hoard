@@ -2,6 +2,7 @@
 // digging and kobolds arriving. Pure functions over GameState. Who is in
 // which room is in rooms.ts; time passing (the tick) is in tick.ts.
 
+import { artCount, artTotal } from './art';
 import { clawsDig, eyesExplore } from './traits';
 import { colonyIncome } from './colonies';
 import { GEMS, kindOf, type ResourceId, RESOURCES, roomDef } from './data';
@@ -273,8 +274,8 @@ export function hoardPaces(state: GameState): number {
   for (const m of HOARD_METALS) pieces += state.res[m];
   let gems = 0;
   for (const g of GEMS) gems += state.gems[g.id] ?? 0;
-  // an artifact takes a gem's room
-  gems += state.artifacts.length;
+  // an artifact or a hoard piece takes a gem's room
+  gems += state.artifacts.length + artCount(state);
   return pieces / TUNING.hoardSpace.piecesPerPace + gems / TUNING.hoardSpace.gemsPerPace;
 }
 
@@ -322,13 +323,14 @@ export function hoardValue(state: GameState): number {
 }
 
 /**
- * The hoard's worth before shine: metals, plus gems (worth more with Gem
- * cutting). The tomb and the legacy count this, so shine doesn't snowball.
+ * The hoard's worth before shine: metals, artifacts and the makers' pieces,
+ * plus gems (worth more with Gem cutting). The tomb and the legacy count this, so shine doesn't snowball.
  */
 export function rawHoardValue(state: GameState): number {
   let v = 0;
   for (const r of RESOURCES) if (r.value) v += state.res[r.id] * r.value;
   for (const a of state.artifacts) v += a.worth;
+  v += artTotal(state);
   let g = 0;
   for (const x of GEMS) g += (state.gems[x.id] ?? 0) * x.value;
   return v + g * mult(state, 'gemWorth');

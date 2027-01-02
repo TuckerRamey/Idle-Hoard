@@ -1,6 +1,7 @@
 // The pinned top of the panel: the hoard's worth, the dragon in one line, a
 // food warning when there is one, and the next goal.
 
+import { artCount } from '../game/art';
 import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
 import { GEMS, METALS, placeName, resourceDef } from '../game/data';
@@ -71,6 +72,8 @@ export class Hud {
     const gems = GEMS.reduce((a, g) => a + (s.gems[g.id] ?? 0), 0);
     if (gems) parts.push(`${formatNumber(gems)} gem${gems === 1 ? '' : 's'}`);
     if (s.artifacts.length) parts.push(`${s.artifacts.length} artifact${s.artifacts.length === 1 ? '' : 's'}`);
+    const art = artCount(s);
+    if (art) parts.push(`${formatNumber(art)} hoard piece${art === 1 ? '' : 's'}`);
     if (s.res.copper + s.res.silver + s.res.gold + s.res.platinum >= 1)
       parts.push(`hoard ${formatNumber(hoardPaces(s))} paces${lairFree(s) < 1 ? ' (lair full)' : ''}`);
     const sh = shine(s);

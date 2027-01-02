@@ -7,10 +7,14 @@
 // Mithril and adamantite gear takes three steps: the makers stack a pile of
 // iron, wood and dust in the lair, the dragon breathes on it, and the makers
 // beat the metal into sets, each taking the place of a lesser one.
+//
+// When nothing needs mending and every line is full, off or short of
+// something, the makers make pieces for the hoard instead (art.ts).
 
 import { dustAt, fireBlocked, fireHolds, hotEnough, recipeKnown } from './alloys';
-import type { TargetDef } from './data';
-import { capacity, roomMult } from './economy';
+import { ART_KINDS, artCost, type ArtId, artKind, artMetal, artWorth, isMetal } from './art';
+import { METALS, resourceDef, type TargetDef } from './data';
+import { capacity, lairFree, rawHoardValue, roomMult } from './economy';
 import { CRAFTER } from './named';
 import { perkCount } from './perks';
 import { mult, unlocked } from './research';
@@ -255,6 +259,80 @@ export function workingOn(state: GameState): CraftLine | null {
   return lineOrder(state).find((l) => lineStatus(state, l).kind === 'ready') ?? null;
 }
 
+// ---------- hoard pieces ----------
+
+/** Is a switched-on line held up for want of this? Then hoard pieces leave it alone. */
+function lineShort(state: GameState, res: 'iron' | 'wood'): boolean {
+  return lineOrder(state).some((l) => {
+    const st = lineStatus(state, l);
+    return st.kind === 'waiting' && st.short === res;
+  });
+}
+
+/** What hoard pieces may use of a store: what's over the share left alone, and none that a line is waiting for. */
+function spareFor(state: GameState, res: 'wood' | 'stone' | 'iron'): number {
+  if (res !== 'stone' && lineShort(state, res)) return 0;
+  return state.res[res] - state.craft.reserve * capacity(state, res);
+}
+
+/** The metal the next metal piece is made of: the one the hoard has the most worth of. Null once enough is shut away, or there's too little. */
+function artMetalNow(state: GameState): ArtId | null {
+  const { metalWorth, metalShare } = C.art;
+  if (artMetal(state) + metalWorth > metalShare * rawHoardValue(state)) return null;
+  const worth = (m: (typeof METALS)[number]) => state.res[m] * resourceDef(m).value!;
+  const most = METALS.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  return worth(most) >= metalWorth ? most : null;
+}
+
+/** Is there room on the hoard for it? A metal piece also frees the room its metal took. */
+function artFits(state: GameState, id: ArtId): boolean {
+  const freed = isMetal(id) ? artCost(id)[id]! / TUNING.hoardSpace.piecesPerPace : 0;
+  return lairFree(state) + freed >= 1 / TUNING.hoardSpace.gemsPerPace;
+}
+
+/** The hoard piece that's next: the kinds take turns, skipping any there's too little for. Null if none can be made. */
+export function nextArt(state: GameState): ArtId | null {
+  const { on, turn } = state.craft.art;
+  if (!on) return null;
+  for (let i = 0; i < ART_KINDS.length; i++) {
+    const kind = ART_KINDS[(turn + i) % ART_KINDS.length]!;
+    const id = kind === 'metal' ? artMetalNow(state) : kind;
+    if (!id || !artFits(state, id)) continue;
+    const cost = artCost(id);
+    if ((['wood', 'stone', 'iron'] as const).every((r) => !cost[r] || spareFor(state, r) >= cost[r] - 1e-9)) return id;
+  }
+  return null;
+}
+
+/** The hoard piece the makers are on now, or null if they have something better to do, or nothing at all. */
+export function artNow(state: GameState): ArtId | null {
+  return mendingNow(state) || workingOn(state) ? null : nextArt(state);
+}
+
+function finishArt(state: GameState, id: ArtId): string[] {
+  const art = state.craft.art;
+  const cost = artCost(id);
+  for (const r of ['wood', 'stone', 'iron', ...METALS] as const) state.res[r] -= cost[r] ?? 0;
+  const kind = artKind(id);
+  // only the first of each kind in a run, or it would fill the chronicle
+  const first = !(kind === 'metal' ? METALS.some((m) => art.made[m]) : art.made[id]);
+  art.made[id] += 1;
+  art.turn = (ART_KINDS.indexOf(kind) + 1) % ART_KINDS.length;
+  state.totalEarned += artWorth(id) - (isMetal(id) ? C.art.metalWorth : 0);
+  return first ? [FIRST_ART[kind]] : [];
+}
+
+const FIRST_ART: Record<(typeof ART_KINDS)[number], string> = {
+  portrait: 'With nothing left to make, a maker painted a portrait of another maker. It has too many teeth. It went straight on the hoard.',
+  idol: 'The makers carved a stone idol of the dragon. From behind it looks like the Chief. The dragon is keeping it anyway.',
+  chalice: 'The makers hammered out an iron chalice. It leaks, so nobody is allowed to drink from it, so it must be treasure.',
+  metal: 'The makers borrowed some of the hoard and gave it back fancier. The dragon counted it twice.',
+};
+
+export function setArtOn(state: GameState, on: boolean) {
+  state.craft.art.on = on;
+}
+
 /** Maker-hours of work the whole crew does in an hour, before food. */
 export function craftRate(state: GameState): number {
   return (
@@ -326,25 +404,42 @@ function mendStep(state: GameState, work: number): number {
   return work;
 }
 
-/** `hours` of the crew's time (already slowed by food). */
-export function craftStep(state: GameState, hours: number) {
-  if (!(hours > 0) || !workshopOpen(state)) return;
+/** `hours` of the crew's time (already slowed by food). Returns the hoard pieces made, and chronicle lines. */
+export function craftStep(state: GameState, hours: number): { pieces: number; lines: string[] } {
+  const out = { pieces: 0, lines: [] as string[] };
+  if (!(hours > 0) || !workshopOpen(state)) return out;
   let work = mendStep(state, hours * craftRate(state));
   while (work > 0) {
     const line = workingOn(state);
-    if (!line) return;
+    if (!line) {
+      // nothing better to do: a piece for the hoard, then look again
+      const id = nextArt(state);
+      if (!id) return out;
+      const art = state.craft.art;
+      const need = Math.max(0, C.art.hours[artKind(id)] - art.work);
+      if (work < need) {
+        art.work += work;
+        return out;
+      }
+      work -= need;
+      art.work = 0;
+      out.pieces += 1;
+      out.lines.push(...finishArt(state, id));
+      continue;
+    }
     const job = nextJob(state, line)!;
     const l = state.craft.lines[line];
     const need = Math.max(0, jobHours(job) - l.work);
     if (work < need) {
       l.work += work;
-      return;
+      return out;
     }
     // paid for as it's finished; work only goes in while there's enough for it
     work -= need;
     l.work = Math.max(0, l.work - jobHours(job));
     finish(state, job);
   }
+  return out;
 }
 
 function finish(state: GameState, job: Job) {

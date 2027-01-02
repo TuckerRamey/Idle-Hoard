@@ -86,6 +86,8 @@ export interface TickResult {
   /** Gems from gem veins that went on the hoard, and those left behind because the hoard was full. */
   gems: number;
   gemsLost: number;
+  /** Hoard pieces the makers made. */
+  pieces: number;
 }
 
 export function emptyResult(): TickResult {
@@ -101,6 +103,7 @@ export function emptyResult(): TickResult {
     hungry: 1,
     gems: 0,
     gemsLost: 0,
+    pieces: 0,
   };
 }
 
@@ -225,7 +228,9 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
     r.died += m.died;
   }
   r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
-  craftStep(state, f * h);
+  const art = craftStep(state, f * h);
+  r.pieces += art.pieces;
+  r.events.push(...art.lines);
   r.events.push(...fireStep(state, h, at));
   r.events.push(...roomsStep(state, h, f, at, (res, n) => keep(state, r, res, n)));
   r.events.push(...sitesStep(state, h, rand));
@@ -345,6 +350,7 @@ export function mergeResult(out: AdvanceResult | TickResult, r: TickResult & { a
   out.died += r.died;
   out.gems += r.gems;
   out.gemsLost += r.gemsLost;
+  out.pieces += r.pieces;
   out.found.push(...r.found);
   if (r.hatched) out.hatched = true;
   out.hungry = Math.min(out.hungry, r.hungry);
