@@ -3,7 +3,8 @@
 // the hoard's worth, plus the kobolds who go (more with gear). The panel shows
 // the odds and the likely losses before it goes; some of the kobolds who go
 // don't come back, more the closer the fight. A raid too close to the
-// dragon's power can fail and hurt it, and it has to rest.
+// dragon's power can fail and hurt it, and it has to rest. The guarded places in
+// the terrors are the kobolds' own to raid, without it (terror-raids.ts).
 
 import { backsCarry, clawsMight, cutDeaths } from './traits';
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
@@ -21,13 +22,11 @@ import { chiefBonus } from './perks';
 import { mult, unlocked } from './research';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
-import { countGear, type Gear, GRADES, type Grade, noGear, type GameState } from './state';
+import { countGear, type Gear, GRADES, type Grade, noGear, raidersOut, type GameState, type RaidState } from './state';
 import { bringDust } from './craft';
 import { HOUR, TUNING } from './tuning';
 import { deepScale, reachBlocked, relicMight } from './depths';
 import { nth, pick } from './dice';
-import { takeGuarded } from './guarded';
-import { guardedTargets } from './snoop';
 
 // ---------- places found ----------
 
@@ -254,6 +253,11 @@ export function raidPower(state: GameState, sent: number, gear = gearSent(state,
   return (dragonPower(state) + bandMight(state, sent, gear, trained)) * raidBoost(state);
 }
 
+/** What `sent` kobolds are worth with no dragon: the terrors' tunnels are too small for it. */
+export function bandPower(state: GameState, sent: number, gear = gearSent(state, sent), trained = trainedSent(state, sent)): number {
+  return bandMight(state, sent, gear, trained) * raidBoost(state);
+}
+
 export interface RaidOdds {
   power: number;
   /** Their power ÷ ours. */
@@ -309,7 +313,7 @@ export function marginLoss(lossK: number, margin: number, won: boolean): number 
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
   const gear = gearSent(state, sent);
   const geared = countGear(gear);
-  const power = raidPower(state, sent, gear, trainedSent(state, sent));
+  const power = (target.guarded ? bandPower : raidPower)(state, sent, gear, trainedSent(state, sent));
   const odds = targetPower(state, target) / Math.max(1e-9, power);
   const ratio = 1 / Math.max(1e-9, odds);
   const chance = winChance(ratio);
@@ -380,11 +384,6 @@ export function rebuildHours(state: GameState, target: TargetDef): number {
   return target.hours * R.rebuildPerTripHour * R.rebuildGrowth ** winsAt(state, target.id);
 }
 
-/** A place by its id: a settlement, a deep place, or a guarded place the explorers found this run. */
-export function raidTarget(state: GameState, id: string): TargetDef | undefined {
-  return targetDef(id) ?? guardedTargets(state).find((x) => x.id === id);
-}
-
 /** Why a place can't be raided right now, or null if it can. */
 export function raidBlocked(state: GameState, target: TargetDef, t: number): string | null {
   const d = state.dragon;
@@ -401,20 +400,19 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   return null;
 }
 
-/** Send the dragon, with `sent` kobolds from Idle. */
-export function sendRaid(state: GameState, id: string, sent: number, t: number): boolean {
-  const target = raidTarget(state, id);
-  if (!target || raidBlocked(state, target, t)) return false;
+/** Up to `sent` idle kobolds take their gear and go, back at `until`. The odds are fixed as they leave. */
+export function bandLeaves(state: GameState, target: TargetDef, sent: number, until: number): RaidState {
   const n = Math.max(0, Math.min(Math.floor(sent), state.idle));
   const o = raidOdds(state, target, n);
   const trained = trainedSent(state, n);
   state.idle -= n;
-  state.craft.band = Math.max(state.craft.band, n);
+  // gear is wanted for everyone out at once: a band in the terrors and one with the dragon
+  state.craft.band = Math.max(state.craft.band, n + raidersOut(state));
   state.gear = lessGear(state.gear, o.gear);
   state.trained -= trained;
-  state.dragon.raid = {
-    target: id,
-    until: t + tripHours(state, target) * HOUR * 1000,
+  return {
+    target: target.id,
+    until,
     sent: n,
     geared: o.geared,
     gear: o.gear,
@@ -424,17 +422,32 @@ export function sendRaid(state: GameState, id: string, sent: number, t: number):
     lossK: o.lossK,
     odds: o.odds,
   };
+}
+
+/** Send the dragon, with `sent` kobolds from Idle. */
+export function sendRaid(state: GameState, id: string, sent: number, t: number): boolean {
+  const target = targetDef(id);
+  if (!target || raidBlocked(state, target, t)) return false;
+  state.dragon.raid = bandLeaves(state, target, sent, t + tripHours(state, target) * HOUR * 1000);
   state.dragon.why = 'away';
   return true;
 }
 
-/** The dragon comes home: loot, losses, and maybe a hurt dragon. */
-export function raidReturn(state: GameState, t: number, rand: () => number): { lines: string[]; died: number } {
-  const out = { lines: [] as string[], died: 0 };
-  const raid = state.dragon.raid;
-  if (!raid) return out;
-  state.dragon.raid = null;
-  const target = raidTarget(state, raid.target) ?? nth(TARGETS, 0);
+export interface BandHome {
+  won: boolean;
+  margin: number;
+  lost: number;
+  lostGeared: number;
+  /** Kobolds who came home. */
+  home: number;
+  /** For the last raid's record: gear needing mending, if any. */
+  mended: { damaged?: number };
+  /** The end of the chronicle line: who didn't come back, and what needs mending. */
+  tail: string;
+}
+
+/** The band comes home, from a dragon's raid or one of their own: who won, by how much, who was lost and what needs mending. */
+export function bandHome(state: GameState, raid: RaidState, target: TargetDef, t: number, rand: () => number, lines: string[]): BandHome {
   // luck: the roll decides the win (at the chance shown when it set out) and how wide the margin was
   const q = rand();
   const won = q < raid.chance;
@@ -451,7 +464,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
       const cause = pickCause(target.fears, rand);
       const saved = kogoatStare(state, cause, t);
       if (saved) {
-        out.lines.push(saved);
+        lines.push(saved);
         continue;
       }
       lost++;
@@ -461,41 +474,43 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
         back[grade] -= 1;
       }
       const line = recordDeath(state, cause, target.name, t);
-      if (line) out.lines.push(line);
+      if (line) lines.push(line);
     }
   }
-  out.died = lost;
   const home = raid.sent - lost;
   state.idle += home;
   const { ready, damaged } = damageGear(state, back, damageShare(margin, won), rand);
   for (const g of GRADES) state.gear[g] += ready[g];
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
-  state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
-  const place = target.guarded ? { place: target.name } : {};
   const mended = damaged ? { damaged } : {};
   const losses = lost
     ? ` ${lost} of the ${raid.sent} kobolds who went didn't come back.`
     : raid.sent
       ? ` All ${raid.sent} kobolds came home.`
       : '';
+  return { won, margin, lost, lostGeared, home, mended, tail: `${losses}${mendingWords(damaged)}` };
+}
+
+/** The dragon comes home: loot, losses, and maybe a hurt dragon. */
+export function raidReturn(state: GameState, t: number, rand: () => number): { lines: string[]; died: number } {
+  const out = { lines: [] as string[], died: 0 };
+  const raid = state.dragon.raid;
+  if (!raid) return out;
+  state.dragon.raid = null;
+  const target = targetDef(raid.target) ?? nth(TARGETS, 0);
+  const { won, margin, lost, lostGeared, home, mended, tail } = bandHome(state, raid, target, t, rand, out.lines);
+  out.died = lost;
+  state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
   if (won) {
-    const held = target.guarded ? takeGuarded(state, target.guarded, t, rand) : null;
-    const loot = held ? held.loot : takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
+    const loot = takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
     state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
     state.dragon.restUntil = t + TUNING.raidRestHours * HOUR * 1000;
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
-    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended, ...place };
-    out.lines.push(
-      `${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${losses}${mendingWords(damaged)}`,
-    );
-    // a guarded place is taken once and for all: nothing to rebuild, and no way on from there
-    if (held) {
-      out.lines.push(...held.lines);
-      return out;
-    }
+    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended };
+    out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${tail}`);
     const knew = state.legacy.beaten.includes(TUNING.alloys.mithrilFrom);
     out.lines.push(...noteRaidWin(state, target.id, t));
     if (!knew && target.id === TUNING.alloys.mithrilFrom) out.lines.push(MITHRIL_LEARNED);
@@ -504,11 +519,11 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
     const hurt = margin < C.hurtBelow;
-    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended, ...place };
+    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended };
     state.dragon.restUntil =
       t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
-      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${losses}${mendingWords(damaged)}`,
+      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${tail}`,
     );
   }
   // they rebuild: longer the more often they've been hit

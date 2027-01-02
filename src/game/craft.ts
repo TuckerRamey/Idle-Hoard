@@ -60,7 +60,7 @@ export function craftCost(piece: Piece, state?: GameState): { iron: number; wood
 
 /** Sets of one grade the warren has, counting those out on a raid or being mended. */
 function heldOf(state: GameState, g: Grade): number {
-  return Math.floor(state.gear[g]) + state.mending.sets[g] + (state.dragon.raid?.gear[g] ?? 0);
+  return Math.floor(state.gear[g]) + state.mending.sets[g] + (state.dragon.raid?.gear[g] ?? 0) + (state.explore.raid?.gear[g] ?? 0);
 }
 
 /** War gear the warren has, counting what's out on a raid or being mended. */

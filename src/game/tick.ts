@@ -10,6 +10,7 @@ import { deepRaidStep } from './deep-raids';
 import { depthsStep } from './depths';
 import { hatchWaiting } from './eggs';
 import { dragonStep } from './dragon-step';
+import { terrorRaidStep } from './terror-raids';
 import {
   arrivalSeconds,
   assign,
@@ -275,6 +276,9 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const d = dragonStep(state, dt, at, rand);
   r.events.push(...d.lines);
   r.died += d.died;
+  const tr = terrorRaidStep(state, at, rand);
+  r.events.push(...tr.lines);
+  r.died += tr.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
   // eggs brought home with no bed for them hatch as beds come free

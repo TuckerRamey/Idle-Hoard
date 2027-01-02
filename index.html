@@ -135,7 +135,18 @@
           <p id="explore-line" class="desc"></p>
           <section id="secrets-box" hidden>
             <h2>Secrets snooped out</h2>
+            <div id="band-last" class="current" hidden></div>
             <p id="secrets-line" class="desc"></p>
+            <p id="band-out" class="desc" hidden></p>
+            <div id="band-row" class="step-row" hidden>
+              <span class="desc">Kobolds going</span>
+              <div class="step">
+                <button type="button" class="small" data-band="-5">−5</button><button type="button" class="small" data-band="-1">−1</button
+                ><span id="band-n" class="count num">0</span><button type="button" class="small" data-band="1">+1</button
+                ><button type="button" class="small" data-band="5">+5</button>
+              </div>
+            </div>
+            <p id="band-strength" class="desc" hidden></p>
             <ul id="secrets" class="list"></ul>
           </section>
           <section id="down-box" hidden>
@@ -180,7 +191,7 @@
             <label class="desc"><input type="checkbox" id="garnish" /> Gem garnish on its meat</label>
             <span id="garnish-cost" class="desc"></span>
           </div>
-          <h2>Raids</h2>
+          <h2>The dragon's raids</h2>
           <div id="last-raid" class="current" hidden></div>
           <p id="raid-line" class="desc"></p>
           <div id="raid-send" class="step-row" hidden>

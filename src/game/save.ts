@@ -32,6 +32,8 @@ import {
   noGear,
   type Guarded,
   type GuardedKind,
+  type LastRaid,
+  type RaidState,
   CHRONICLE_MAX,
   emptyRes,
   newGame,
@@ -688,6 +690,39 @@ function raidGear(raid: Record<string, unknown>): Gear {
   return normalizeGear(all - runed, runed);
 }
 
+function normalizeLastRaid(v: unknown): LastRaid | null {
+  const x = obj(v);
+  if (typeof x.target !== 'string') return null;
+  return {
+    target: x.target,
+    at: num(x.at, 0),
+    won: x.won === true,
+    loot: typeof x.loot === 'string' ? x.loot : '',
+    hurt: x.hurt === true,
+    sent: Math.floor(num(x.sent, 0)),
+    lost: Math.floor(num(x.lost, 0)),
+    ...(typeof x.place === 'string' ? { place: x.place } : {}),
+    ...(num(x.damaged, 0) >= 1 ? { damaged: Math.floor(num(x.damaged, 0)) } : {}),
+  };
+}
+
+function normalizeRaid(v: unknown, now: number): RaidState | null {
+  const x = obj(v);
+  if (typeof x.target !== 'string') return null;
+  return {
+    target: x.target,
+    until: num(x.until, now),
+    sent: Math.floor(num(x.sent, 0)),
+    geared: countGear(raidGear(x)),
+    gear: raidGear(x),
+    trained: Math.floor(num(x.trained, 0)),
+    chance: Math.min(1, num(x.chance, 0.5)),
+    lossShare: Math.min(1, num(x.lossShare, 0)),
+    ...(typeof x.lossK === 'number' && Number.isFinite(x.lossK) ? { lossK: x.lossK } : {}),
+    odds: num(x.odds, 1),
+  };
+}
+
 function normalizeMending(v: unknown): GameState['mending'] {
   const m = obj(v);
   return {
@@ -735,33 +770,20 @@ export function normalize(raw: unknown, now: number): GameState {
     trueForm: oneOf(TRUE_FORM_IDS, d.trueForm) ? d.trueForm : null,
     seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
-  const lr = obj(d.lastRaid);
-  if (typeof lr.target === 'string')
-    dragon.lastRaid = {
-      target: lr.target,
-      at: num(lr.at, 0),
-      won: lr.won === true,
-      loot: typeof lr.loot === 'string' ? lr.loot : '',
-      hurt: lr.hurt === true,
-      sent: Math.floor(num(lr.sent, 0)),
-      lost: Math.floor(num(lr.lost, 0)),
-      ...(typeof lr.place === 'string' ? { place: lr.place } : {}),
-      ...(num(lr.damaged, 0) >= 1 ? { damaged: Math.floor(num(lr.damaged, 0)) } : {}),
-    };
-  const raid = obj(d.raid);
-  if (typeof raid.target === 'string')
-    dragon.raid = {
-      target: raid.target,
-      until: num(raid.until, now),
-      sent: Math.floor(num(raid.sent, 0)),
-      geared: countGear(raidGear(raid)),
-      gear: raidGear(raid),
-      trained: Math.floor(num(raid.trained, 0)),
-      chance: Math.min(1, num(raid.chance, 0.5)),
-      lossShare: Math.min(1, num(raid.lossShare, 0)),
-      ...(typeof raid.lossK === 'number' && Number.isFinite(raid.lossK) ? { lossK: raid.lossK } : {}),
-      odds: num(raid.odds, 1),
-    };
+  dragon.lastRaid = normalizeLastRaid(d.lastRaid);
+  dragon.raid = normalizeRaid(d.raid, now);
+  // before 2 Jan 2027 the dragon raided guarded places: one under way is the kobolds' own now
+  const ex = obj(s.explore);
+  let terrorRaid = normalizeRaid(ex.raid, now);
+  let terrorLast = normalizeLastRaid(ex.lastRaid);
+  if (dragon.raid?.target.startsWith('guarded:')) {
+    terrorRaid ??= dragon.raid;
+    dragon.raid = null;
+  }
+  if (dragon.lastRaid?.place) {
+    terrorLast ??= dragon.lastRaid;
+    dragon.lastRaid = null;
+  }
   const rs = obj(s.research);
   const cur = obj(rs.current);
   const research: GameState['research'] = {
@@ -862,6 +884,8 @@ export function normalize(raw: unknown, now: number): GameState {
       brought: normalizeAmounts(obj(s.explore).brought),
       guarded,
       secrets: normalizeSecrets(obj(s.explore).secrets),
+      raid: terrorRaid,
+      lastRaid: terrorLast,
     },
     artifacts: objs(s.artifacts)
       .filter((x) => typeof x.name === 'string' && num(x.worth, 0) > 0)

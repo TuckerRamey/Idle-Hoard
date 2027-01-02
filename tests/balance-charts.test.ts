@@ -27,7 +27,7 @@ import { newGame } from '../src/game/state';
 import { bestFocuses, focusOutput } from '../src/game/colonies';
 import { FOCUSES, SITE_KINDS } from '../src/game/colony-sites';
 import { artifactWorth, ruinPoints } from '../src/game/guarded';
-import { guardPower } from '../src/game/snoop';
+import { guardHours, guardPower } from '../src/game/snoop';
 import { terrorCost, terrorName, terrorRichness, terrorSize, terrorWeight } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
 import { hoardCesrium } from '../src/game/legacy';
@@ -104,6 +104,9 @@ export function rippleAtLeast(p: number, picks: number, max: number): number[][]
   }
   return pts;
 }
+
+/** Kobolds of strength `each` it takes to be sure of beating `power`, even with the worst luck. */
+const sureBand = (power: number, each: number) => Math.ceil(power / (1 - TUNING.combat.luck) / each - 1e-9);
 
 export function balanceData() {
   const shineResearch = researchMult('shine');
@@ -1003,35 +1006,30 @@ export function balanceData() {
   };
   const byTerror = (rise: number) => (f: number) =>
     TUNING.discoveryPoints * rise ** Math.floor(Math.sqrt((f - 1) / TUNING.terrorFinds) + 1e-9);
-  // guarded places: their strength beside the settlements', and what they hold. The dragon size is the one that matches the
-  // guards on its own, with no kobolds or boosts, and the hoard is what a dragon that size needs.
-  const dragonFor = (m: number) => {
-    let s = TUNING.raidSize;
-    while (dragonMight(s) < m && s < 5000) s += 1;
-    return s;
-  };
+  // guarded places: the kobolds raid them without the dragon, so what counts is how many it takes for a sure win
+  // in each grade of gear, with no boosts or line.
   const guardRows = range(1, NT, 1).map((n) => {
     const p = guardPower(n);
-    const size = dragonFor(p);
-    const near = [...TARGETS].reverse().find((t) => t.power <= p) ?? TARGETS[0]!;
+    const iron = sureBand(p, CB.kit.iron * CB.trained);
     return {
       n,
       power: p,
-      near: `${near.name} (${near.power.toLocaleString('en-US')})`,
-      size,
+      bare: sureBand(p, CB.kit.none),
+      iron,
+      mithril: sureBand(p, CB.kit.mithril * CB.trained),
+      adamantite: sureBand(p, CB.kit.adamantite * CB.trained),
+      hours: guardHours(n),
       artifact: artifactWorth(n),
-      share: round((artifactWorth(n) / hoardNeed(size)) * 100, 1),
+      each: round(artifactWorth(n) / iron),
       ruin: ruinPoints(n),
       vein: round(mid(cu) * terrorRichness(n) * TUNING.guarded.veinRich),
     };
   });
-  const flat = (p: number) => range(1, NT, 1).map((n) => [n, p]);
   const guardSets = [
-    { label: 'Guards', pts: guardRows.map((r) => [r.n, r.power]) },
-    ...['village', 'dwarf-hold', 'walled-city'].map((id) => {
-      const t = TARGETS.find((x) => x.id === id)!;
-      return { label: t.name, pts: flat(t.power) };
-    }),
+    { label: 'No gear or training', pts: guardRows.map((r) => [r.n, r.bare]) },
+    { label: 'Trained, in iron', pts: guardRows.map((r) => [r.n, r.iron]) },
+    { label: 'Trained, in mithril', pts: guardRows.map((r) => [r.n, r.mithril]) },
+    { label: 'Trained, in adamantite', pts: guardRows.map((r) => [r.n, r.adamantite]) },
   ];
   const finds = {
     rows: terrorRows,
@@ -1047,6 +1045,7 @@ export function balanceData() {
     guards: guardRows,
     guardSets,
     guardedTuning: TUNING.guarded,
+    raidBoost: round(raidResearch, 2),
     odds: DISCOVERY_KINDS.filter((k) => !k.cache).map((k) => ({
       label: k.name,
       pts: range(1, NT, 1).map((n) => [n, round(oddsAt(n).find((o) => o.k === k)!.share * 100, 1)]),

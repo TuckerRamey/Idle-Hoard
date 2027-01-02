@@ -116,8 +116,8 @@ export function moveDown(state: GameState, t: number): string[] {
   state.discoveries = [];
   state.explore.found = 0;
   state.explore.points = 0;
-  // so do the guarded places, but for one the dragon is at right now
-  state.explore.guarded = state.explore.guarded.filter((g) => state.dragon.raid?.target === guardedTarget(g).id);
+  // so do the guarded places, but for one a band is at right now
+  state.explore.guarded = state.explore.guarded.filter((g) => state.explore.raid?.target === guardedTarget(g).id);
   state.explore.secrets = null;
   // the work rooms are dug fresh, the crowd in them goes on digging
   const crews = { ...state.crews };

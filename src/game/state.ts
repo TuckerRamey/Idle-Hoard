@@ -220,6 +220,11 @@ export interface RaidState {
   odds: number;
 }
 
+/** Kobolds away on raids: with the dragon, and in the terrors on their own. */
+export function raidersOut(state: GameState): number {
+  return (state.dragon.raid?.sent ?? 0) + (state.explore.raid?.sent ?? 0);
+}
+
 export interface DragonState {
   hatched: boolean;
   /** Epoch ms it hatched. */
@@ -617,6 +622,9 @@ export interface GameState {
     guarded: Guarded[];
     /** Secrets left to snoop out in a terror, how many have been, and what the last one was. */
     secrets: { terror: number; left: number; found: number; kind?: GuardedKind } | null;
+    /** The kobolds' own raid on a guarded place, under way (terror-raids.ts), and how the last one went. */
+    raid: RaidState | null;
+    lastRaid: LastRaid | null;
   };
   /** Artifacts on the hoard this run. */
   artifacts: Artifact[];
@@ -727,7 +735,7 @@ export function newGame(now: number): GameState {
     rooms,
     discoveries: [],
     nextDiscoveryId: 1,
-    explore: { points: 0, found: 0, brought: {}, guarded: [], secrets: null },
+    explore: { points: 0, found: 0, brought: {}, guarded: [], secrets: null, raid: null, lastRaid: null },
     artifacts: [],
     named: [],
     nextNamedId: 1,
