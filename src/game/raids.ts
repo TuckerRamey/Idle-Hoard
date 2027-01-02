@@ -17,7 +17,6 @@ import { noteRaidWin } from './challenges';
 import { loreFromRaid } from './lore';
 import { kogoatStare } from './kogoat';
 import { keepsakeMult } from './keepsakes';
-import { chiefBonus } from './perks';
 import { mult, unlocked } from './research';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
@@ -352,7 +351,7 @@ export function lootMult(state: GameState, target: TargetDef): number {
 
 /** Its loot now. */
 export function targetLoot(state: GameState, target: TargetDef): TargetDef['loot'] {
-  const m = lootMult(state, target) * chiefBonus(state, 'haggler', TUNING.chiefPerk.haggler) * deepScale(state, target);
+  const m = lootMult(state, target) * deepScale(state, target);
   return Object.fromEntries(Object.entries(target.loot).map(([k, n]) => [k, Math.round((n ?? 0) * m)]));
 }
 

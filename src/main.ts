@@ -92,7 +92,7 @@ const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
 const lineageView = new LineageView(getState, changed, (challenge) => startNewRun(challenge));
-const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief), changed);
+const chiefPanel = new ChiefPanel(getState, (chief) => foundChief(chief));
 const chronicle = new ChronicleView(getState);
 const oddities = new OdditiesView(getState);
 const tabs = new TabsView(getState);
@@ -129,7 +129,7 @@ function foundChief(chief: Chief) {
   const state = app.state;
   const fresh = state.totalEarned === 0;
   const before = population(state);
-  foundWarren(state, chief, app.now());
+  foundWarren(state, chief);
   const friends = population(state) - before;
   if (fresh && state.legacy.run > 1) {
     state.lastTick = app.now();

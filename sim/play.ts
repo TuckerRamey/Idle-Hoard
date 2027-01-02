@@ -29,7 +29,7 @@ export type JobOut =
 /** The next warren after this one, in the Depths at a chosen depth (the game's own debug tool). */
 function atDepth(s: GameState, depth: number): GameState {
   const next = newRunInDepths(s, s.lastTick, depth);
-  foundWarren(next, { name: `Chief ${next.legacy.run}` }, s.lastTick);
+  foundWarren(next, { name: `Chief ${next.legacy.run}` });
   next.newcomer = 'auto';
   return next;
 }

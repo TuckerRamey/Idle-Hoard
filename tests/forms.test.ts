@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hoardNeed } from '../src/game/dragon';
-import { appeal, chiefRate, roomMult } from '../src/game/economy';
+import { appeal, roomMult, shinyRate } from '../src/game/economy';
 import { tick } from '../src/game/tick';
 import { formFromSeasoning, perkCap } from '../src/game/forms';
 import { newRun } from '../src/game/legacy';
-import { chiefPerksEarned, perksEarned } from '../src/game/perks';
+import { perksEarned } from '../src/game/perks';
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import { game, hatched, T0 } from './helpers';
@@ -44,12 +44,13 @@ describe('metal forms at Elder', () => {
     expect(s.dragon.form).toBe('gold');
   });
 
-  it("Copper: the Chief's perks are stronger", () => {
+  it('Copper: more shinies', () => {
     const s = game();
-    s.chief!.perks = ['scavenger'];
-    const plain = chiefRate(s);
+    s.crews.expedition = 5;
+    const plain = shinyRate(s);
+    expect(plain).toBeGreaterThan(0);
     s.dragon.form = 'copper';
-    expect(chiefRate(s) / plain).toBeCloseTo((1 + (TUNING.chiefPerk.scavenger - 1) * 1.5) / TUNING.chiefPerk.scavenger, 5);
+    expect(shinyRate(s) / plain).toBeCloseTo(TUNING.forms.copperShinies, 5);
   });
 
   it('Silver: refining faster', () => {
@@ -66,12 +67,11 @@ describe('metal forms at Elder', () => {
     expect(appeal(s) - plain).toBeCloseTo(TUNING.forms.goldAppeal, 5);
   });
 
-  it('Platinum: the Chief and elders can earn one more', () => {
+  it('Platinum: elders can earn one more', () => {
     const s = game();
-    expect(chiefPerksEarned(s, T0 + 100 * DAY)).toBe(TUNING.elderPerks);
+    expect(perkCap(s)).toBe(TUNING.elderPerks);
     s.dragon.form = 'platinum';
     expect(perkCap(s)).toBe(TUNING.elderPerks + 1);
-    expect(chiefPerksEarned(s, T0 + 100 * DAY)).toBe(TUNING.elderPerks + 1);
     const k = {
       id: 1,
       name: 'Vix',

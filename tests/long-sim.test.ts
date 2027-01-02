@@ -26,7 +26,7 @@ describe('the long-run sim', () => {
 
   it('settles in the Depths and grows its band from the brood room', () => {
     const s = newRunInDepths(firstWarren(1), T0, 1);
-    foundWarren(s, { name: 'Snik' }, T0);
+    foundWarren(s, { name: 'Snik' });
     const c = makeCtx(s, { style: styleOf('steady'), path: pathOf(s), now: T0 });
     expect(c.path.id).toBe('depths');
     playWarren(c, { fixedDays: 2, maxDays: 2 });

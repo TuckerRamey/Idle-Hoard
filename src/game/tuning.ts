@@ -250,8 +250,8 @@ export const TUNING = {
   /** Elder (first evolution): the metal forms and what each does for the run. */
   elderSize: 600,
   forms: {
-    /** Copper dragon: the Chief's perks this much stronger. */
-    copperChief: 0.5,
+    /** Copper dragon: explorers bring back this many times the shinies. */
+    copperShinies: 1.25,
     /** Silver dragon: refining this many times as fast. */
     silverRefine: 1.25,
     /** Gold dragon: appeal this much higher. */
@@ -347,23 +347,6 @@ export const TUNING = {
   elderPerkDays: 2,
   /** ...up to this many. */
   elderPerks: 4,
-  /** The Chief earns perks on the elders' clock (elderPerkDays, elderPerks), picking one of this many each time. */
-  chiefPerkChoices: 3,
-  /** What each Chief's perk does. They're warren-wide, so they're kept small. */
-  chiefPerk: {
-    /** All work this much better. */
-    rallying: 0.05,
-    /** Raid loot this much more. */
-    haggler: 0.1,
-    /** Kobolds arrive this much faster. */
-    bigTalker: 0.1,
-    /** The Chief's own copper this many times over. */
-    scavenger: 3,
-    /** Appeal this much higher. */
-    hoardProud: 5,
-    /** Digging this much faster. */
-    hardTaskmaster: 0.1,
-  },
   /** While the crafting elder's or a warden's seat is empty, a crowd kobold asks for it about once per this many hours... */
   candidateHours: 4,
   /** ...and up to this many wait at once. */

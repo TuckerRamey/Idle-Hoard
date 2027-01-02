@@ -15,7 +15,7 @@ import { game, H, T0, finishLayer } from './helpers';
 /** A warren in the buried city's second lap, where a raid leaves a dozen or more eggs, with this many beds free. */
 function city(free: number): GameState {
   const s = newRunInDepths(game(), T0, 19);
-  s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+  s.chief = { name: 'Snik' };
   s.dragon.hatched = true;
   s.dragon.size = 1200;
   s.rooms.den!.size = 4000;

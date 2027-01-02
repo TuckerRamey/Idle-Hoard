@@ -113,7 +113,7 @@ describe('5. hidden raid places', () => {
 
   it('a place turns up once the dragon and the idle kobolds reach half its strength', () => {
     const s = hatched(newGame(T0), 100);
-    s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+    s.chief = { name: 'Snik' };
     // a 100-pace dragon has 140 might: half the market town's 500 is 250
     expect(findPlaces(s)).toEqual([]);
     s.idle = 120;
@@ -125,7 +125,7 @@ describe('5. hidden raid places', () => {
 
   it('a win brings home a note pointing the way to the next place, and found places stay found', () => {
     const s = hatched(newGame(T0), 400);
-    s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+    s.chief = { name: 'Snik' };
     s.legacy.found.push('market-town', 'dwarf-hold', 'wizard-tower');
     expect(sendRaid(s, 'wizard-tower', 0, T0)).toBe(true);
     s.dragon.raid!.chance = 1;
@@ -295,7 +295,7 @@ describe('12. evolutions', () => {
     expect(s.dragon.form).toBe('copper');
     expect(s.evolved).toHaveLength(1);
     expect(s.evolved[0]!.title).toMatch(/copper dragon/);
-    expect(s.evolved[0]!.gains.join(' ')).toMatch(/50% stronger/);
+    expect(s.evolved[0]!.gains.join(' ')).toMatch(/25% more shinies/);
     expect(reload(s).evolved).toEqual(s.evolved);
   });
 });

@@ -35,7 +35,6 @@ import { shopStep } from './shop';
 import { oilStep } from './light';
 import { mishapStep } from './mishaps';
 import { namedStep, roomOpen } from './named';
-import { offerChiefPerk } from './perks';
 import { findPlaces } from './raids';
 import { addPoints } from './research';
 import { roomsStep } from './room-actions';
@@ -280,8 +279,6 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   // eggs brought home with no bed for them hatch as beds come free
   if (hatchWaiting(state) && !state.eggs)
     r.events.push('The last of the waiting eggs hatched. The den is a little quieter, and then a lot louder.');
-  const habit = offerChiefPerk(state, at, rand);
-  if (habit) r.events.push(habit);
   r.events.push(...kogoatStep(state, at, rand));
   const hum = singingStone(state, f, at);
   if (hum) r.events.push(hum);

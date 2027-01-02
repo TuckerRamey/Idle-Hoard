@@ -14,7 +14,7 @@ import { keepsakeAll, keepsakeMult } from './keepsakes';
 import { kogoatAll, kogoatRoomBonus, type Metal, pileAppeal, pilePaces, skimGem, skimMetal } from './kogoat';
 import { lightFactor, litShare } from './light';
 import { elderBonus, roomOpen } from './named';
-import { chiefBonus, chiefHas, chiefPerkStrength, perkCount } from './perks';
+import { perkCount } from './perks';
 import { flat, isDone, lairShare, mult } from './research';
 import {
   archiveBoost,
@@ -149,7 +149,7 @@ export function fieldsFree(state: GameState, room = roomFor(state, 'fields')): n
 
 /** Everything a little better from the odd lucky oddity (the keepsakes and the Kogoat). */
 export function generalMult(state: GameState): number {
-  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state) * chiefBonus(state, 'rallying', TUNING.chiefPerk.rallying);
+  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state);
 }
 
 const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'refine'> = {
@@ -217,8 +217,7 @@ export function roomOutput(state: GameState, room: string, now = state.lastTick)
 /** Copper per hour the Chief brings in personally. */
 export function chiefRate(state: GameState): number {
   if (!state.chief) return 0;
-  const scavenger = chiefHas(state, 'scavenger') ? 1 + (TUNING.chiefPerk.scavenger - 1) * chiefPerkStrength(state) : 1;
-  return TUNING.chiefCopperPerHour * generalMult(state) * scavenger * mult(state, 'chiefCopper');
+  return TUNING.chiefCopperPerHour * generalMult(state) * mult(state, 'chiefCopper');
 }
 
 /** Copper per hour the explorers bring back as shiny things. */
@@ -230,7 +229,8 @@ export function shinyRate(state: GameState, now = state.lastTick): number {
     elderBonus(state, roomFor(state, 'expedition'), now) *
     mult(state, 'mult', 'shinies') *
     (1 + TUNING.perk.magpie * perkCount(state, roomFor(state, 'expedition'), 'magpie')) *
-    (1 + giftBonus(state, 'magpie-eyed'))
+    (1 + giftBonus(state, 'magpie-eyed')) *
+    (hasForm(state, 'copper') ? TUNING.forms.copperShinies : 1)
   );
 }
 
@@ -411,7 +411,6 @@ export function digRate(state: GameState, room: string): number {
     generalMult(state) *
     keepsakeMult(state, 'dig') *
     (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) *
-    chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) *
     (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) *
     (adaptBonus(state, 'lava-blooded') || 1) *
     clawsDig(state)
@@ -457,7 +456,6 @@ export function appeal(state: GameState): number {
   a += TUNING.appealPerDragonPace * state.dragon.size;
   a += TUNING.appealPerOddity * Object.keys(state.oddities).length;
   a += pileAppeal(state);
-  a += chiefAppeal(state);
   a += formAppeal(state);
   // the den's elder makes the warren a nicer place to come to
   return a * elderBonus(state, 'den', state.lastTick);
@@ -466,11 +464,6 @@ export function appeal(state: GameState): number {
 /** Appeal from a Gold dragon. */
 export function formAppeal(state: GameState): number {
   return hasForm(state, 'gold') ? TUNING.forms.goldAppeal : 0;
-}
-
-/** Appeal from the Chief's Hoard-proud perk. */
-export function chiefAppeal(state: GameState): number {
-  return chiefHas(state, 'hoard-proud') ? TUNING.chiefPerk.hoardProud * chiefPerkStrength(state) : 0;
 }
 
 /** Hours of greens in store that count toward feeding a newcomer. */
@@ -530,7 +523,6 @@ export function arrivalBoost(state: GameState): number {
   return (
     keepsakeMult(state, 'arrivals') *
     (1 + kogoatRoomBonus(state, 'den')) *
-    chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) *
     (1 + giftBonus(state, 'silver-tongued')) *
     (1 + nurseryBoost(state)) *
     (siteIs(state, 'sky-peak') ? TUNING.sites.skyArrivals : 1) *
@@ -548,11 +540,9 @@ export interface ArrivalSteps {
   oddityKinds: number;
   /** The Kogoat's pile. */
   pile: number;
-  /** The Chief's Hoard-proud perk. */
-  chief: number;
   /** A Gold dragon. */
   form: number;
-  /** The town bell, the Kogoat in the den and the Chief's Big talker perk: arrivals this many times faster. */
+  /** The town bell, the Kogoat in the den, the line's gifts and so on: arrivals this many times faster. */
   boost: number;
   /** The den's elder: appeal is multiplied by this (1 with no elder). */
   denElder: number;
@@ -588,7 +578,6 @@ export function arrivalSteps(state: GameState): ArrivalSteps {
     oddities,
     oddityKinds,
     pile: pileAppeal(state),
-    chief: chiefAppeal(state),
     form: formAppeal(state),
     boost: arrivalBoost(state),
     denElder: elderBonus(state, 'den', state.lastTick),
@@ -643,8 +632,8 @@ export function autoRoom(state: GameState): string {
 }
 
 /** A new warren: the Chief and the few kobolds who came with them, idle. */
-export function foundWarren(state: GameState, chief: { name: string }, t = state.lastTick) {
-  state.chief = { name: chief.name, since: t, perks: [], offer: [] };
+export function foundWarren(state: GameState, chief: { name: string }) {
+  state.chief = { name: chief.name };
   if (state.totalEarned === 0 && population(state) === 0) state.idle += TUNING.startKobolds + TUNING.boosts.band.each * rank(state, 'band');
 }
 

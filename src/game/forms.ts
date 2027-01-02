@@ -25,7 +25,7 @@ export const DRAGON_FORMS: Record<MetalId, FormDef> = {
   copper: {
     id: 'copper',
     name: 'Copper dragon',
-    text: `The Chief's habits are ${Math.round(F.copperChief * 100)}% stronger.`,
+    text: `Explorers bring back ${Math.round((F.copperShinies - 1) * 100)}% more shinies.`,
     gift: 'magpie-eyed',
   },
   silver: { id: 'silver', name: 'Silver dragon', text: `The shamans refine ×${F.silverRefine} as fast.`, gift: 'silver-tongued' },
@@ -33,7 +33,7 @@ export const DRAGON_FORMS: Record<MetalId, FormDef> = {
   platinum: {
     id: 'platinum',
     name: 'Platinum dragon',
-    text: 'The Chief and every elder can earn one more habit or trick.',
+    text: 'Every elder can earn one more trick.',
     gift: 'platinum-throated',
   },
 };
@@ -212,7 +212,7 @@ export function recordForm(state: GameState, def: FormDef): boolean {
   return true;
 }
 
-/** How many perks the Chief and each elder can earn: one more with a Platinum dragon. */
+/** How many perks each elder can earn: one more with a Platinum dragon. */
 export function perkCap(state: GameState): number {
   return TUNING.elderPerks + (hasForm(state, 'platinum') ? 1 : 0);
 }
