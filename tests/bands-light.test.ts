@@ -9,7 +9,7 @@ import { effects, inTree, mult, researchDef, unlocked } from '../src/game/resear
 import { normalize } from '../src/game/save';
 import { TUNING } from '../src/game/tuning';
 import type { GameState } from '../src/game/state';
-import { game, T0 } from './helpers';
+import { game, T0, finishLayer } from './helpers';
 
 const DAY = 86_400_000;
 const D = TUNING.depths;
@@ -52,7 +52,7 @@ describe('bands', () => {
   it('moving down into a new band settles its rooms', () => {
     const s = deep(3);
     s.dragon.size = 10_000;
-    s.legacy.stairFound = true;
+    finishLayer(s);
     const lines = moveDown(s, T0 + DAY);
     expect(s.legacy.depth).toBe(4);
     expect(s.rooms.pumps).toBeDefined();

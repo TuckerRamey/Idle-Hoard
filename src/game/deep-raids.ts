@@ -7,9 +7,9 @@
 // below; lost, it carries off stores and a slice of the hoard.
 
 import { nth } from './dice';
-import { DEEP_TARGETS, RESOURCES, type TargetDef } from './data';
+import { DEEP_TARGETS, placeName, RESOURCES, type TargetDef } from './data';
 import { defendHome } from './defence';
-import { bandOf, depthDanger } from './depths';
+import { bandOf, depthDanger, layerSource } from './depths';
 import { depthOf } from './state';
 import { hoardValue } from './economy';
 import { population, spare } from './rooms';
@@ -53,7 +53,8 @@ const FOES = ["the fungus court's spearmen", 'eel-folk from the black water', 'g
 
 /** Who comes up out of the dark in this band. */
 export function deepFoe(state: GameState): string {
-  return nth(FOES, bandOf(state.legacy.depth));
+  const src = layerSource(state);
+  return src ? `${nth(FOES, bandOf(state.legacy.depth))} from the ${placeName(src)}` : nth(FOES, bandOf(state.legacy.depth));
 }
 
 /** The band's quick place at this depth: what beaten raiders drop as trophies. */

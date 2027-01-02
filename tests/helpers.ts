@@ -1,4 +1,5 @@
 import { TARGETS } from '../src/game/data';
+import { foundersNeeded, layerSource } from '../src/game/depths';
 import { type GameState, type Gear, newGame, noGear } from '../src/game/state';
 
 export const T0 = 1_700_000_000_000;
@@ -26,4 +27,13 @@ export function hatched(s: GameState, size = 10): GameState {
 /** Sets of war gear, with none of any grade not named. */
 export function gear(some: Partial<Gear> = {}): Gear {
   return { ...noGear(), ...some };
+}
+
+/** Finish this Depths layer: the stair found, the source beaten, the founding band set aside. */
+export function finishLayer(s: GameState): GameState {
+  s.legacy.stairFound = true;
+  const src = layerSource(s);
+  if (src) s.legacy.beaten.push(src.id);
+  s.legacy.founders = foundersNeeded(s);
+  return s;
 }

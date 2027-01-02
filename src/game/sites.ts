@@ -97,7 +97,7 @@ export const SITES: SiteDef[] = [
     name: 'The Depths',
     era: 3,
     rules: `Below everything. A warren lives on one layer. Nobody wanders in: it starts with ${TUNING.depths.foundingBand} kobolds (${TUNING.depths.foundingPer} more each layer down) and grows from its brood room. Greens ×${TUNING.depths.greens}, every danger ×${TUNING.depths.danger} and ×${TUNING.depths.dangerRise} more each layer down, kobolds eat ×${TUNING.depths.eatRise} more each layer, and no surface place can be raided. It never moves the line's eras or generations on.`,
-    goal: `Finish the layer: grow the dragon (${TUNING.depths.goalSize} paces on layer 1, ${TUNING.depths.goalPerDepth} more a layer) and find the stair down. The next warren can then start a layer below.`,
+    goal: 'Finish the layer: find the stair down, beat the source of the deep raids with a raid, and set aside a founding band for the next warren. It can then start a layer below.',
     adaptation: 'darksight',
     rooms: ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'],
     res: { greens: TUNING.depths.greens },

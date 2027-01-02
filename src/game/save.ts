@@ -408,6 +408,7 @@ function normalizeLegacy(v: unknown): Legacy {
     gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
     peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
     peakHoard: Math.max(0, num(l.peakHoard, 0)),
+    founders: Math.max(0, Math.floor(num(l.founders, 0))),
     // older saves: a warren that ever finished a depth had the Depths' research in reach, so it counts as earned
     shopEarned: [
       ...new Set(

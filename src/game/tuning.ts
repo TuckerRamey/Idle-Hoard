@@ -740,10 +740,7 @@ export const TUNING = {
     greens: 0.5,
     /** Legacy points ×(1 + this × the deepest depth reached in the run). */
     pointsPerDepth: 0.25,
-    /** A depth's goal: the dragon this big (goalSize + goalPerDepth × (depth − 1))... */
-    goalSize: 250,
-    goalPerDepth: 50,
-    /** ...and the next stair found: this many exploring points at depth 1, × stairRise a depth. */
+    /** The layer goal: the stair found (this many exploring points on layer 1, × stairRise a layer), the source beaten, the founding band set aside. */
     stairPoints: 200,
     stairRise: 1.1,
     /** Moving down: loads × this (kobolds walk the stair several times); stores weigh this a unit (iron as in combat). */

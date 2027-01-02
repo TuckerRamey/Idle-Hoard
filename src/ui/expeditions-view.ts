@@ -14,7 +14,7 @@ import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
 import type { Discovery, GameState } from '../game/state';
 import { $, html, setBar, setDisabled, setHidden, setText, syncList } from './dom';
-import { depthDone, goalSize, stairCost } from '../game/depths';
+import { depthDone, foundersNeeded, layerSource, setFounders, sourceBeaten, stairCost } from '../game/depths';
 import { depthOf } from '../game/state';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
@@ -34,6 +34,7 @@ export class ExpeditionsView {
   private downTitle = $('#down-title');
   private downLine = $('#down-line');
   private downBar = $('#down-bar');
+  private foundersN = $('#founders-n');
   private brought = $('#brought');
 
   constructor(
@@ -42,6 +43,10 @@ export class ExpeditionsView {
     private toRaids: () => void,
   ) {
     stepPicker($('#disc-step'));
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-founders]'))
+      b.addEventListener('click', () => {
+        if (setFounders(this.getState(), Number(b.dataset.founders))) this.onChange();
+      });
   }
 
   update() {
@@ -121,22 +126,29 @@ export class ExpeditionsView {
     setHidden(this.downBox, !d);
     if (!d) return;
     const leg = s.legacy;
-    const need = goalSize(d);
     const cost = stairCost(s);
     setText(this.downTitle, `Layer ${d}`);
     const rate = roomOutput(s, roomFor(s, 'expedition')) * food(s).factor;
     const stair = leg.stairFound
       ? 'The stair down is found.'
       : `The explorers are looking for the stair down: ${formatNumber(leg.stairPts)} of ${formatNumber(cost)} exploring points${rate > 0 ? `, about ${formatHours(((cost - leg.stairPts) / rate) * 3600)} to go` : ''}.`;
-    const size =
-      s.dragon.size >= need - 1e-9
-        ? `The dragon is big enough (${formatNumber(need)} paces).`
-        : `The dragon has to reach ${formatNumber(need)} paces first (${formatNumber(s.dragon.size)} now).`;
+    const src = layerSource(s);
+    const source = src
+      ? sourceBeaten(s)
+        ? `${src.name} is beaten: the deep raids came from there.`
+        : `The deep raids come from ${src.name.replace(/^The /, 'the ')}: beat it with a raid.`
+      : '';
+    const need = foundersNeeded(s);
+    const band =
+      leg.founders >= need
+        ? `The founding band is ready (${formatNumber(leg.founders)} kobolds).`
+        : `Set aside ${formatNumber(need)} kobolds as the founding band for the layer below (${formatNumber(leg.founders)} so far). They stay in the den and eat, but don't work.`;
+    setText(this.foundersN, String(leg.founders));
     const relic = leg.relics.includes(d) ? '' : ' Finishing this layer brings back a relic, the first ever from here.';
     const done = depthDone(s) ? ' This layer is finished: the next warren can start a layer below.' : '';
     setText(
       this.downLine,
-      `${stair} ${size}${relic} A warren lives on one layer; finishing it lets its children start on the layer below.${done}`,
+      `${stair} ${source} ${band}${relic} A warren lives on one layer; finishing it lets its children start on the layer below.${done}`,
     );
     setBar(this.downBar, leg.stairFound ? 1 : Math.min(1, leg.stairPts / cost));
   }

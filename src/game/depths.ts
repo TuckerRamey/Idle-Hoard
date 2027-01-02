@@ -90,9 +90,33 @@ export function digDepthRooms(state: GameState) {
 
 // ---------- going down ----------
 
-/** The dragon's size a depth asks for. */
-export function goalSize(depth: number): number {
-  return D.goalSize + D.goalPerDepth * (Math.max(1, depth) - 1);
+/**
+ * The layer goal (T, 26 Dec): find the stair, beat the source of the deep
+ * raids with a raid, and set aside a founding band for the children to take
+ * down. The source is the layer's big deep place.
+ */
+export function layerSource(state: GameState): TargetDef | undefined {
+  return DEEP_TARGETS.find((t) => t.deep?.big && placeDepth(state, t) === depthOf(state));
+}
+
+/** Has the source been beaten this run? */
+export function sourceBeaten(state: GameState): boolean {
+  const src = layerSource(state);
+  return !!src && state.legacy.beaten.includes(src.id);
+}
+
+/** Kobolds to set aside for the children: the next layer's founding band. */
+export function foundersNeeded(state: GameState): number {
+  return foundingBand(depthOf(state) + 1);
+}
+
+/** Move idle kobolds to the founding band (k > 0) or back (k < 0). They stay in the den and eat, but don't work. */
+export function setFounders(state: GameState, k: number): number {
+  const leg = state.legacy;
+  const n = k > 0 ? Math.min(k, state.idle) : -Math.min(-k, leg.founders);
+  state.idle -= n;
+  leg.founders += n;
+  return n;
 }
 
 /** Exploring points to find the next stair down from a depth. */
@@ -100,9 +124,9 @@ export function stairCost(state: GameState, depth = depthOf(state)): number {
   return D.stairPoints * D.stairRise ** (Math.max(1, depth) - 1) * mult(state, 'stair');
 }
 
-/** Has this warren finished its depth: the dragon big enough, and the stair found? */
+/** Has this warren finished its layer: the stair found, the source beaten, and the founding band set aside? */
 export function depthDone(state: GameState): boolean {
-  return depthOf(state) > 0 && state.legacy.stairFound && state.dragon.size >= goalSize(depthOf(state)) - 1e-9;
+  return depthOf(state) > 0 && state.legacy.stairFound && sourceBeaten(state) && state.legacy.founders >= foundersNeeded(state);
 }
 
 /** Explorers' points also go toward the next stair. Returns a chronicle line when it's found. */

@@ -10,7 +10,7 @@ import { population } from '../src/game/rooms';
 import { exportSave, importSave, normalize } from '../src/game/save';
 import type { GameState } from '../src/game/state';
 import { advanceTo } from '../src/game/tick';
-import { game, H, T0 } from './helpers';
+import { game, H, T0, finishLayer } from './helpers';
 
 /** A warren in the buried city's second lap, where a raid leaves a dozen or more eggs, with this many beds free. */
 function city(free: number): GameState {
@@ -91,7 +91,7 @@ describe('kobold eggs', () => {
     expect(importSave(exportSave(s, T0), T0).eggs).toBe(7);
     // saves from before eggs could wait
     expect(normalize({ ...s, eggs: undefined }, T0).eggs).toBe(0);
-    s.legacy.stairFound = true;
+    finishLayer(s);
     expect(moveDown(s, T0).length).toBeGreaterThan(0);
     expect(s.eggs).toBe(7);
   });

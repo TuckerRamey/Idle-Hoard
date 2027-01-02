@@ -710,7 +710,8 @@ export function balanceData() {
       const pts = DP.stairPoints * DP.stairRise ** (d - 1);
       return {
         depth: d,
-        paces: DP.goalSize + DP.goalPerDepth * (d - 1),
+        source: round(DP.bigPower * DP.placeRise ** (d - 1)),
+        band: DP.foundingBand + DP.foundingPer * d,
         stair: round(pts),
         hours10: round(pts / (10 * TUNING.perWorkerPerHour.explore), 1),
         seamSize: round(1 + DP.seamsSize * d, 2),
@@ -800,7 +801,8 @@ export function balanceData() {
       const strength = DP.raidBase * DP.danger * DP.dangerRise ** (d - 1);
       const iron = TUNING.combat.kit.iron * TUNING.combat.trained * TUNING.combat.watch;
       const adamantite = TUNING.combat.kit.adamantite * TUNING.combat.trained * TUNING.combat.watch;
-      const size = DP.goalSize + DP.goalPerDepth * (d - 1);
+      // a dragon growing with the layers (assumed: 250 paces on layer 1, 50 more a layer)
+      const size = 250 + 50 * (d - 1);
       const dragon = (size + (size * size) / TUNING.combat.dragonSquare) * (1 + TUNING.combat.hoardFury * 5);
       return {
         depth: d,

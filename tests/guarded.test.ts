@@ -11,7 +11,7 @@ import { guardedTarget, guardedTargets, guardPower, snoop } from '../src/game/sn
 import { type GameState, type Guarded, rng } from '../src/game/state';
 import { terrorNow, terrorSize } from '../src/game/terrors';
 import { TUNING } from '../src/game/tuning';
-import { H, T0, game, hatched } from './helpers';
+import { H, T0, game, hatched, finishLayer } from './helpers';
 
 function withPlace(kind: Guarded['kind'], terror = 1, size = 400): GameState {
   const s = hatched(game(), size);
@@ -169,8 +169,7 @@ describe('taking a guarded place', () => {
     expect(next.explore.guarded).toEqual([]);
     s.legacy.site = 'depths';
     s.legacy.depth = 1;
-    s.legacy.stairFound = true;
-    s.dragon.size = 5_000;
+    finishLayer(s);
     // raiding out there from the Depths is fine, since that's where they were found
     expect(raidBlocked(s, guardedTargets(s)[0]!, T0)).toBeNull();
     expect(moveDown(s, T0).length).toBeGreaterThan(0);

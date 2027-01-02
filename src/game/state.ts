@@ -428,6 +428,8 @@ export interface Legacy {
   peakKobolds: number;
   /** The biggest the hoard got this run (worth before shine): the run's cesrium comes from it. */
   peakHoard: number;
+  /** The Depths: kobolds set aside this run as the founding band for the layer below. */
+  founders: number;
   /** Places beaten at least once this run. */
   beaten: string[];
   /** Surface places the kobolds know the way to, kept for every later warren. */
@@ -516,6 +518,7 @@ export function newLegacy(): Legacy {
     shopBought: [],
     peakKobolds: 0,
     peakHoard: 0,
+    founders: 0,
     beaten: [],
     found: ['farmstead', 'hamlet', 'village'],
     reached: [],
