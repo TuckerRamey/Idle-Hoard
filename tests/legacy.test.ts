@@ -1,6 +1,6 @@
-import { buyRank, legacyCard, legacyStep, newRun, newRunsOpen, pourTomb, runGateText, sendDownStair } from '../src/game/legacy';
+import { buyRank, hoardCesrium, legacyCard, legacyStep, newRun, newRunsOpen, runGateText } from '../src/game/legacy';
 import { describe, expect, it } from 'vitest';
-import { beds, digRate, hoardValue, rawHoardValue, shine } from '../src/game/economy';
+import { beds, digRate, hoardValue, shine } from '../src/game/economy';
 import { population } from '../src/game/rooms';
 import { advanceTo } from '../src/game/tick';
 import { growRate } from '../src/game/dragon-step';
@@ -75,9 +75,9 @@ describe('new runs', () => {
     s.totalEarned = 3_000_000;
     s.fears['pitchforks'] = { count: 3, firstAt: T0, where: 'Farmstead' };
     win(s, 'village');
-    s.legacy.peakKobolds = 200;
+    s.legacy.peakHoard = 27_000_000;
     const card = legacyCard(s);
-    expect(card.total).toBeGreaterThan(30);
+    expect(card.total).toBeCloseTo(30, 0);
     const next = newRun(s, T0 + 14 * 24 * H, 'peaceful');
     expect(next.legacy.run).toBe(2);
     expect(next.legacy.record).toBe(280);
@@ -168,23 +168,19 @@ describe("the Chieftain's legacy", () => {
     });
   });
 
-  it('the tomb drinks worth for points, and the deep stair takes idle kobolds', () => {
+  it('cesrium comes from the biggest the hoard got this run, by a cube root', () => {
     const s = hatched(game(), 100);
-    s.res.copper = 1_000_000;
-    s.idle = 20;
-    expect(pourTomb(s, 0.5)).toBe(0);
-    s.legacy.milestones.push('raid:village');
-    s.legacy.beaten.push('village');
-    expect(pourTomb(s, 0.5)).toBe(500_000);
-    expect(rawHoardValue(s)).toBe(500_000);
-    const lines = sendDownStair(s, 15, T0);
-    expect(s.idle).toBe(5);
-    expect(s.legacy.stair).toBe(15);
-    expect(s.fears['the bottom']).toBeDefined();
-    expect(lines.join(' ')).toMatch(/deep stair/);
+    s.res.copper = 8_000_000;
+    legacyStep(s, T0);
+    expect(s.legacy.peakHoard).toBe(8_000_000);
+    s.res.copper = 1_000; // spending never lowers it
+    legacyStep(s, T0);
+    expect(s.legacy.peakHoard).toBe(8_000_000);
+    expect(hoardCesrium(8_000_000)).toBeCloseTo(20);
+    expect(hoardCesrium(1_000_000_000)).toBeCloseTo(100);
     const card = legacyCard(s);
-    expect(card.rows.find((r) => r.what.startsWith("The Chief's tomb"))!.points).toBe(5);
-    expect(card.rows.find((r) => r.what.startsWith('The deep stair'))!.points).toBe(1.5);
+    expect(card.rows).toHaveLength(1);
+    expect(card.total).toBeCloseTo(20, 0);
   });
 });
 
@@ -255,7 +251,7 @@ describe("spending this run's points", () => {
     const { spendablePoints } = await import('../src/game/legacy');
     const s = hatched(game(), 300);
     s.legacy.milestones.push('raid:market-town');
-    s.legacy.peakKobolds = 200;
+    s.legacy.peakHoard = 27_000_000;
     const card = legacyCard(s).total;
     expect(s.legacy.points).toBe(0);
     expect(spendablePoints(s)).toBeCloseTo(card);

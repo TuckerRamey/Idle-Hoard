@@ -112,6 +112,8 @@ export interface ResearchDef {
   afterSeen?: string;
   /** Only in the tree of a warren in the Depths. */
   depthsOnly?: boolean;
+  /** From the shop of ages: in the tree of a warren outside the Depths only once this shop item is bought. */
+  shop?: string;
 }
 
 const m = (target: MultTarget, mult: number): Effect => ({ kind: 'mult', target, mult });
@@ -1025,6 +1027,32 @@ export const RESEARCH: ResearchDef[] = [
     effects: [{ kind: 'raidPower', mult: 1.3 }],
     doneText: 'The kobolds have stopped charging down tunnels three abreast. The tunnels were never three abreast.',
   },
+  // ---------- from the shop of ages: the Depths' research, bought for every other warren ----------
+  {
+    id: 'surface-brood-keeping',
+    name: 'Brood-keeping',
+    branch: 'food',
+    shop: 'brood-keeping',
+    tier: 5,
+    description: 'Turning the eggs at the right times, as they learned in the Depths. Kobolds arrive 30% faster.',
+    requires: ['scientific-method'],
+    points: 40,
+    cost: { greens: 1_000, stone: 300 },
+    effects: [{ kind: 'arrivals', mult: 1.3 }],
+    doneText: 'Somebody remembered how the deep warrens turn their eggs. The nursery smells of it now.',
+  },
+  {
+    id: 'surface-deep-tactics',
+    name: 'Deep tactics',
+    branch: 'war',
+    shop: 'deep-tactics',
+    requires: ['siege-tactics'],
+    points: 55,
+    cost: { iron: 2_000, stone: 2_500 },
+    description: 'Tunnel fighting, as the Depths taught it. Raids +30%.',
+    effects: [{ kind: 'raidPower', mult: 1.3 }],
+    doneText: 'The kobolds fight the way the deep warrens do now: low, close, and mostly from behind.',
+  },
   {
     id: 'watch-drills',
     name: 'Watch drills',
@@ -1076,6 +1104,7 @@ export function timesDone(state: GameState, id: string): number {
 /** Is the project in this run's tree at all? Lineage projects appear from a given run. */
 export function inTree(state: GameState, def: ResearchDef): boolean {
   if (def.depthsOnly && !depthOf(state)) return false;
+  if (def.shop && (depthOf(state) || !state.legacy.shopBought.includes(def.shop))) return false;
   if (def.afterAdult && Math.max(state.legacy.record, state.dragon.size) < TUNING.adultSize) return false;
   if (def.afterSeen && !state.legacy.seen.includes(def.afterSeen)) return false;
   if (def.afterMilestone && !hasMilestone(state, def.afterMilestone)) return false;

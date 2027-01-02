@@ -587,34 +587,12 @@ export const TUNING = {
     /** Legacy points each milestone and challenge gives the first time. */
     milestonePoints: 10,
     challengePoints: 20,
-    /** Final values: points per 10 paces of dragon over 100... */
-    pointsPerTenPaces: 1,
-    pointsFromPaces: 100,
-    /** ...per tenfold of hoard earned over 10k... */
-    pointsPerWorthDecade: 3,
-    pointsFromWorth: 10_000,
-    /** ...per this many kobolds at the most... */
-    koboldsPerPoint: 20,
-    /** ...and per project done. */
-    pointsPerProject: 0.5,
-    /** First win against each place, each run. */
-    raidPoints: {
-      farmstead: 1,
-      hamlet: 2,
-      village: 3,
-      'market-town': 5,
-      'dwarf-hold': 8,
-      'wizard-tower': 12,
-      'walled-city': 18,
-      'ancient-keep': 21,
-      'kings-castle': 25,
-    } as Record<string, number>,
-    /** The Chief's tomb: worth poured per point (before shine). */
-    tombWorthPerPoint: 100_000,
-    /** The deep stair: points per kobold sent down. */
-    stairPoints: 0.1,
-    /** Kobolds down the stair per new fear carved. */
-    stairFearEvery: 30,
+    /**
+     * Cesrium at the end of a run: scale × (the biggest the hoard got this
+     * run, worth before shine, ÷ per) ^ power. With a cube root, each tenfold
+     * of hoard brings about 2.15 times the cesrium (T, 1 Jan).
+     */
+    cesrium: { scale: 10, per: 1_000_000, power: 1 / 3 },
     /** Each rank of a boost costs this many times the last. */
     rankRise: 1.6,
     /** Hoard lore: each round costs this many times the last. */
@@ -634,6 +612,9 @@ export const TUNING = {
     /** Snail burrow: the snails' cap goes up this much a rank. Shown once the wizard's jar of snails is found. */
     snails: { each: 4, cost: 10, max: 4 },
   },
+
+  /** The shop of ages: research bought for every warren costs this much cesrium a tier of where it sits in the tree (T, 1 Jan: price by tier). */
+  shop: { perTier: 5 },
 
   // ---------- keepsakes: special oddities that come along to the next warren ----------
   keepsakes: {

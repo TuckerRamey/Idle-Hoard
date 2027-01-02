@@ -1,6 +1,6 @@
-// The Lineage tab: heirlooms and milestones, the challenge, the Chieftain's
-// legacy and its boosts, the end-of-run rooms (the Chief's tomb and the deep
-// stair), starting a new warren, and the Line of past runs.
+// The Lineage tab: heirlooms and milestones, the challenge, the shop of ages
+// (the Chieftain's boosts and a shelf for each age), the end-of-run rooms,
+// starting a new warren, and the Line of past runs.
 
 import {
   canJoin,
@@ -34,9 +34,7 @@ import {
   failChallenge,
   legacyCard,
   newRunsOpen,
-  pourTomb,
   runGateText,
-  sendDownStair,
   siteOpen,
   spareGreens,
   spendablePoints,
@@ -44,7 +42,8 @@ import {
 import type { MetalId } from '../game/data';
 import { aOrAn } from '../game/words';
 import { gameNow } from '../game/clock';
-import { rawHoardValue, shine } from '../game/economy';
+import { shine } from '../game/economy';
+import { buyShopItem, SHELVES, SHOP, shelvesShown, shopEarned, shopOwned, shopPrice } from '../game/shop';
 import { deepestTier, KEYS, keysHeld } from '../game/research';
 import {
   BOOSTS,
@@ -174,9 +173,7 @@ export class LineageView {
   private boosts = $('#boosts');
   private end = $('#rooms-end');
   private gate = $('#run-gate');
-  private tomb = $('#tomb-line');
-  private stair = $('#stair-line');
-  private stairN = $('#stair-n');
+  private shelves = $('#shelves');
   private card = $('#legacy-card');
   private pick = $<HTMLSelectElement>('#challenge-pick');
   private pickText = $('#challenge-pick-text');
@@ -207,7 +204,6 @@ export class LineageView {
   private sitePick = $<HTMLSelectElement>('#site-pick');
   private siteText = $('#site-text');
   private lineList = $('#line');
-  private n = 0;
   private workN = 0;
   private workBox = $('#work-box');
   private workTitle = $('#work-title');
@@ -224,32 +220,6 @@ export class LineageView {
     private onChange: () => void,
     private onNewRun: (challenge: string | null) => void,
   ) {
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-pour]'))
-      b.addEventListener('click', () => {
-        const s = this.getState();
-        if (!confirmTap(b, 'Tap again to pour it in')) return;
-        const poured = pourTomb(s, Number(b.dataset.pour));
-        if (poured > 0)
-          addChronicle(
-            s,
-            gameNow(this.getState()),
-            `${formatNumber(poured)} worth went into the Chief's tomb. The Chief inspected it. "More gold," they said. "I want to be able to see it from the stairs."`,
-          );
-        this.onChange();
-      });
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stair]'))
-      b.addEventListener('click', () => {
-        this.n = Math.max(0, Math.min(this.getState().idle, this.n + Number(b.dataset.stair)));
-        this.update();
-      });
-    const send = $<HTMLButtonElement>('#stair-send');
-    send.addEventListener('click', () => {
-      if (!this.n || !confirmTap(send, `Tap again: ${this.n} never come back`)) return;
-      const s = this.getState();
-      for (const l of sendDownStair(s, this.n, gameNow(this.getState()))) addChronicle(s, gameNow(this.getState()), l);
-      this.n = 0;
-      this.onChange();
-    });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-work]'))
       b.addEventListener('click', () => {
         this.workN = Math.max(
@@ -366,7 +336,7 @@ export class LineageView {
     setText(this.cesrium, `${formatNumber(spend)} cesrium`);
     setText(
       this.points,
-      `to spend. Cesrium is a metal that doesn't keep to time: it turns up as the run goes (it counts straight away and keeps growing until the run ends), and the first time each milestone and challenge is reached. Ranks bought now take effect from the next warren. It isn't hoard and the dragon never gets any.`,
+      `to spend. Cesrium is a metal that doesn't keep to time: it comes from the biggest the hoard has been this run (it counts straight away and grows as the hoard does), and the first time each milestone and challenge is reached. Boosts bought now take effect from the next warren; research from the ages goes in the tree at once. It isn't hoard and the dragon never gets any.`,
     );
     syncList(
       this.boosts,
@@ -386,6 +356,7 @@ export class LineageView {
         setDisabled(go, cost === null || spend < cost);
       },
     );
+    this.updateShelves(s, spend);
     // the end-of-run rooms and a new warren
     const open = newRunsOpen(s);
     setHidden(this.end, !open);
@@ -393,16 +364,6 @@ export class LineageView {
     setHidden(this.gate, open || !need);
     if (!open && need) setText(this.gate, `Next warren: ${need}.`);
     if (open) {
-      setText(
-        this.tomb,
-        `The old Chief wants to be buried with a fortune. Every ${formatNumber(TUNING.legacy.tombWorthPerPoint)} worth poured in (before shine) turns into 1 cesrium by the end of the run: the gold in the tomb is older than it was yesterday. ${formatNumber(leg.tomb)} poured so far; ${formatNumber(rawHoardValue(s))} is on the hoard. A smaller hoard stops the dragon growing.`,
-      );
-      this.n = Math.min(this.n, s.idle);
-      setText(this.stairN, String(this.n));
-      setText(
-        this.stair,
-        `A stair that goes down forever. Kobolds who go down never come back; each sends ${TUNING.legacy.stairPoints} cesrium back up. ${leg.stair} sent so far. Only idle kobolds can go (${formatNumber(s.idle)} idle).`,
-      );
       const card = legacyCard(s);
       const lines = [
         ...card.rows.map((r) => `${r.what}: ${formatNumber(r.points)}`),
@@ -735,6 +696,41 @@ export class LineageView {
       if (togglePack(this.getState(), id)) this.onChange();
     });
     return li;
+  }
+
+  /** The ages' shelves: built once, then their rows kept up to date. */
+  private updateShelves(s: GameState, spend: number) {
+    if (!this.shelves.childElementCount) {
+      for (const id of shelvesShown()) {
+        const sec = html(`<section data-shelf="${id}"><h3></h3><ul class="list"></ul></section>`);
+        setText(sec.querySelector('h3')!, SHELVES.find((x) => x.id === id)!.name);
+        const ul = sec.querySelector('ul')!;
+        for (const item of SHOP.filter((x) => x.shelf === id)) {
+          const li = html(
+            '<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy</button></li>',
+          );
+          li.dataset.item = item.id;
+          li.querySelector('.go')!.addEventListener('click', () => {
+            if (buyShopItem(this.getState(), item.id)) this.onChange();
+          });
+          ul.append(li);
+        }
+        this.shelves.append(sec);
+      }
+    }
+    for (const item of SHOP) {
+      const li = this.shelves.querySelector<HTMLElement>(`[data-item="${item.id}"]`);
+      if (!li) continue;
+      const earned = shopEarned(s, item.id);
+      const owned = shopOwned(s, item.id);
+      const cost = shopPrice(item);
+      setText(li.querySelector('b')!, `${item.name}${owned ? ' · bought' : ''}`);
+      setText(li.querySelector('.desc')!, earned ? item.text : `Not earned yet. ${item.hint}`);
+      setText(li.querySelector('.sub')!, owned ? 'Yours for good.' : `${formatNumber(cost)} cesrium.`);
+      const go = li.querySelector('.go') as HTMLButtonElement;
+      setHidden(go, owned || !earned);
+      setDisabled(go, spend < cost);
+    }
   }
 
   private boostRow(id: BoostId): HTMLElement {

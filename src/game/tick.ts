@@ -31,6 +31,7 @@ import { inRoom, population, roomFor, roomSize, slotRooms, working } from './roo
 import { discoveryStep, exploreStep } from './expeditions';
 import { kogoatStep } from './kogoat-step';
 import { legacyStep } from './legacy';
+import { shopStep } from './shop';
 import { oilStep } from './light';
 import { mishapStep } from './mishaps';
 import { namedStep, roomOpen } from './named';
@@ -280,6 +281,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const hum = singingStone(state, f, at);
   if (hum) r.events.push(hum);
   r.events.push(...legacyStep(state, at));
+  shopStep(state);
   r.events.push(...findPlaces(state));
 }
 

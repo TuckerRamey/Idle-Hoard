@@ -122,6 +122,14 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>Cesrium and the shop of ages</h2>
+  <div class="tbl"><table id="t-cesrium"><thead><tr><th>Biggest hoard in the run</th><th>Cesrium</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-boosts"><thead><tr><th class="l">The Chieftain's boosts</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th><th>Most ranks</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-shop"><thead><tr><th class="l">From the ages</th><th class="l">Shelf</th><th>Tier in the tree</th><th>Cesrium</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-shop"></p>
+</section>
+
+<section>
   <h2>The Kogoat's piles: what has to come in before each burial</h2>
   <div class="legend" id="lg-kogoat"></div>
   <div class="chart"><canvas id="c-kogoat" aria-label="How full each of the Kogoat's piles gets, by raid wins in one run"></canvas></div>
@@ -403,6 +411,8 @@ legend('lg-workshop',D.workshop.sets.map(s=>s.label));
 D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.mend,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
 D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(!i)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-mending tbody').append(tr)});
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
+fill('t-cesrium',D.shop.cesrium,[]);fill('t-boosts',D.shop.boosts,[0]);fill('t-shop',D.shop.items,[0,1]);
+document.getElementById('n-shop').textContent='A run\'s cesrium is '+D.shop.C.scale+' × (its biggest hoard, worth before shine, ÷ '+n0(D.shop.C.per)+') to the power '+(+D.shop.C.power.toFixed(3))+', so each tenfold of hoard brings about '+(10**D.shop.C.power).toFixed(2)+' times as much. Milestones and challenges add their own the first time, and the Depths multiply it. Research from the ages costs '+D.shop.perTier+' cesrium a tier of where it sits in the main tree.';
 legend('lg-kogoat',D.kogoat.sets.map(s=>s.label));
 D.kogoat.rows.forEach(r=>{const tr=document.createElement('tr'),gem=r.kind==='gems';[r.kind[0].toUpperCase()+r.kind.slice(1),n0(r.need)+(gem?' worth':''),n0(r.come)+(gem?' worth':''),fmt(r.worth),r.shamanHours?n0(r.shamanHours):'-',r.places.map(p=>p.name+' ×'+p.wins).join(', ')].forEach((v,i)=>{const td=document.createElement('td');if(!i||i===5)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-kogoat tbody').append(tr)});
 document.getElementById('n-kogoat').textContent='The Kogoat takes '+Math.round(D.kogoat.share*100)+'% of each metal, and of gems by worth, as they come in, from the run after it was found. It stops taking a kind once it has buried itself in it, and the piles carry over between runs, so these add up over as many runs as it takes. All of them fill at once, but it buries itself at most once a run, in this order; sand (the hourglass) is the sixth. Wins assume the whole load is carried home and the loot grows with each win there. Shaman-hours are at the base rate, with no bonuses, and with enough of the metal below to refine.';
