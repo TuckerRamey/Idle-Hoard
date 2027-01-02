@@ -1098,3 +1098,8 @@ div.count:empty {
   outline: 1px solid var(--accent);
   border-radius: 6px;
 }
+
+/* The Kogoat takes us home scrolls here: clear of the tabs pinned on top */
+#new-warren {
+  scroll-margin-top: 48px;
+}
