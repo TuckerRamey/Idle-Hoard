@@ -354,6 +354,7 @@ function normalizeLegacy(v: unknown): Legacy {
         : {}),
       ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}),
       ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}),
+      ...(e.cleared === true ? { cleared: true } : {}),
       ...(typeof obj(e.work).id === 'string' && workDef(str(obj(e.work).id))
         ? { work: { id: str(obj(e.work).id), n: Math.max(0, Math.floor(num(obj(e.work).n, 0))) } }
         : {}),

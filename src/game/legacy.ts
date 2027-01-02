@@ -8,7 +8,7 @@
 import { nextLineage } from './bloodline';
 import { finishChallenge, reach } from './challenges';
 import { placeName, TARGETS } from './data';
-import { bandTop, depthPoints, depthsOpen, enterDepths } from './depths';
+import { depthDone, depthPoints, depthsOpen, enterDepths } from './depths';
 import { eatPerKobold, food, rawHoardValue } from './economy';
 import { kindsOpen, plantDiscovery } from './expeditions';
 import { DRAGON_FORMS, formName, inheritBloodline } from './forms';
@@ -254,7 +254,7 @@ export function newRun(state: GameState, now: number, challenge: string | null =
         ...(storied ? { storied } : {}),
         ...(stories ? { stories } : {}),
         ...(work ? { work } : {}),
-        ...(old.site === 'depths' ? { depth: Math.max(1, old.depth) } : {}),
+        ...(old.site === 'depths' ? { depth: Math.max(1, old.depth), ...(depthDone(state) ? { cleared: true } : {}) } : {}),
       },
     ].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
@@ -296,8 +296,8 @@ export function newRun(state: GameState, now: number, challenge: string | null =
       : siteOpen(state, old.nextSite, lineage.era, lineage.bloodline)
         ? old.nextSite
         : 'old-cave';
-  // the deep line: a Depths warren descended from one starts at the top of the band its parent reached
-  const depth = site === 'depths' ? bandTop(parentDepth(state, lineage.parent)) : 0;
+  // a layer a run: a Depths warren starts on its parent's layer, or the one below if the parent finished it
+  const depth = site === 'depths' ? childLayer(state, lineage.parent) : 0;
   next.legacy.depth = depth;
   settle(next, site);
   if (depth) enterDepths(next, depth);
@@ -319,10 +319,11 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   return next;
 }
 
-/** How deep a parent warren got in the Depths (1 if it never went down). */
-function parentDepth(state: GameState, run: number): number {
-  if (run === state.legacy.run) return state.legacy.site === 'depths' ? Math.max(1, state.legacy.depth) : 1;
-  return state.legacy.line.find((e) => e.run === run)?.depth ?? 1;
+/** The layer a child of this warren starts on: the parent's, one lower if the parent finished it (1 if it never went down). */
+function childLayer(state: GameState, run: number): number {
+  if (run === state.legacy.run) return state.legacy.site === 'depths' ? Math.max(1, state.legacy.depth) + (depthDone(state) ? 1 : 0) : 1;
+  const e = state.legacy.line.find((x) => x.run === run);
+  return e?.depth ? e.depth + (e.cleared ? 1 : 0) : 1;
 }
 
 /** The long tunnel leads somewhere: a discovery of any kind the new warren can find. */
@@ -353,7 +354,7 @@ export function siteOpen(state: GameState, id: string, era: number, bloodline?: 
   const d = SITES.find((x) => x.id === id);
   if (!d) return false;
   if (era < d.era) return false;
-  if (id === DEPTHS) return depthsOpen(state, era, bloodline ?? {});
+  if (id === DEPTHS) return depthsOpen(state);
   // a locked site: the next warren's line must carry its trait at rank 2
   if (d.needs) return (bloodline?.[d.needs] ?? 0) >= S.lockedRank;
   if (id === 'fire-vent') return state.legacy.bestiary.some((b) => b in DRAGON_FORMS);

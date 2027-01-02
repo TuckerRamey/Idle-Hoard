@@ -11,21 +11,16 @@ import { mult } from './research';
 import type { GameState } from './state';
 import { depthOf } from './state';
 import { TUNING } from './tuning';
-import { workDone } from './works';
+import { kogoatOfAges } from './kogoat';
 
 const D = TUNING.depths;
 
-/** Does the line (this bloodline) qualify to settle in the Depths? */
-export function deepLine(bloodline: Record<string, number>): boolean {
-  const strong = Object.entries(bloodline).filter(([id, r]) => ADAPTATION_IDS.has(id) && r >= D.rank);
-  return strong.length >= D.adaptations && (bloodline['fire-hardened'] ?? 0) >= D.rank;
-}
-// written out so this file needn't import sites (which imports it)
-const ADAPTATION_IDS = new Set(['fire-hardened', 'webbed-feet', 'rune-marked', 'lava-blooded', 'storm-born', 'darksight', 'gills']);
-
-/** Can a warren of this era and bloodline settle in the Depths? */
-export function depthsOpen(state: GameState, era: number, bloodline: Record<string, number>): boolean {
-  return workDone(state, 'gate') && era >= 3 && deepLine(bloodline);
+/**
+ * Can a warren settle in the Depths? Once the Kogoat of Ages has come out of
+ * the hourglass, any line can (T, 30 Dec): no era, adaptations or Deep gate.
+ */
+export function depthsOpen(state: GameState): boolean {
+  return kogoatOfAges(state);
 }
 
 /** Every danger down here: ×1.5 at depth 1 and ×1.2 more a depth. */
@@ -67,13 +62,19 @@ export function depthRooms(depth: number): string[] {
   return ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'].map((id) => swap[id] ?? id);
 }
 
+/** Kobolds a warren starts with on a layer: 30, and 5 more a layer down (tune). */
+export function foundingBand(depth: number): number {
+  return D.foundingBand + D.foundingPer * (Math.max(1, depth) - 1);
+}
+
 /** A new Depths warren: the founding band, a den with beds for them, at this depth (its rooms already settled). */
 export function enterDepths(state: GameState, depth = 1) {
   state.legacy.depth = Math.max(1, Math.floor(depth));
   digDepthRooms(state);
-  state.idle += D.foundingBand;
+  const band = foundingBand(state.legacy.depth);
+  state.idle += band;
   const den = must(state.rooms.den, 'the den');
-  den.size = Math.max(den.size, D.foundingBand * TUNING.pacesPerBed);
+  den.size = Math.max(den.size, band * TUNING.pacesPerBed);
 }
 
 /** Fresh Depths rooms after settling: the greens room big enough for the band, the pumps for their pumpers. (The buried city's brood room gets twice the den's space: see subSpace.) */
@@ -172,7 +173,7 @@ export function placeDepth(state: GameState, target: TargetDef): number {
 export function deepScale(state: GameState, target: TargetDef): number {
   if (!target.deep) return 1;
   const at = placeDepth(state, target) || target.deep.band * D.band + 1 + target.deep.slot;
-  return dangerAt(at) / D.danger;
+  return D.placeRise ** (at - 1);
 }
 
 /** Why a place can't be reached from where the warren is, or null. */

@@ -695,6 +695,7 @@ export function balanceData() {
   const DP = TUNING.depths;
   const depths = {
     band: DP.foundingBand,
+    placeRise: DP.placeRise,
     broodHours: DP.broodHours,
     greens: DP.greens,
     rows: [1, 2, 3, 4, 5, 6, 8, 10, 12].map((d) => ({

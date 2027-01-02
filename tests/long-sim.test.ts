@@ -43,6 +43,8 @@ describe('the long-run sim', () => {
     s.legacy.era = 3;
     s.legacy.gen = 1;
     s.legacy.works.gate = { era: 3, shares: [], doneRun: 1 };
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
     s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 2, 'lava-blooded': 2 };
     expect(planById('turns').next(s, line(['cataclysm', 3])).id).toBe('depths');
     expect(planById('turns').next(s, line(['cataclysm', 3], ['depths', 2])).id).toBe('cataclysm');

@@ -722,20 +722,20 @@ export const TUNING = {
 
   // ---------- the Depths (plan 6, step 6) ----------
   depths: {
-    /** To settle in the Depths, the line needs this many adaptations at `rank` or more, one of them Fire-hardened. */
-    adaptations: 3,
-    rank: 2,
-    /** Nobody wanders in: a Depths warren starts with this many kobolds... */
+    /** Nobody wanders in: a Depths warren starts with this many kobolds, and foundingPer more a layer down... */
     foundingBand: 30,
+    foundingPer: 5,
     /** ...and moss fields dug big enough for 20 field workers, since the band can't live on the usual 6. */
     fieldsStart: 200,
     /** ...and each brood-keeper hatches one every this many hours, while food allows. */
     broodHours: 6,
-    /** Every danger at depth 1, and how much more each depth below. */
+    /** Every danger at depth 1, and how much more each layer below (a layer takes a run, so it grows gently: T, 26 Dec). */
     danger: 1.5,
-    dangerRise: 1.2,
-    /** Kobolds eat this much more each depth below the first. */
-    eatRise: 1.1,
+    dangerRise: 1.08,
+    /** Kobolds eat this much more each layer below the first. */
+    eatRise: 1.04,
+    /** Deep places are this much stronger (and richer) each layer below the first. */
+    placeRise: 1.1,
     /** Greens down there: the moss grows badly without the sky's leftovers. */
     greens: 0.5,
     /** Legacy points ×(1 + this × the deepest depth reached in the run). */
@@ -745,7 +745,7 @@ export const TUNING = {
     goalPerDepth: 50,
     /** ...and the next stair found: this many exploring points at depth 1, × stairRise a depth. */
     stairPoints: 200,
-    stairRise: 1.3,
+    stairRise: 1.1,
     /** Moving down: loads × this (kobolds walk the stair several times); stores weigh this a unit (iron as in combat). */
     walkLoads: 2,
     storeWeight: 1,

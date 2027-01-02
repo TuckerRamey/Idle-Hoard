@@ -104,7 +104,7 @@ describe('going down', () => {
     expect(seamSize(deep(4))).toBeCloseTo(1 + 4 * D.seamsSize);
   });
 
-  it('the deep line starts at the top of the band its parent reached', () => {
+  it("a layer a run: a child starts on its parent's layer, or one below once the parent finished it", () => {
     expect([1, 3, 4, 6, 7].map(bandTop)).toEqual([1, 1, 4, 4, 7]);
     const s = deep(5);
     s.legacy.era = 3;
@@ -112,11 +112,18 @@ describe('going down', () => {
     s.legacy.gate = TUNING.legacy.runGates.length;
     s.legacy.bloodline = { 'fire-hardened': 2, 'webbed-feet': 2, 'rune-marked': 2 };
     s.legacy.works.gate = { era: 3, shares: [], doneRun: 1 };
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
     s.legacy.nextSite = 'depths';
     const n = newRun(s, T0 + 2 * DAY);
     expect(n.legacy.site).toBe('depths');
-    expect(n.legacy.depth).toBe(4);
+    expect(n.legacy.depth).toBe(5);
     expect(n.legacy.line.at(-1)?.depth).toBe(5);
+    s.legacy.stairFound = true;
+    s.dragon.size = goalSize(5);
+    const m = newRun(s, T0 + 2 * DAY);
+    expect(m.legacy.depth).toBe(6);
+    expect(m.legacy.line.at(-1)?.cleared).toBe(true);
   });
 
   it('saves keep the stair, the carry share and the relics', () => {

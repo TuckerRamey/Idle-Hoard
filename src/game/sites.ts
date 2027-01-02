@@ -91,13 +91,13 @@ export const SITES: SiteDef[] = [
     adaptation: 'storm-born',
     rooms: ['cliff-gardens', 'pens', 'grove', 'quarry', 'eyrie'],
   },
-  // ---------- below: the Depths (plan 6), opened by the Deep gate ----------
+  // ---------- below: the Depths (plan 6), opened by the Kogoat of Ages ----------
   {
     id: 'depths',
     name: 'The Depths',
     era: 3,
-    rules: `Below everything. Nobody wanders in: the warren starts with ${TUNING.depths.foundingBand} kobolds and grows from its brood room. Greens ×${TUNING.depths.greens}, every danger ×${TUNING.depths.danger} and ×${TUNING.depths.dangerRise} more each depth down, kobolds eat ×${TUNING.depths.eatRise} more each depth, and no surface place can be raided. It never moves the line's eras or generations on.`,
-    goal: `At each depth, grow the dragon (${TUNING.depths.goalSize} paces at depth 1, ${TUNING.depths.goalPerDepth} more a depth) and find the next stair down.`,
+    rules: `Below everything. A warren lives on one layer. Nobody wanders in: it starts with ${TUNING.depths.foundingBand} kobolds (${TUNING.depths.foundingPer} more each layer down) and grows from its brood room. Greens ×${TUNING.depths.greens}, every danger ×${TUNING.depths.danger} and ×${TUNING.depths.dangerRise} more each layer down, kobolds eat ×${TUNING.depths.eatRise} more each layer, and no surface place can be raided. It never moves the line's eras or generations on.`,
+    goal: `Finish the layer: grow the dragon (${TUNING.depths.goalSize} paces on layer 1, ${TUNING.depths.goalPerDepth} more a layer) and find the stair down. The next warren can then start a layer below.`,
     adaptation: 'darksight',
     rooms: ['fields', 'pens', 'grove', 'quarry', 'expedition', 'brood'],
     res: { greens: TUNING.depths.greens },

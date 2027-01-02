@@ -46,7 +46,7 @@ export const WORKS: WorkDef[] = [
     id: 'gate',
     name: 'The Deep gate',
     era: 3,
-    does: `Opens the Depths: a warren whose line holds ${TUNING.depths.adaptations} adaptations at rank ${TUNING.depths.rank} or more, one of them Fire-hardened, can settle below. Each kobold takes ${TUNING.works.gateStone} stone down with it.`,
+    does: `A great door far below the warren. The Kogoat of Ages opens the Depths now, so the gate leads nowhere yet; it waits to become the main warren's deep cellar. Each kobold takes ${TUNING.works.gateStone} stone down with it.`,
     provisions: { stone: TUNING.works.gateStone },
     done: 'Somewhere far below, the Deep gate swung open. Warm air came up out of it, and a smell nobody could name, and a sound like very large feet.',
   },

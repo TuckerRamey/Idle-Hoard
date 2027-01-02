@@ -290,6 +290,8 @@ export interface LineEntry {
   work?: { id: string; n: number };
   /** The deepest it got in the Depths. */
   depth?: number;
+  /** A Depths warren that finished its layer: its children start one below. */
+  cleared?: boolean;
   /** Its most storied named kobold. */
   storied?: StoriedKobold;
   /** With an Archive: each named kobold's last few stories. */
