@@ -426,6 +426,9 @@ export interface Legacy {
   /** The shop of ages: items earned (they show on their shelf) and items bought (kept for good). */
   shopEarned: string[];
   shopBought: string[];
+  /** Challenges: the run each was first done in, and those tried and not done. */
+  challengeRuns: Record<string, number>;
+  challengeTried: string[];
   /** Kobold trait levels bought (lasting; in effect from the next warren). */
   traits: Partial<Record<TraitId, number>>;
   /** Trait levels in effect for this warren. */
@@ -524,6 +527,8 @@ export function newLegacy(): Legacy {
     snails: newSnailLegacy(),
     shopEarned: [],
     shopBought: [],
+    challengeRuns: {},
+    challengeTried: [],
     traits: {},
     traitsNow: {},
     traitGift: 0,

@@ -390,6 +390,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const d = state.dragon;
   if (!raidsOpen(state)) return `The dragon needs to be ${TUNING.raidSize} paces before it can raid.`;
   if (challengeOn(state, 'peaceful')) return 'No raids: this is a Peaceful hoard run.';
+  if (challengeOn(state, 'unhurt')) return 'No raids: nobody gets hurt this run.';
   if (!placeFound(state, target.id)) return 'Nobody knows the way there yet.';
   const reach = reachBlocked(state, target);
   if (reach) return reach;

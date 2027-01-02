@@ -720,13 +720,6 @@ export function balanceData() {
         danger: round(DP.danger * DP.dangerRise ** (d - 1), 2),
       };
     }),
-    carry: [250, 400, 600, 1000].map((size) => ({
-      size,
-      dragon: size * TUNING.combat.dragonCarry * DP.walkLoads,
-      k50: 50 * TUNING.combat.koboldCarry * DP.walkLoads,
-      k100: 100 * TUNING.combat.koboldCarry * DP.walkLoads,
-      k200: 200 * TUNING.combat.koboldCarry * DP.walkLoads,
-    })),
     relics: [0, 1, 2, 3, 4, 6, 8, 10].map((n) => ({ n, might: round(DP.relicMight ** n, 2) })),
     walk: DP.walkLoads,
     weights: TUNING.combat.weight,

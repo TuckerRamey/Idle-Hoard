@@ -155,7 +155,7 @@ export function arrivalMath(s: GameState): string[] {
     `Crowding ${x(a.crowd)} = 1 + (${n(a.pop)} kobolds ÷ ${TUNING.crowdScale}) to the power ${TUNING.crowdPower}.`,
   ];
   if (a.early < 1) out.push(`A small warren fills fast ${x(a.early)}, until there are ${TUNING.earlyKobolds} kobolds.`);
-  if (a.hat > 1) out.push(`The first Chief's hat ÷${(Math.round(a.hat * 100) / 100).toLocaleString('en-US')}.`);
+  if (a.hat > 1) out.push(`The Chief's hat ÷${(Math.round(a.hat * 100) / 100).toLocaleString('en-US')}.`);
   out.push(
     a.food <= 0
       ? `Food: greens grown only just cover what's eaten, so nobody new comes. They need ${spareText(TUNING.arrivalFoodKobolds)} spare to come at full speed.`

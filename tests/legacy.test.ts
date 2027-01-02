@@ -1,7 +1,8 @@
-import { buyRank, hoardCesrium, legacyCard, legacyStep, newRun, newRunsOpen, runGateText } from '../src/game/legacy';
+import { buyRank, failChallenge, hoardCesrium, legacyCard, legacyStep, newRun, newRunsOpen, runGateText } from '../src/game/legacy';
 import { describe, expect, it } from 'vitest';
-import { beds, digRate, hoardValue, shine } from '../src/game/economy';
+import { beds, digRate, hoardValue, roomMult, shine } from '../src/game/economy';
 import { population } from '../src/game/rooms';
+import { assignDiscovery } from '../src/game/expeditions';
 import { advanceTo } from '../src/game/tick';
 import { growRate } from '../src/game/dragon-step';
 import { eggShine, heirloomTier, nextHeirTiers, pendingRank, rank, rankCost } from '../src/game/heirlooms';
@@ -200,14 +201,35 @@ describe('challenges and other milestones', () => {
     expect(s.legacy.points).toBe(TUNING.legacy.milestonePoints + TUNING.legacy.challengePoints);
   });
 
-  it('Peaceful hoard blocks raids, and Nobody gets hurt ends with a death', () => {
+  it('Peaceful hoard blocks raids, and Nobody gets hurt switches off every way to die instead of failing', () => {
     const s = hatched(game(), 100);
     s.legacy.challenge = { id: 'peaceful', status: 'on' };
     expect(raidBlocked(s, targetDef('farmstead')!, T0)).toMatch(/Peaceful/);
     s.legacy.challenge = { id: 'unhurt', status: 'on' };
+    expect(raidBlocked(s, targetDef('farmstead')!, T0)).toMatch(/nobody gets hurt/);
+    // nobody works a find
+    s.idle = 10;
+    s.discoveries.push({ id: 99, kind: 'copper-seam', name: 'a seam', left: 100, danger: 0.01, n: 0, deathAcc: 0 } as never);
+    expect(assignDiscovery(s, 99, 5)).toBe(0);
+    // the lab works carefully
+    const lab = roomMult(s, 'lab');
+    s.legacy.challenge = null;
+    expect(roomMult(s, 'lab')).toBeCloseTo(lab / TUNING.legacy.cowardResearch);
+    // a death doesn't fail it (there shouldn't be one): only giving up does
+    s.legacy.challenge = { id: 'unhurt', status: 'on' };
     s.losses.died = 1;
-    expect(legacyStep(s, T0).join(' ')).toMatch(/over/);
-    expect(s.legacy.challenge.status).toBe('failed');
+    expect(legacyStep(s, T0)).toEqual([]);
+    expect(s.legacy.challenge.status).toBe('on');
+    expect(failChallenge(s, 'the Chief gave it up.').join()).toMatch(/over/);
+    expect(s.legacy.challengeTried).toContain('unhurt');
+    expect(raidBlocked(s, targetDef('farmstead')!, T0) ?? '').not.toMatch(/nobody gets hurt/);
+  });
+
+  it("Nobody gets hurt can't settle the volcano or the Depths", () => {
+    const s = hatched(game(), 100);
+    s.legacy.nextSite = 'volcano';
+    const n = newRun(s, T0 + 86_400_000, 'unhurt');
+    expect(n.legacy.site).toBe('old-cave');
   });
 
   it('Unscientific keeps research shut', () => {

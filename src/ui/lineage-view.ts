@@ -2,6 +2,7 @@
 // (the Chieftain's boosts and a shelf for each age), the end-of-run rooms,
 // starting a new warren, and the Line of past runs.
 
+import { nth } from '../game/dice';
 import {
   canJoin,
   childOf,
@@ -31,6 +32,7 @@ import {
   commitCap,
   commitCost,
   commitToWork,
+  challengeProgress,
   failChallenge,
   legacyCard,
   newRunsOpen,
@@ -66,6 +68,7 @@ import {
   scaleGrow,
   scaleMeat,
   type BoostId,
+  UNSAFE_SITES,
 } from '../game/heirlooms';
 import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered } from '../game/works';
 import { keepsakeSlots, packable, togglePack } from '../game/keepsakes';
@@ -176,7 +179,9 @@ export class LineageView {
   private gate = $('#run-gate');
   private shelves = $('#shelves');
   private card = $('#legacy-card');
-  private pick = $<HTMLSelectElement>('#challenge-pick');
+  private pickId = '';
+  private board = $('#challenge-board');
+  private chList = $('#challenge-list');
   private pickText = $('#challenge-pick-text');
   private keepBox = $('#keepsake-box');
   private keepLine = $('#keepsake-line');
@@ -214,7 +219,6 @@ export class LineageView {
   private workBanners = $('#work-banners');
   private workNEl = $('#work-n');
   private workSend = $<HTMLButtonElement>('#work-send');
-  private pickKey = '';
 
   constructor(
     private getState: () => GameState,
@@ -243,7 +247,6 @@ export class LineageView {
       for (const l of failChallenge(s, 'the Chief gave it up.')) addChronicle(s, gameNow(this.getState()), l);
       this.onChange();
     });
-    this.pick.addEventListener('change', () => this.update());
     this.ancestorPick.addEventListener('change', () => {
       const leg = this.getState().legacy;
       leg.ancestor = Number(this.ancestorPick.value) || 0;
@@ -283,7 +286,7 @@ export class LineageView {
     const go = $<HTMLButtonElement>('#new-run');
     go.addEventListener('click', () => {
       if (!confirmTap(go, 'Tap again to start the new warren')) return;
-      this.onNewRun(this.pick.value || null);
+      this.onNewRun(this.pickId || null);
     });
   }
 
@@ -308,10 +311,14 @@ export class LineageView {
     if (c) {
       const def = CHALLENGES.find((x) => x.id === c.id)!;
       setText($('#challenge-name'), `Challenge: ${def.name}`);
-      setText($('#challenge-status'), c.status === 'on' ? 'under way' : c.status === 'done' ? 'done' : 'over');
-      setText($('#challenge-text'), `${def.rule} ${def.goal}`);
+      setText($('#challenge-status'), c.status === 'on' ? 'under way' : c.status === 'done' ? 'done' : 'given up');
+      setText($('#challenge-flavour'), def.flavour);
+      setText($('#challenge-text'), `Rule: ${def.rule} Goal: ${def.goal}`);
+      setText($('#challenge-progress'), c.status === 'on' ? challengeProgress(s, gameNow(s)) : '');
+      setText($('#challenge-reward'), this.rewardText(s, def.id));
       setHidden($('#challenge-quit'), c.status !== 'on');
     }
+    this.challengeCards(this.chList, s, false);
     // milestones
     const evo = leg.kogoat.evolution;
     const secrets = leg.kogoat.foundRun
@@ -377,16 +384,7 @@ export class LineageView {
         () => document.createElement('li'),
         (el, l) => setText(el, l),
       );
-      const key = CHALLENGES.map((x) => hasMilestone(s, `challenge:${x.id}`)).join();
-      if (key !== this.pickKey) {
-        this.pickKey = key;
-        const was = this.pick.value;
-        this.pick.replaceChildren(
-          new Option('None', ''),
-          ...CHALLENGES.map((x) => new Option(`${x.name}${hasMilestone(s, `challenge:${x.id}`) ? ' ✓' : ''}`, x.id)),
-        );
-        this.pick.value = was;
-      }
+      this.challengeCards(this.board, s, true);
       this.grandWork(s);
       this.sendOffGifts(s);
       this.sendOffAncestor(s);
@@ -421,7 +419,13 @@ export class LineageView {
           setDisabled(go, !on && packed.length >= slots);
         },
       );
-      const ch = CHALLENGES.find((x) => x.id === this.pick.value);
+      const ch = CHALLENGES.find((x) => x.id === this.pickId);
+      setText(
+        this.pickText,
+        ch
+          ? `Picked: ${ch.name}.${ch.id === 'unhurt' && UNSAFE_SITES.includes(this.sitePick.value) ? ' Nobody gets hurt keeps away from this site: the warren will settle the old cave instead.' : ''}`
+          : 'No challenge: a normal run.',
+      );
       setText(
         this.pickText,
         ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.',
@@ -760,6 +764,59 @@ export class LineageView {
       setHidden(go, !open);
       setDisabled(go, spend < price);
     }
+  }
+
+  /** What a challenge gives: the Chief learns something, cesrium the first time, and the hat. */
+  private rewardText(s: GameState, id: string): string {
+    if (hasMilestone(s, `challenge:${id}`)) return 'The Chief learns something. Done before, so no more cesrium or hat.';
+    const beds = TUNING.legacy.hat.beds;
+    const done = CHALLENGES.filter((x) => hasMilestone(s, `challenge:${x.id}`)).length;
+    const top = beds.length - 1;
+    const hat =
+      done >= top ? 'the hat is as grand as it gets' : `the hat gets grander, beds ×${nth(beds, done)} to ×${nth(beds, done + 1)}`;
+    return `The Chief learns something. (${TUNING.legacy.challengePoints} cesrium the first time; ${hat}.)`;
+  }
+
+  /** Whether a challenge is done (and when), tried, or new. */
+  private challengeStatus(s: GameState, id: string): string {
+    const leg = s.legacy;
+    if (leg.challenge?.id === id && leg.challenge.status === 'on') return 'Under way now.';
+    if (hasMilestone(s, `challenge:${id}`)) return leg.challengeRuns[id] ? `Done in run ${leg.challengeRuns[id]}.` : 'Done.';
+    if (leg.challengeTried.includes(id)) return 'Tried before, not done yet.';
+    return 'Not tried yet.';
+  }
+
+  /** The challenge cards: on the Lineage tab to read, and at the send-off to pick from. */
+  private challengeCards(ul: HTMLElement, s: GameState, pickable: boolean) {
+    const ids = pickable ? ['', ...CHALLENGES.map((x) => x.id)] : CHALLENGES.map((x) => x.id);
+    syncList(
+      ul,
+      ids,
+      (id) => id || 'none',
+      (id) => {
+        const li = html(
+          '<li><div class="row-main"><b></b><div class="desc flavour"></div><div class="desc rule"></div><div class="sub reward"></div><div class="sub status"></div></div><button type="button" class="small go">Pick</button></li>',
+        );
+        const go = li.querySelector('.go')!;
+        setHidden(go as HTMLElement, !pickable);
+        go.addEventListener('click', () => {
+          this.pickId = id;
+          this.update();
+        });
+        return li;
+      },
+      (el, id) => {
+        const def = CHALLENGES.find((x) => x.id === id);
+        const picked = pickable && this.pickId === id;
+        el.classList.toggle('picked', picked);
+        setText(el.querySelector('b')!, `${def ? def.name : 'No challenge'}${picked ? ' · picked' : ''}`);
+        setText(el.querySelector('.flavour')!, def ? def.flavour : 'A normal run.');
+        setText(el.querySelector('.rule')!, def ? `Rule: ${def.rule} Goal: ${def.goal}` : '');
+        setText(el.querySelector('.reward')!, def ? this.rewardText(s, def.id) : '');
+        setText(el.querySelector('.status')!, def ? this.challengeStatus(s, def.id) : '');
+        setDisabled(el.querySelector('.go') as HTMLButtonElement, picked);
+      },
+    );
   }
 
   private boostRow(id: BoostId): HTMLElement {

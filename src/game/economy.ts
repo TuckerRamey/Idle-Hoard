@@ -168,7 +168,12 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
   const room = kindOf(id);
   const target = ROOM_TARGET[room];
   if (target) m *= mult(state, 'mult', target) * siteRes(state, target);
-  if (room === 'lab') m *= notebookResearch(state) * (1 + archiveBoost(state)) * (1 + adaptBonus(state, 'rune-marked'));
+  if (room === 'lab')
+    m *=
+      notebookResearch(state) *
+      (1 + archiveBoost(state)) *
+      (1 + adaptBonus(state, 'rune-marked')) *
+      (challengeOn(state, 'unhurt') ? TUNING.legacy.cowardResearch : 1);
   if (room === 'fields') m *= keepsakeMult(state, 'greens') * (hasTrueForm(state, 'moss') ? TUNING.trueForms.mossGreens : 1);
   if (room === 'expedition') m *= keepsakeMult(state, 'explore') * eyesExplore(state);
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;

@@ -587,6 +587,8 @@ export const TUNING = {
     /** Legacy points each milestone and challenge gives the first time. */
     milestonePoints: 10,
     challengePoints: 20,
+    /** Nobody gets hurt: the lab works this carefully (research ×this). */
+    cowardResearch: 0.5,
     /**
      * Cesrium at the end of a run: scale × (the biggest the hoard got this
      * run, worth before shine, ÷ per) ^ power. With a cube root, each tenfold

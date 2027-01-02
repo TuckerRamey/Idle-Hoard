@@ -421,6 +421,12 @@ function normalizeLegacy(v: unknown): Legacy {
       ),
     ],
     shopBought: [...new Set(strs(l.shopBought))],
+    challengeRuns: Object.fromEntries(
+      Object.entries(l.challengeRuns && typeof l.challengeRuns === 'object' ? (l.challengeRuns as Record<string, unknown>) : {}).map(
+        ([k, v]) => [k, Math.max(0, Math.floor(num(v, 0)))],
+      ),
+    ),
+    challengeTried: [...new Set(strs(l.challengeTried))],
     traits: traitLevels(l.traits),
     traitsNow: traitLevels(l.traitsNow),
     // saves from before traits: one free level for each depth already finished

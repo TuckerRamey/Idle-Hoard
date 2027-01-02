@@ -19,14 +19,64 @@ export interface MilestoneDef {
 
 export const TIER_NAMES = ['', 'Copper', 'Silver', 'Gold', 'Platinum'];
 
-export const CHALLENGES: { id: string; name: string; rule: string; goal: string }[] = [
-  { id: 'small-band', name: 'Small band', rule: "The den can't be dug.", goal: 'Raise the dragon to Adult (200 paces).' },
-  { id: 'peaceful', name: 'Peaceful hoard', rule: 'No raids.', goal: 'Raise the dragon to 250 paces.' },
-  { id: 'copper-hearted', name: 'Copper-hearted', rule: 'No shamans.', goal: 'Raise the dragon to Adult (200 paces).' },
-  { id: 'unhurt', name: 'Nobody gets hurt', rule: 'No kobold may die.', goal: 'Raise the dragon to Adult (200 paces).' },
-  { id: 'hurry', name: 'In a hurry', rule: 'Five days.', goal: 'Beat the market town by the end of day 5.' },
-  { id: 'unscientific', name: 'Unscientific', rule: 'The dragon never teaches science.', goal: 'Raise the dragon to 150 paces.' },
+/**
+ * Challenges: personal challenges the Chieftain sets, to learn to run the
+ * warren when things aren't perfect (T, 1 Jan). None can be failed by
+ * tripping over something: the game blocks what's forbidden, and only
+ * "Give up" (or In a hurry's deadline) ends one.
+ */
+export const CHALLENGES: { id: string; name: string; flavour: string; rule: string; goal: string }[] = [
+  {
+    id: 'small-band',
+    name: 'Small band',
+    flavour:
+      "An old chieftain once claimed to have raised a dragon with twenty kobolds and no room for more. The Chief thinks that's nonsense, and means to prove it, or at least find out.",
+    rule: "The den can't be dug.",
+    goal: 'Raise the dragon to Adult (200 paces).',
+  },
+  {
+    id: 'peaceful',
+    name: 'Peaceful hoard',
+    flavour:
+      'The villages have started getting really angry about the raids. What if the warren were peaceful instead? The Chief wants to see if it can be done.',
+    rule: 'No raids.',
+    goal: 'Raise the dragon to 250 paces.',
+  },
+  {
+    id: 'copper-hearted',
+    name: 'Copper-hearted',
+    flavour:
+      "What's so bad about copper? Copper is great. The Chief locks the shaman circle to prove a dragon can grow up on good honest copper.",
+    rule: 'No shamans.',
+    goal: 'Raise the dragon to Adult (200 paces).',
+  },
+  {
+    id: 'unhurt',
+    name: 'Nobody gets hurt',
+    flavour: 'The Chief wants to see how a warren does when everyone stays somewhere safe. The kobolds are delighted.',
+    rule: "Everything that could get a kobold killed is off: no raids, nobody works a find, the lab works carefully (research at half speed, and no mishap kills), and the volcano and the Depths can't be picked to settle.",
+    goal: 'Raise the dragon to Adult (200 paces).',
+  },
+  {
+    id: 'hurry',
+    name: 'In a hurry',
+    flavour:
+      'The Chief bet another chieftain that this warren could take the market town in five days. The stakes were a very good hat. The Chief likes this hat.',
+    rule: 'Five days.',
+    goal: 'Beat the market town by the end of day 5.',
+  },
+  {
+    id: 'unscientific',
+    name: 'Unscientific',
+    flavour:
+      'Dragons just figure things out faster. The Chief wants to know if the kobolds can work it out on their own, so the dragon is told to keep its ideas to itself. It sulks.',
+    rule: 'The dragon never teaches science.',
+    goal: 'Raise the dragon to 150 paces.',
+  },
 ];
+
+/** Sites a Nobody gets hurt warren can't settle: they kill kobolds by themselves. */
+export const UNSAFE_SITES = ['volcano', 'depths'];
 
 const L = TUNING.legacy;
 
@@ -103,7 +153,7 @@ export const MILESTONES: MilestoneDef[] = [
     id: `challenge:${c.id}`,
     track: 'challenges' as const,
     name: `Challenge: ${c.name}`,
-    text: `The ${c.name.toLowerCase()} challenge is done. The first Chief's hat looks a little grander.`,
+    text: `The ${c.name.toLowerCase()} challenge is done. The Chief learned something, and the Chief's hat looks a little grander.`,
   })),
 ];
 
@@ -148,9 +198,9 @@ export const HEIRLOOMS: { id: string; track: Track; name: string; lines: string[
   {
     id: 'hat',
     track: 'challenges',
-    name: "first Chief's hat",
+    name: "Chief's hat",
     lines: [
-      'Worn by every Chief since. It does not fit any of them.',
+      "The Chief's own hat. It has never quite fit.",
       'Somebody sewed a silver thread around the brim.',
       'Gold buckle. Nobody admits to adding it.',
       'It is mostly platinum now, and very heavy.',

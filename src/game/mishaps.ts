@@ -4,7 +4,7 @@
 import { perkCount } from './perks';
 import { recordDeath } from './fears';
 import { addHistory, fullName, holderOf } from './named';
-import { notebookMishap } from './heirlooms';
+import { challengeOn, notebookMishap } from './heirlooms';
 import { addPoints, mult } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
@@ -80,7 +80,13 @@ export function mishapStep(state: GameState, hours: number, t: number, rand: () 
     state.losses.mishapAcc -= 1;
     const m = pick(MISHAPS, rand);
     // a Rune king's warren loses nobody to them
-    if ((state.crews.lab ?? 0) > 0 && !hasTrueForm(state, 'rune-king') && rand() < TUNING.mishapDeathShare) {
+    // a Rune king's warren, and a careful Nobody gets hurt lab, lose nobody to them
+    if (
+      (state.crews.lab ?? 0) > 0 &&
+      !hasTrueForm(state, 'rune-king') &&
+      !challengeOn(state, 'unhurt') &&
+      rand() < TUNING.mishapDeathShare
+    ) {
       state.crews.lab = (state.crews.lab ?? 0) - 1;
       out.died++;
       out.lines.push(

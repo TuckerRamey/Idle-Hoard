@@ -5,6 +5,7 @@
 // Every find is its own place (finds stopped merging on 9 Dec); wood and
 // stone finds are supply caches, carried home at once.
 
+import { challengeOn } from './heirlooms';
 import { cutDeaths } from './traits';
 import { rollSite } from './colonies';
 import { perkCount } from './perks';
@@ -426,6 +427,8 @@ export function assignDiscovery(state: GameState, id: number, k: number): number
   const d = state.discoveries.find((x) => x.id === id);
   if (!d || Number.isNaN(k) || k === 0) return 0;
   if (k > 0) {
+    // Nobody gets hurt: every find can kill, so nobody works one
+    if (challengeOn(state, 'unhurt')) return 0;
     const n = Math.min(Math.floor(k), state.idle);
     state.idle -= n;
     d.n += n;
