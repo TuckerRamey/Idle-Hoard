@@ -10,7 +10,7 @@ import { game, T0 } from './helpers';
 const DAY = 86_400_000;
 const deep = (d = 1) => {
   const s = newRunInDepths(game(), T0 + DAY, d);
-  s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+  s.chief = { name: 'Snik' };
   return s;
 };
 

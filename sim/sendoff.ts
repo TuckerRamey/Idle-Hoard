@@ -44,7 +44,7 @@ export function sendOff(c: Ctx, path: Path): GameState {
   for (const k of shelf) if (s.legacy.keepsakes.packed.length < keepsakeSlots(s)) togglePack(s, k.id);
   path.sendOff(s);
   const next = newRun(s, c.now);
-  foundWarren(next, { name: `Chief ${next.legacy.run}` }, c.now);
+  foundWarren(next, { name: `Chief ${next.legacy.run}` });
   next.newcomer = 'auto';
   return next;
 }

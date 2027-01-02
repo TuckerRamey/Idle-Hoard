@@ -10,7 +10,7 @@
 
 import type { Chief } from './chief';
 import { ART_IDS, ART_KINDS } from './art';
-import { chiefPerkDef, perkDef } from './perks';
+import { perkDef } from './perks';
 import { type Focus, FOCUSES, SITE_KINDS } from './colony-sites';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
 import { CREW_CAPS, inRoom, TRADE_GOODS } from './rooms';
@@ -183,13 +183,11 @@ function gifts(v: unknown): Record<string, number> {
   );
 }
 
-function normalizeChief(v: unknown, now: number): Chief | null {
+function normalizeChief(v: unknown): Chief | null {
   const c = obj(v);
   if (typeof c.name !== 'string' || !c.name.trim()) return null;
-  const known = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x): x is string => typeof x === 'string' && !!chiefPerkDef(x)) : []);
-  const perks = [...new Set(known(c.perks))];
-  // a Chief from before perks starts the perk clock now
-  return { name: c.name.trim().slice(0, 24), since: num(c.since, now), perks, offer: known(c.offer).filter((p) => !perks.includes(p)) };
+  // older saves also hold the habits the Chief used to pick up; those are dropped
+  return { name: c.name.trim().slice(0, 24) };
 }
 
 /** Amounts that can be fractional (resources), dropping anything not a positive number. */
@@ -907,7 +905,7 @@ export function normalize(raw: unknown, now: number): GameState {
       num(s.idle, 0) + Object.values(obj(s.crews)).reduce((a: number, b) => a + num(b, 0), 0) >= TUNING.newRooms.clutchAt,
     dragon,
     research,
-    chief: normalizeChief(s.chief, num(s.lastTick, now)),
+    chief: normalizeChief(s.chief),
     chronicle: objs(s.chronicle)
       .filter((e) => typeof e.text === 'string')
       .map((e) => ({ t: num(e.t, 0), text: str(e.text) }))

@@ -18,7 +18,7 @@ function deep(depth = 1): GameState {
   const s = newRunInDepths(game(), T0 + DAY, depth);
   // room for everyone the tests put to work
   for (const id in s.rooms) if (s.rooms[id]!.size < 1000 && id !== 'brood' && id !== 'pumps') s.rooms[id]!.size = 1000;
-  s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+  s.chief = { name: 'Snik' };
   s.dragon.hatched = true;
   return s;
 }

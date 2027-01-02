@@ -41,7 +41,7 @@ export type Effect =
   | { kind: 'findSize'; mult: number }
   | { kind: 'lairDig'; mult: number }
   /** Dragon-taught: the Chief's own copper, gems found, iron for gear and kits, colony output, the ruin's haunting,
-   *  arrivals, the Chief's habits, the lair's room for hoard, raid trip time, oddities found (all ×). */
+   *  arrivals, the lair's room for hoard, raid trip time, oddities found (all ×). */
   | {
       kind:
         | 'chiefCopper'
@@ -50,7 +50,6 @@ export type Effect =
         | 'colonies'
         | 'haunt'
         | 'arrivals'
-        | 'chiefPerks'
         | 'hoardSpace'
         | 'raidTrip'
         | 'oddities'
@@ -812,13 +811,13 @@ export const RESEARCH: ResearchDef[] = [
     branch: 'dragon',
     taughtBy: 'platinum',
     tier: 4,
-    description: "How the Platinum dragon gave orders. The Chief's habits are 20% stronger.",
+    description: "How the Platinum dragon gave orders. Elders' bonuses are 20% stronger.",
     requires: ['scientific-method'],
     points: 30,
     cost: { gold: 500 },
-    effects: [{ kind: 'chiefPerks', mult: 1.2 }],
+    effects: [{ kind: 'elder', mult: 1.2 }],
     doneText:
-      'The Chief has started speaking the way the Platinum dragon did, slowly, as if every word cost platinum. Everyone listens harder.',
+      'The elders have started speaking the way the Platinum dragon did, slowly, as if every word cost platinum. Everyone listens harder.',
   },
   {
     id: 'gem-songs',

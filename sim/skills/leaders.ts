@@ -1,7 +1,7 @@
-// The Chief's habits, elders' tricks, and who gets the bench and the wardens' seats.
+// Elders' tricks, and who gets the bench and the wardens' seats.
 
 import { appoint, appointedSeat, emptySeats } from '../../src/game/named';
-import { chooseChiefPerk, choosePerk } from '../../src/game/perks';
+import { choosePerk } from '../../src/game/perks';
 import type { Skill } from '../types';
 
 /** Best first. Anything not listed comes last, in the order it's offered. */
@@ -23,15 +23,12 @@ const TRICKS = [
   'tunneler',
   'steady-hands',
 ];
-const HABITS = ['rallying', 'big-talker', 'hard-taskmaster', 'haggler', 'hoard-proud', 'scavenger'];
 
 const best = (list: string[], order: string[]) => [...list].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))[0];
 
 export const leaders: Skill = {
-  name: 'Chief, elders and wardens',
+  name: 'Elders and wardens',
   visit({ s, now }) {
-    const habit = best(s.chief?.offer ?? [], HABITS);
-    if (habit) chooseChiefPerk(s, habit);
     for (const k of s.named) {
       const trick = best(k.offer, TRICKS);
       if (trick) choosePerk(s, k.id, trick);

@@ -28,7 +28,7 @@ const rand = () => 0.5;
 
 function deep(depth = 1): GameState {
   const s = newRunInDepths(game(), T0 + DAY, depth);
-  s.chief = { name: 'Snik', since: T0, perks: [], offer: [] };
+  s.chief = { name: 'Snik' };
   s.dragon.hatched = true;
   return s;
 }

@@ -383,12 +383,6 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>What the Chief's perks are worth</h2>
-  <div class="tbl"><table id="t-chief"><thead><tr><th class="l">Perk</th><th class="l">Does</th><th class="l">Early (hoard 10k, dragon 30)</th><th class="l">Later (hoard 1B, dragon 300)</th></tr></thead><tbody></tbody></table></div>
-  <p class="note">The Chief picks one of a few perks on taking charge and another every couple of days, up to four, from the elders' clock. Each is warren-wide, so they're kept near Chief's eye (+4% to everything a rank). Hoard-proud is a flat +5 appeal, so it counts most early and fades as the hoard's appeal grows.</p>
-</section>
-
-<section>
   <h2>What carries over, by run</h2>
   <div class="tbl"><table id="t-carry"><thead><tr><th>Run</th><th class="l">Gate place</th><th>Heirloom tier</th><th>Shine</th><th>Paces from shine</th><th>Raid</th><th>Grow</th><th>Hours to 300</th><th>Research</th><th>Beds</th></tr></thead><tbody></tbody></table></div>
   <p class="note">Paces from shine is the extra size the egg's shine buys at any hoard, before Adult and past it. Hours to 300 is the fastest growth from hatching, ignoring the hoard and lair. <span id="n-war"></span></p>
@@ -607,10 +601,6 @@ if(D.joining){const J=D.joining,jb=document.querySelector('#t-join tbody');
   J.rows.forEach(c=>{const tr=document.createElement('tr');
     [c.era,c.oneRanks+' of '+J.full,c.oneRuns,c.joinRanks+' of '+J.full,c.joinRuns].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});jb.appendChild(tr)});
   document.getElementById('n-join').textContent='The best case, counted the same for gifts and for adaptations: each run passes down '+J.inherit+' rank of each kind, and a line holds '+J.slots+' of each at rank 3 ('+J.full+' ranks). One branch: each warren from the last, '+J.gen+' generations an era. Joining: once a line reaches era '+J.fromEra+', the next era starts from '+J.ancestors+' branches run through the era before, each earning different traits, joined at the end. Runs so far counts every warren since the first. Joining fills a line an era sooner but takes more runs. Adaptations can lag gifts, because each needs a site run that finishes its goal, and the vent, bog and ruin open one an era.';}
-
-const cb=document.querySelector('#t-chief tbody');
-(D.chief||[]).forEach(c=>{const tr=document.createElement('tr');
-  [c.perk,c.does,c.early,c.late].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});cb.appendChild(tr)});
 
 const tb=document.querySelector('#t-carry tbody');
 D.carry.forEach(c=>{const tr=document.createElement('tr');

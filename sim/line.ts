@@ -69,7 +69,7 @@ export function makeCtx(s: GameState, o: { style: Style; path: Path; knobs?: Kno
 export function firstWarren(seed: number): GameState {
   const s = newGame(T0);
   s.seed = seed;
-  foundWarren(s, { name: 'Chief 1' }, T0);
+  foundWarren(s, { name: 'Chief 1' });
   return s;
 }
 

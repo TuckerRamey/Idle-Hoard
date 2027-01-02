@@ -540,49 +540,18 @@ export function balanceData() {
     })),
   };
 
-  // the Chief's perks, each next to something already in the game
-  const C = TUNING.chiefPerk;
   const eye = TUNING.boosts.eye.each;
   const appealAt = (worth: number, size: number) =>
     TUNING.baseAppeal + TUNING.appealPerWorthDecade * Math.log10(1 + worth) + TUNING.appealPerDragonPace * size;
-  const early = appealAt(1e4, 30);
   const late = appealAt(1e9, 300);
-  const chief = [
-    {
-      perk: 'Rallying',
-      does: `all work +${C.rallying * 100}%`,
-      early: `${round(C.rallying / eye, 2)} ranks of Chief's eye`,
-      late: 'the same',
-    },
-    { perk: 'Haggler', does: `raid loot +${C.haggler * 100}%`, early: 'no raids yet', late: `+${C.haggler * 100}% of every raid` },
-    { perk: 'Big talker', does: `arrivals +${C.bigTalker * 100}%`, early: `+${C.bigTalker * 100}% kobolds`, late: 'the same' },
-    {
-      perk: 'Scavenger',
-      does: `the Chief's copper ×${C.scavenger}`,
-      early: `+${(TUNING.chiefCopperPerHour * (C.scavenger - 1) * 24).toLocaleString('en-US')} copper a day`,
-      late: 'the same, so small',
-    },
-    {
-      perk: 'Hoard-proud',
-      does: `appeal +${C.hoardProud}`,
-      early: `arrivals +${Math.round((C.hoardProud / early) * 100)}% (appeal ${round(early, 0)})`,
-      late: `arrivals +${Math.round((C.hoardProud / late) * 100)}% (appeal ${round(late, 0)})`,
-    },
-    {
-      perk: 'Hard taskmaster',
-      does: `digging +${C.hardTaskmaster * 100}%`,
-      early: `+${C.hardTaskmaster * 100}% digging`,
-      late: 'the same',
-    },
-  ];
 
   // metal forms at Elder: what each does for the rest of the run, against something already known
   const FM = TUNING.forms;
   const forms = [
     {
       form: 'Copper dragon',
-      does: `the Chief's habits ×${1 + FM.copperChief}`,
-      worth: `Rallying ${round(C.rallying * (1 + FM.copperChief) * 100, 1)}%, Big talker ${round(C.bigTalker * (1 + FM.copperChief) * 100, 1)}%, Hoard-proud +${C.hoardProud * (1 + FM.copperChief)}`,
+      does: `shinies ×${FM.copperShinies}`,
+      worth: `about ${round((FM.copperShinies - 1) / eye, 2)} ranks of Chief's eye, for the explorers' shinies only`,
     },
     {
       form: 'Silver dragon',
@@ -596,8 +565,8 @@ export function balanceData() {
     },
     {
       form: 'Platinum dragon',
-      does: 'a 5th habit for the Chief and a 5th trick for every elder',
-      worth: `the Chief's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking charge`,
+      does: 'a 5th trick for every elder',
+      worth: `an elder's 5th lands ${TUNING.elderPerks * TUNING.elderPerkDays} days after taking the seat`,
     },
   ];
 
@@ -1552,7 +1521,6 @@ export function balanceData() {
     finds,
     start,
     carry,
-    chief,
     adult,
     garnish,
     forms,

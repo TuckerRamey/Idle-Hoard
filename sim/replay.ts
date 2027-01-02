@@ -80,7 +80,7 @@ export function startOf(save: GameState, run: number, seed: number): GameState {
   if (site !== s.legacy.site) settle(s, site);
   // the save keeps how deep a warren got, not where it started: the top of the band its parent reached
   if (site === 'depths') enterDepths(s, bandTop(line.find((e) => e.run === entry.parent)?.depth ?? 1));
-  foundWarren(s, { name: entry.chief }, T0);
+  foundWarren(s, { name: entry.chief });
   s.newcomer = 'auto';
   return s;
 }
