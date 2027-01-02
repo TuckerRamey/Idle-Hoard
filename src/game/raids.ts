@@ -6,6 +6,7 @@
 // dragon's power can fail and hurt it, and it has to rest. The guarded places in
 // the terrors are the kobolds' own to raid, without it (terror-raids.ts).
 
+import { addPride, rivalLairs } from './ages';
 import { backsCarry, clawsMight, cutDeaths } from './traits';
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
 import { aOrAn } from './words';
@@ -17,14 +18,15 @@ import { challengeOn, eggRaid, warRaid } from './heirlooms';
 import { noteRaidWin } from './challenges';
 import { loreFromRaid } from './lore';
 import { kogoatStare } from './kogoat';
+import { hasStat } from './kinds';
 import { keepsakeMult } from './keepsakes';
 import { mult, unlocked } from './research';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
-import { countGear, type Gear, GRADES, type Grade, noGear, raidersOut, type GameState, type RaidState } from './state';
+import { countGear, type Gear, GRADES, type Grade, noGear, depthOf, raidersOut, type GameState, type RaidState } from './state';
 import { bringDust } from './craft';
 import { HOUR, TUNING } from './tuning';
-import { deepScale, reachBlocked, relicMight } from './depths';
+import { deepPlaces, deepScale, reachBlocked, relicMight } from './depths';
 import { nth, pick } from './dice';
 
 // ---------- places found ----------
@@ -53,6 +55,11 @@ export function placeFound(state: GameState, id: string): boolean {
 /** The surface places the kobolds know the way to, in order. */
 export function foundPlaces(state: GameState): TargetDef[] {
   return TARGETS.filter((t) => placeFound(state, t.id));
+}
+
+/** Everywhere on the dragon's raid list: the Depths' places, or the surface's and any rivals' lairs. */
+export function raidPlaces(state: GameState): TargetDef[] {
+  return depthOf(state) ? deepPlaces(state) : [...rivalLairs(state), ...foundPlaces(state)];
 }
 
 function find(state: GameState, id: string) {
@@ -105,7 +112,7 @@ export function dragonMight(size: number): number {
 }
 
 export function dragonPower(state: GameState): number {
-  return dragonMight(state.dragon.size);
+  return dragonMight(state.dragon.size) * (hasStat(state, 'fierce') ? TUNING.dragons.kinds.fierce : 1);
 }
 
 /** Gift and adaptation ranks this warren's line holds. */
@@ -374,6 +381,7 @@ export function tripHours(state: GameState, target: TargetDef): number {
     (1 - adaptBonus(state, 'storm-born')) *
     sky *
     storm *
+    (hasStat(state, 'swift') ? TUNING.dragons.kinds.swift : 1) *
     mult(state, 'raidTrip')
   );
 }
@@ -393,6 +401,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   const reach = reachBlocked(state, target);
   if (reach) return reach;
   if (d.raid) return 'The dragon is away raiding.';
+  if (state.moot.feast) return 'The dragon is hosting a moot.';
   if (t < d.restUntil) return 'The dragon is resting.';
   if (d.why === 'hungry') return "The dragon is hungry: it won't raid until there is meat for it. Put more herders in the animal pens.";
   if (t < (d.cooldowns[target.id] ?? 0)) return 'They are still watching the skies there.';
@@ -516,6 +525,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     out.lines.push(...bringDust(state, target));
     out.lines.push(...findNext(state, target.id));
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
+    out.lines.push(...addPride(state, target));
   } else {
     const hurt = margin < C.hurtBelow;
     state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended };
@@ -538,10 +548,15 @@ const REBUILT = [
   'The {place} has started keeping a lookout. The lookout has started keeping a lot of coins.',
 ];
 
+/** Weight the dragon carries home for each pace of it. */
+export function dragonCarry(state: GameState): number {
+  return hasStat(state, 'strong') ? TUNING.dragons.kinds.strong : C.dragonCarry;
+}
+
 /** Weight the raid can carry home: the dragon, and every kobold who came back (less if in kit). */
 export function carryWeight(state: GameState, home: number, geared: number): number {
   const g = Math.max(0, Math.min(home, geared));
-  return state.dragon.size * C.dragonCarry + ((home - g) * C.koboldCarry + g * C.kitCarry) * backsCarry(state);
+  return state.dragon.size * dragonCarry(state) + ((home - g) * C.koboldCarry + g * C.kitCarry) * backsCarry(state);
 }
 
 /**

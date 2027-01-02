@@ -2,7 +2,7 @@
 // tabs that only update while open, and a save that can't be read.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newRunInDepths } from '../../src/game/legacy';
+import { newRunInDepths, newRunInDragons } from '../../src/game/legacy';
 import { serialize } from '../../src/game/save';
 import { game } from '../helpers';
 import { freshPage } from './page';
@@ -109,6 +109,60 @@ describe('the Kogoat takes us home', () => {
     expect($<HTMLSelectElement>('#site-pick').value).toBe('old-cave');
     const saved = JSON.parse(localStorage.getItem('idle-hoard.save')!).state.legacy;
     expect([saved.site, saved.nextSite]).toEqual(['depths', 'old-cave']);
+  });
+});
+
+describe('the Age of Dragons', () => {
+  /** happy-dom has no Option constructor. */
+  const options = () =>
+    vi.stubGlobal('Option', function (text: string, value: string) {
+      return Object.assign(document.createElement('option'), { textContent: text, value });
+    });
+
+  it('shows the rivals on the Dragon tab, calls a moot, and takes us home', async () => {
+    const s = newRunInDragons(game(), Date.now(), 1);
+    s.chief = { name: 'Snik' };
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
+    Object.assign(s.dragon, { hatched: true, size: 420 });
+    Object.assign(s.res, { platinum: 1000, meat: 20_000 });
+    s.moot.pride = 12;
+    localStorage.setItem('idle-hoard.save', serialize(s, Date.now()));
+    options();
+    await boot();
+    tab('Dragon').click();
+    expect($('#rivals-box').hidden).toBe(false);
+    expect($('#rivals').children.length).toBe(4);
+    const go = (c: string) => $<HTMLButtonElement>(`#rivals [data-key="${c}"] .go`);
+    expect([go('hoard').disabled, go('wingspan').disabled]).toEqual([true, false]);
+    expect($('#targets').textContent).toContain('The lair of');
+    go('wingspan').click();
+    expect($('#moot-now').textContent).toContain('Moonrazor');
+    expect(go('wingspan').disabled).toBe(true);
+    $('#age-home').click();
+    expect(tab('Lineage').getAttribute('aria-selected')).toBe('true');
+    expect($<HTMLSelectElement>('#age-pick').value).toBe('');
+  });
+
+  it('the send-off offers the age and the kinds beaten there', async () => {
+    const s = game();
+    s.legacy.gate = 99;
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
+    s.legacy.dragons.won = ['1:hoard'];
+    localStorage.setItem('idle-hoard.save', serialize(s, Date.now()));
+    options();
+    await boot();
+    tab('Lineage').click();
+    expect($('#kind-box').hidden).toBe(true);
+    const age = $<HTMLSelectElement>('#age-pick');
+    age.value = 'dragons';
+    age.dispatchEvent(new Event('change'));
+    expect($('#age-text').textContent).toContain('brag');
+    expect($('#kind-box').hidden).toBe(false);
+    expect($('[data-shelf="dragons"]').hidden).toBe(false);
+    expect($('[data-kind="copper"]').hidden).toBe(false);
+    expect($('[data-kind="silver"]').hidden).toBe(true);
   });
 });
 

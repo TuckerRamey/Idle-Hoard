@@ -17,6 +17,8 @@ import { buildScene, opsKey, sceneKey, stepMs, type DrawOp } from './scene';
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private images = new Map<string, HTMLImageElement>();
+  /** Sprites painted another colour, by sprite and colour: painted once. */
+  private painted = new Map<string, HTMLCanvasElement>();
   private backdrops = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
   private groups = new Map<string, { key: string; canvas: HTMLCanvasElement; x: number; y: number }>();
   private tiles: Partial<Record<TileName, HTMLImageElement>> = {};
@@ -215,6 +217,26 @@ export class Renderer {
     return g;
   }
 
+  /** A sprite's whole sheet in another colour: its own light and dark, and where there was nothing there still is. */
+  private tinted(sprite: string, tint: string, img: HTMLImageElement): CanvasImageSource {
+    const key = `${sprite}|${tint}`;
+    const have = this.painted.get(key);
+    if (have) return have;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return img;
+    ctx.drawImage(img, 0, 0);
+    ctx.globalCompositeOperation = 'color';
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(img, 0, 0);
+    this.painted.set(key, canvas);
+    return canvas;
+  }
+
   private draw(bands: Band[], ops: DrawOp[]) {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
@@ -261,14 +283,15 @@ export class Renderer {
       ctx.fillRect(op.x, op.y, w, h);
       return;
     }
+    const pic = op.tint ? this.tinted(op.sprite, op.tint, img) : img;
     if (op.flip) {
       ctx.save();
       ctx.translate(op.x + w, op.y);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, sx, sy, def.frameW, def.frameH, 0, 0, w, h);
+      ctx.drawImage(pic, sx, sy, def.frameW, def.frameH, 0, 0, w, h);
       ctx.restore();
     } else {
-      ctx.drawImage(img, sx, sy, def.frameW, def.frameH, op.x, op.y, w, h);
+      ctx.drawImage(pic, sx, sy, def.frameW, def.frameH, op.x, op.y, w, h);
     }
   }
 }

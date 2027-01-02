@@ -1,18 +1,20 @@
 // The dragon each tick: growing, eating, seasoning, garnishing, its forms and
 // raids. Split from dragon.ts, which holds what the economy reads about it.
 
+import { crownGrow } from './ages';
 import { GEMS, type MetalId } from './data';
-import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from './dragon';
+import { growBoost, hoardWanted, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from './dragon';
 import { hoardPaces, hoardValue, lairUsable } from './economy';
 import { DRAGON_FORMS, formFromSeasoning, JEWELLED, noteElder, noteJewelled, recordForm } from './forms';
+import { kindOfDragon } from './kinds';
 import { raidReturn } from './raids';
 import { openResearch, researchOpen, unlocked } from './research';
 import type { GameState } from './state';
 import { HOUR, TUNING } from './tuning';
 
-/** Paces an hour it grows while happy. */
+/** Paces an hour it grows while happy. Crowns stay out of growBoost: they cost no more meat. */
 export function growRate(state: GameState): number {
-  return TUNING.growPerHour * growBoost(state) * adultGrow(state);
+  return TUNING.growPerHour * growBoost(state) * adultGrow(state) * crownGrow(state);
 }
 
 /** Growth past Adult: a quarter speed on plain meat, more on each seasoning (1 before Adult). */
@@ -98,7 +100,12 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
       d.hatchedAt = t;
       d.size = TUNING.hatchSize;
       out.hatched = true;
-      out.lines.push('The egg cracks! A wyrmling curls up on the copper, and looks around for something to eat.');
+      const kind = kindOfDragon(state);
+      out.lines.push(
+        kind
+          ? `The egg cracks! A very small ${kind.name} curls up on the copper, and looks around for something to eat.`
+          : 'The egg cracks! A wyrmling curls up on the copper, and looks around for something to eat.',
+      );
     }
     return out;
   }
@@ -115,7 +122,7 @@ export function dragonStep(state: GameState, dt: number, t: number, rand: () => 
   const h = dt / HOUR;
   // it eats whether or not it grows: its plain amount while the hoard or the lair holds it back,
   // and more while it grows (resting after a raid counts: it grows then too)
-  const stuck = hoardValue(state) < hoardNeed(d.size) ? 'hoard' : d.size >= lairRoom(state) - 1e-9 ? 'lair' : null;
+  const stuck = hoardValue(state) < hoardWanted(state) ? 'hoard' : d.size >= lairRoom(state) - 1e-9 ? 'lair' : null;
   const want = (stuck ? meatNeed(state) : meatGrowing(state)) * h;
   const fed = state.res.meat >= want - 1e-9;
   // short of what growing takes, it doesn't grow, and eats only its plain amount

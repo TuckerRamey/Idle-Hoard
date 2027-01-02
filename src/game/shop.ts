@@ -4,6 +4,8 @@
 // age is free in it, and bought once here to use everywhere else.
 // Every item is one entry in SHOP, so adding or repricing one is a line.
 
+import { kindMet } from './ages';
+import { kindDef } from './kinds';
 import { spendablePoints } from './legacy';
 import { researchDef, tierOf } from './research';
 import type { GameState, TraitId } from './state';
@@ -91,7 +93,18 @@ export function shopStep(state: GameState): void {
 
 /** Shelves with something on them (earned or not): a shelf shows once anything on it can be earned. */
 export function shelvesShown(): ShelfId[] {
-  return SHELVES.map((s) => s.id).filter((id) => SHOP.some((x) => x.shelf === id));
+  // the Age of Dragons sells kinds of dragon, which aren't ShopItems
+  return SHELVES.map((s) => s.id).filter((id) => id === 'dragons' || SHOP.some((x) => x.shelf === id));
+}
+
+/** Buy a dragon kind, once one has been beaten: eggs can hatch as it in any age. */
+export function buyKind(state: GameState, id: string): boolean {
+  const own = state.legacy.dragons.kinds;
+  const c = TUNING.dragons.kinds.price;
+  if (!kindDef(id) || own.includes(id) || !kindMet(state, id) || spendablePoints(state) < c - 1e-9) return false;
+  state.legacy.points -= c;
+  own.push(id);
+  return true;
 }
 
 /** Buy a level of a kobold trait (B3), if a level is open. */

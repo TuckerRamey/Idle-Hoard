@@ -13,6 +13,7 @@
 
 import { dustAt, fireBlocked, fireHolds, hotEnough, recipeKnown } from './alloys';
 import { ART_KINDS, artCost, type ArtId, artKind, artMetal, artWorth, isMetal } from './art';
+import { bedazzling, layerHours } from './pageant';
 import { METALS, resourceDef, type TargetDef } from './data';
 import { capacity, lairFree, rawHoardValue, roomMult } from './economy';
 import { CRAFTER } from './named';
@@ -304,9 +305,20 @@ export function nextArt(state: GameState): ArtId | null {
   return null;
 }
 
+/** Is there sewing for the pageant to do, and the iron and wood for the next layer? It comes after every line, and before hoard pieces. */
+export function sewingNext(state: GameState): boolean {
+  const c = TUNING.dragons.pageant.layerCost;
+  return workshopOpen(state) && bedazzling(state) && spareFor(state, 'iron') >= c.iron && spareFor(state, 'wood') >= c.wood;
+}
+
+/** Are the makers on the pageant outfit now? */
+export function sewingNow(state: GameState): boolean {
+  return !mendingNow(state) && !workingOn(state) && sewingNext(state);
+}
+
 /** The hoard piece the makers are on now, or null if they have something better to do, or nothing at all. */
 export function artNow(state: GameState): ArtId | null {
-  return mendingNow(state) || workingOn(state) ? null : nextArt(state);
+  return mendingNow(state) || workingOn(state) || sewingNext(state) ? null : nextArt(state);
 }
 
 function finishArt(state: GameState, id: ArtId): string[] {
@@ -411,6 +423,24 @@ export function craftStep(state: GameState, hours: number): { pieces: number; li
   let work = mendStep(state, hours * craftRate(state));
   while (work > 0) {
     const line = workingOn(state);
+    if (!line && sewingNext(state)) {
+      const m = state.moot;
+      const need = Math.max(0, layerHours(state) - m.sewing);
+      if (work < need) {
+        m.sewing += work;
+        return out;
+      }
+      work -= need;
+      m.sewing = 0;
+      m.layers += 1;
+      state.res.iron -= TUNING.dragons.pageant.layerCost.iron;
+      state.res.wood -= TUNING.dragons.pageant.layerCost.wood;
+      if (m.layers === 1)
+        out.lines.push(
+          'The makers have sewn the first layer of sparkle onto the pageant outfit. It can be seen from the other end of the warren.',
+        );
+      continue;
+    }
     if (!line) {
       // nothing better to do: a piece for the hoard, then look again
       const id = nextArt(state);

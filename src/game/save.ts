@@ -49,10 +49,14 @@ import {
   type Seasoning,
   type LineEntry,
   type LoreFind,
+  type MootRun,
   type RoomState,
   type WorkProgress,
   type TraitId,
 } from './state';
+import { kindDef } from './kinds';
+import { WEIRD } from './pageant';
+import { CONTESTS } from './rivals';
 import { workDef } from './works';
 
 /** MIGRATIONS[v] upgrades a state at version v to version v + 1. */
@@ -357,6 +361,7 @@ function normalizeLegacy(v: unknown): Legacy {
       ...(num(e.parent2, 0) > 0 ? { parent2: Math.floor(num(e.parent2, 0)) } : {}),
       ...(num(e.depth, 0) > 0 ? { depth: Math.floor(num(e.depth, 0)) } : {}),
       ...(e.cleared === true ? { cleared: true } : {}),
+      ...(e.age === 'dragons' ? { age: 'dragons' as const, season: Math.max(1, Math.floor(num(e.season, 1))) } : {}),
       ...(typeof obj(e.work).id === 'string' && workDef(str(obj(e.work).id))
         ? { work: { id: str(obj(e.work).id), n: Math.max(0, Math.floor(num(obj(e.work).n, 0))) } }
         : {}),
@@ -468,6 +473,16 @@ function normalizeLegacy(v: unknown): Legacy {
     dropAdapt: typeof l.dropAdapt === 'string' && isAdaptation(l.dropAdapt) ? l.dropAdapt : null,
     site: oneOf(SITE_IDS, l.site) ? l.site : 'old-cave',
     nextSite: oneOf(SITE_IDS, l.nextSite) ? l.nextSite : 'old-cave',
+    // an age on the surface: the Depths are their own
+    ...(l.age === 'dragons' && l.site !== 'depths'
+      ? { age: 'dragons' as const, season: Math.max(1, Math.floor(num(l.season, 1))) }
+      : { age: '' as const, season: 0 }),
+    nextAge: l.nextAge === 'dragons' ? 'dragons' : '',
+    dragons: {
+      won: [...new Set(strs(obj(l.dragons).won, isContest))],
+      kinds: strs(obj(l.dragons).kinds, (x) => !!kindDef(x)),
+      hatchAs: kindDef(str(obj(l.dragons).hatchAs))?.id ?? '',
+    },
     works: normalizeWorks(l.works),
     committed: Math.max(0, Math.floor(num(l.committed, 0))),
     depth: l.site === 'depths' ? Math.max(1, Math.floor(num(l.depth, 1))) : 0,
@@ -477,6 +492,26 @@ function normalizeLegacy(v: unknown): Legacy {
     relics: [
       ...new Set((Array.isArray(l.relics) ? l.relics : []).map((x: unknown) => Math.floor(num(x, 0))).filter((x: number) => x > 0)),
     ].sort((a, b) => a - b),
+  };
+}
+
+/** "3:warren": a contest that exists, in a season. */
+function isContest(x: string): boolean {
+  const [season, c, ...rest] = x.split(':');
+  return !rest.length && /^[1-9]\d*$/.test(season ?? '') && oneOf(CONTESTS, c);
+}
+
+function normalizeMoot(v: unknown): MootRun {
+  const m = obj(v);
+  const f = obj(m.feast);
+  return {
+    pride: Math.max(0, Math.floor(num(m.pride, 0))),
+    feast: oneOf(CONTESTS, f.contest) ? { contest: f.contest, until: num(f.until, 0) } : null,
+    entrant: typeof m.entrant === 'number' && Number.isFinite(m.entrant) ? m.entrant : null,
+    layers: Math.max(0, Math.floor(num(m.layers, 0))),
+    sewing: Math.max(0, num(m.sewing, 0)),
+    weird: [...new Set(strs(m.weird, (x) => WEIRD.some((w) => w.id === x)))],
+    weirdAt: num(m.weirdAt, 0),
   };
 }
 
@@ -766,6 +801,7 @@ export function normalize(raw: unknown, now: number): GameState {
     form: oneOf(METALS, d.form) ? d.form : null,
     jewelled: d.jewelled === true,
     trueForm: oneOf(TRUE_FORM_IDS, d.trueForm) ? d.trueForm : null,
+    kind: kindDef(str(d.kind))?.id ?? null,
     seasoned: Object.fromEntries(Object.entries(normalizeAmounts(d.seasoned)).filter(([k]) => (SEASONINGS as string[]).includes(k))),
   };
   dragon.lastRaid = normalizeLastRaid(d.lastRaid);
@@ -941,6 +977,7 @@ export function normalize(raw: unknown, now: number): GameState {
     seed: typeof s.seed === 'number' && Number.isInteger(s.seed) && s.seed !== 0 ? s.seed : base.seed,
     legacy,
     kogoat: normalizeKogoatRun(s.kogoat),
+    moot: normalizeMoot(s.moot),
     snails: normalizeSnailRun(s.snails),
     evolved: objs(s.evolved)
       .filter((e) => typeof e.title === 'string' && Array.isArray(e.gains))

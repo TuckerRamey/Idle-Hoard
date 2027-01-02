@@ -39,7 +39,7 @@ export const CHALLENGES: { id: string; name: string; flavour: string; rule: stri
     name: 'Peaceful hoard',
     flavour:
       'The villages have started getting really angry about the raids. What if the warren were peaceful instead? The Chief wants to see if it can be done.',
-    rule: 'No raids.',
+    rule: 'No raids, so no Age of Dragons.',
     goal: 'Raise the dragon to 250 paces.',
   },
   {
@@ -54,7 +54,7 @@ export const CHALLENGES: { id: string; name: string; flavour: string; rule: stri
     id: 'unhurt',
     name: 'Nobody gets hurt',
     flavour: 'The Chief wants to see how a warren does when everyone stays somewhere safe. The kobolds are delighted.',
-    rule: "Everything that could get a kobold killed is off: no raids, nobody works a find, the lab works carefully (research at half speed, and no mishap kills), and the volcano and the Depths can't be picked to settle.",
+    rule: "Everything that could get a kobold killed is off: no raids, nobody works a find, the lab works carefully (research at half speed, and no mishap kills), and the volcano, the Depths and the Age of Dragons can't be picked.",
     goal: 'Raise the dragon to Adult (200 paces).',
   },
   {
@@ -77,6 +77,9 @@ export const CHALLENGES: { id: string; name: string; flavour: string; rule: stri
 
 /** Sites a Nobody gets hurt warren can't settle: they kill kobolds by themselves. */
 export const UNSAFE_SITES = ['volcano', 'depths'];
+
+/** Challenges with no raids. The Age of Dragons runs on them, so these stay out of it. */
+export const RAIDLESS = ['peaceful', 'unhurt'];
 
 const L = TUNING.legacy;
 

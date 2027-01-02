@@ -819,6 +819,67 @@ export const TUNING = {
     armsWeight: 30,
   },
 
+  // ---------- the Age of Dragons (plans/age-of-dragons.md) ----------
+  dragons: {
+    /** The best rival in each contest in season 1, and how each season after raises it: × rise, or + step. */
+    contests: {
+      hoard: { from: 50_000_000, rise: 1.5, step: 0 },
+      wingspan: { from: 400, rise: 1, step: 50 },
+      warren: { from: 250, rise: 1.1, step: 0 },
+      pageant: { from: 60, rise: 1, step: 20 },
+    },
+    /** Paces dug outside the lair that count for as much as one kobold in the warren contest. */
+    pacesPerPoint: 20,
+    /** Pride for beating a place, and for a rival's lair. */
+    pride: {
+      farmstead: 1,
+      hamlet: 1,
+      village: 1,
+      'market-town': 2,
+      'dwarf-hold': 2,
+      'wizard-tower': 2,
+      'walled-city': 3,
+      'ancient-keep': 3,
+      'kings-castle': 3,
+    } as Record<string, number>,
+    lairPride: 5,
+    /** Calling a moot uses up this much pride. */
+    mootPride: 10,
+    /** The feast: this many guests each eat this many hours' meat at the season's wingspan, and stay this long. */
+    guests: 4,
+    guestHours: 6,
+    feastHours: 2,
+    /** From season 2 they want iron chalices on the hoard to drink from: this many more each season. */
+    chalices: 4,
+    /** Rivals' lairs: strength in season 1, × rise a season, hours there and back, worth of loot for each point of strength and the share of it in platinum (the rest is gold). */
+    lairs: {
+      power: { warren: 1_500, pageant: 2_000, hoard: 2_500, wingspan: 3_000 },
+      rise: 1.2,
+      hours: 5,
+      lootPerPower: 300,
+      platinum: 0.2,
+    },
+    /** A crown (all four contests of a season), everywhere and for good: hoard needed ×this, growth ×this with no more meat. */
+    crownHoard: 0.95,
+    crownGrow: 1.05,
+    /**
+     * The pageant: dazzle from layers of sparkle the makers sew on (each takes layerRise times as long as the last),
+     * from borrowed finery (for each kind of hoard piece there is), and from weird things happening to the entrant.
+     */
+    pageant: {
+      layer: 5,
+      layerHours: 10,
+      layerRise: 1.12,
+      layerCost: { iron: 10, wood: 5 },
+      finery: 3,
+      weirdHours: 8,
+    },
+    /** Dragon kinds: raid time, weight carried a pace, might and meat for each stat, and the cesrium to hatch one outside this age. */
+    kinds: { swift: 0.75, strong: 60, fierce: 1.2, lean: 0.8, price: 30 },
+    /** Cesrium ×(1 + this × the season) for runs in this age. */
+    pointsPerSeason: 0.25,
+  },
+
   // ---------- general ----------
   /** The longest absence credited, in hours. */
   offlineCapHours: 24,

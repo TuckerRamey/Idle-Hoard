@@ -5,7 +5,7 @@ import { artCount } from '../game/art';
 import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
 import { GEMS, METALS, placeName, resourceDef, targetDef } from '../game/data';
-import { hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
+import { hoardWanted, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
 import { growRate } from '../game/dragon-step';
 import {
   arrivalSteps,
@@ -100,7 +100,7 @@ export class Hud {
     } else {
       setText(this.name, look(d.size).name);
       setText(this.size, `${formatNumber(d.size)} paces`);
-      const need = hoardNeed(d.size);
+      const need = hoardWanted(s);
       setBar(this.bar, Math.min(1, worth / need));
       setText(this.status, dragonLine(s, now));
     }
@@ -194,7 +194,7 @@ export function dragonLine(s: GameState, now: number): string {
     case 'hungry':
       return `Hungry, so not growing, and it won't raid. It needs ${formatNumber(meatGrowing(s))} meat an hour to grow.${lesson}`;
     case 'hoard':
-      return `Not growing: wants a hoard worth ${formatNumber(hoardNeed(d.size))}. It ${meat}.${lesson}`;
+      return `Not growing: wants a hoard worth ${formatNumber(hoardWanted(s))}. It ${meat}.${lesson}`;
     case 'lair':
       return `Not growing: the lair is full (the hoard takes ${formatNumber(hoardPaces(s))} of its ${formatNumber(lairUsable(s))} paces). Dig the lair bigger, or have the shamans refine copper.${lesson}`;
     case 'resting':

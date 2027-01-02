@@ -138,3 +138,13 @@ export function perkButton(name: string, text: string): HTMLButtonElement {
   b.append(n, d);
   return b;
 }
+
+/** Set a select's options (only when they change) and its value. */
+export function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: string) {
+  const key = opts.map((o) => o.join('=')).join('|');
+  if (el.dataset.key !== key) {
+    el.dataset.key = key;
+    el.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+  }
+  if (el.value !== value) el.value = value;
+}

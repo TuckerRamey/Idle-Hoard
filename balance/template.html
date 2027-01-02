@@ -140,6 +140,23 @@ code{font-size:13px}
 </section>
 
 <section>
+  <h2>The Age of Dragons: what wins each season</h2>
+  <div class="tbl"><table id="t-dragons"><thead><tr><th>Season</th><th>Hoard, with shine</th><th>Wingspan, paces</th><th>Warren, points</th><th>Pageant, dazzle</th><th>Meat for a feast</th><th>Iron chalices</th><th>Cesrium</th><th>Crowns so far: hoard wanted, growth</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-dragons"></p>
+  <h2>Rivals' lairs against the dragon</h2>
+  <div class="legend" id="lg-lairs"></div>
+  <div class="chart"><canvas id="c-lairs" aria-label="Strength of the rivals' lairs and of the dragon, by season"></canvas></div>
+  <div class="tbl"><table id="t-lairs"><thead><tr><th>Season</th><th>Strength</th><th>Loot, worth</th><th>Hours a trip, with the rest</th><th>Trained kobolds in iron, even fight</th><th>In mithril</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-lairs"></p>
+  <h2>The pageant: maker-hours of sewing left to do</h2>
+  <div class="legend" id="lg-sewing"></div>
+  <div class="chart"><canvas id="c-sewing" aria-label="Maker-hours of bedazzling needed to win the pageant, by season"></canvas></div>
+  <p class="note" id="n-sewing"></p>
+  <h2>Dragon kinds: when each can first be won</h2>
+  <div class="tbl"><table id="t-kinds"><thead><tr><th class="l">Kind</th><th>Season</th><th class="l">Contest</th><th class="l">What it does for the whole run</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
   <h2>The Kogoat's piles: what has to come in before each burial</h2>
   <div class="legend" id="lg-kogoat"></div>
   <div class="chart"><canvas id="c-kogoat" aria-label="How full each of the Kogoat's piles gets, by raid wins in one run"></canvas></div>
@@ -417,6 +434,11 @@ D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
 fill('t-cesrium',D.shop.cesrium,[]);fill('t-boosts',D.shop.boosts,[0]);fill('t-shop',D.shop.items,[0,1]);fill('t-traits',D.shop.traits||[],[]);
 document.getElementById('n-shop').textContent='A run\'s cesrium is '+D.shop.C.scale+' × (its biggest hoard, worth before shine, ÷ '+n0(D.shop.C.per)+') to the power '+(+D.shop.C.power.toFixed(3))+', so each tenfold of hoard brings about '+(10**D.shop.C.power).toFixed(2)+' times as much. Milestones and challenges add their own the first time, and the Depths multiply it. Research from the ages costs '+D.shop.perTier+' cesrium a tier of where it sits in the main tree.';
+fill('t-dragons',D.dragons.seasons,[]);fill('t-lairs',D.dragons.lairs,[]);fill('t-kinds',D.dragons.kinds,[0,2,3]);
+legend('lg-lairs',D.dragons.power.map(s=>s.label));legend('lg-sewing',D.dragons.sewing.map(s=>s.label));
+document.getElementById('n-dragons').textContent='The numbers stay still all season, and contests won stay won in later runs. Each moot also uses '+D.dragons.mootPride+' pride. The crowns column is what a warren playing that season already has from the seasons before it, and it works in every age.';
+document.getElementById('n-lairs').textContent='At an even fight, beside a dragon as big as the season\'s wingspan, with every raid research done (×'+D.dragons.raid+') and nothing from the line, traits or heirlooms. Lairs also build up their defences ×1.12 after each win, like any other place. A lair is 5 pride, so two wins pay for a moot and eight for a season.';
+document.getElementById('n-sewing').textContent='Borrowed finery gives up to '+D.dragons.finery+' dazzle, and every weird thing together '+D.dragons.weirdAll+'. The makers sew the rest, each layer taking 12% longer than the last, and only when no kits or gear need making. 0 means no sewing is needed.';
 legend('lg-kogoat',D.kogoat.sets.map(s=>s.label));
 D.kogoat.rows.forEach(r=>{const tr=document.createElement('tr'),gem=r.kind==='gems';[r.kind[0].toUpperCase()+r.kind.slice(1),n0(r.need)+(gem?' worth':''),n0(r.come)+(gem?' worth':''),fmt(r.worth),r.shamanHours?n0(r.shamanHours):'-',r.places.map(p=>p.name+' ×'+p.wins).join(', ')].forEach((v,i)=>{const td=document.createElement('td');if(!i||i===5)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-kogoat tbody').append(tr)});
 document.getElementById('n-kogoat').textContent='The Kogoat takes '+Math.round(D.kogoat.share*100)+'% of each metal, and of gems by worth, as they come in, from the run after it was found. It stops taking a kind once it has buried itself in it, and the piles carry over between runs, so these add up over as many runs as it takes. All of them fill at once, but it buries itself at most once a run, in this order; sand (the hourglass) is the sixth. Wins assume the whole load is carried home and the loot grows with each win there. Shaman-hours are at the base rate, with no bonuses, and with enough of the metal below to refine.';
@@ -627,6 +649,8 @@ function build(){
   make('c-hoard',D.hoard,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>fmt(v),refs:[{label:'gate',data:[{x:D.gateSize,y:1},{x:D.gateSize,y:1e10}]}],y:{min:100,max:1e10}});
   make('c-gates',D.gates,{xtitle:'Dragon size (paces)',ytitle:'Kobolds',xtip:paces,tip:v=>n0(v)+' kobolds',y:{min:0,max:1000}});
   make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
+  make('c-lairs',D.dragons.power,{xtitle:'Season',ytitle:'Strength',xtip:x=>'Season '+x,tip:v=>n0(v),y:{min:0}});
+  make('c-sewing',D.dragons.sewing,{xtitle:'Season',ytitle:'Maker-hours',xtip:x=>'Season '+x,tip:v=>n0(v)+' maker-hours',y:{min:0}});
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-heat',D.alloys.heat,{xtitle:'Dragon, paces',ytitle:'Degrees',xtip:x=>x+' paces',tip:v=>n0(v)+'°'});
   make('c-art',D.art.sets,{xtitle:'Kobolds at it',ytitle:'Worth a day',xtip:x=>x+' kobolds',tip:v=>n0(v)+' worth a day',y:{min:0}});

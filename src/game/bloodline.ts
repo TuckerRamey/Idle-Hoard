@@ -8,9 +8,10 @@
 import { inheritBloodline, isGift } from './forms';
 import { clashes, isAdaptation } from './sites';
 import { agesEras } from './kogoat';
-import type { GameState, LineEntry } from './state';
+import type { AgeId, GameState, LineEntry } from './state';
 import { TUNING } from './tuning';
 import { depthsOpen } from './depths';
+import { wantsDragons } from './ages';
 
 /** The era and generation of a warren descended from one at (era, gen). The first warren (era 0) starts era 1. */
 export function childOf(era: number, gen: number): { era: number; gen: number } {
@@ -31,9 +32,10 @@ export function pastAncestors(state: GameState): LineEntry[] {
 }
 
 /** "Era 2, generation 3", or "before the eras". */
-export function eraName(era: number | undefined, gen: number | undefined, site?: string): string {
+export function eraName(era: number | undefined, gen: number | undefined, site?: string, age?: AgeId): string {
   // a Depths warren holds its parent's place, so it shows no generation of its own
   if (era && site === 'depths') return `Era ${era}, the Depths`;
+  if (era && age === 'dragons') return `Era ${era}, the Age of Dragons`;
   return era ? `Era ${era}, generation ${gen ?? 1}` : 'before the eras';
 }
 
@@ -114,11 +116,12 @@ export function fillSlots(joined: Record<string, number>, pick: string[] | null)
 }
 
 /**
- * The next warren's era and generation below a parent. A Depths warren never
- * moves them on: it takes its parent's place, so a warren descended from it
- * counts on from that parent as if the Depths run weren't there.
+ * The next warren's era and generation below a parent. A warren in an age (the
+ * Depths, the Age of Dragons) never moves them on: it takes its parent's place,
+ * so a warren descended from it counts on from that parent as if it weren't there.
  */
 function place(state: GameState, p: Parent): { era: number; gen: number; deep?: boolean } {
+  if (wantsDragons(state)) return { era: p.era, gen: p.gen };
   if (state.legacy.nextSite === 'depths' && depthsOpen(state)) return { era: p.era, gen: p.gen, deep: true };
   return childOf(p.era, p.gen);
 }

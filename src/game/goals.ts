@@ -1,6 +1,6 @@
 // The one-line "what to aim for next" under the dragon.
 
-import { hoardNeed, isAdult, researchPacesLeft } from './dragon';
+import { hoardWanted, isAdult, researchPacesLeft } from './dragon';
 import { beds, food, hoardPaces, hoardValue } from './economy';
 import { population } from './rooms';
 import { researchOpen, unlocked } from './research';
@@ -22,7 +22,7 @@ export function nextGoal(state: GameState, _now: number): string | null {
   if (fd.factor < 1 || (fd.made < fd.wanted && state.res.greens < fd.wanted * 2))
     return 'Next: put more kobolds in the moss fields. Greens are running short, so everyone else is slowing down.';
   if (d.why === 'hungry') return 'Next: the dragon is hungry. Put more herders in the animal pens.';
-  if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardNeed(d.size))} before it grows again (${n(worth)} now).`;
+  if (d.why === 'hoard') return `Next: the dragon wants a hoard worth ${n(hoardWanted(state))} before it grows again (${n(worth)} now).`;
   if (d.why === 'lair')
     return `Next: dig the dragon lair bigger, or refine copper. The dragon and the hoard have filled it (the hoard takes ${n(hoardPaces(state))} paces).`;
   const r = researchPacesLeft(state);

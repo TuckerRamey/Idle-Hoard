@@ -32,9 +32,11 @@ import {
   setLineAuto,
   setLineOn,
   setStar,
+  sewingNow,
   toMend,
   workingOn,
 } from '../game/craft';
+import { entrant, layerHours } from '../game/pageant';
 import { working } from '../game/rooms';
 import { dragonHeat, fireBlocked, hotEnough, recipeKnown, sizeFor } from '../game/alloys';
 import { mult } from '../game/research';
@@ -78,6 +80,8 @@ export function workshopLine(s: GameState): string {
     const job = nextJob(s, on)!;
     return `${doing(job)}, about ${pace(jobHours(job) / craftRate(s))}.`;
   }
+  if (sewingNow(s))
+    return `Bedazzling ${entrant(s)!.name} for the pageant, about ${formatNumber(Math.max(1, Math.round(layerHours(s) / craftRate(s))))} h a layer.`;
   const art = artNow(s);
   if (art)
     return `Nothing else to do, so they're making ${aName(art)} for the hoard, about ${pace(TUNING.craft.art.hours[artKind(art)] / craftRate(s))}.`;

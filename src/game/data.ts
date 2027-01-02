@@ -1,6 +1,7 @@
 // Game content: resources, rooms, the kinds of discovery and the places the
 // dragon can raid. Numbers that tune pacing live in tuning.ts.
 
+import { rivalLair } from './rivals';
 import type { Guarded } from './state';
 import { TUNING } from './tuning';
 /** The rooms that open later's tuning, for the subrooms' gates. */
@@ -818,6 +819,8 @@ export interface TargetDef {
   deep?: { band: number; slot: number; big: boolean };
   /** A guarded place the explorers found (snoop.ts). */
   guarded?: Guarded;
+  /** A rival dragon's lair in the Age of Dragons: the season it's from. */
+  rival?: number;
 }
 
 export const TARGETS: TargetDef[] = [
@@ -966,7 +969,7 @@ export function placeName(target: TargetDef): string {
 }
 
 export function targetDef(id: string): TargetDef | undefined {
-  return TARGETS.find((t) => t.id === id) ?? DEEP_TARGETS.find((t) => t.id === id);
+  return TARGETS.find((t) => t.id === id) ?? DEEP_TARGETS.find((t) => t.id === id) ?? rivalLair(id);
 }
 
 /** The dragon's look by size (cubic paces). Purely visual. */

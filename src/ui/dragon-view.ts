@@ -5,9 +5,10 @@ import { eggRoom } from '../game/eggs';
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { GEMS, METALS, resourceDef, type TargetDef, TARGETS } from '../game/data';
-import { deepPlaces } from '../game/depths';
 import { depthOf } from '../game/state';
-import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { growBoost, hoardWanted, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
+import { prideFor } from '../game/ages';
+import { kindOfDragon, statLine } from '../game/kinds';
 import { adultGrow, garnishOn, garnishPerDay, growRate } from '../game/dragon-step';
 import { unlocked } from '../game/research';
 import { DRAGON_FORMS, formName } from '../game/forms';
@@ -17,10 +18,12 @@ import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '
 import { formatHours } from '../game/format-time';
 import {
   carryWeight,
+  dragonCarry,
   foundPlaces,
   dragonPower,
   raidBlocked,
   raidOdds,
+  raidPlaces,
   raidPower,
   raidsOpen,
   rebuildHours,
@@ -33,6 +36,7 @@ import {
 import { recipeKnown } from '../game/alloys';
 import { raidDust } from '../game/craft';
 import { TUNING } from '../game/tuning';
+import { aOrAn } from '../game/words';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 import { gearWords, goingWords, lastRaidBox, oddsWords } from './raid-words';
@@ -84,6 +88,8 @@ export class DragonView {
       facts.push(
         `${look(d.size).name}${form ? ` (${form})` : ''}, ${formatNumber(d.size)} cubic paces. It grows ${formatNumber(growRate(s))} paces an hour while it's happy.`,
       );
+      const kind = kindOfDragon(s);
+      if (kind) facts.push(`It hatched as ${aOrAn(kind.name)}. ${statLine(kind)}`);
       if (d.form) facts.push(`${DRAGON_FORMS[d.form].name}: ${DRAGON_FORMS[d.form].text}`);
       if (isAdult(s)) {
         const used = seasoningNow(s);
@@ -109,13 +115,13 @@ export class DragonView {
         `Meat: it eats ${formatNumber(meatGrowing(s))} an hour while it grows${boost > 1 + 1e-9 ? ` (its growth boosts, ×${+boost.toFixed(2)}, make it hungrier too)` : ''}, and ${formatNumber(meatNeed(s))} while the hoard or the lair holds it back. A hungry dragon doesn't grow and won't raid. The pens make ${formatNumber(roomOutput(s, roomFor(s, 'pens')) * food(s).factor)}, and ${formatNumber(s.res.meat)} is in store.`,
       );
       facts.push(
-        `Hoard: it wants ${formatNumber(hoardNeed(d.size))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`,
+        `Hoard: it wants ${formatNumber(hoardWanted(s))} worth to keep growing, and the hoard is worth ${formatNumber(hoardValue(s))}.`,
       );
       facts.push(
         `Lair: ${formatNumber(lairUsable(s))} paces to share${pilePaces(s) >= 0.01 ? ` (after the ${formatNumber(pilePaces(s))} paces of the Kogoat's pile, which is its own)` : ''}. The hoard takes ${formatNumber(hoardPaces(s))}, the dragon ${formatNumber(d.size)}, and ${formatNumber(lairFree(s))} are free. New metal can't go on the hoard once it's full; refining copper into silver frees nine tenths of its room.`,
       );
       facts.push(
-        `Might on a raid: ${formatNumber(dragonPower(s))} on its own, before boosts. It carries ${formatNumber(d.size * TUNING.combat.dragonCarry)} weight of loot home.`,
+        `Might on a raid: ${formatNumber(dragonPower(s))} on its own, before boosts. It carries ${formatNumber(d.size * dragonCarry(s))} weight of loot home.`,
       );
     }
     this.seasoning(s);
@@ -153,7 +159,7 @@ export class DragonView {
     lastRaidBox(this.last, d.lastRaid, now);
     syncList(
       this.list,
-      open ? (depthOf(s) ? deepPlaces(s) : foundPlaces(s)) : [],
+      open ? raidPlaces(s) : [],
       (t) => t.id,
       (t) => this.row(t),
       (el, t) => this.fill(el, t, now),
@@ -219,6 +225,7 @@ export class DragonView {
     const o = raidOdds(s, t, this.n);
     const blocked = raidBlocked(s, t, now);
     const w = winsAt(s, t.id);
+    const pride = prideFor(s, t);
     const dust = raidDust(s, t);
     const A = TUNING.alloys;
     const loot = Object.entries(targetLoot(s, t))
@@ -226,7 +233,7 @@ export class DragonView {
       .join(', ');
     setText(
       li.querySelector('.loot')!,
-      `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
+      `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''}${pride ? ` Beating it earns ${pride} pride.` : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
     );
     const def = targetPower(s, t);
     const hurt = o.worst === 'rout' ? ' If it goes badly the dragon will be hurt.' : '';

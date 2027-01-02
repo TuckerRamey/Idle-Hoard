@@ -5,6 +5,7 @@
 // The Chieftain's legacy is the other reward: cesrium from the biggest the
 // hoard got in the run, spent in the shop of ages on things for the runs after.
 
+import { canHatch, inAge, seasonOpen, seasonPoints, wantsDragons } from './ages';
 import { nextLineage } from './bloodline';
 import { finishChallenge, reach } from './challenges';
 import { placeName, TARGETS } from './data';
@@ -12,7 +13,18 @@ import { depthDone, depthPoints, depthsOpen, enterDepths } from './depths';
 import { eatPerKobold, food, rawHoardValue } from './economy';
 import { kindsOpen, plantDiscovery } from './expeditions';
 import { DRAGON_FORMS, formName, inheritBloodline } from './forms';
-import { type BoostId, CHALLENGES, hasMilestone, MILESTONES, nextHeirTiers, pendingRank, rank, rankCost, UNSAFE_SITES } from './heirlooms';
+import {
+  type BoostId,
+  CHALLENGES,
+  hasMilestone,
+  MILESTONES,
+  nextHeirTiers,
+  pendingRank,
+  rank,
+  rankCost,
+  RAIDLESS,
+  UNSAFE_SITES,
+} from './heirlooms';
 import { packForNextRun } from './keepsakes';
 import { archivedStories, kinArrive, mostStoried, storiedOf } from './kin';
 import { kogoatComesAlong } from './kogoat';
@@ -20,7 +32,7 @@ import { STARTING_TREE, timesDone } from './research';
 import { population, settle } from './rooms';
 import { S, SITES } from './sites';
 import { snailsComeAlong } from './snails';
-import { depthOf, DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
+import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
 import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
 import { must, pick } from './dice';
@@ -48,12 +60,13 @@ export function runGateNeeds(state: GameState): { place: string; won: boolean; s
  * player likes (T, 2 Jan).
  */
 export function newRunsOpen(state: GameState): boolean {
-  return depthOf(state) > 0 || runGateNeeds(state) === null;
+  return inAge(state) || runGateNeeds(state) === null;
 }
 
-/** The Kogoat takes us home: the next egg settles at home, not in the age again. Nothing ends until the egg leaves. */
+/** The Kogoat takes us home: the next egg settles at home in the world as it was, not in the age again. Nothing ends until the egg leaves. */
 export function headHome(state: GameState) {
   state.legacy.nextSite = HOME;
+  state.legacy.nextAge = '';
 }
 
 /** "beat the dwarf hold and raise the dragon to 200 paces", for hints. */
@@ -205,8 +218,9 @@ export function legacyCard(state: GameState): LegacyCard {
   const rows: { what: string; points: number }[] = [];
   rows.push({ what: `Biggest hoard this run, ${Math.floor(leg.peakHoard).toLocaleString('en-US')}`, points: hoardCesrium(leg.peakHoard) });
   // the Depths: everything counts for more the deeper the warren got
-  const deep = depthPoints(state);
-  if (deep > 1) for (const r of rows) r.points *= deep;
+  // (and the Age of Dragons the later the season)
+  const more = depthPoints(state) * seasonPoints(state);
+  if (more > 1) for (const r of rows) r.points *= more;
   for (const r of rows) r.points = Math.floor(r.points * 10) / 10;
   return { rows, total: Math.floor(rows.reduce((a, r) => a + r.points, 0) * 10) / 10 };
 }
@@ -241,7 +255,9 @@ export function newRun(state: GameState, now: number, challenge: string | null =
   const old = state.legacy;
   const card = legacyCard(state);
   const days = Math.max(0, (now - state.createdAt) / 86_400_000);
-  const lineage = nextLineage(state);
+  // a challenge with no raids can never earn pride, so it stays in the world as it was
+  const age = wantsDragons(state) && !RAIDLESS.includes(challenge ?? '') ? 'dragons' : '';
+  const lineage = nextLineage(age === old.nextAge ? state : { ...state, legacy: { ...old, nextAge: age } });
   const work = committedWork(state);
   const storied = mostStoried(state);
   const stories = archivedStories(state);
@@ -280,12 +296,13 @@ export function newRun(state: GameState, now: number, challenge: string | null =
         ...(storied ? { storied } : {}),
         ...(stories ? { stories } : {}),
         ...(work ? { work } : {}),
+        ...(old.age ? { age: old.age, season: old.season } : {}),
         ...(old.site === 'depths' ? { depth: Math.max(1, old.depth), ...(depthDone(state) ? { cleared: true } : {}) } : {}),
       },
     ].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
     // an age can be left with its gate unpassed (a debug warren): then the gate is still to do
-    gate: depthOf(state) > 0 && runGateNeeds(state) ? old.gate : Math.min(L.runGates.length, old.gate + 1),
+    gate: inAge(state) && runGateNeeds(state) ? old.gate : Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
     kogoat: {
       ...old.kogoat,
@@ -313,11 +330,17 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     parent2: lineage.parent2 ?? 0,
     hourglass: old.hourglass,
     nextSite: old.nextSite,
+    nextAge: old.nextAge,
+    age,
+    season: age ? seasonOpen(state) : 0,
+    dragons: { ...old.dragons, won: [...old.dragons.won], kinds: [...old.dragons.kinds] },
     relics: [...old.relics],
     works: Object.fromEntries(Object.entries(old.works).map(([k, w]) => [k, { ...w, shares: w.shares.map((x) => ({ ...x })) }])),
   };
   const next = newGame(now);
   next.legacy = leg;
+  // free in the Age of Dragons, bought for anywhere else
+  next.dragon.kind = canHatch(next, old.dragons.hatchAs) ? old.dragons.hatchAs : null;
   // where the egg settles: the site picked at the send-off, if the new warren's era has it open
   // the Depths only if the line qualified at its parent's place (nextLineage marks it deep)
   // Nobody gets hurt can't settle where the place itself kills kobolds
@@ -379,6 +402,18 @@ export function newRunInDepths(state: GameState, now: number, depth: number): Ga
   next.legacy.depth = Math.max(1, Math.floor(depth));
   settle(next, 'depths');
   enterDepths(next, depth);
+  return next;
+}
+
+/** Debug: end the run and start the next warren in the Age of Dragons, at a season, whether or not the Kogoat can lead it there. */
+export function newRunInDragons(state: GameState, now: number, season: number): GameState {
+  state.legacy.nextAge = '';
+  if (state.legacy.nextSite === DEPTHS) state.legacy.nextSite = HOME;
+  const next = newRun(state, now);
+  next.legacy.age = 'dragons';
+  next.legacy.nextAge = 'dragons';
+  next.legacy.season = Math.max(1, Math.floor(season));
+  next.dragon.kind = canHatch(next, next.legacy.dragons.hatchAs) ? next.legacy.dragons.hatchAs : null;
   return next;
 }
 
