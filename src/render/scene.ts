@@ -6,6 +6,7 @@
 // beneath it (see layout.ts). Each room shows its kobolds at their job, and
 // its spare kobolds digging at the dig face on its right.
 
+import { hasStat, kindOfDragon } from '../game/kinds';
 import { nth } from '../game/dice';
 import { GEMS, HOARD_SIZE_THRESHOLDS, kindOf } from '../game/data';
 import { look } from '../game/dragon';
@@ -52,6 +53,8 @@ export interface DrawOp {
   x: number;
   y: number;
   flip?: boolean;
+  /** A colour painted over the sprite, keeping its light and dark (the dragon's kind). */
+  tint?: string;
   /** Ops in a row sharing a group are drawn once into a cached picture and reused while they don't change (the hoard's layers). */
   group?: string;
 }
@@ -286,7 +289,8 @@ export function hoardLook(state: GameState): {
   if (total > 0 && metals.every((m) => pieces[m] === 0)) base = 'platinum';
   const rich = total > 0 ? (pieces.gold + pieces.platinum + pieces.gems) / total : 0;
   const mixed = total > 0 ? 1 - pieces.copper / total : 0;
-  const sparkle = rich >= 0.2 ? 3 : mixed >= 0.03 ? 2 : 1;
+  // a shiny kind of dragon: as much sparkle as there is
+  const sparkle = rich >= 0.2 || (state.dragon.hatched && hasStat(state, 'shiny')) ? 3 : mixed >= 0.03 ? 2 : 1;
   return { size, base, levels, sparkle };
 }
 
@@ -643,6 +647,7 @@ class SceneBuilder {
     // Egg or dragon on top of the hoard (the dragon is still the older art)
     const hatched = state.dragon.hatched;
     const spriteId = hatched ? look(state.dragon.size).sprite : 'egg';
+    const kind = hatched ? kindOfDragon(state) : undefined;
     let dragonLeft = HOARD_X;
     // away raiding: the pile sits unguarded
     if (SPRITES[spriteId] && !(hatched && state.dragon.raid)) {
@@ -660,7 +665,7 @@ class SceneBuilder {
       }
       const sink = !hatched ? 6 : Math.round(dh * 0.12);
       dragonLeft = Math.round(HOARD_X - w / 2);
-      this.ops.push({ sprite: spriteId, anim, frame, x: dragonLeft, y: pileTop - dh + sink });
+      this.ops.push({ sprite: spriteId, anim, frame, x: dragonLeft, y: pileTop - dh + sink, ...(kind ? { tint: kind.colour } : {}) });
     }
 
     // The Chief, in the top hat: hauls copper alone while it's still an egg, then stands by the hoard
@@ -819,7 +824,7 @@ export function buildScene(state: GameState, nowMs: number): Scene {
 /** A cheap fingerprint of some draw ops. */
 export function opsKey(ops: DrawOp[]): string {
   let s = '';
-  for (const o of ops) s += `${o.sprite}${o.anim}${o.frame},${o.x},${o.y}${o.flip ? 'f' : ''};`;
+  for (const o of ops) s += `${o.sprite}${o.anim}${o.frame},${o.x},${o.y}${o.flip ? 'f' : ''}${o.tint ?? ''};`;
   return s;
 }
 

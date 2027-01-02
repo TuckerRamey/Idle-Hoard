@@ -45,7 +45,7 @@ import type { MetalId } from '../game/data';
 import { aOrAn } from '../game/words';
 import { gameNow } from '../game/clock';
 import { shine } from '../game/economy';
-import { buyShopItem, buyTrait, SHELVES, SHOP, shelvesShown, shopEarned, shopOwned, shopPrice } from '../game/shop';
+import { buyKind, buyShopItem, buyTrait, SHELVES, SHOP, shelvesShown, shopEarned, shopOwned, shopPrice } from '../game/shop';
 import { TRAITS, traitLevel, traitPrice, traitsOpen } from '../game/traits';
 import { deepestTier, KEYS, keysHeld } from '../game/research';
 import {
@@ -68,6 +68,7 @@ import {
   scaleGrow,
   scaleMeat,
   type BoostId,
+  RAIDLESS,
   UNSAFE_SITES,
 } from '../game/heirlooms';
 import { eraWork, progressOf, workDef, workDone, workNeeds, WORKS, worksOffered } from '../game/works';
@@ -76,8 +77,12 @@ import { BURIALS, FORMS, agesEras, kogoatActive } from '../game/kogoat';
 import { ODDITIES } from '../game/oddities';
 import { addChronicle, type GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
+import { crownGrow, crownHoard, crowns, kindMet, nextKinds, seasonOpen, wantsDragons, wonIn } from '../game/ages';
+import { kogoatOfAges } from '../game/kogoat';
+import { kindDef, KINDS, statLine } from '../game/kinds';
+import { CONTESTS } from '../game/rivals';
 import { adamantiteKnown, relicMight } from '../game/depths';
-import { $, confirmTap, html, setDisabled, setHidden, setText, syncList } from './dom';
+import { $, confirmTap, fillSelect, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
 
 const pct = (x: number) => `${Math.round(Math.abs(x - 1) * 100)}%`;
@@ -116,7 +121,7 @@ export function lineageLine(s: GameState): string {
     .map(([g, r]) => (isGift(g) ? giftLine(g, r) : isAdaptation(g) ? adaptLine(g, r) : ''))
     .filter(Boolean);
   const site = siteDef(leg.site);
-  return `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site)}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${
+  return `Run ${leg.run}, ${eraName(leg.era, leg.gen, leg.site, leg.age)}${leg.age ? `, season ${leg.season}` : ''}, in ${site.name.toLowerCase()}${s.legacy.depth ? `, depth ${s.legacy.depth}` : ''}.${site.goal ? ` Goal: ${site.goal}${goalDone(s) ? ' Done.' : ''}` : ''} The biggest dragon so far was ${formatNumber(leg.record)} paces. Shine on the hoard: ×${+shine(s).toFixed(2)}.${beasts.length ? ` Bestiary: ${beasts.join(', ')}.` : ''}${keysHeld(s) ? ` Keys to deep kobold knowledge: ${keysHeld(s)} of ${KEYS.length}, research open to tier ${deepestTier(s)}.` : ''}${blood.length ? ` The line carries ${blood.join('; ')}.` : ''}${
     WORKS.some((w) => workDone(s, w.id))
       ? ` Grand works finished: ${WORKS.filter((w) => workDone(s, w.id))
           .map((w) => w.name.toLowerCase())
@@ -161,6 +166,13 @@ export function heirloomRows(s: GameState): { id: string; name: string; text: st
       id: 'relics',
       name: `Deep relics, ${leg.relics.length}`,
       text: `One for each depth any warren has finished (${leg.relics.join(', ')}). Every line's kobolds fight ×${+relicMight(s).toFixed(2)} as hard.${adamantiteKnown(s) ? ' One of them taught the kobolds to make adamantite.' : ''}`,
+    });
+  const won = crowns(s);
+  if (won)
+    rows.push({
+      id: 'dragon-crowns',
+      name: `Dragon crowns, ${won}`,
+      text: `One for each season of the Age of Dragons won. Every dragon wants ${pct(crownHoard(s))} less hoard and grows ${pct(crownGrow(s))} faster, for no more meat.`,
     });
   if (!rows.length) rows.push({ id: 'none', name: 'None yet', text: 'Beat the village to bring back the egg the villagers stole.' });
   return rows;
@@ -209,6 +221,12 @@ export class LineageView {
   private siteBox = $('#site-box');
   private sitePick = $<HTMLSelectElement>('#site-pick');
   private siteText = $('#site-text');
+  private ageBox = $('#age-box');
+  private agePick = $<HTMLSelectElement>('#age-pick');
+  private ageText = $('#age-text');
+  private kindBox = $('#kind-box');
+  private kindPick = $<HTMLSelectElement>('#kind-pick');
+  private kindText = $('#kind-text');
   private lineList = $('#line');
   private workN = 0;
   private workBox = $('#work-box');
@@ -281,6 +299,14 @@ export class LineageView {
     });
     this.sitePick.addEventListener('change', () => {
       this.getState().legacy.nextSite = this.sitePick.value || 'old-cave';
+      this.onChange();
+    });
+    this.agePick.addEventListener('change', () => {
+      this.getState().legacy.nextAge = this.agePick.value === 'dragons' ? 'dragons' : '';
+      this.onChange();
+    });
+    this.kindPick.addEventListener('change', () => {
+      this.getState().legacy.dragons.hatchAs = this.kindPick.value;
       this.onChange();
     });
     const go = $<HTMLButtonElement>('#new-run');
@@ -388,6 +414,7 @@ export class LineageView {
       this.grandWork(s);
       this.sendOffGifts(s);
       this.sendOffAncestor(s);
+      this.sendOffAge(s);
       this.sendOffSite(s);
       // keepsakes: special oddities to bring along, one per slot
       const slots = keepsakeSlots(s);
@@ -423,12 +450,8 @@ export class LineageView {
       setText(
         this.pickText,
         ch
-          ? `Picked: ${ch.name}.${ch.id === 'unhurt' && UNSAFE_SITES.includes(this.sitePick.value) ? ' Nobody gets hurt keeps away from this site: the warren will settle the old cave instead.' : ''}`
+          ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.${ch.id === 'unhurt' && UNSAFE_SITES.includes(this.sitePick.value) ? ' This challenge keeps away from the site picked: the warren will settle the old cave instead.' : ''}${RAIDLESS.includes(ch.id) && wantsDragons(s) ? ' With no raids there is no pride, so the egg will stay out of the Age of Dragons.' : ''}`
           : 'No challenge: a normal run.',
-      );
-      setText(
-        this.pickText,
-        ch ? `${ch.rule} ${ch.goal} Break the rule and the run carries on as a normal run.` : 'No challenge: a normal run.',
       );
     }
     // the Line
@@ -445,7 +468,7 @@ export class LineageView {
         if (el.dataset.built) return;
         el.dataset.built = '1';
         const text =
-          `Run ${e.run} (${eraName(e.era, e.gen, e.site).toLowerCase()}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} cesrium.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` +
+          `Run ${e.run} (${eraName(e.era, e.gen, e.site, e.age).toLowerCase()}${e.season ? `, season ${e.season}` : ''}${e.parent ? `, from run${e.parent2 ? `s ${e.parent} and ${e.parent2}` : ` ${e.parent}`}` : ''}): ${slotPips(e.pass)}Chief ${e.chief}, a ${formatNumber(e.size)}-pace dragon in ${formatNumber(e.days)} days, ${formatNumber(e.points)} cesrium.${e.form ? ` ${e.form}.` : ''}${e.site ? ` ${siteDef(e.site).name}${e.depth ? `, depth ${e.depth}` : ''}.` : ''}${e.gifts?.length ? ` Earned: ${e.gifts.map(traitName).join(', ')}.` : ''}${e.milestones.length ? ` ${e.milestones.length} milestone${e.milestones.length === 1 ? '' : 's'}.` : ''}${e.work ? ` Committed ${formatNumber(e.work.n)} to ${(workDef(e.work.id)?.name ?? 'a grand work').toLowerCase()}.` : ''}` +
           (e.storied ? ` Most storied: ${e.storied.title ? `${e.storied.name} ${e.storied.title}` : e.storied.name}.` : '');
         if (!e.stories?.length) return setText(el, text);
         const d = html('<details><summary></summary><ul class="list compact"></ul></details>');
@@ -529,7 +552,7 @@ export class LineageView {
     for (const e of pastAncestors(s))
       opts.push([
         String(e.run),
-        `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
+        `Run ${e.run}: ${eraName(e.era, e.gen, e.site, e.age)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
       ]);
     opts.push(['-1', 'From the beginning: a fresh line, era 1, no gifts']);
     fillSelect(this.ancestorPick, opts, String(leg.ancestor));
@@ -545,7 +568,7 @@ export class LineageView {
     const next = nextLineage(s);
     setText(
       this.ancestorText,
-      `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}${next.parent2 ? `It joins ${next.parent === leg.run ? "this warren's line" : `the line of run ${next.parent}`} with ${next.parent2 === leg.run ? "this warren's" : `run ${next.parent2}'s`}. ` : ''}The next warren: ${eraName(next.era, next.gen)}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${
+      `${next.ages ? 'The Kogoat of Ages leads it. ' : ''}${next.parent2 ? `It joins ${next.parent === leg.run ? "this warren's line" : `the line of run ${next.parent}`} with ${next.parent2 === leg.run ? "this warren's" : `run ${next.parent2}'s`}. ` : ''}The next warren: ${eraName(next.era, next.gen, undefined, wantsDragons(s) ? 'dragons' : '')}${next.gen === 1 && next.era > furthestEra(s) ? ', a new era' : ''}. It starts with ${
         Object.keys(next.bloodline).length
           ? Object.entries(next.bloodline)
               .map(([g, r]) => `${traitName(g)} ${r}`)
@@ -567,12 +590,12 @@ export class LineageView {
     if (!can) return;
     const first = leg.ancestor > 0 && leg.line.some((e) => e.run === leg.ancestor) ? leg.ancestor : leg.run;
     const opts: [string, string][] = [['0', 'No: one line']];
-    if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen, leg.site).toLowerCase()})`]);
+    if (first !== leg.run) opts.push([String(leg.run), `This warren (${eraName(leg.era, leg.gen, leg.site, leg.age).toLowerCase()})`]);
     for (const e of pastAncestors(s))
       if (e.run !== first)
         opts.push([
           String(e.run),
-          `Run ${e.run}: ${eraName(e.era, e.gen, e.site)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
+          `Run ${e.run}: ${eraName(e.era, e.gen, e.site, e.age)}${e.form ? `, ${e.form.toLowerCase()}` : ''}${bloodText(e.pass)}`,
         ]);
     fillSelect(this.joinPick, opts, opts.some((o) => o[0] === String(leg.join)) ? String(leg.join) : '0');
     if (!joined || !pick) return;
@@ -672,6 +695,41 @@ export class LineageView {
       );
   }
 
+  /** At the send-off: the age the Kogoat of Ages leads the egg to, and what it hatches as. */
+  private sendOffAge(s: GameState) {
+    const open = kogoatOfAges(s);
+    const going = wantsDragons(s);
+    setHidden(this.ageBox, !open);
+    if (open) {
+      const season = seasonOpen(s);
+      const won = wonIn(s, season);
+      fillSelect(
+        this.agePick,
+        [
+          ['', 'The world as it was'],
+          ['dragons', `The Age of Dragons, season ${season}${won ? ` (${won} of ${CONTESTS.length} contests won)` : ''}`],
+        ],
+        going ? 'dragons' : '',
+      );
+      setText(
+        this.ageText,
+        going
+          ? `A world full of dragons, who would sooner brag than fight. Raid for pride, call moots, and beat the season's best rival at each of ${CONTESTS.length} contests. Contests won stay won in every later run. The next warren keeps its parent's place in the eras, its cesrium counts ×${1 + TUNING.dragons.pointsPerSeason * season}, and the Kogoat can take the egg home at any time.`
+          : 'No dragons but yours. The Depths are down their own stair: pick them below, as a place to settle.',
+      );
+    }
+    const kinds = nextKinds(s);
+    setHidden(this.kindBox, !kinds.length);
+    if (!kinds.length) return;
+    const pick = kinds.find((k) => k.id === s.legacy.dragons.hatchAs);
+    fillSelect(
+      this.kindPick,
+      [['', 'An ordinary dragon'], ...kinds.map((k): [string, string] => [k.id, k.name.charAt(0).toUpperCase() + k.name.slice(1)])],
+      pick?.id ?? '',
+    );
+    setText(this.kindText, pick ? statLine(pick) : 'No tricks, and no expectations.');
+  }
+
   /** At the send-off: where the next egg settles, among the sites the next warren's era has open. */
   private sendOffSite(s: GameState) {
     const next = lineageFor(s, 'old-cave');
@@ -731,6 +789,23 @@ export class LineageView {
             });
             ul.append(li);
           }
+        if (id === 'dragons') {
+          ul.append(
+            html(
+              '<li data-kinds="none"><div class="row-main desc">Beat a rival at a moot in the Age of Dragons, and eggs can hatch as its kind.</div></li>',
+            ),
+          );
+          for (const k of KINDS) {
+            const li = html(
+              '<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy</button></li>',
+            );
+            li.dataset.kind = k.id;
+            li.querySelector('.go')!.addEventListener('click', () => {
+              if (buyKind(this.getState(), k.id)) this.onChange();
+            });
+            ul.append(li);
+          }
+        }
         this.shelves.append(sec);
       }
     }
@@ -747,6 +822,7 @@ export class LineageView {
       setHidden(go, owned || !earned);
       setDisabled(go, spend < cost);
     }
+    this.kindRows(s, spend);
     const open = traitsOpen(s);
     const price = traitPrice(s);
     for (const t of TRAITS) {
@@ -762,6 +838,34 @@ export class LineageView {
       );
       const go = li.querySelector('.go') as HTMLButtonElement;
       setHidden(go, !open);
+      setDisabled(go, spend < price);
+    }
+  }
+
+  /** The dragon kinds met so far, on the Age of Dragons' shelf. */
+  private kindRows(s: GameState, spend: number) {
+    const shelf = this.shelves.querySelector<HTMLElement>('[data-shelf="dragons"]');
+    if (!shelf) return;
+    const met = KINDS.filter((k) => kindMet(s, k.id));
+    setHidden(shelf, !kogoatOfAges(s) && !met.length);
+    setHidden(shelf.querySelector<HTMLElement>('[data-kinds="none"]')!, met.length > 0);
+    const price = TUNING.dragons.kinds.price;
+    for (const li of shelf.querySelectorAll<HTMLElement>('[data-kind]')) {
+      const k = kindDef(li.dataset.kind)!;
+      const show = met.includes(k);
+      setHidden(li, !show);
+      if (!show) continue;
+      const owned = s.legacy.dragons.kinds.includes(k.id);
+      setText(li.querySelector('b')!, `${k.name.charAt(0).toUpperCase()}${k.name.slice(1)}${owned ? ' · bought' : ''}`);
+      setText(li.querySelector('.desc')!, `An egg can hatch as one. ${statLine(k)}`);
+      setText(
+        li.querySelector('.sub')!,
+        owned
+          ? 'Yours for good, in every age. Pick it at the send-off.'
+          : `Free in the Age of Dragons. ${formatNumber(price)} cesrium to hatch one anywhere else.`,
+      );
+      const go = li.querySelector<HTMLButtonElement>('.go')!;
+      setHidden(go, owned);
       setDisabled(go, spend < price);
     }
   }
@@ -828,16 +932,6 @@ export class LineageView {
     });
     return li;
   }
-}
-
-/** Set a select's options (only when they change) and its value. */
-function fillSelect(el: HTMLSelectElement, opts: [string, string][], value: string) {
-  const key = opts.map((o) => o.join('=')).join('|');
-  if (el.dataset.key !== key) {
-    el.dataset.key = key;
-    el.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
-  }
-  if (el.value !== value) el.value = value;
 }
 
 /** " (gifts: Magpie-eyed 2, Gold-hungry 1)", or "". */

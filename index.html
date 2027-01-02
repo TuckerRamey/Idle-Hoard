@@ -196,6 +196,19 @@
             <label class="desc"><input type="checkbox" id="garnish" /> Gem garnish on its meat</label>
             <span id="garnish-cost" class="desc"></span>
           </div>
+          <section id="rivals-box" hidden>
+            <h2 id="rivals-title">The Age of Dragons</h2>
+            <p id="rivals-line" class="desc"></p>
+            <div id="moot-now" class="current" hidden></div>
+            <ul id="rivals" class="list"></ul>
+            <div class="step-row">
+              <label for="entrant" class="desc">Entered in the pageant</label>
+              <select id="entrant"></select>
+            </div>
+            <p id="entrant-line" class="desc"></p>
+            <p class="desc">The Kogoat can take the egg home whenever you like. Everything won so far is kept.</p>
+            <button type="button" id="age-home" class="small">The Kogoat takes us home</button>
+          </section>
           <h2>The dragon's raids</h2>
           <div id="last-raid" class="current" hidden></div>
           <p id="raid-line" class="desc"></p>
@@ -354,6 +367,22 @@
                 <select id="adapt-drop"></select>
               </div>
             </div>
+            <div id="age-box" hidden>
+              <h2>Which age</h2>
+              <div class="step-row">
+                <label for="age-pick" class="desc">The Kogoat of Ages leads the egg to</label>
+                <select id="age-pick"></select>
+              </div>
+              <p id="age-text" class="desc"></p>
+            </div>
+            <div id="kind-box" hidden>
+              <h2>What hatches</h2>
+              <div class="step-row">
+                <label for="kind-pick" class="desc">The egg hatches as</label>
+                <select id="kind-pick"></select>
+              </div>
+              <p id="kind-text" class="desc"></p>
+            </div>
             <div id="site-box" hidden>
               <h2>Where the egg settles</h2>
               <div class="step-row">
@@ -439,6 +468,15 @@
                 <option value="6">Depth 6</option>
                 <option value="10">Depth 10</option></select
               ><button type="button" id="debug-depths" class="small">Start a warren there</button>
+            </div>
+            <div class="step-row">
+              <span class="desc">The Age of Dragons</span
+              ><select id="debug-season">
+                <option value="1">Season 1</option>
+                <option value="2">Season 2</option>
+                <option value="4">Season 4</option>
+                <option value="8">Season 8</option></select
+              ><button type="button" id="debug-dragons" class="small">Start a warren there</button>
             </div>
             <button type="button" id="debug-reset" class="danger">Reset progress</button>
             <p id="debug-status" class="desc" aria-live="polite"></p>

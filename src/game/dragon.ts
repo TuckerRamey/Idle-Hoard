@@ -5,10 +5,12 @@
 // but it grows at a quarter speed unless the kobolds season its meat with
 // metal (Spiced meat), which costs a little of the hoard each day.
 
+import { crownHoard } from './ages';
 import { nth } from './dice';
 import { DRAGON_LOOKS, GEMS, type MetalId, METALS, resourceDef } from './data';
 import { friendGrow, scaleGrow, scaleMeat } from './heirlooms';
 import { kogoatRoomBonus } from './kogoat';
+import { hasStat } from './kinds';
 import { mult, researchOpen, unlocked } from './research';
 import type { GameState, Seasoning } from './state';
 import { TUNING } from './tuning';
@@ -16,7 +18,13 @@ import { TUNING } from './tuning';
 /** Meat per hour the dragon eats at its size while it isn't growing (stuck on the hoard or the lair). */
 export function meatNeed(state: GameState, size = state.dragon.size): number {
   if (!state.dragon.hatched) return 0;
-  return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat') * scaleMeat(state);
+  return (
+    TUNING.meatPerPace *
+    size ** TUNING.meatExponent *
+    mult(state, 'dragonMeat') *
+    scaleMeat(state) *
+    (hasStat(state, 'lean') ? TUNING.dragons.kinds.lean : 1)
+  );
 }
 
 /**
@@ -48,7 +56,7 @@ export function isAdult(state: GameState, size = state.dragon.size): boolean {
 
 /** Worth of metal the seasoning eats an hour at the dragon's size. */
 export function seasonWorthPerHour(state: GameState): number {
-  return (hoardNeed(state.dragon.size) * TUNING.seasonCostPerDay) / 24;
+  return (hoardWanted(state) * TUNING.seasonCostPerDay) / 24;
 }
 
 /** How much of a metal the seasoning eats an hour. */
@@ -94,6 +102,11 @@ export function hoardNeed(size: number): number {
     TUNING.hoardNeedGrowth ** (steep / TUNING.hoardNeedStep) *
     TUNING.adultNeedGrowth ** (gentle / TUNING.hoardNeedStep)
   );
+}
+
+/** Hoard worth this dragon wants to keep growing: less for each crown. */
+export function hoardWanted(state: GameState): number {
+  return hoardNeed(state.dragon.size) * crownHoard(state);
 }
 
 /** The biggest it can grow to with the hoard it has now. */

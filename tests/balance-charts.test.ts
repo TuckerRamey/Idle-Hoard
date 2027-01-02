@@ -30,6 +30,10 @@ import { artifactWorth, ruinPoints } from '../src/game/guarded';
 import { guardHours, guardPower } from '../src/game/snoop';
 import { terrorCost, terrorName, terrorRichness, terrorSize, terrorWeight } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
+import { chalicesWanted, feastMeat } from '../src/game/moots';
+import { WEIRD } from '../src/game/pageant';
+import { KINDS, statLine } from '../src/game/kinds';
+import { CONTESTS, lairsOf, rivalIn, rivalScore } from '../src/game/rivals';
 import { hoardCesrium } from '../src/game/legacy';
 import { BOOSTS } from '../src/game/heirlooms';
 import { SHOP, shopPrice } from '../src/game/shop';
@@ -1528,6 +1532,7 @@ export function balanceData() {
     joining,
     works,
     depths,
+    dragons: dragonsData(),
     slots,
     sites,
     tiers,
@@ -1537,6 +1542,75 @@ export function balanceData() {
     openTiers: TUNING.openTiers,
     tierCostRise: TUNING.tierCostRise,
     tierResourceRise: TUNING.tierResourceRise,
+  };
+}
+
+/** The Age of Dragons: the rivals, feasts, lairs and the pageant, season by season. */
+function dragonsData() {
+  const G = TUNING.dragons;
+  const C = TUNING.combat;
+  const R = TUNING.raids;
+  const seasons = range(1, 10, 1);
+  const raid = researchMult('raidPower');
+  const trip = (size: number) => Math.max(R.minTrip, Math.min(1, (R.fromSize / size) ** R.speedPower));
+  // kobolds, trained, in one kit, for an even fight beside a dragon at the season's wingspan
+  const needed = (power: number, size: number, kit: number) =>
+    Math.max(0, Math.ceil((power / raid - dragonMight(size)) / (kit * C.trained)));
+  const P = G.pageant;
+  // maker-hours to win the pageant on layers alone, once finery and weird things have given this much
+  const sewing = (score: number, other: number) => {
+    let h = 0;
+    for (let i = 0; i < Math.ceil(Math.max(0, score - other) / P.layer); i++) h += P.layerHours * P.layerRise ** i;
+    return h;
+  };
+  const finery = P.finery * 7;
+  const weirdAll = WEIRD.reduce((n, w) => n + w.dazzle, 0);
+  const daily = ((24 / P.weirdHours) * weirdAll) / WEIRD.length;
+  return {
+    raid: round(raid, 2),
+    mootPride: G.mootPride,
+    finery,
+    weirdAll,
+    seasons: seasons.map((s) => [
+      s,
+      ...CONTESTS.map((c) => rivalScore(s, c)),
+      feastMeat(s),
+      chalicesWanted(s),
+      `×${1 + G.pointsPerSeason * s}`,
+      `×${round(G.crownHoard ** (s - 1), 2)}, ×${round(G.crownGrow ** (s - 1), 2)}`,
+    ]),
+    lairs: [1, 2, 3, 4, 6, 8, 10].map((s) => {
+      const size = rivalScore(s, 'wingspan');
+      const list = lairsOf(s);
+      const low = list[0]!;
+      const top = list[list.length - 1]!;
+      return [
+        s,
+        `${low.power.toLocaleString('en-US')} to ${top.power.toLocaleString('en-US')}`,
+        `${round(low.power * G.lairs.lootPerPower).toLocaleString('en-US')} to ${round(top.power * G.lairs.lootPerPower).toLocaleString('en-US')}`,
+        round(low.hours * trip(size) + TUNING.raidRestHours, 1).toFixed(1),
+        `${needed(low.power, size, C.kit.iron)} to ${needed(top.power, size, C.kit.iron)}`,
+        `${needed(low.power, size, C.kit.mithril)} to ${needed(top.power, size, C.kit.mithril)}`,
+      ];
+    }),
+    power: [
+      ...(['warren', 'wingspan'] as const).map((c) => ({
+        label: c === 'warren' ? 'Weakest rival lair' : 'Strongest rival lair',
+        pts: seasons.map((s) => [s, round(G.lairs.power[c] * G.lairs.rise ** (s - 1))]),
+      })),
+      {
+        label: "A dragon as big as the season's wingspan, with raid research",
+        pts: seasons.map((s) => [s, round(dragonMight(rivalScore(s, 'wingspan')) * raid)]),
+      },
+    ],
+    sewing: [1, 3, 7].map((days) => ({
+      label: `All the finery, and ${days} day${days === 1 ? '' : 's'} of weird things`,
+      pts: seasons.map((s) => [s, round(sewing(rivalScore(s, 'pageant'), finery + Math.min(weirdAll, daily * days)))]),
+    })),
+    kinds: KINDS.map((k) => {
+      const at = seasons.find((s) => CONTESTS.some((c) => rivalIn(s, c).kind === k.id))!;
+      return [k.name, at, CONTESTS.find((c) => rivalIn(at, c).kind === k.id)!, statLine(k)];
+    }),
   };
 }
 

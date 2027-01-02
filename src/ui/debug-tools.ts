@@ -6,7 +6,7 @@
 
 import type { App } from '../app/app';
 import type { Loop } from '../app/loop';
-import { newRunInDepths } from '../game/legacy';
+import { newRunInDepths, newRunInDragons } from '../game/legacy';
 import { findNextLore } from '../game/lore';
 import type { Settings } from '../game/state';
 import { offlineCap } from '../game/tick';
@@ -76,6 +76,16 @@ export class DebugTools {
       const depth = Number($<HTMLSelectElement>('#debug-depth').value) || 1;
       app.state = newRunInDepths(app.state, app.now(), depth);
       this.status.textContent = `A new warren in the Depths, at depth ${depth}.`;
+      app.refresh();
+      app.save();
+    });
+    const dragonsBtn = $<HTMLButtonElement>('#debug-dragons');
+    dragonsBtn.addEventListener('click', () => {
+      if (!confirmTap(dragonsBtn, 'Tap again: this ends the run')) return;
+      loop.creditTime(false);
+      const season = Number($<HTMLSelectElement>('#debug-season').value) || 1;
+      app.state = newRunInDragons(app.state, app.now(), season);
+      this.status.textContent = `A new warren in the Age of Dragons, season ${season}.`;
       app.refresh();
       app.save();
     });

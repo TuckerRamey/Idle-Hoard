@@ -3,6 +3,7 @@
 import type { ArtId } from './art';
 import type { Chief } from './chief';
 import type { Focus } from './colony-sites';
+import type { Contest } from './rivals';
 import { type MetalId, type ResourceId, ROOMS } from './data';
 import { TUNING } from './tuning';
 
@@ -257,6 +258,8 @@ export interface DragonState {
   jewelled: boolean;
   /** Its true form at Ancient (plan section 3), or null. */
   trueForm: string | null;
+  /** The kind it hatched as (kinds.ts), or null for an ordinary dragon. */
+  kind: string | null;
 }
 
 export type Seasoning = 'none' | MetalId;
@@ -307,6 +310,9 @@ export interface LineEntry {
   work?: { id: string; n: number };
   /** The deepest it got in the Depths. */
   depth?: number;
+  /** The age it lived in (absent: the world as it was), and the season of it. */
+  age?: AgeId;
+  season?: number;
   /** A Depths warren that finished its layer: its children start one below. */
   cleared?: boolean;
   /** Its most storied named kobold. */
@@ -411,6 +417,39 @@ export interface Keepsakes {
   humAt: number;
 }
 
+/** '' is the world as it was. The Depths are a site, not one of these. */
+export type AgeId = '' | 'dragons';
+
+/** The Age of Dragons, kept from run to run. */
+export interface DragonsLegacy {
+  /** Contests won, as "season:contest". */
+  won: string[];
+  /** Dragon kinds bought, to hatch in any age. */
+  kinds: string[];
+  /** At the send-off: the kind the next egg hatches as ('': an ordinary dragon). */
+  hatchAs: string;
+}
+
+/** The Age of Dragons, this run. */
+export interface MootRun {
+  /** Earned by the dragon beating places; only a moot uses it. */
+  pride: number;
+  /** The moot under way: the contest it settles, and the epoch ms the guests go home. */
+  feast: { contest: Contest; until: number } | null;
+  /** The named kobold entered in the pageant. */
+  entrant: number | null;
+  /** Layers of sparkle on the outfit, and maker-hours into the next one. */
+  layers: number;
+  sewing: number;
+  /** Weird things that have happened to the entrant, and the epoch ms of the next (0: not set). */
+  weird: string[];
+  weirdAt: number;
+}
+
+export function newMoot(): MootRun {
+  return { pride: 0, feast: null, entrant: null, layers: 0, sewing: 0, weird: [], weirdAt: 0 };
+}
+
 /**
  * What carries from run to run: milestones (which set the heirlooms' tiers),
  * the Chieftain's legacy, and the Line of past runs. The per-run counters at
@@ -452,6 +491,7 @@ export interface Legacy {
   traitsNow: Partial<Record<TraitId, number>>;
   /** Free trait levels given to old saves (one a depth finished before traits). */
   traitGift: number;
+  dragons: DragonsLegacy;
   // ---- this run ----
   peakKobolds: number;
   /** The biggest the hoard got this run (worth before shine): the run's cesrium comes from it. */
@@ -499,6 +539,11 @@ export interface Legacy {
   /** Where this warren's egg settled, and where the next one will (picked at the send-off). */
   site: string;
   nextSite: string;
+  /** The age this warren is in, and the one the next egg goes to (picked at the send-off). */
+  age: AgeId;
+  nextAge: AgeId;
+  /** In the Age of Dragons: the season this warren plays (0 elsewhere). */
+  season: number;
   /** At the send-off: the adaptation the line keeps a rank of, and the one it lets go if it's full. */
   keepAdapt: string | null;
   dropAdapt: string | null;
@@ -549,6 +594,7 @@ export function newLegacy(): Legacy {
     traits: {},
     traitsNow: {},
     traitGift: 0,
+    dragons: { won: [], kinds: [], hatchAs: '' },
     peakKobolds: 0,
     peakHoard: 0,
     founders: 0,
@@ -574,6 +620,9 @@ export function newLegacy(): Legacy {
     joinKeep: null,
     site: 'old-cave',
     nextSite: 'old-cave',
+    age: '',
+    nextAge: '',
+    season: 0,
     keepAdapt: null,
     dropAdapt: null,
     works: {},
@@ -673,6 +722,8 @@ export interface GameState {
   legacy: Legacy;
   /** The Kogoat this run (only does anything once it's behaving oddly). */
   kogoat: KogoatRun;
+  /** Pride and moots, in the Age of Dragons. */
+  moot: MootRun;
   /** The snails this run (none until the run after the jar is found). */
   snails: SnailRun;
   /** Evolutions not yet shown in their window: what the dragon became and what was gained. */
@@ -708,6 +759,7 @@ export function newDragon(): DragonState {
     form: null,
     jewelled: false,
     trueForm: null,
+    kind: null,
   };
 }
 
@@ -763,6 +815,7 @@ export function newGame(now: number): GameState {
     seed: now % 2_147_483_647 || 1,
     legacy: newLegacy(),
     kogoat: newKogoatRun(),
+    moot: newMoot(),
     snails: newSnailRun(),
     evolved: [],
     told: [],

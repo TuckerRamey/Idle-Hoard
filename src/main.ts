@@ -29,6 +29,7 @@ import { KoboldsView } from './ui/kobolds-view';
 import { LineageView } from './ui/lineage-view';
 import { OdditiesView } from './ui/oddities-view';
 import { ResearchView } from './ui/research-view';
+import { RivalsView } from './ui/rivals-view';
 import { RoomsView } from './ui/rooms-view';
 import { SaveHoldCard } from './ui/save-hold';
 import { SettingsView } from './ui/settings-view';
@@ -89,6 +90,7 @@ const roomsView = new RoomsView(getState, changed);
 const expeditionsView = new ExpeditionsView(getState, changed, () => takeHome());
 const coloniesView = new ColoniesView(getState, changed);
 const dragonView = new DragonView(getState, changed);
+const rivalsView = new RivalsView(getState, changed, () => takeHome());
 const researchView = new ResearchView(getState, changed);
 const koboldsView = new KoboldsView(getState, changed);
 const lineageView = new LineageView(getState, changed, (challenge) => startNewRun(challenge));
@@ -103,7 +105,10 @@ const tabPanels: Record<TabId, (now: number) => void> = {
     expeditionsView.update();
     coloniesView.update();
   },
-  dragon: (now) => dragonView.update(now),
+  dragon: (now) => {
+    dragonView.update(now);
+    rivalsView.update(now);
+  },
   research: (now) => researchView.update(now),
   kobolds: (now) => {
     koboldsView.update(now);

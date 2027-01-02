@@ -41,6 +41,7 @@ import { addPoints } from './research';
 import { roomsStep } from './room-actions';
 import { refineStep } from './shaman';
 import { sitesStep } from './sites-step';
+import { mootStep } from './moots';
 import { snailStep } from './snails';
 import { emptyRes, type GameState, rng } from './state';
 import { STORY_ROOMS, storyStep } from './stories';
@@ -280,6 +281,7 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   r.died += tr.died;
   if (d.hatched) r.hatched = true;
   r.events.push(...namedStep(state, dt, at, rand));
+  r.events.push(...mootStep(state, at, rand));
   // eggs brought home with no bed for them hatch as beds come free
   if (hatchWaiting(state) && !state.eggs)
     r.events.push('The last of the waiting eggs hatched. The den is a little quieter, and then a lot louder.');
