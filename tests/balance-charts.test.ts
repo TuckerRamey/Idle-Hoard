@@ -29,6 +29,9 @@ import { artifactWorth, ruinPoints } from '../src/game/guarded';
 import { guardPower } from '../src/game/snoop';
 import { terrorCost, terrorName, terrorRichness, terrorSize, terrorWeight } from '../src/game/terrors';
 import { WORKS, workNeeds } from '../src/game/works';
+import { hoardCesrium } from '../src/game/legacy';
+import { BOOSTS } from '../src/game/heirlooms';
+import { SHOP, shopPrice } from '../src/game/shop';
 import { CHATTER, rippleRadius } from '../src/render/chatter';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -1406,6 +1409,18 @@ export function balanceData() {
       places,
     };
   });
+  // cesrium: what a run's biggest hoard brings, and what the shop of ages asks
+  const shop = {
+    cesrium: [1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12].map((w) => [w, round(hoardCesrium(w), 1)]),
+    boosts: BOOSTS.map((b) => {
+      const t = TUNING.boosts[b.id];
+      const rise = 'rise' in t ? t.rise : L.rankRise;
+      return [b.name, t.cost, Math.ceil(t.cost * rise), Math.ceil(t.cost * rise ** 2), t.max || 'no limit'];
+    }),
+    items: SHOP.map((x) => [x.name, x.shelf, shopPrice(x) / TUNING.shop.perTier, shopPrice(x)]),
+    C: L.cesrium,
+    perTier: TUNING.shop.perTier,
+  };
   const kogoat = {
     share: K.takeShare,
     rows: pileRows,
@@ -1436,6 +1451,7 @@ export function balanceData() {
     alloys,
     workshop,
     kogoat,
+    shop,
     made: new Date().toISOString().slice(0, 10),
     crowding,
     meat,

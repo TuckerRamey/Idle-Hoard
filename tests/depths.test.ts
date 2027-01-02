@@ -96,8 +96,8 @@ describe('the Depths', () => {
     expect(depthEat(s)).toBeCloseTo(D.eatRise ** 2);
     const top = newRun(game(), T0 + DAY);
     expect(eatPerKobold(s) / eatPerKobold(top)).toBeCloseTo(D.eatRise ** 2);
-    s.dragon.size = 200;
-    top.dragon.size = 200;
+    s.legacy.peakHoard = 1_000_000;
+    top.legacy.peakHoard = 1_000_000;
     const pts = (x: GameState) => legacyCard(x).rows[0]!.points;
     expect(pts(s) / pts(top)).toBeCloseTo(1 + 3 * D.pointsPerDepth, 1);
   });

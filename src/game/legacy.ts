@@ -2,9 +2,8 @@
 // challenge finished) each count once, ever, and raise an heirloom a tier.
 // The first win against the village brings back a stolen egg, and from
 // then on a kobold can leave with an egg to start a new warren: a new run.
-// The Chieftain's legacy is the other reward: points for how far the run got
-// and for what was poured into the tomb or sent down the deep stair, spent on
-// small boosts for the runs after.
+// The Chieftain's legacy is the other reward: cesrium from the biggest the
+// hoard got in the run, spent in the shop of ages on things for the runs after.
 
 import { nextLineage } from './bloodline';
 import { finishChallenge, reach } from './challenges';
@@ -12,7 +11,6 @@ import { placeName, TARGETS } from './data';
 import { bandTop, depthPoints, depthsOpen, enterDepths } from './depths';
 import { eatPerKobold, food, rawHoardValue } from './economy';
 import { kindsOpen, plantDiscovery } from './expeditions';
-import { recordDeath } from './fears';
 import { DRAGON_FORMS, formName, inheritBloodline } from './forms';
 import { type BoostId, CHALLENGES, hasMilestone, MILESTONES, nextHeirTiers, pendingRank, rank, rankCost } from './heirlooms';
 import { packForNextRun } from './keepsakes';
@@ -25,7 +23,7 @@ import { snailsComeAlong } from './snails';
 import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
 import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
-import { nth, must, pick } from './dice';
+import { must, pick } from './dice';
 
 const L = TUNING.legacy;
 
@@ -72,12 +70,20 @@ export function failChallenge(state: GameState, why: string): string[] {
   return [`The ${def?.name.toLowerCase() ?? ''} challenge is over: ${why} The run carries on as usual.`];
 }
 
+/** Cesrium a run's biggest hoard (worth before shine) brings: scale × (worth ÷ per) ^ power. Tuneable. */
+export function hoardCesrium(worth: number): number {
+  const C = L.cesrium;
+  return C.scale * Math.max(0, worth / C.per) ** C.power;
+}
+
 /** Checked every step: records, milestones and the challenge. Cheap: a few comparisons. */
 export function legacyStep(state: GameState, at: number): string[] {
   const leg = state.legacy;
   const out: string[] = [];
   const pop = population(state);
   if (pop > leg.peakKobolds) leg.peakKobolds = pop;
+  const hoard = rawHoardValue(state);
+  if (hoard > leg.peakHoard) leg.peakHoard = hoard;
   const size = state.dragon.size;
   if (size > leg.record) leg.record = size;
   for (const n of L.sizeMilestones) if (size >= n && !hasMilestone(state, `size:${n}`)) out.push(...reach(state, `size:${n}`));
@@ -92,50 +98,10 @@ export function legacyStep(state: GameState, at: number): string[] {
   }
   const c = leg.challenge;
   if (c && c.status === 'on') {
-    if (c.id === 'unhurt' && state.losses.died > leg.stair) out.push(...failChallenge(state, 'a kobold died.'));
+    if (c.id === 'unhurt' && state.losses.died > 0) out.push(...failChallenge(state, 'a kobold died.'));
     else if (c.id === 'hurry' && at - state.createdAt > 5 * 86_400_000) out.push(...failChallenge(state, 'day 5 has passed.'));
     else if (size >= (SIZE_GOAL[c.id] ?? Infinity)) out.push(...finishChallenge(state));
   }
-  return out;
-}
-
-// ---------- the end-of-run rooms ----------
-
-/** Pour a share of every metal and gem into the Chief's tomb. Returns the worth poured (before shine). */
-export function pourTomb(state: GameState, share: number): number {
-  if (!newRunsOpen(state) || !(share > 0)) return 0;
-  const f = Math.min(1, share);
-  const before = rawHoardValue(state);
-  for (const r of ['copper', 'silver', 'gold', 'platinum'] as const) state.res[r] -= Math.floor(state.res[r] * f);
-  for (const [g, n] of Object.entries(state.gems)) state.gems[g] = n - Math.floor(n * f);
-  const poured = Math.max(0, before - rawHoardValue(state));
-  state.legacy.tomb += poured;
-  return poured;
-}
-
-const STAIR_FEARS = [
-  'the bottom',
-  'the dark between the steps',
-  'the thing that counts the steps',
-  'the echo on the stair',
-  'stairs in general',
-  'the stair looking back',
-];
-
-/** Send idle crowd kobolds down the deep stair. Returns chronicle lines. */
-export function sendDownStair(state: GameState, n: number, t: number): string[] {
-  if (!newRunsOpen(state)) return [];
-  const k = Math.max(0, Math.min(Math.floor(n), state.idle));
-  if (!k) return [];
-  const out: string[] = [];
-  state.idle -= k;
-  for (let i = 0; i < k; i++) {
-    const cause = nth(STAIR_FEARS, Math.min(STAIR_FEARS.length - 1, Math.floor(state.legacy.stair / L.stairFearEvery)));
-    state.legacy.stair++;
-    const line = recordDeath(state, cause, 'deep stair', t);
-    if (line) out.push(line);
-  }
-  out.push(`${k} kobold${k === 1 ? '' : 's'} went down the deep stair. Somebody shouted something from the bottom. It sounded happy.`);
   return out;
 }
 
@@ -211,19 +177,7 @@ export interface LegacyCard {
 export function legacyCard(state: GameState): LegacyCard {
   const leg = state.legacy;
   const rows: { what: string; points: number }[] = [];
-  const size = state.dragon.size;
-  rows.push({ what: `Dragon, ${Math.floor(size)} paces`, points: Math.max(0, (size - L.pointsFromPaces) / 10) * L.pointsPerTenPaces });
-  rows.push({
-    what: 'Hoard earned',
-    points: Math.max(0, Math.log10(Math.max(1, state.totalEarned) / L.pointsFromWorth)) * L.pointsPerWorthDecade,
-  });
-  rows.push({ what: `Most kobolds at once, ${leg.peakKobolds}`, points: leg.peakKobolds / L.koboldsPerPoint });
-  const projects = state.research.done.filter((x) => x !== 'scientific-method').length;
-  rows.push({ what: `Research, ${projects} projects`, points: projects * L.pointsPerProject });
-  const raided = TARGETS.filter((x) => leg.beaten.includes(x.id));
-  rows.push({ what: `Places beaten, ${raided.length}`, points: raided.reduce((a, x) => a + (L.raidPoints[x.id] ?? 0), 0) });
-  if (leg.tomb > 0) rows.push({ what: "The Chief's tomb", points: leg.tomb / L.tombWorthPerPoint });
-  if (leg.stair > 0) rows.push({ what: `The deep stair, ${leg.stair} kobolds`, points: leg.stair * L.stairPoints });
+  rows.push({ what: `Biggest hoard this run, ${Math.floor(leg.peakHoard).toLocaleString('en-US')}`, points: hoardCesrium(leg.peakHoard) });
   // the Depths: everything counts for more the deeper the warren got
   const deep = depthPoints(state);
   if (deep > 1) for (const r of rows) r.points *= deep;
@@ -313,6 +267,8 @@ export function newRun(state: GameState, now: number, challenge: string | null =
     },
     keepsakes: { packed: [], humAt: 0, ...packForNextRun(state) },
     snails: { ...old.snails },
+    shopEarned: [...old.shopEarned],
+    shopBought: [...old.shopBought],
     seen: [...old.seen],
     found: [...old.found],
     bestiary: [...old.bestiary],

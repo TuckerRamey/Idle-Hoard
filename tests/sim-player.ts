@@ -1,4 +1,4 @@
-import { buyRank, legacyCard, newRun, newRunsOpen, pourTomb, sendDownStair } from '../src/game/legacy';
+import { buyRank, legacyCard, newRun, newRunsOpen } from '../src/game/legacy';
 // A scripted player, for balance. It checks in every `every` seconds and makes
 // the choices a reasonable player would: new kobolds go where they're needed
 // (the game's own "where needed"), full rooms get a digger, the den and lair
@@ -194,10 +194,6 @@ export function simulateRuns(runs: number, days: number, every = 1800, seed = 7)
     s = r.state;
     const end = start + days * 86_400_000;
     const last = r.days[r.days.length - 1];
-    if (newRunsOpen(s)) {
-      pourTomb(s, 1);
-      sendDownStair(s, s.idle, end);
-    }
     const card = legacyCard(s);
     out.push({
       run: s.legacy.run,

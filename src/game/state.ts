@@ -419,11 +419,13 @@ export interface Legacy {
   kogoat: KogoatLegacy;
   keepsakes: Keepsakes;
   snails: SnailLegacy;
+  /** The shop of ages: items earned (they show on their shelf) and items bought (kept for good). */
+  shopEarned: string[];
+  shopBought: string[];
   // ---- this run ----
   peakKobolds: number;
-  /** Worth poured into the Chief's tomb (before shine), and kobolds sent down the deep stair. */
-  tomb: number;
-  stair: number;
+  /** The biggest the hoard got this run (worth before shine): the run's cesrium comes from it. */
+  peakHoard: number;
   /** Places beaten at least once this run. */
   beaten: string[];
   /** Surface places the kobolds know the way to, kept for every later warren. */
@@ -508,9 +510,10 @@ export function newLegacy(): Legacy {
     kogoat: newKogoatLegacy(),
     keepsakes: { packed: [], came: [], levels: {}, humAt: 0 },
     snails: newSnailLegacy(),
+    shopEarned: [],
+    shopBought: [],
     peakKobolds: 0,
-    tomb: 0,
-    stair: 0,
+    peakHoard: 0,
     beaten: [],
     found: ['farmstead', 'hamlet', 'village'],
     reached: [],

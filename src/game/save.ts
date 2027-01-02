@@ -406,8 +406,18 @@ function normalizeLegacy(v: unknown): Legacy {
     // older saves: one gate per run already started
     gate: Math.max(0, Math.min(TUNING.legacy.runGates.length, Math.floor(num(l.gate, Math.max(1, Math.floor(num(l.run, 1))) - 1)))),
     peakKobolds: Math.floor(num(l.peakKobolds, base.peakKobolds)),
-    tomb: num(l.tomb, 0),
-    stair: Math.floor(num(l.stair, 0)),
+    peakHoard: Math.max(0, num(l.peakHoard, 0)),
+    // older saves: a warren that ever finished a depth had the Depths' research in reach, so it counts as earned
+    shopEarned: [
+      ...new Set(
+        Array.isArray(l.shopEarned)
+          ? strs(l.shopEarned)
+          : Array.isArray(l.relics) && l.relics.length
+            ? ['brood-keeping', 'deep-tactics']
+            : [],
+      ),
+    ],
+    shopBought: [...new Set(strs(l.shopBought))],
     beaten: strs(l.beaten),
     // older saves: the first three, and every place already beaten or won a milestone at
     found: Array.isArray(l.found)
