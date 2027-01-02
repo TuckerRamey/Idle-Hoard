@@ -12,21 +12,23 @@ import { kogoatRoomBonus } from './kogoat';
 import { mult, researchOpen, unlocked } from './research';
 import type { GameState, Seasoning } from './state';
 import { TUNING } from './tuning';
+import { fattened } from './ways';
 
 /** Meat per hour the dragon eats at its size while it isn't growing (stuck on the hoard or the lair). */
 export function meatNeed(state: GameState, size = state.dragon.size): number {
   if (!state.dragon.hatched) return 0;
-  return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat') * scaleMeat(state);
+  return TUNING.meatPerPace * size ** TUNING.meatExponent * mult(state, 'dragonMeat') * scaleMeat(state) * (fattened(state) ? TUNING.ways.fatMeat : 1);
 }
 
 /**
  * Meat per hour while it grows: the resting amount × its growth boosts
  * (research, the Kogoat on the hoard, heirlooms, Dragon-friend), so meat per
  * pace grown stays the same. Past Adult the seasoning's speed-up (and plain
- * meat's slow-down) doesn't count.
+ * meat's slow-down) doesn't count, and nor does a Fattener's, who feeds it
+ * double whether it grows or not.
  */
 export function meatGrowing(state: GameState, size = state.dragon.size): number {
-  return meatNeed(state, size) * growBoost(state);
+  return (meatNeed(state, size) * growBoost(state)) / fatGrow(state);
 }
 
 /** What it eats an hour right now: the growing amount unless something other than meat stops it growing. */
@@ -38,7 +40,12 @@ export function meatNow(state: GameState): number {
 /** Every growth boost but the past-Adult seasoning: ×1 with none. */
 export function growBoost(state: GameState): number {
   // the Kogoat on the hoard: the dragon grows faster, mostly out of spite
-  return mult(state, 'grow') * scaleGrow(state) * friendGrow(state) * (1 + kogoatRoomBonus(state, 'lair'));
+  return mult(state, 'grow') * scaleGrow(state) * friendGrow(state) * (1 + kogoatRoomBonus(state, 'lair')) * fatGrow(state);
+}
+
+/** A Fattener in the pens: it grows faster. */
+function fatGrow(state: GameState): number {
+  return fattened(state) ? 1 + TUNING.ways.fatGrow : 1;
 }
 
 /** Is it Adult yet? */

@@ -8,7 +8,6 @@
 import { challengeOn } from './heirlooms';
 import { cutDeaths } from './traits';
 import { rollSite } from './colonies';
-import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type DiscoveryKind, type ResourceId } from './data';
 import { recordDeath, pickCause } from './fears';
 import { dustPocket } from './craft';
@@ -30,6 +29,7 @@ import { reachTerror, terrorCost, terrorNow, terrorPlaces, terrorRichness, terro
 import { aOrAn } from './words';
 import { TUNING } from './tuning';
 import { nth, pick } from './dice';
+import { trackWeight } from './ways';
 
 /** Exploring points for the next discovery. */
 export function pointsForNext(state: GameState): number {
@@ -37,12 +37,11 @@ export function pointsForNext(state: GameState): number {
   return terrorCost(terrorNow(state).n) / (1 + scryingBoost(state));
 }
 
-/** How much richer the next discovery is than a first one: finds are richer the further out the explorers are, plus research and the Prospector. */
+/** How much richer the next discovery is than a first one: finds are richer the further out the explorers are, plus research. */
 export function findSize(state: GameState, terror = terrorNow(state).n): number {
   return (
     terrorRichness(terror) *
-    mult(state, 'findSize') *
-    (1 + TUNING.perk.prospector * perkCount(state, roomFor(state, 'expedition'), 'prospector'))
+    mult(state, 'findSize')
   );
 }
 
@@ -67,7 +66,7 @@ function roll(lo: number, hi: number, rand: () => number) {
 
 /**
  * What a new find holds and how rich it is (balance list, 9 Dec). The terror
- * it's in, research and the Prospector make it hold more and be mined that
+ * it's in and research make it hold more and be mined that
  * much faster too, so a find pays more further out but takes about as long
  * to work out all run. A find that would take more than findCapHours of
  * work at its own rate (deep exploring, the Depths' rich seams) is made
@@ -107,7 +106,8 @@ export function discover(state: GameState, t: number, rand: () => number): { lin
   // further out, less copper and more platinum and gems; in the dwarf ruin, iron seams far more common
   const n = terrorNow(state).n;
   const weight = (k: (typeof kinds)[number]) =>
-    terrorWeight(k, n) * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
+    terrorWeight(k, n) *
+    trackWeight(state, k.id) * (k.id === 'iron-seam' && siteIs(state, 'dwarf-ruin') ? TUNING.sites.ruinIron : 1);
   let w = rand() * kinds.reduce((a, k) => a + weight(k), 0);
   let kind = nth(kinds, kinds.length - 1);
   for (const k of kinds) {
@@ -288,13 +288,13 @@ export function exploreStep(state: GameState, points: number, t: number, rand: (
   }
   // a Cloud dragon's warren spots more oddities
   const cloud = (hasTrueForm(state, 'cloud') ? TUNING.trueForms.cloudOddities : 1) * mult(state, 'oddities');
-  if (rand() < points * TUNING.oddityPerPoint * cloud * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky'))) {
+  if (rand() < points * TUNING.oddityPerPoint * cloud) {
     const line = expeditionOddity(state, t, rand);
     if (line) out.lines.push(line);
   }
   if (
     rand() <
-    points * TUNING.oddityPerPoint * (1 + TUNING.perk.lucky * perkCount(state, roomFor(state, 'expedition'), 'lucky')) * jewelledGems(state)
+    points * TUNING.oddityPerPoint * jewelledGems(state)
   )
     out.lines.push(gemFind(state, t, rand));
   return out;
@@ -346,7 +346,6 @@ export function mineRate(state: GameState, d: Discovery): number {
     mult(state, 'mult', 'mining') *
     generalMult(state) *
     elderBonus(state, roomFor(state, 'expedition'), state.lastTick) *
-    (1 + TUNING.perk.foreman * perkCount(state, roomFor(state, 'expedition'), 'foreman')) *
     (isSeam(d.kind)
       ? seamSpeed(state) *
         (1 + adaptBonus(state, 'fire-hardened')) *

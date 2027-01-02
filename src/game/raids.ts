@@ -22,7 +22,7 @@ import { mult, unlocked } from './research';
 import { giftBonus, giftRank, isGift } from './forms';
 import { adaptBonus, adaptRank, hasTrueForm, isAdaptation, siteIs } from './sites';
 import { countGear, type Gear, GRADES, type Grade, noGear, type GameState } from './state';
-import { bringDust } from './craft';
+import { bringDust, mendLost } from './craft';
 import { HOUR, TUNING } from './tuning';
 import { deepScale, reachBlocked, relicMight } from './depths';
 import { nth, pick } from './dice';
@@ -444,6 +444,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const share = marginLoss(lossK, margin, won);
   let lost = 0;
   let lostGeared = 0;
+  const lostGear = noGear();
   const back = { ...raid.gear };
   for (let i = 0; i < raid.sent; i++) {
     const grade = gradeOf(raid.gear, i);
@@ -458,6 +459,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
       // a Forge dragon's gear often survives the one wearing it
       if (grade && (!hasTrueForm(state, 'forge') || rand() < TUNING.trueForms.forgeGearLost)) {
         lostGeared++;
+        lostGear[grade] += 1;
         back[grade] -= 1;
       }
       const line = recordDeath(state, cause, target.name, t);
@@ -465,6 +467,7 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     }
   }
   out.died = lost;
+  out.lines.push(...mendLost(state, lostGear));
   const home = raid.sent - lost;
   state.idle += home;
   const { ready, damaged } = damageGear(state, back, damageShare(margin, won), rand);

@@ -10,7 +10,6 @@
 import { kindOf, placeName, type ResourceId, roomDef, type RoomDef, ROOMS, targetDef } from './data';
 import { bandOf, depthRooms } from './depths';
 import { elderOf, namedIn, roomOpen } from './named';
-import { perkCount } from './perks';
 import { researchDef, unlocked } from './research';
 import { siteDef } from './sites';
 import { depthOf, type GameState } from './state';
@@ -306,7 +305,7 @@ export function roomSize(state: GameState, room: string): number {
 
 /** Working spots a room's size gives, before any subroom takes some. */
 export function rawFits(state: GameState, room: string): number {
-  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) * (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy')) + 1e-9);
+  return Math.floor((roomSize(state, room) / TUNING.pacesPerWorker) + 1e-9);
 }
 
 /**

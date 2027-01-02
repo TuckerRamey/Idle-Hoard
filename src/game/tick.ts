@@ -37,9 +37,11 @@ import { mishapStep } from './mishaps';
 import { namedStep, roomOpen } from './named';
 import { offerChiefPerk } from './perks';
 import { findPlaces } from './raids';
-import { addPoints } from './research';
+import { addPoints, addSide, type ResearchDef } from './research';
 import { roomsStep } from './room-actions';
 import { refineStep } from './shaman';
+import { hasWay } from './ways';
+import { compost, lend, shamanStep, snackStep, wayStep } from './ways-step';
 import { sitesStep } from './sites-step';
 import { snailStep } from './snails';
 import { emptyRes, type GameState, rng } from './state';
@@ -178,11 +180,19 @@ function formatAmount(n: number): string {
 function step(state: GameState, dt: number, at: number, rand: () => number, r: TickResult) {
   if (!state.chief) return;
   const h = dt / HOUR;
+  snackStep(state);
+  const learn = (list: ResearchDef[]) => {
+    for (const done of list) {
+      r.learned.push(done.id);
+      r.events.push(done.doneText);
+    }
+  };
   const fd = food(state, dt);
   const f = fd.factor;
   if (f < r.hungry) r.hungry = f;
   // fields first: their greens feed everyone this step
-  keep(state, r, 'greens', roomOutput(state, roomFor(state, 'fields'), at) * h);
+  const grown = roomOutput(state, roomFor(state, 'fields'), at) * h;
+  compost(state, grown - keep(state, r, 'greens', grown));
   // colonies send home what they make (greens too, so they feed this step)
   r.events.push(
     ...colonyStep(
@@ -210,8 +220,10 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   const eaten = (greensEaten(state) + pensGreens(state)) * f * h;
   state.res.greens = Math.max(0, state.res.greens - eaten);
   keep(state, r, 'meat', roomOutput(state, roomFor(state, 'pens'), at) * f * h);
-  keep(state, r, 'wood', roomOutput(state, roomFor(state, 'grove'), at) * f * h);
-  keep(state, r, 'stone', roomOutput(state, roomFor(state, 'quarry'), at) * f * h);
+  const cut = roomOutput(state, roomFor(state, 'grove'), at) * f * h;
+  lend(state, 'grove', cut, keep(state, r, 'wood', cut), f * h);
+  const dug = roomOutput(state, roomFor(state, 'quarry'), at) * f * h;
+  lend(state, 'quarry', dug, keep(state, r, 'stone', dug), f * h);
   // a second good from some site rooms (the reed beds' wood, the dwarf mine's iron)
   for (const def of slotRooms(state))
     if (def.also) keep(state, r, def.also.res, working(state, def.id) * def.also.rate * roomMult(state, def.id, at) * f * h);
@@ -219,15 +231,14 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
   bring(state, keep(state, r, 'copper', shinyRate(state, at) * f * h), 'copper');
   // research
   if (roomOpen(state, 'lab')) {
-    for (const done of addPoints(state, roomOutput(state, 'lab', at) * f * h)) {
-      r.learned.push(done.id);
-      r.events.push(done.doneText);
-    }
+    const points = roomOutput(state, 'lab', at) * f * h;
+    learn(addPoints(state, points));
+    learn(addSide(state, points * TUNING.ways.juggleSpeed, hasWay(state, 'lab', 'juggler')));
     const m = mishapStep(state, working(state, 'lab') * f * h, at, rand);
     r.events.push(...m.lines);
     r.died += m.died;
   }
-  r.events.push(...refineStep(state, roomOutput(state, 'shrine', at) * f * h));
+  r.events.push(...shamanStep(state, roomOutput(state, 'shrine', at) * f * h, h, rand));
   const art = craftStep(state, f * h);
   r.pieces += art.pieces;
   r.events.push(...art.lines);
@@ -250,6 +261,10 @@ function step(state: GameState, dt: number, at: number, rand: () => number, r: T
     const hands = room === 'den' ? inRoom(state, room) : working(state, room);
     if (hands > 0) r.events.push(...storyStep(state, room, hands * f * h, at, rand, () => storyBurst(state, r, room, at)));
   }
+  const ways = wayStep(state, h, f, at, rand, (res, n) => keep(state, r, res, n));
+  r.events.push(...ways.lines);
+  r.gems += ways.gems;
+  r.gemsLost += ways.gemsLost;
   const mined = discoveryStep(state, f * h, at, rand);
   for (const [res, n] of Object.entries(mined.gained)) bring(state, keep(state, r, res as ResourceId, n ?? 0), res as ResourceId);
   r.events.push(...mined.lines);

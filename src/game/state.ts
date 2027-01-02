@@ -76,10 +76,10 @@ export interface ColonySite {
   colony: { focus: Focus; second: Focus; pop: number; foundedAt: number; sent?: number } | null;
 }
 
-/** A crowd kobold asking to be appointed to a seat, and the trick they'd bring. */
+/** A crowd kobold asking to be appointed to a seat, and the way they'd run it. */
 export interface Candidate {
   name: string;
-  perk: string;
+  way: string;
   look: number;
 }
 
@@ -98,10 +98,12 @@ export interface NamedKobold {
   look: number;
   traits: string[];
   history: { t: number; text: string }[];
-  /** Elder perks taken (ids; Taskmaster can repeat). Cleared when the seat is given up. */
-  perks: string[];
-  /** Perks on offer right now, waiting for the player to pick one. */
-  offer: string[];
+  /** How they run their room, once elder (ways.ts): one way, or two with a Platinum dragon. */
+  ways: string[];
+  /** Hours and amounts their ways keep track of. */
+  clock: Record<string, number>;
+  /** What a Tracker looks for or a Trader sends, as the player last set it. */
+  pick?: string;
   /** A kobold of an ancestor's line: whose line (the first of the name) and how many generations down. */
   kin?: { line: string; depth: number };
 }
@@ -640,7 +642,7 @@ export interface GameState {
   /** The warren has reached TUNING.newRooms.clutchAt kobolds this run: kobolds lay eggs of their own, and the nursery can be built. */
   clutch: boolean;
   dragon: DragonState;
-  research: { done: string[]; current: { id: string; need: number; have: number } | null; banked: number };
+  research: { done: string[]; current: { id: string; need: number; have: number } | null; side: { id: string; need: number; have: number } | null; banked: number };
   chief: Chief | null;
   chronicle: ChronicleEntry[];
   oddities: Record<string, { count: number; firstAt: number }>;
@@ -657,6 +659,8 @@ export interface GameState {
   losses: { died: number; mishapAcc: number };
   /** The clock toward each room's next work story. */
   stories: Record<string, number>;
+  /** Are there snacks (a Snack-giver, and a greens store over half full)? Worked out each step. */
+  snacks: boolean;
   /** Crowd kobolds asking for an empty bench or warden's seat, by seat. */
   candidates: Record<string, Candidate[]>;
   arrivalProgress: number;
@@ -741,7 +745,7 @@ export function newGame(now: number): GameState {
     trained: 0,
     clutch: false,
     dragon: newDragon(),
-    research: { done: [], current: null, banked: 0 },
+    research: { done: [], current: null, side: null, banked: 0 },
     chief: null,
     chronicle: [],
     oddities: {},
@@ -750,6 +754,7 @@ export function newGame(now: number): GameState {
     losses: { died: 0, mishapAcc: 0 },
     stories: {},
     candidates: {},
+    snacks: false,
     arrivalProgress: 0,
     lastTick: now,
     createdAt: now,

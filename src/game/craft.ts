@@ -14,14 +14,14 @@
 import { dustAt, fireBlocked, fireHolds, hotEnough, recipeKnown } from './alloys';
 import { ART_KINDS, artCost, type ArtId, artKind, artMetal, artWorth, isMetal } from './art';
 import { METALS, resourceDef, type TargetDef } from './data';
-import { capacity, lairFree, rawHoardValue, roomMult } from './economy';
-import { CRAFTER } from './named';
-import { perkCount } from './perks';
+import { capacity, lairFree, rawHoardValue, roomMult, store } from './economy';
+import { CRAFTER, fullName } from './named';
 import { mult, unlocked } from './research';
 import { forgeIronCut, forgeSpeed, inRoom, working } from './rooms';
 import { adaptBonus } from './sites';
-import { type Alloy, ALLOYS, countGear, type CraftLine, type GameState, type Grade, GRADES } from './state';
+import { type Alloy, ALLOYS, countGear, type CraftLine, type GameState, type Gear, type Grade, GRADES } from './state';
 import { TUNING } from './tuning';
+import { wayElder } from './ways';
 
 const C = TUNING.craft;
 const A = TUNING.alloys;
@@ -51,8 +51,7 @@ export function lineOpen(state: GameState, line: CraftLine): boolean {
 export function craftCost(piece: Piece, state?: GameState): { iron: number; wood: number } {
   const c = C.cost[piece];
   const save = state
-    ? (1 - TUNING.perk.scrapSaver * perkCount(state, CRAFTER, 'scrap-saver')) *
-      (piece !== 'kits' ? 1 - forgeIronCut(state) : 1) *
+    ? (piece !== 'kits' ? 1 - forgeIronCut(state) : 1) *
       mult(state, 'gearIron')
     : 1;
   return { iron: Math.ceil(c.iron * save), wood: c.wood };
@@ -338,7 +337,6 @@ export function craftRate(state: GameState): number {
   return (
     working(state, CRAFTER) *
     roomMult(state, CRAFTER) *
-    (1 + TUNING.perk.quickHands * perkCount(state, CRAFTER, 'quick-hands')) *
     (1 + forgeSpeed(state)) *
     (adaptBonus(state, 'lava-blooded') || 1) *
     (working(state, 'heat-forge') > 0 ? TUNING.depths.heatForge : 1)
@@ -383,6 +381,15 @@ export function setIronReserve(state: GameState, share: number) {
 export function snapReserve(share: number): number {
   const v = Math.round(share / C.reserveStep) * C.reserveStep;
   return Math.max(0, Math.min(1, Math.round(v * 100) / 100));
+}
+
+/** Gear lost in a fight: a Mender saves some of its iron. Returns chronicle lines. */
+export function mendLost(state: GameState, lost: Gear): string[] {
+  const k = countGear(lost) ? wayElder(state, CRAFTER, 'mender') : undefined;
+  if (!k) return [];
+  const iron = GRADES.reduce((n, g) => n + lost[g] * C.cost[g].iron, 0) * TUNING.ways.mendIron;
+  const kept = Math.floor(store(state, 'iron', iron));
+  return kept >= 1 ? [`${fullName(k)} went through what was left of the lost gear and saved ${kept.toLocaleString('en-US')} iron.`] : [];
 }
 
 // ---------- each step ----------

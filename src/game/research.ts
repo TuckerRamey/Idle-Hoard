@@ -1192,7 +1192,7 @@ export function shortOf(state: GameState, def: ResearchDef): ResourceId[] {
  */
 export function startResearch(state: GameState, id: string): boolean {
   const def = researchDef(id);
-  if (!def || !available(state, def) || state.research.current) return false;
+  if (!def || !available(state, def) || state.research.current || state.research.side?.id === id) return false;
   if (shortOf(state, def).length) return false;
   const { points, cost } = projectCost(state, def);
   for (const [r, n] of Object.entries(cost)) state.res[r as ResourceId] -= n ?? 0;
@@ -1227,12 +1227,48 @@ export function addPoints(state: GameState, points: number): ResearchDef[] {
   if (cur.have >= cur.need - 1e-9) {
     state.research.banked += cur.have - cur.need;
     state.research.current = null;
-    const def = researchDef(cur.id);
-    if (def) {
-      state.research.done.push(def.id);
-      bumpEffects();
-      done.push(def);
+    finish(state, cur.id, done);
+  }
+  return done;
+}
+
+function finish(state: GameState, id: string, done: ResearchDef[]) {
+  const def = researchDef(id);
+  if (!def) return;
+  state.research.done.push(def.id);
+  bumpEffects();
+  done.push(def);
+}
+
+/** Start a second project on the side (a Juggler's lab). It's paid for like any other, and never uses saved-up research. */
+export function startSide(state: GameState, id: string): boolean {
+  const def = researchDef(id);
+  if (!def || !available(state, def) || state.research.side || state.research.current?.id === id || shortOf(state, def).length) return false;
+  const { points, cost } = projectCost(state, def);
+  for (const [r, n] of Object.entries(cost)) state.res[r as ResourceId] -= n ?? 0;
+  state.research.side = { id, need: points, have: 0 };
+  return true;
+}
+
+/**
+ * Put points into the side project. With no Juggler (`on` false) it waits, and
+ * becomes the lab's project once that's free, so what was paid isn't lost.
+ */
+export function addSide(state: GameState, points: number, on: boolean): ResearchDef[] {
+  const done: ResearchDef[] = [];
+  const side = state.research.side;
+  if (!side) return done;
+  if (!on) {
+    if (!state.research.current) {
+      state.research.current = side;
+      state.research.side = null;
     }
+    return done;
+  }
+  side.have += points;
+  if (side.have >= side.need - 1e-9) {
+    state.research.side = null;
+    finish(state, side.id, done);
   }
   return done;
 }

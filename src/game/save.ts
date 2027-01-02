@@ -10,7 +10,8 @@
 
 import type { Chief } from './chief';
 import { ART_IDS, ART_KINDS } from './art';
-import { chiefPerkDef, perkDef } from './perks';
+import { chiefPerkDef } from './perks';
+import { wayDef, waysForSeat } from './ways';
 import { type Focus, FOCUSES, SITE_KINDS } from './colony-sites';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
 import { CREW_CAPS, inRoom, TRADE_GOODS } from './rooms';
@@ -309,8 +310,10 @@ function normalizeNamed(v: unknown): NamedKobold[] {
         elderSince: typeof k.elderSince === 'number' && Number.isFinite(k.elderSince) ? k.elderSince : null,
         look: Math.floor(num(k.look, 0)) % 6,
         traits: strs(k.traits),
-        perks: strs(k.perks, (x) => !!perkDef(x)),
-        offer: strs(k.offer, (x) => !!perkDef(x)),
+        // an elder from before ways (their tricks are gone) has one to pick
+        ways: [...new Set(strs(k.ways, (x) => waysForSeat(str(k.room)).some((w) => w.id === x)))],
+        clock: Object.fromEntries(Object.entries(obj(k.clock)).map(([c, v]) => [c, num(v, 0)])),
+        ...(typeof k.pick === 'string' ? { pick: k.pick } : {}),
         ...(typeof kin.line === 'string'
           ? { kin: { line: kin.line.slice(0, 24), depth: Math.max(0, Math.floor(num(kin.depth, 0))) } }
           : {}),
@@ -764,11 +767,16 @@ export function normalize(raw: unknown, now: number): GameState {
     };
   const rs = obj(s.research);
   const cur = obj(rs.current);
+  const side = obj(rs.side);
   const research: GameState['research'] = {
     done: strs(rs.done, (x) => RESEARCH.some((p) => p.id === x)),
     current:
       typeof cur.id === 'string' && RESEARCH.some((p) => p.id === cur.id)
         ? { id: cur.id, need: num(cur.need, 1), have: num(cur.have, 0) }
+        : null,
+    side:
+      typeof side.id === 'string' && side.id !== cur.id && RESEARCH.some((p) => p.id === side.id)
+        ? { id: side.id, need: num(side.need, 1), have: num(side.have, 0) }
         : null,
     banked: num(rs.banked, 0),
   };
@@ -896,11 +904,12 @@ export function normalize(raw: unknown, now: number): GameState {
       Object.entries(obj(s.candidates)).map(([seat, list]) => [
         seat,
         (Array.isArray(list) ? list : [])
-          .filter((c) => typeof obj(c).name === 'string' && typeof obj(c).perk === 'string')
+          .filter((c) => typeof obj(c).name === 'string' && typeof obj(c).way === 'string' && !!wayDef(obj(c).way as string))
           .slice(0, TUNING.candidatesMax)
-          .map((c) => ({ name: obj(c).name as string, perk: obj(c).perk as string, look: Math.floor(num(obj(c).look, 0)) % 6 })),
+          .map((c) => ({ name: obj(c).name as string, way: obj(c).way as string, look: Math.floor(num(obj(c).look, 0)) % 6 })),
       ]),
     ),
+    snacks: s.snacks === true,
     stories: Object.fromEntries(Object.entries(obj(s.stories)).map(([k, v]) => [k, Math.min(1, Math.max(0, num(v, 0)))])),
     arrivalProgress: num(s.arrivalProgress, 0),
     lastTick: num(s.lastTick, now),

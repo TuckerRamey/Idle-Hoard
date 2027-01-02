@@ -8,6 +8,7 @@
 import { type Focus, FOCUSES, SITE_KINDS, siteKind, type SiteKind, siteSeat } from './colony-sites';
 import { type ResourceId, RESOURCES } from './data';
 import { elderBonus, elderOf, fullName } from './named';
+import { hasWay } from './ways';
 import { mult, unlocked } from './research';
 import { adaptBonus, hasTrueForm, siteIs } from './sites';
 import type { GameState } from './state';
@@ -122,14 +123,12 @@ export function hoursToFill(state: GameState, kind: SiteKind, from = foundingCos
 export function colonyRoom(state: GameState, siteId: number): number {
   const s = state.colonies.sites.find((x) => x.id === siteId);
   if (!s) return 0;
-  return Math.round(
-    TUNING.colony.room * siteKind(s.kind).room * (1 + TUNING.colony.sprawling * perkCountAt(state, siteSeat(s.id), 'sprawling')),
-  );
+  return Math.round(TUNING.colony.room * siteKind(s.kind).room * (empire(state, siteId) ? TUNING.ways.empireMax : 1));
 }
 
-function perkCountAt(state: GameState, seat: string, perk: string): number {
-  const k = elderOf(state, seat);
-  return k ? k.perks.filter((p) => p === perk).length : 0;
+/** Is its warden an Empire-builder? It grows past its site's limit, and sends less home. */
+function empire(state: GameState, siteId: number): boolean {
+  return hasWay(state, siteSeat(siteId), 'empire-builder');
 }
 
 /** What a colony sends home per hour right now. */
@@ -158,7 +157,7 @@ export function colonyOutput(state: GameState, siteId: number, now = state.lastT
   const s = state.colonies.sites.find((x) => x.id === siteId);
   if (!s?.colony) return {};
   const kind = siteKind(s.kind);
-  const m = s.colony.pop * elderBonus(state, siteSeat(s.id), now) * lineColonies(state);
+  const m = s.colony.pop * elderBonus(state, siteSeat(s.id), now) * lineColonies(state) * (empire(state, s.id) ? 1 - TUNING.ways.empireSend : 1);
   const P = TUNING.colony.primaryShare;
   const out: Partial<Record<ColonyGood, number>> = {};
   for (const [focus, share] of [
@@ -186,7 +185,9 @@ export function colonyGrowth(state: GameState, siteId: number): number {
   if (!s?.colony) return 0;
   const room = colonyRoom(state, siteId);
   if (s.colony.pop >= room) return 0;
-  return TUNING.colony.growPerHour * siteKind(s.kind).grow;
+  // past what the site allows, an Empire-builder's colony only creeps along
+  const past = s.colony.pop >= Math.round(TUNING.colony.room * siteKind(s.kind).room);
+  return TUNING.colony.growPerHour * siteKind(s.kind).grow * (past ? TUNING.ways.empireGrow : 1);
 }
 
 /** Every colony across all sites. */
@@ -222,10 +223,10 @@ export function colonyStep(
       } else if (RESOURCES.some((r) => r.id === res)) send(res as ResourceId, n * hours);
     }
     const room = colonyRoom(state, s.id);
-    // bigger than the site allows (its warden's Sprawling went with the warden): the extra kobolds move on
+    // bigger than the site allows (its Empire-builder is gone): the extra kobolds move on
     if (s.colony.pop >= room + 1)
       lines.push(
-        `${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its warden it only has room for ${room}.`,
+        `${Math.floor(s.colony.pop - room)} kobold${Math.floor(s.colony.pop - room) === 1 ? '' : 's'} left the colony at the ${siteKind(s.kind).name.toLowerCase()}: without its Empire-builder it only has room for ${room}.`,
       );
     if (s.colony.pop > room) s.colony.pop = room;
     const before = Math.floor(s.colony.pop);

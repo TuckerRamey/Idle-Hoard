@@ -4,12 +4,14 @@
 // hoard's worth. Research makes them better at it.
 
 import { nth } from './dice';
-import { resourceDef, type MetalId } from './data';
+import { METALS, resourceDef, type MetalId } from './data';
 import { mult, unlocked } from './research';
 import type { GameState } from './state';
 import { TUNING } from './tuning';
 import { giftBonus } from './forms';
 import { skimMetal } from './kogoat';
+import { roomFor } from './rooms';
+import { wayElder } from './ways';
 
 /** The refining steps the shamans know, lowest first. */
 export function tiers(state: GameState): [MetalId, MetalId][] {
@@ -50,6 +52,15 @@ export function stepSpeed(from: MetalId): number {
   return (p[from] ?? 0) / TUNING.refinePieces.copper;
 }
 
+/** What a batch that should have made `n` of a metal makes. */
+function batch(to: MetalId, n: number, luck: number): { metal: MetalId; n: number } {
+  if (luck === 2) return { metal: to, n: 0 };
+  if (luck !== 1) return { metal: to, n };
+  // there's nothing past platinum, so a jump there is just more of it
+  const metal = METALS[METALS.indexOf(to) + 1] ?? to;
+  return { metal, n: (n * TUNING.ways.gambleWorth * resourceDef(to).value!) / resourceDef(metal).value! };
+}
+
 /**
  * Refine `work` (copper pieces' worth of shaman time, see refinePieces), shared across the steps the shamans
  * know. A step with nothing to work passes its share to the others.
@@ -58,6 +69,8 @@ export function refineStep(state: GameState, work: number): string[] {
   const steps = tiers(state);
   if (!(work > 0) || !steps.length) return [];
   const r = ratio(state);
+  // a Gambler's batch: 1 jumps another metal up, 2 is soup
+  const luck = wayElder(state, roomFor(state, 'shrine'), 'gambler')?.clock.luck ?? 0;
   let left = work;
   // work the highest steps first so a share that can't be used flows down
   for (let i = steps.length - 1; i >= 0 && left > 1e-9; i--) {
@@ -68,8 +81,9 @@ export function refineStep(state: GameState, work: number): string[] {
     const used = Math.min(share * speed, state.res[from]);
     if (used <= 0) continue;
     state.res[from] -= used;
-    state.res[to] += skimMetal(state, to, used / r);
-    state.totalEarned += (used / r) * resourceDef(to).value! - used * value;
+    const got = batch(to, used / r, luck);
+    state.res[got.metal] += skimMetal(state, got.metal, got.n);
+    state.totalEarned += got.n * resourceDef(got.metal).value! - used * value;
     left -= used / speed;
   }
   return [];

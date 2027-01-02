@@ -14,7 +14,7 @@ import { keepsakeAll, keepsakeMult } from './keepsakes';
 import { kogoatAll, kogoatRoomBonus, type Metal, pileAppeal, pilePaces, skimGem, skimMetal } from './kogoat';
 import { lightFactor, litShare } from './light';
 import { elderBonus, roomOpen } from './named';
-import { chiefBonus, chiefHas, chiefPerkStrength, perkCount } from './perks';
+import { chiefBonus, chiefHas, chiefPerkStrength } from './perks';
 import { flat, isDone, lairShare, mult } from './research';
 import {
   archiveBoost,
@@ -41,6 +41,7 @@ import {
 import { adaptBonus, hasTrueForm, siteIs, siteRes } from './sites';
 import { depthOf, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
+import { feastArrivals, hasWay, snackEat, stackedBeds, wayOutput, wayWork } from './ways';
 import { committedEaters, workActive } from './works';
 
 // ---------- people ----------
@@ -48,12 +49,12 @@ import { committedEaters, workActive } from './works';
 /** The size a room must reach to fit one more worker (or, for the den, one more bed). Null for the lair. */
 export function nextSpotAt(state: GameState, room: string): number | null {
   if (room === 'den') {
-    const per = TUNING.pacesPerBed / (mult(state, 'beds') * (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) * coldDen(state));
+    const per = TUNING.pacesPerBed / (mult(state, 'beds') * stackedBeds(state) * coldDen(state));
     return (beds(state) + 1) * per;
   }
   const def = roomDef(room);
   if (!def?.makes || def.parent) return null;
-  const per = TUNING.pacesPerWorker / (1 + TUNING.perk.roomy * perkCount(state, room, 'roomy'));
+  const per = TUNING.pacesPerWorker;
   return (rawFits(state, room) + 1) * per;
 }
 
@@ -62,7 +63,7 @@ export function beds(state: GameState): number {
     (roomSize(state, 'den') / TUNING.pacesPerBed) *
       mult(state, 'beds') *
       hatBeds(state) *
-      (1 + TUNING.perk.snug * perkCount(state, 'den', 'snug')) *
+      stackedBeds(state) *
       coldDen(state) +
       1e-9,
   );
@@ -149,7 +150,7 @@ export function fieldsFree(state: GameState, room = roomFor(state, 'fields')): n
 
 /** Everything a little better from the odd lucky oddity (the keepsakes and the Kogoat). */
 export function generalMult(state: GameState): number {
-  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state) * chiefBonus(state, 'rallying', TUNING.chiefPerk.rallying);
+  return keepsakeAll(state) * kogoatAll(state) * eyeAll(state) * chiefBonus(state, 'rallying', TUNING.chiefPerk.rallying) * wayWork(state);
 }
 
 const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'research' | 'explore' | 'refine'> = {
@@ -164,7 +165,7 @@ const ROOM_TARGET: Record<string, 'greens' | 'meat' | 'wood' | 'stone' | 'resear
 
 /** How much better than plain a room works: research, its elder and oddities. Not counting food. */
 export function roomMult(state: GameState, id: string, now = state.lastTick): number {
-  let m = generalMult(state) * elderBonus(state, id, now);
+  let m = generalMult(state) * elderBonus(state, id, now) * wayOutput(state, id);
   // a site room works like the starting room it stands in for
   const room = kindOf(id);
   const target = ROOM_TARGET[room];
@@ -229,7 +230,6 @@ export function shinyRate(state: GameState, now = state.lastTick): number {
     generalMult(state) *
     elderBonus(state, roomFor(state, 'expedition'), now) *
     mult(state, 'mult', 'shinies') *
-    (1 + TUNING.perk.magpie * perkCount(state, roomFor(state, 'expedition'), 'magpie')) *
     (1 + giftBonus(state, 'magpie-eyed'))
   );
 }
@@ -259,7 +259,7 @@ export function capacity(state: GameState, res: ResourceId): number {
   const s = STORE[res];
   if (!s) return Infinity;
   const room = roomFor(state, s.room);
-  const m = mult(state, 'storage') * (1 + TUNING.perk.packer * perkCount(state, room, 'packer'));
+  const m = mult(state, 'storage');
   const fit = Math.max(1, fits(state, room));
   return Math.floor(TUNING.storageHours * fit * s.rate * m);
 }
@@ -353,17 +353,15 @@ export interface FoodPicture {
 }
 
 export function greensEaten(state: GameState): number {
-  const fields = roomFor(state, 'fields');
-  const light = Math.min(1, TUNING.perk.lightEaters * perkCount(state, fields, 'light-eaters'));
   // kobolds committed to a grand work eat 1.5× until the send-off, instead of their own food
-  return (population(state) - inRoom(state, fields) * light + committedEaters(state)) * eatPerKobold(state);
+  return (population(state) + committedEaters(state)) * eatPerKobold(state);
 }
 
 export function pensGreens(state: GameState): number {
   const pens = roomFor(state, 'pens');
   // the frog ponds' frogs catch their own flies
-  if (roomDef(pens)?.noGreens) return 0;
-  return working(state, pens) * TUNING.pensGreensPerHerder * (1 - TUNING.perk.carefulFeeder * perkCount(state, pens, 'careful-feeder'));
+  if (roomDef(pens)?.noGreens || hasWay(state, pens, 'scrap-feeder')) return 0;
+  return working(state, pens) * TUNING.pensGreensPerHerder;
 }
 
 /**
@@ -390,8 +388,7 @@ export function digCost(state: GameState, size: number, room = ''): { wood: numb
     (1 + TUNING.digCostRise) ** ((work ? Math.max(0, size - TUNING.workRoomDigOffset) : size) / TUNING.digCostStep) *
     (work ? deepDigMult(state, room) : 1) *
     mult(state, 'digCost') *
-    (room === 'lair' ? mult(state, 'lairDig') : 1) *
-    (room ? 1 - TUNING.perk.thrifty * perkCount(state, room, 'thrifty') : 1);
+    (room === 'lair' ? mult(state, 'lairDig') : 1);
   return { wood: TUNING.digCostBase.wood * k, stone: TUNING.digCostBase.stone * k };
 }
 
@@ -402,15 +399,18 @@ export function easyDig(state: GameState, room: string): number {
 
 /** Paces per hour the spare kobolds in a room dig, before costs and food. */
 export function digRate(state: GameState, room: string): number {
+  return spare(state, room) * digPerKobold(state, room);
+}
+
+/** Paces per hour one digger digs in a room. */
+export function digPerKobold(state: GameState, room: string): number {
   if (room === 'den' && challengeOn(state, 'small-band')) return 0;
   return (
-    spare(state, room) *
     TUNING.digPacesPerHour *
     easyDig(state, room) *
     mult(state, 'mult', 'dig') *
     generalMult(state) *
     keepsakeMult(state, 'dig') *
-    (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) *
     chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) *
     (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) *
     (adaptBonus(state, 'lava-blooded') || 1) *
@@ -484,6 +484,7 @@ export function eatPerKobold(state: GameState): number {
     (1 - kitchenCut(state)) *
     (1 - adaptBonus(state, 'webbed-feet')) *
     (workActive(state, 'larder') ? TUNING.works.larderEat : 1) *
+    snackEat(state) *
     depthEat(state)
   );
 }
@@ -530,6 +531,7 @@ export function arrivalBoost(state: GameState): number {
   return (
     keepsakeMult(state, 'arrivals') *
     (1 + kogoatRoomBonus(state, 'den')) *
+    feastArrivals(state) *
     chiefBonus(state, 'big-talker', TUNING.chiefPerk.bigTalker) *
     (1 + giftBonus(state, 'silver-tongued')) *
     (1 + nurseryBoost(state)) *

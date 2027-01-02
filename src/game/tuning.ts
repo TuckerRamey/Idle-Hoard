@@ -343,7 +343,10 @@ export const TUNING = {
   elderHours: 12,
   /** An elder's room works this much better from the start... */
   elderBase: 0.1,
-  /** An elder earns a perk on taking the seat, then one every this many days... */
+  /** ...and this much more every elderPerkDays, this many times over. The den's elder stays where they started. */
+  elderGrow: 0.05,
+  elderSteps: 4,
+  /** How often an elder's bonus grows, in days. The Chief also earns a perk on taking charge, then one this often... */
   elderPerkDays: 2,
   /** ...up to this many. */
   elderPerks: 4,
@@ -394,28 +397,68 @@ export const TUNING = {
     perKobold: { greens: 10, meat: 4, wood: 10, stone: 10, copper: 30, iron: 0.5, research: 0.4, kobolds: 0.02 },
     /** Share of a colony's kobolds on its primary focus; the rest work the secondary. */
     primaryShare: 0.75,
-    /** The warden's Sprawling perk: the colony holds this much more. */
-    sprawling: 0.25,
   },
-  /** What each perk does. */
-  perk: {
-    taskmaster: 0.1,
-    roomy: 0.2,
-    tunneler: 0.5,
-    thrifty: 0.25,
-    snug: 0.1,
-    lightEaters: 0.5,
-    carefulFeeder: 0.25,
-    packer: 0.5,
-    lucky: 0.5,
-    magpie: 0.25,
-    steadyHands: 0.5,
-    quickHands: 0.25,
-    scrapSaver: 0.2,
-    /** The expedition elder's Foreman perk: seams are mined this much faster (stacks). */
-    foreman: 0.2,
-    /** The expedition elder's Prospector perk: new finds hold this much more. */
-    prospector: 0.25,
+  /** Elders' ways (ways.ts, plans/elders.md): what each does, and its catch. */
+  ways: {
+    /** Feast-thrower: a feast this often (hours) eats this share of the greens, then arrivals go this much faster for so many hours. */
+    feastEvery: 24,
+    feastGreens: 0.1,
+    feastArrivals: 2,
+    feastHours: 6,
+    /** Bed-stacker: this many more beds, and all work this much slower. */
+    stackBeds: 0.25,
+    stackWork: 0.05,
+    /** Composter: greens lost to a full store that grow the fields one pace, for each pace they already have... */
+    compostGreens: 2,
+    /** ...counting them as at least this big. */
+    compostFrom: 50,
+    /** Snack-giver: over this share of the greens store, all work goes this much faster and everyone eats this much more. */
+    snackOver: 0.5,
+    snackWork: 0.1,
+    snackEat: 0.2,
+    /** Fattener: the dragon eats this many times as much and grows this much faster. */
+    fatMeat: 2,
+    fatGrow: 0.25,
+    /** Scrap-feeder: this much less meat, and no greens. */
+    scrapMeat: 0.25,
+    /** Giant-grower: after d days the mushroom holds d × this share of the grove's work in those days, growing for this long. */
+    giantShare: 0.06,
+    giantDays: 5,
+    /** Listener: gems for each worker-hour in the quarry, and this much less stone. */
+    listenGems: 0.01,
+    listenStone: 0.15,
+    /** Tracker: what they're told to look for turns up this many times as often. */
+    trackWeight: 2,
+    /** Wanderer: off this often (hours, counted from coming home) for this long, and how many gems a gem trip brings. */
+    wanderEvery: 48,
+    wanderHours: 24,
+    wanderGems: 3,
+    /** Mad one: this many times the mishaps; one that wouldn't have helped still does this share of the project. */
+    madMishaps: 2,
+    madPush: 0.02,
+    /** Juggler: the second project goes at this share of the lab's speed. */
+    juggleSpeed: 0.25,
+    /** Gambler: hours a batch lasts, the chances it jumps or turns to soup, and what a jump is worth next to a plain batch. */
+    gambleHours: 4,
+    gambleJump: 0.25,
+    gambleSoup: 0.1,
+    gambleWorth: 1.5,
+    /** Great chanter: a chant this often (hours), doing this much more than the same hours of plain chanting. */
+    chantEvery: 24,
+    chantMore: 0.25,
+    /** Show-off: a treasure this often (hours), worth this share of the hoard (before shine), and at least this much. */
+    showEvery: 72,
+    showShare: 0.02,
+    showMin: 500,
+    /** Mender: the share of lost gear's iron saved. */
+    mendIron: 0.5,
+    /** Trader: a caravan this often (hours), carrying what the whole colony makes of one good in this many hours. */
+    caravanEvery: 48,
+    caravanHours: 12,
+    /** Empire-builder: past its limit the colony grows at this share of its speed, up to this many times the limit, and sends this much less. */
+    empireGrow: 0.25,
+    empireMax: 3,
+    empireSend: 0.2,
   },
 
   // ---------- crafting ----------

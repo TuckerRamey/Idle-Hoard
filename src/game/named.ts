@@ -14,9 +14,8 @@ import { ROOMS, roomDef } from './data';
 import { mult } from './research';
 import { takeFromCrowd, type GameState, type NamedKobold } from './state';
 import { TUNING } from './tuning';
-import { offerPerk, perkCount, perksForSeat } from './perks';
 import { isSiteSeat, siteSeat, wardenTitle } from './colony-sites';
-import { perkCap } from './forms';
+import { wandering, waysForSeat } from './ways';
 import { pick } from './dice';
 
 export const HAT_COUNT = 6;
@@ -72,13 +71,17 @@ export function canName(state: GameState): boolean {
   return state.named.length < seats(state).length;
 }
 
-/** How much better an elder makes their room (1 = no elder). */
+/** An elder's bonus after `days` in the seat, before research. The den's (appeal) doesn't grow. */
+export function elderShare(seat: string, days: number): number {
+  const steps = seat === 'den' ? 0 : Math.min(TUNING.elderSteps, Math.floor(Math.max(0, days) / TUNING.elderPerkDays + 1e-9));
+  return TUNING.elderBase + TUNING.elderGrow * steps;
+}
+
+/** How much better an elder makes their room (1 = no elder, or one who's out wandering). */
 export function elderBonus(state: GameState, seat: string, now: number): number {
   const k = elderOf(state, seat);
-  if (!k || k.elderSince === null) return 1;
-  void now;
-  const b = TUNING.elderBase + TUNING.perk.taskmaster * perkCount(state, seat, 'taskmaster');
-  return 1 + b * mult(state, 'elder');
+  if (!k || k.elderSince === null || wandering(k)) return 1;
+  return 1 + elderShare(seat, (now - k.elderSince) / 86_400_000) * mult(state, 'elder');
 }
 
 export function addHistory(k: NamedKobold, t: number, text: string) {
@@ -117,8 +120,8 @@ export function newKobold(state: GameState, name: string, title: string, room: s
     look,
     traits: [],
     history: [],
-    perks: [],
-    offer: [],
+    ways: [],
+    clock: {},
   };
   state.named.push(k);
   return k;
@@ -146,7 +149,7 @@ export function nameKobold(
 }
 
 /**
- * Send an elder back to the crowd. Their name, tricks and history go with
+ * Send an elder back to the crowd. Their name, way and history go with
  * them, and the seat opens for someone new. Returns the chronicle line.
  */
 export function demote(state: GameState, id: number): string | null {
@@ -168,7 +171,7 @@ export function appoint(state: GameState, seat: string, index: number, t: number
   delete state.candidates[seat];
   const k = newKobold(state, c.name, '', seat, c.look);
   k.elderSince = t;
-  k.perks = [c.perk];
+  k.ways = [c.way];
   addHistory(k, t, `Asked to be ${seatName(seat, state).toLowerCase()}, and got it.`);
   return k;
 }
@@ -185,10 +188,12 @@ function candidateStep(state: GameState, dt: number, rand: () => number): string
     if (!appointedSeat(seat) || holderOf(state, seat)) continue;
     const list = (state.candidates[seat] ??= []);
     if (list.length >= TUNING.candidatesMax || rand() >= chance) continue;
-    const pool = perksForSeat(seat);
-    if (!pool.length) continue;
+    // someone with a way nobody asking has yet, while there is one
+    const ways = waysForSeat(seat);
+    const fresh = ways.filter((w) => !list.some((c) => c.way === w.id));
+    if (!ways.length) continue;
     const name = newName(state, rand);
-    list.push({ name, perk: pick(pool, rand).id, look: Math.floor(rand() * HAT_COUNT) % HAT_COUNT });
+    list.push({ name, way: pick(fresh.length ? fresh : ways, rand).id, look: Math.floor(rand() * HAT_COUNT) % HAT_COUNT });
     lines.push(`${name} has asked to be ${seatName(seat, state).toLowerCase()}. Pick someone in the Kobolds tab.`);
   }
   return lines;
@@ -209,12 +214,8 @@ export function namedStep(state: GameState, dt: number, t: number, rand: () => n
     if (!def?.seat || k.hours < TUNING.elderHours || elderOf(state, k.room)) continue;
     k.elderSince = t;
     addHistory(k, t, `Became ${seatName(k.room, state).toLowerCase()}.`);
-    lines.push(`${fullName(k)} has worked the ${bareRoom(def.name)} so long the others look to them now. They are its elder.`);
+    lines.push(`${fullName(k)} has worked the ${bareRoom(def.name)} so long the others look to them now. They are its elder. Pick how they'll run it in the Kobolds tab.`);
   }
   lines.push(...candidateStep(state, dt, rand));
-  const cap = perkCap(state);
-  for (const k of state.named)
-    if (offerPerk(k, t, rand, cap))
-      lines.push(`${fullName(k)} has learned a new trick as ${seatName(k.room, state).toLowerCase()}. Pick one in the Kobolds tab.`);
   return lines;
 }
