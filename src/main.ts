@@ -9,7 +9,7 @@ import type { Chief } from './game/chief';
 import { gameNow } from './game/clock';
 import { ROOMS } from './game/data';
 import { foundWarren } from './game/economy';
-import { newRun, newRunsOpen } from './game/legacy';
+import { headHome, newRun, newRunsOpen } from './game/legacy';
 import { inRoom, population } from './game/rooms';
 import { load } from './game/save';
 import { SaveSlot } from './game/save-slot';
@@ -86,7 +86,7 @@ const changed = () => {
 };
 const hud = new Hud(getState);
 const roomsView = new RoomsView(getState, changed);
-const expeditionsView = new ExpeditionsView(getState, changed);
+const expeditionsView = new ExpeditionsView(getState, changed, () => takeHome());
 const coloniesView = new ColoniesView(getState, changed);
 const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);
@@ -144,6 +144,14 @@ function foundChief(chief: Chief) {
   } else app.tell('{chief} took charge of the warren.');
   app.save();
   app.refresh();
+}
+
+/** The Kogoat takes us home: open the send-off with home picked. The run ends only when the egg leaves. */
+function takeHome() {
+  headHome(app.state);
+  changed();
+  tabs.choose('lineage');
+  $('#new-warren').scrollIntoView({ block: 'start' });
 }
 
 /** A kobold leaves with the egg: bank the legacy and start the next warren. */

@@ -20,12 +20,15 @@ import { STARTING_TREE, timesDone } from './research';
 import { population, settle } from './rooms';
 import { S, SITES } from './sites';
 import { snailsComeAlong } from './snails';
-import { DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
+import { depthOf, DEPTHS, type GameState, type Legacy, newGame, newLegacy, rng } from './state';
 import { TUNING } from './tuning';
 import { eraWork, progressOf, workActive, workDef, workNeeds, worksOffered } from './works';
 import { must, pick } from './dice';
 
 const L = TUNING.legacy;
+
+/** The site every warren can settle in. */
+const HOME = 'old-cave';
 
 /** What this run still needs before a new warren can start, or null once it can. */
 export function runGateNeeds(state: GameState): { place: string; won: boolean; size: number | null } | null {
@@ -40,10 +43,17 @@ export function runGateNeeds(state: GameState): { place: string; won: boolean; s
 /**
  * New runs open by beating the next place in runGates this run (the village
  * for the first), and from the second on by also raising the dragon to
- * runGateSize paces in the same run. After the last gate they stay open.
+ * runGateSize paces in the same run. After the last gate they stay open. In
+ * an age they're always open: the Kogoat can take the egg home whenever the
+ * player likes (T, 2 Jan).
  */
 export function newRunsOpen(state: GameState): boolean {
-  return runGateNeeds(state) === null;
+  return depthOf(state) > 0 || runGateNeeds(state) === null;
+}
+
+/** The Kogoat takes us home: the next egg settles at home, not in the age again. Nothing ends until the egg leaves. */
+export function headHome(state: GameState) {
+  state.legacy.nextSite = HOME;
 }
 
 /** "beat the dwarf hold and raise the dragon to 200 paces", for hints. */
@@ -274,7 +284,8 @@ export function newRun(state: GameState, now: number, challenge: string | null =
       },
     ].slice(-L.lineMax),
     challenge: challenge && CHALLENGES.some((c) => c.id === challenge) ? { id: challenge, status: 'on' } : null,
-    gate: Math.min(L.runGates.length, old.gate + 1),
+    // an age can be left with its gate unpassed (a debug warren): then the gate is still to do
+    gate: depthOf(state) > 0 && runGateNeeds(state) ? old.gate : Math.min(L.runGates.length, old.gate + 1),
     heirTiers: nextHeirTiers(state),
     kogoat: {
       ...old.kogoat,

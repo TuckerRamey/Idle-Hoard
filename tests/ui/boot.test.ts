@@ -2,6 +2,9 @@
 // tabs that only update while open, and a save that can't be read.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newRunInDepths } from '../../src/game/legacy';
+import { serialize } from '../../src/game/save';
+import { game } from '../helpers';
 import { freshPage } from './page';
 
 // happy-dom has no canvas drawing, and the scene isn't under test here
@@ -45,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('starting the game', () => {
@@ -81,6 +85,30 @@ describe('starting the game', () => {
     found();
     vi.advanceTimersByTime(120_000);
     expect(localStorage.getItem('idle-hoard.save')).toBe(newer);
+  });
+});
+
+describe('the Kogoat takes us home', () => {
+  it('opens the send-off with home picked, and ends nothing by itself', async () => {
+    const s = newRunInDepths(game(), Date.now(), 2);
+    s.chief = { name: 'Snik' };
+    s.legacy.nextSite = 'depths';
+    s.legacy.kogoat.evolution = 6;
+    s.legacy.kogoat.foundRun = 1;
+    localStorage.setItem('idle-hoard.save', serialize(s, Date.now()));
+    // happy-dom has no Option constructor
+    vi.stubGlobal('Option', function (text: string, value: string) {
+      return Object.assign(document.createElement('option'), { textContent: text, value });
+    });
+    await boot();
+    tab('Expeditions').click();
+    expect($('#down-box').hidden).toBe(false);
+    $('#take-home').click();
+    expect(tab('Lineage').getAttribute('aria-selected')).toBe('true');
+    expect($('#site-box').hidden).toBe(false);
+    expect($<HTMLSelectElement>('#site-pick').value).toBe('old-cave');
+    const saved = JSON.parse(localStorage.getItem('idle-hoard.save')!).state.legacy;
+    expect([saved.site, saved.nextSite]).toEqual(['depths', 'old-cave']);
   });
 });
 

@@ -52,7 +52,9 @@ export class ExpeditionsView {
   constructor(
     private getState: () => GameState,
     private onChange: () => void,
+    onHome: () => void,
   ) {
+    $('#take-home').addEventListener('click', onHome);
     stepPicker($('#disc-step'));
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-band]'))
       b.addEventListener('click', () => {
