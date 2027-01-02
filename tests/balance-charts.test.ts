@@ -15,7 +15,7 @@ import { ALLOYS, type Grade } from '../src/game/state';
 import { it } from 'vitest';
 import { TUNING } from '../src/game/tuning';
 import { hoardNeed } from '../src/game/dragon';
-import { damageShare, dragonMight, lootShare, marginLoss, winChance } from '../src/game/raids';
+import { damageShare, dragonMight, lootShare, marginLoss } from '../src/game/raids';
 import { crusadeArmy } from '../src/game/defence';
 import { DEEP_TARGETS, DISCOVERY_KINDS, placeName, roomDef, ROOMS, TARGETS } from '../src/game/data';
 import { METALS } from '../src/game/kogoat';
@@ -109,8 +109,8 @@ export function rippleAtLeast(p: number, picks: number, max: number): number[][]
   return pts;
 }
 
-/** Kobolds of strength `each` it takes to be sure of beating `power`, even with the worst luck. */
-const sureBand = (power: number, each: number) => Math.ceil(power / (1 - TUNING.combat.luck) / each - 1e-9);
+/** Kobolds of strength `each` it takes to beat `power`: as strong as it or more. */
+const bandToMatch = (power: number, each: number) => Math.ceil(power / each - 1e-9);
 
 export function balanceData() {
   const shineResearch = researchMult('shine');
@@ -143,14 +143,13 @@ export function balanceData() {
   const might = [{ label: 'Dragon might', pts: range(TUNING.raidSize, 1200, 10).map((s) => [s, round(dragonMight(s))]) }];
   const lossK = TUNING.raidLossBase;
   const fight = [
-    { label: 'Win chance', pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(winChance(x) * 100, 1)]) },
     {
-      label: 'Loot brought home, on a win',
-      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), x < 1 ? 0 : round(lootShare(x) * 100, 1)]),
+      label: 'Loot brought home',
+      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(lootShare(x) * 100, 1)]),
     },
     {
       label: 'Kobolds lost (without kit)',
-      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(marginLoss(lossK, x, x >= 1) * 100, 1)]),
+      pts: range(0.5, 2.5, 0.05).map((x) => [round(x, 2), round(marginLoss(lossK, x) * 100, 1)]),
     },
   ];
   const mt = TARGETS.find((x) => x.id === 'market-town')!;
@@ -979,18 +978,18 @@ export function balanceData() {
   };
   const byTerror = (rise: number) => (f: number) =>
     TUNING.discoveryPoints * rise ** Math.floor(Math.sqrt((f - 1) / TUNING.terrorFinds) + 1e-9);
-  // guarded places: the kobolds raid them without the dragon, so what counts is how many it takes for a sure win
+  // guarded places: the kobolds raid them without the dragon, so what counts is how many it takes to match the guards
   // in each grade of gear, with no boosts or line.
   const guardRows = range(1, NT, 1).map((n) => {
     const p = guardPower(n);
-    const iron = sureBand(p, CB.kit.iron * CB.trained);
+    const iron = bandToMatch(p, CB.kit.iron * CB.trained);
     return {
       n,
       power: p,
-      bare: sureBand(p, CB.kit.none),
+      bare: bandToMatch(p, CB.kit.none),
       iron,
-      mithril: sureBand(p, CB.kit.mithril * CB.trained),
-      adamantite: sureBand(p, CB.kit.adamantite * CB.trained),
+      mithril: bandToMatch(p, CB.kit.mithril * CB.trained),
+      adamantite: bandToMatch(p, CB.kit.adamantite * CB.trained),
       hours: guardHours(n),
       artifact: artifactWorth(n),
       each: round(artifactWorth(n) / iron),
@@ -1285,14 +1284,14 @@ export function balanceData() {
     // 100 sets sent, all in gear: what a fight leaves, and the makers who'd keep up with one fight every 8 hours
     mending: (
       [
-        ['Lost, 0.8', 0.8, false],
-        ['Even win, 1.0', 1, true],
-        ['Clean win, 1.5', 1.5, true],
-        ['Crushing win, 2.0', 2, true],
+        ['Grab and run, 0.8', 0.8],
+        ['Just beaten, 1.0', 1],
+        ['Well ahead, 1.5', 1.5],
+        ['Twice as strong, 2.0', 2],
       ] as const
-    ).map(([name, m, won]) => {
-      const lost = 100 * marginLoss(lossK, m, won) * TUNING.gearLoss;
-      const damaged = (100 - lost) * damageShare(m, won);
+    ).map(([name, m]) => {
+      const lost = 100 * marginLoss(lossK, m) * TUNING.gearLoss;
+      const damaged = (100 - lost) * damageShare(m);
       const makers = (k: Grade, withLost: boolean) =>
         round((damaged * CR.mend * CR.hours[k] + (withLost ? lost * (CR.hours[k] + (k === 'iron' ? 0 : CR.hours.iron)) : 0)) / 8, 1);
       return [

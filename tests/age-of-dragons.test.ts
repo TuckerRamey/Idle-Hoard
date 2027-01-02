@@ -153,7 +153,7 @@ describe('pride', () => {
     const s = age();
     expect(raid(s, 'village', 0).join()).toContain('Pride +1, 1 now');
     raid(s, 'walled-city', 1);
-    expect(s.moot.pride).toBe(1); // beaten back: none earned, none lost
+    expect(s.moot.pride).toBe(1); // too strong: only a grab, so none earned, and none lost
     const weak = lairsOf(1)[0]!;
     expect(prideFor(s, weak)).toBe(D.lairPride);
   });

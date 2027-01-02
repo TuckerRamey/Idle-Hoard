@@ -749,8 +749,6 @@ function normalizeRaid(v: unknown, now: number): RaidState | null {
     geared: countGear(raidGear(x)),
     gear: raidGear(x),
     trained: Math.floor(num(x.trained, 0)),
-    chance: Math.min(1, num(x.chance, 0.5)),
-    lossShare: Math.min(1, num(x.lossShare, 0)),
     ...(typeof x.lossK === 'number' && Number.isFinite(x.lossK) ? { lossK: x.lossK } : {}),
     odds: num(x.odds, 1),
   };
@@ -932,7 +930,7 @@ export function normalize(raw: unknown, now: number): GameState {
     oil: Math.max(0, num(s.oil, 0)),
     gear: normalizeGear(s.gear, s.runed),
     mending: normalizeMending(s.mending),
-    deepRaid: { at: num(obj(s.deepRaid).at, 0), warned: obj(s.deepRaid).warned === true },
+    deepRaid: { at: num(obj(s.deepRaid).at, 0), warned: obj(s.deepRaid).warned === true, strength: num(obj(s.deepRaid).strength, 0) },
     trained: Math.max(0, num(s.trained, 0)),
     // saves from before the clutch: a warren with a nursery already, or big enough, has had one
     clutch:

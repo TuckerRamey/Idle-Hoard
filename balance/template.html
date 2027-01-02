@@ -76,10 +76,10 @@ code{font-size:13px}
 </section>
 
 <section>
-  <h2>Trained iron-kit kobolds needed for an even fight at each gate</h2>
+  <h2>Trained iron-kit kobolds needed to beat each gate</h2>
   <div class="legend" id="lg-gates"></div>
-  <div class="chart"><canvas id="c-gates" aria-label="Trained kobolds in iron kit needed for a 50 percent win at each gate place, by dragon size"></canvas></div>
-  <p class="note">A 50% win needs strength equal to the place's. Strength is (dragon might + band might) × raid boosts; a trained kobold in iron kit has might 4.5 (kit 3 × trained 1.5), before the line's hardiness (×1.04 a gift or adaptation rank, left out here). Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
+  <div class="chart"><canvas id="c-gates" aria-label="Trained kobolds in iron kit needed to beat each gate place, by dragon size"></canvas></div>
+  <p class="note">Beating a place takes strength equal to its own. Strength is (dragon might + band might) × raid boosts; a trained kobold in iron kit has might 4.5 (kit 3 × trained 1.5), before the line's hardiness (×1.04 a gift or adaptation rank, left out here). Each place uses the egg's raid bonus from the run where it is the gate. Only kobolds at home can go; colonists can't.</p>
 </section>
 
 <section>
@@ -91,8 +91,8 @@ code{font-size:13px}
 <section>
   <h2>How a fight goes, by strength ratio</h2>
   <div class="legend" id="lg-fight"></div>
-  <div class="chart"><canvas id="c-fight" aria-label="Win chance, loot brought home and kobolds lost by strength ratio"></canvas></div>
-  <p class="note">Ratio = our strength ÷ theirs. Each fight rolls luck between ×0.8 and ×1.2, so only a ratio between 0.83 and 1.25 can go either way. Loot and losses follow the rolled margin; shown here at the ratio itself. Kobolds in kit lose half as many; a lost fight ×1.5; the dragon is hurt below a margin of 0.8. The same share of the gear that comes through needs mending, never over half (see the workshop).</p>
+  <div class="chart"><canvas id="c-fight" aria-label="Loot brought home and kobolds lost by strength ratio"></canvas></div>
+  <p class="note">Ratio = our strength ÷ theirs. There's no luck: this is what happens, and the raid card says so first. At 1 or more the place is beaten, which is what gives unlocks, recipes, dust and banners; below it the raid grabs some loot and runs, and under 0.5 it can't be sent. Terror raids need 1. The dragon comes home hurt below 0.8 and rests 6 hours ÷ the ratio. Kobolds in kit lose half as many. The gear that comes through needs mending at 30% ÷ ratio², never over half (see the workshop). Fights at home use the same losses, and hold at 1 or more.</p>
 </section>
 
 <section>
@@ -110,7 +110,7 @@ code{font-size:13px}
   <p class="note" id="n-workshop"></p>
 
   <h2>What a fight does to 100 sets of gear</h2>
-  <div class="tbl"><table id="t-mending"><thead><tr><th class="l">Fight (margin)</th><th>Lost</th><th>To mend</th><th>Ready</th><th>Makers, iron</th><th>+ lost</th><th>Makers, mithril</th><th>+ lost</th><th>Makers, adamantite</th><th>+ lost</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-mending"><thead><tr><th class="l">Fight (ratio)</th><th>Lost</th><th>To mend</th><th>Ready</th><th>Makers, iron</th><th>+ lost</th><th>Makers, mithril</th><th>+ lost</th><th>Makers, adamantite</th><th>+ lost</th></tr></thead><tbody></tbody></table></div>
   <p class="note">100 kobolds sent, all in gear, with no research or gifts that cut losses. Lost sets go with the fallen. Makers are how many keep the mending up with one such fight every 8 hours, and + lost is how many also replace the lost sets, with no elder or forge, before food. Mending takes no iron. Replacing a mithril or adamantite set counts the iron set it takes the place of, but not the dust or the fire.</p>
 
   <h2>Hoard pieces: what idle makers add in a day</h2>
@@ -324,7 +324,7 @@ code{font-size:13px}
 
   <h2>Guarded places, by terror</h2>
   <div class="legend" id="lg-guarded"></div>
-  <div class="chart"><canvas id="c-guarded" aria-label="Kobolds needed for a sure win by terror, by gear"></canvas></div>
+  <div class="chart"><canvas id="c-guarded" aria-label="Kobolds needed by terror, by gear"></canvas></div>
   <div class="tbl"><table id="t-guarded"><thead><tr><th>Terror</th><th>Guards</th><th>Band, no gear or training</th><th>Trained, iron</th><th>Trained, mithril</th><th>Trained, adamantite</th><th>Hours</th><th>Artifact worth</th><th>Artifact worth a kobold (iron)</th><th>Ruin research</th><th>Rich copper vein</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-guarded"></p>
 </section>
@@ -485,7 +485,7 @@ legend('lg-snailcost',D.snails.cost.map(s=>s.label),['10 woodcutters ('+n0(10*D.
   const txt=g.map(s=>s.label.toLowerCase()+' '+n0(at(s,600))).join(', ');
   const alone=g.map(s=>s.label.toLowerCase()+' '+(first(s,v=>v===0)??'past 1,200')).join(', ');
   const w=D.warren[0];
-  add(false,'Each gate is a trade between dragon size and the band.','The dragon alone is even at (paces): '+alone+'. At 600 paces, an even fight takes this many trained kobolds in iron kit: '+txt+'. Mithril (8) and adamantite gear (20) need about 38% and 15% as many.');
+  add(false,'Each gate is a trade between dragon size and the band.','The dragon alone beats it from (paces): '+alone+'. At 600 paces, beating it takes this many trained kobolds in iron kit: '+txt+'. Mithril (8) and adamantite gear (20) need about 38% and 15% as many.');
   const wc=g.find(s=>s.label==='Walled city')||g[g.length-1];
   add(true,'Iron kit alone leaves the walled city a big band.','From the hatch, the warren takes '+at(w,250).toFixed(0)+' days of arrivals to reach 250 and '+at(w,500).toFixed(0)+' days to reach 500 (with a full larder and no bell). The walled city needs ~'+n0(at(wc,600))+' trained iron-kit kobolds at 600 paces, so steel kit decides when it falls.');
   const r=D.research[0];
@@ -555,7 +555,7 @@ if(D.finds){const F=D.finds;
   legend('lg-terrors',F.sets.map(s=>s.label));
   legend('lg-guarded',F.guardSets.map(s=>s.label));
   F.guards.forEach(c=>{const tr=document.createElement('tr');[c.n,n0(c.power),n0(c.bare),n0(c.iron),n0(c.mithril),n0(c.adamantite),c.hours,n0(c.artifact),n0(c.each),n0(c.ruin),n0(c.vein)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});document.querySelector('#t-guarded tbody').appendChild(tr)});
-  document.getElementById('n-guarded').textContent='Every terror hides one guarded place, and a second '+Math.round(F.guardedTuning.second*100)+'% of the time: a ruin, a vault or a rich vein, each as likely, never two of a kind in one terror. Guards are '+F.guardedTuning.power+' strong next to home and ×'+F.guardedTuning.powerRise+' a terror out. The dragon doesn\'t fit down the tunnels, so only kobolds count. Bands are how many it takes for a sure win (×1.25 the guards, with luck at its worst), before raid boosts and the line: all the raid research makes a band count ×'+F.raidBoost+', so it can be that many times smaller. Hours are there and back on foot, before the war camp. An artifact is worth about an average seam of its terror and takes a gem\'s room. A rich vein is ×'+F.guardedTuning.veinRich+' as rich as others there, so it takes as long to work out.';
+  document.getElementById('n-guarded').textContent='Every terror hides one guarded place, and a second '+Math.round(F.guardedTuning.second*100)+'% of the time: a ruin, a vault or a rich vein, each as likely, never two of a kind in one terror. Guards are '+F.guardedTuning.power+' strong next to home and ×'+F.guardedTuning.powerRise+' a terror out. The dragon doesn\'t fit down the tunnels, so only kobolds count. Bands are how many it takes to match the guards, before raid boosts and the line: all the raid research makes a band count ×'+F.raidBoost+', so it can be that many times smaller. Hours are there and back on foot, before the war camp. An artifact is worth about an average seam of its terror and takes a gem\'s room. A rich vein is ×'+F.guardedTuning.veinRich+' as rich as others there, so it takes as long to work out.';
   legend('lg-odds',F.odds.map(s=>s.label));
   document.getElementById('n-odds').textContent='Share of all finds, with every kind open; the rest are wood and stone caches. Each terror further out, copper seams turn up ×'+F.kindOdds['copper-seam']+' as often, and platinum seams and gem veins ×'+F.kindOdds['platinum-seam']+'. Copper gets rarer but never stops. The dwarf ruin\'s extra iron is left out.';
   const cb=document.querySelector('#t-caches tbody');
@@ -614,7 +614,7 @@ if(D.depths){const P=D.depths,db=document.querySelector('#t-depths tbody'),bb=do
   (P.worth||[]).forEach(c=>{const tr=document.createElement('tr');[c.depth,c.band,fmt(c.quick),fmt(c.big),c.other,'×'+c.seams].forEach((v,i)=>{const td=document.createElement('td');if(i===1||i===4)td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-worth tbody').appendChild(tr)});
   if(P.deepRaid){const R=P.deepRaid;
     document.getElementById('n-places').textContent='Strength and loot grow ×'+D.depths.placeRise+' a layer down from where the place sits, so each lap of the bands is stronger and richer than the last; the tables show the first lap. A warren raids its own depth\'s places and those above it in its band. Places grow with each win, like the surface ones. Eggs hatch on the way home; giant-forged arms fight as adamantite gear; oil goes in the lamps. Every win can turn up a page of From below ('+Math.round(R.lore*100)+'%; the buried city always). What adamantite costs is in the workshop table.';
-    document.getElementById('n-guards').textContent='Something comes up about every '+R.every+' hours ÷ noise, heard '+R.warn+' hour ahead, at '+R.base+' × the depth\'s danger × noise (Darksight cuts the danger). Noise = '+R.noise.base+' + '+R.noise.per100+' a hundred kobolds + '+R.noise.perDecade+' a tenfold of hoard above '+fmt(R.noise.quietHoard)+' + '+R.noise.per10Diggers+' for every ten digging. Guards fight at ×'+R.watch+' with their kit and training; counts here are before research, the line\'s hardiness and relics, and need a margin of 1 for an even fight. The dragon at home fights at its might × hoard fury (here a 100k hoard, ×1.5). Beaten off, raiders leave trophies like the band\'s quick place; lost, they take up to 20% of stores and 5% of the hoard. A full Watch halves the stair\'s losses ('+Math.round(R.watchStair*100)+'% fewer).';
+    document.getElementById('n-guards').textContent='Something comes up about every '+R.every+' hours ÷ noise, heard '+R.warn+' hour ahead, at '+R.base+' × the depth\'s danger × noise (Darksight cuts the danger). Noise = '+R.noise.base+' + '+R.noise.per100+' a hundred kobolds + '+R.noise.perDecade+' a tenfold of hoard above '+fmt(R.noise.quietHoard)+' + '+R.noise.per10Diggers+' for every ten digging. Guards fight at ×'+R.watch+' with their kit and training; counts here are before research, the line\'s hardiness and relics, and are what it takes to match the raiders, which holds them off. The dragon at home fights at its might × hoard fury (here a 100k hoard, ×1.5). Beaten off, raiders leave trophies like the band\'s quick place; lost, they take up to 20% of stores and 5% of the hoard. A full Watch halves the stair\'s losses ('+Math.round(R.watchStair*100)+'% fewer).';
     document.getElementById('n-worth').textContent='Hoard worth only (copper 1, silver 10, gold 100, platinum 1,000, gems at their worth). The fungal deep and the magma roots pay in stores, oil and arms, not hoard; the sunless sea and the buried city pay in hoard. Seams are worth more the deeper you go, so the hoard comes mostly from seams in the fungal deep and the magma roots, and from raids in the sea and the city.';}
   (P.bands||[]).forEach(c=>{const tr=document.createElement('tr');[c.name,c.depths,c.rooms].forEach(v=>{const td=document.createElement('td');td.className='l';td.textContent=v;tr.appendChild(td)});document.querySelector('#t-bands tbody').appendChild(tr)});
   document.getElementById('n-depths').textContent='Base rates, before research, elders or the line. Every danger covers discoveries, seams and lab mishaps. Greens are ×'+P.greens+' down there and kobolds eat more each depth, so the fields need far more hands than on the surface. Nobody wanders in: a Depths warren starts with '+P.band+' kobolds and each brood-keeper hatches one every '+P.broodHours+' hours, while there are beds and spare food (the days column ignores both). The Depths never move eras or generations on.';}
@@ -676,7 +676,7 @@ function build(){
   make('c-chatter',D.chatter.sets,{log:true,xtitle:'Kobolds the ripple reaches',ytitle:'% of ripples',xtip:x=>'at least '+x+' kobolds',tip:v=>(v>=1?v.toFixed(1):v.toPrecision(2))+'%',ytick:v=>[0.001,0.01,0.1,1,10,100].includes(v)?v+'%':'',y:{min:0.001,max:100}});
   make('c-terrors',D.finds.sets,{log:true,xtitle:'Finds made this run',ytitle:'Hours',xtip:x=>'find '+x,tip:v=>n0(v)+' h',y:{min:1,max:1e4}});
   make('c-odds',D.finds.odds,{xtitle:'Terror',ytitle:'% of finds',xtip:x=>'Terror '+x,tip:v=>v.toFixed(1)+'%',y:{min:0}});
-  make('c-guarded',D.finds.guardSets,{log:true,xtitle:'Terror',ytitle:'Kobolds for a sure win',xtip:x=>'Terror '+x,tip:v=>n0(v)+' kobolds',y:{min:1,max:1e4}});
+  make('c-guarded',D.finds.guardSets,{log:true,xtitle:'Terror',ytitle:'Kobolds needed',xtip:x=>'Terror '+x,tip:v=>n0(v)+' kobolds',y:{min:1,max:1e4}});
   make('c-lair',[{label:'Wood and stone',pts:D.lair}],{xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:0}});
 }
 try{build()}catch(e){console.error(e)}

@@ -1,11 +1,12 @@
 // The kobolds' own raids, on the guarded places snooped out in the terrors
 // (snoop.ts). The dragon doesn't fit down the tunnels, so only the band counts:
 // its gear, training, line and raid boosts. One band is out at a time, whatever
-// the dragon is doing. A place is taken once; after a loss it can be tried again.
+// the dragon is doing. A place is taken once, and can't be split, so a band goes
+// only when it's at least as strong as the guards.
 
 import { takeGuarded } from './guarded';
 import { challengeOn } from './heirlooms';
-import { bandHome, bandLeaves, type FightResult, fightResult } from './raids';
+import { bandHome, bandLeaves, type FightResult, fightResult, raidOdds } from './raids';
 import { mult } from './research';
 import { warCampCut } from './rooms';
 import { guardedTargets } from './snoop';
@@ -31,10 +32,11 @@ export function terrorRaidBlocked(state: GameState): string | null {
   return null;
 }
 
-/** Send `sent` kobolds from Idle to a guarded place. It takes at least one. */
+/** Send `sent` kobolds from Idle to a guarded place. It takes at least one, and a band as strong as the guards. */
 export function sendTerrorRaid(state: GameState, id: string, sent: number, t: number): boolean {
   const target = terrorTarget(state, id);
   if (!target || terrorRaidBlocked(state) || Math.min(Math.floor(sent), state.idle) < 1) return false;
+  if (raidOdds(state, target, Math.min(Math.floor(sent), state.idle)).tooWeak) return false;
   state.explore.raid = bandLeaves(state, target, sent, t + terrorTripHours(state, target) * HOUR * 1000);
   return true;
 }
@@ -67,6 +69,7 @@ export function terrorRaidStep(state: GameState, t: number, rand: () => number):
     state.explore.lastRaid = { ...last, loot: held.loot };
     out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The kobolds'} came back from ${place} with ${held.loot}.${tail}`, ...held.lines);
   } else {
+    // only a band that left before it had to be strong enough
     state.explore.lastRaid = { ...last, loot: '' };
     out.lines.push(`The raid on ${place} went badly. The kobolds came home empty-handed, and it is still down there.${tail}`);
   }
