@@ -25,10 +25,10 @@ function withPlace(kind: Guarded['kind'], terror = 1): GameState {
   return s;
 }
 
-/** Raid it, with a roll of 0: the best luck. */
-function raid(s: GameState, roll = 0) {
+/** Raid it with everyone. */
+function raid(s: GameState) {
   expect(sendTerrorRaid(s, 'guarded:50', s.idle, T0)).toBe(true);
-  return terrorRaidStep(s, T0 + 10 * H, () => roll);
+  return terrorRaidStep(s, T0 + 10 * H, () => 0);
 }
 
 describe('snooping', () => {
@@ -107,9 +107,22 @@ describe('taking a guarded place', () => {
     expect(raidsOpen(s)).toBe(false);
   });
 
-  it('losing leaves it there to try again later', () => {
-    const s = withPlace('vault', 9);
-    const r = raid(s, 0.99);
+  it('a band weaker than the guards is not let go', () => {
+    const s = withPlace('vault');
+    expect(raidOdds(s, guardedTargets(s)[0]!, 39).tooWeak).toBe(true);
+    expect(sendTerrorRaid(s, 'guarded:50', 39, T0)).toBe(false);
+    expect(sendTerrorRaid(s, 'guarded:50', 40, T0)).toBe(true);
+    // an even fight: 30% lost, whatever the dice
+    const r = terrorRaidStep(s, T0 + 10 * H, () => 0.999);
+    expect(r.died).toBe(12);
+    expect(s.artifacts).toHaveLength(1);
+  });
+
+  it('a band that left too weak, before that was checked, comes home with nothing and the place is still there', () => {
+    const s = withPlace('vault');
+    sendTerrorRaid(s, 'guarded:50', 50, T0);
+    s.explore.raid!.odds = 1.1;
+    const r = terrorRaidStep(s, T0 + 10 * H, () => 0);
     expect(s.explore.lastRaid?.won).toBe(false);
     expect(r.lines.join(' ')).toContain('went badly');
     expect(s.artifacts).toEqual([]);
@@ -121,8 +134,8 @@ describe('taking a guarded place', () => {
     const s = hatched(withPlace('vein'), 400);
     const t = guardedTargets(s)[0]!;
     expect(raidOdds(s, t, 30).power).toBe(raidPower(s, 30) - raidPower(s, 0));
-    expect(raidOdds(s, t, 50).chance).toBe(1);
-    expect(raidOdds(s, t, 30).chance).toBe(0);
+    expect(raidOdds(s, t, 40).beats).toBe(true);
+    expect(raidOdds(s, t, 39).tooWeak).toBe(true);
     expect(terrorTripHours(s, t)).toBe(TUNING.guarded.hours);
     // it can't be sent there, and a band goes while it is out
     expect(sendRaid(s, 'guarded:50', 50, T0)).toBe(false);

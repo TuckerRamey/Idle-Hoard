@@ -2,10 +2,12 @@
 // in the terrors (the Expeditions tab).
 
 import { toMend } from '../game/craft';
-import { targetDef } from '../game/data';
+import { METALS, targetDef, type TargetDef } from '../game/data';
+import { lairFree } from '../game/economy';
 import { formatHours } from '../game/format-time';
-import { gearSent, type RaidOdds, resultWords, spareForRaid, trainedSent } from '../game/raids';
+import { carryWeight, gearSent, lootHome, type RaidOdds, spareForRaid, targetPower, trainedSent } from '../game/raids';
 import { countGear, type GameState, GRADES, type LastRaid } from '../game/state';
+import { TUNING } from '../game/tuning';
 import { setHidden } from './dom';
 import { formatNumber } from './format';
 import { gearList, strengthWords } from './strength';
@@ -22,16 +24,57 @@ export function goingWords(s: GameState, n: number): string {
   return `Going: ${wear.join(', ')}${trained ? `; ${formatNumber(trained)} trained` : ''}. ${strengthWords(s, { n, gear, trained }, { one: 'Each one', best: 'The best of them' })}`;
 }
 
-/** The chance to win, how it's likely to go and who's likely lost, for `n` kobolds going. */
-export function oddsWords(o: RaidOdds, n: number): string {
-  const losses = n
-    ? o.lossHigh === 0
-      ? ' Likely nobody lost.'
-      : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${n} lost.`
-    : '';
-  const likely =
-    o.worst === o.best ? ` Likely ${resultWords(o.worst)}.` : ` Likely anywhere from ${resultWords(o.worst)} to ${resultWords(o.best)}.`;
-  return `${winText(o.chance)}${likely}${losses}`;
+/** "5 of 36 kobolds lost.", or nothing when nobody goes along. */
+function lostWords(lost: number, n: number): string {
+  if (!n) return '';
+  return lost ? ` ${formatNumber(lost)} of ${formatNumber(n)} kobold${n === 1 ? '' : 's'} lost.` : ' Nobody lost.';
+}
+
+/** Strength still missing, rounded up so that having it is enough. */
+const more = (n: number) => formatNumber(Math.ceil(n - 1e-9));
+
+/** Exactly what the dragon's raid would do with `n` kobolds along: what comes home, who is lost, and what more strength would bring. */
+export function raidWords(s: GameState, t: TargetDef, o: RaidOdds, n: number): string {
+  if (o.tooWeak) return `Too weak to go: it takes a strength of at least ${more(o.need)}.`;
+  const { loot, heavy } = lootHome(s, t, o.loot, carryWeight(s, n - o.lost, o.geared - o.lostGeared));
+  const got = lootList(loot) || 'nothing much';
+  const theirs = targetPower(s, t);
+  const all = (1 + (1 - TUNING.combat.lootAtEven) / TUNING.combat.lootPerMargin) * theirs;
+  const metal = METALS.reduce((a, k) => a + (loot[k] ?? 0), 0);
+  const room = Math.floor(Math.max(0, lairFree(s)) * TUNING.hoardSpace.piecesPerPace);
+  return [
+    `${o.beats ? 'Beats it' : 'Grab and run'}: brings home ${got}${heavy ? ', all it can carry, the best first' : ''}.`,
+    metal > room ? ` The lair only has room for ${formatNumber(room)} coins of it.` : '',
+    lostWords(o.lost, n),
+    o.hurt ? ` The dragon comes home hurt and rests ${formatHours(o.restHours * 3600)}.` : '',
+    !o.beats
+      ? ` ${more(theirs - o.power)} more strength would beat it.`
+      : heavy
+        ? ' More kobolds could carry more of it.'
+        : o.loot < 1
+          ? ` ${more(all - o.power)} more strength would take everything.`
+          : '',
+  ].join('');
+}
+
+/** The same for a band in the terrors: they take it, or they're too weak to go. */
+export function bandWords(o: RaidOdds, n: number): string {
+  return o.tooWeak ? `Too weak to go: ${more(o.need - o.power)} more strength would take it.` : `Takes it.${lostWords(o.lost, n)}`;
+}
+
+const LOOT_WORDS: Record<string, string> = {
+  gems: 'worth of gems',
+  wood: 'mushroom wood',
+  oil: 'lantern oil',
+  eggs: "kobold eggs (they hatch once there's a bed)",
+  arms: 'sets of giant-forged arms (as good as adamantite)',
+};
+
+/** "5,000 silver, 250 gold" */
+export function lootList(loot: TargetDef['loot']): string {
+  return Object.entries(loot)
+    .map(([k, n]) => `${formatNumber(n ?? 0)} ${LOOT_WORDS[k] ?? k}`)
+    .join(', ');
 }
 
 /** Fill a last raid box, or hide it when there has been none. */
@@ -40,9 +83,9 @@ export function lastRaidBox(box: HTMLElement, r: LastRaid | null, now: number) {
   if (!r) return;
   const place = r.place ?? targetDef(r.target)?.name ?? 'somewhere';
   const ago = Math.max(0, now - r.at) / 1000;
-  const head = `Last raid: ${r.won ? 'won' : 'lost'}`;
+  const head = `Last raid: ${r.won ? 'beat it' : r.loot ? 'grab and run' : 'lost'}`;
   const where = `${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}`;
-  const lines = [r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.'];
+  const lines = [r.loot ? `Brought home ${r.loot}.` : 'Brought home nothing.'];
   if (r.hurt) lines.push('The dragon was hurt.');
   if (r.damaged) lines.push(`${r.damaged} set${r.damaged === 1 ? '' : 's'} of gear came home needing mending.`);
   if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
@@ -79,12 +122,4 @@ export function gearWords(s: GameState): string {
   ]
     .filter(Boolean)
     .join('; ');
-}
-
-/** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */
-function winText(chance: number): string {
-  if (chance <= 0) return 'No chance to win.';
-  if (chance >= 1) return 'A sure win.';
-  const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
-  return `${pct}% to win.`;
 }

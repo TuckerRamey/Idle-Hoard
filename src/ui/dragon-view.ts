@@ -1,10 +1,11 @@
 // The Dragon tab: what it needs, and raids. Before a raid goes, every place
 // shows the odds and the likely losses for the kobolds you'd send.
 
-import { eggRoom } from '../game/eggs';
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
 import { GEMS, METALS, resourceDef, type TargetDef, TARGETS } from '../game/data';
+import { defenceNeeded } from '../game/deep-raids';
+import { homeDefence } from '../game/defence';
 import { deepPlaces } from '../game/depths';
 import { depthOf } from '../game/state';
 import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
@@ -16,7 +17,6 @@ import { pilePaces } from '../game/kogoat';
 import { food, hoardPaces, hoardValue, lairFree, lairUsable, roomOutput } from '../game/economy';
 import { formatHours } from '../game/format-time';
 import {
-  carryWeight,
   foundPlaces,
   dragonPower,
   raidBlocked,
@@ -35,7 +35,7 @@ import { raidDust } from '../game/craft';
 import { TUNING } from '../game/tuning';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
-import { gearWords, goingWords, lastRaidBox, oddsWords } from './raid-words';
+import { gearWords, goingWords, lastRaidBox, lootList, raidWords } from './raid-words';
 
 export class DragonView {
   private facts = $('#dragon-facts');
@@ -147,7 +147,7 @@ export class DragonView {
     else
       setText(
         this.line,
-        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${gearWords(s)}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
+        `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${gearWords(s)}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}${this.whileAway(s, now)}`,
       );
     this.showStrength(s, open);
     lastRaidBox(this.last, d.lastRaid, now);
@@ -158,6 +158,15 @@ export class DragonView {
       (t) => this.row(t),
       (el, t) => this.fill(el, t, now),
     );
+  }
+
+  /** In the Depths: whether the warren holds the next deep raid with the dragon away. */
+  private whileAway(s: GameState, now: number): string {
+    if (!depthOf(s) || !(s.deepRaid.at > 0)) return '';
+    const home = homeDefence(s, now);
+    const need = defenceNeeded(s);
+    const away = home.watch + home.idle;
+    return ` The next deep raid comes in about ${formatHours(Math.max(0, s.deepRaid.at - now) / 1000)} and takes a defence of ${formatNumber(Math.ceil(need))}. Without the dragon the warren has ${formatNumber(Math.floor(away))}${away < need ? ', which is not enough' : ''}.`;
   }
 
   /** What one of the kobolds going is worth, and what the band wears. */
@@ -221,43 +230,20 @@ export class DragonView {
     const w = winsAt(s, t.id);
     const dust = raidDust(s, t);
     const A = TUNING.alloys;
-    const loot = Object.entries(targetLoot(s, t))
-      .map(([k, n]) => `${formatNumber(n ?? 0)} ${LOOT_WORDS[k] ?? k}`)
-      .join(', ');
+    const loot = lootList(targetLoot(s, t));
     setText(
       li.querySelector('.loot')!,
       `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
     );
     const def = targetPower(s, t);
-    const hurt = o.worst === 'rout' ? ' If it goes badly the dragon will be hurt.' : '';
-    const W = TUNING.combat.weight;
-    const L = targetLoot(s, t);
-    const DP = TUNING.depths;
-    const weight =
-      ((L.copper ?? 0) + (L.silver ?? 0) + (L.gold ?? 0) + (L.platinum ?? 0)) * W.coin +
-      (L.iron ?? 0) * W.iron +
-      ((L.greens ?? 0) + (L.wood ?? 0) + (L.oil ?? 0)) * DP.storeWeight +
-      Math.min(L.eggs ?? 0, eggRoom(s)) * DP.eggWeight +
-      (L.arms ?? 0) * DP.armsWeight;
-    const lift = carryWeight(s, this.n, o.geared);
-    const carry =
-      weight > lift ? ` It can carry ${formatNumber(lift)} of the ${formatNumber(weight)} weight of loot; the best is taken first.` : '';
     const dragonPart = raidPower(s, 0);
     const split = `Defences: ${formatNumber(def)} vs ${formatNumber(o.power)} (dragon ${formatNumber(dragonPart)}, kobolds ${formatNumber(Math.max(0, o.power - dragonPart))}).`;
     setText(
       li.querySelector('.odds')!,
       blocked && !blocked.startsWith('The dragon')
         ? `Defences: ${formatNumber(def)}. ${blocked}`
-        : `${split} ${oddsWords(o, this.n)}${hurt}${carry}`,
+        : `${split} ${raidWords(s, t, o, this.n)}`,
     );
-    setDisabled(li.querySelector('.go')!, !!blocked);
+    setDisabled(li.querySelector('.go')!, !!blocked || o.tooWeak);
   }
 }
-
-const LOOT_WORDS: Record<string, string> = {
-  gems: 'worth of gems',
-  wood: 'mushroom wood',
-  oil: 'lantern oil',
-  eggs: "kobold eggs (they hatch once there's a bed)",
-  arms: 'sets of giant-forged arms (as good as adamantite)',
-};

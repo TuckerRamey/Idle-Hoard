@@ -124,11 +124,11 @@ describe('5. hidden raid places', () => {
   });
 
   it('a win brings home a note pointing the way to the next place, and found places stay found', () => {
-    const s = hatched(newGame(T0), 400);
+    const s = hatched(newGame(T0), 600);
     s.chief = { name: 'Snik' };
     s.legacy.found.push('market-town', 'dwarf-hold', 'wizard-tower');
     expect(sendRaid(s, 'wizard-tower', 0, T0)).toBe(true);
-    s.dragon.raid!.chance = 1;
+    s.dragon.raid!.odds = 1;
     const r = raidReturn(s, T0 + 6 * H, () => 0.5);
     expect(r.lines.join(' ')).toMatch(/a map to the walled city/);
     expect(placeFound(s, 'walled-city')).toBe(true);

@@ -2,32 +2,31 @@
 // warren (deep raids in the Depths, the dragonslayer crusade), the warren's
 // strength at home is the dragon if it's home and rested, with hoard fury,
 // plus Watch guards and idle kobolds, all with their kit, training and the
-// line's hardiness, through the same raid boosts. The fight uses the same
-// margin scale as raids: luck of ±combat.luck, and close fights cost more.
+// line's hardiness, through the same raid boosts. There's no luck in it: at
+// equal strength or more the warren holds, and close fights cost more.
 
-import { cutDeaths } from './traits';
 import { GEMS, TARGETS, type ResourceId } from './data';
 import { hoardValue } from './economy';
 import { pickCause, recordDeath } from './fears';
 import {
   bestOf,
   bandMight,
+  beats,
   damageGear,
   damageShare,
   dragonPower,
+  evenLoss,
+  fallen,
   fightResult,
-  gradeOf,
   lootShare,
   marginLoss,
   raidBoost,
   watchGuards,
-  winChance,
   type FightResult,
 } from './raids';
 import { mult } from './research';
 import { type Gear, GRADES, noGear, type GameState } from './state';
 import { HOUR, TUNING } from './tuning';
-import { giftBonus } from './forms';
 
 const C = TUNING.combat;
 
@@ -48,6 +47,8 @@ export interface HomeDefence {
   idle: number;
   /** All of it, through the raid boosts. */
   total: number;
+  /** What the dragon adds when it's home and rested, wherever it is now. */
+  dragonHome: number;
   guards: number;
   idleKobolds: number;
   /** Gear worn by the guards (the best of it), then by the idle. */
@@ -58,8 +59,8 @@ export interface HomeDefence {
 }
 
 /** The warren's strength at home. Kit and training go to the Watch first, then the idle. */
-export function homeDefence(state: GameState, t: number, guards = watchGuards(state)): HomeDefence {
-  const idleKobolds = Math.max(0, Math.floor(state.idle));
+export function homeDefence(state: GameState, t: number, guards = watchGuards(state), idlers = state.idle): HomeDefence {
+  const idleKobolds = Math.max(0, Math.floor(idlers));
   const trained = Math.max(0, Math.floor(state.trained));
   const guardGear = bestOf(state.gear, guards);
   const rest = noGear();
@@ -68,7 +69,8 @@ export function homeDefence(state: GameState, t: number, guards = watchGuards(st
   const guardTrained = Math.min(guards, trained);
   const idleTrained = Math.min(idleKobolds, trained - guardTrained);
   const boost = raidBoost(state);
-  const dragon = dragonHome(state, t) ? dragonPower(state) * hoardFury(state) * boost : 0;
+  const atHome = state.dragon.hatched ? dragonPower(state) * hoardFury(state) * boost : 0;
+  const dragon = dragonHome(state, t) ? atHome : 0;
   // Watch drills (Depths research) make the guards fight harder
   const watch = bandMight(state, guards, guardGear, guardTrained) * C.watch * mult(state, 'watch') * boost;
   const idle = bandMight(state, idleKobolds, idleGear, idleTrained) * C.idle * boost;
@@ -77,6 +79,7 @@ export function homeDefence(state: GameState, t: number, guards = watchGuards(st
     watch,
     idle,
     total: dragon + watch + idle,
+    dragonHome: atHome,
     guards,
     idleKobolds,
     guardGear,
@@ -84,6 +87,28 @@ export function homeDefence(state: GameState, t: number, guards = watchGuards(st
     guardTrained,
     idleTrained,
   };
+}
+
+/**
+ * How many more guards would hold off `attack` with no dragon at home: 0 if
+ * the warren would now. They come from the idle first, then from other rooms.
+ */
+export function guardsShort(state: GameState, t: number, attack: number): number {
+  const guards = watchGuards(state);
+  const holds = (more: number) => {
+    const d = homeDefence(state, t, guards + more, state.idle - more);
+    return beats((d.watch + d.idle) / Math.max(1e-9, attack));
+  };
+  if (holds(0)) return 0;
+  let hi = 1;
+  while (!holds(hi)) hi *= 2;
+  let lo = hi / 2;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (holds(mid)) hi = mid;
+    else lo = mid;
+  }
+  return Math.ceil(hi);
 }
 
 /** Share of stores (and of homeHoard of the hoard) taken when beaten at home: all at homeLossFull or worse. */
@@ -125,12 +150,9 @@ export function defendHome(
   guards = watchGuards(state),
 ): DefenceOutcome {
   const def = homeDefence(state, t, guards);
-  const ratio = def.total / Math.max(1e-9, attack);
-  const q = rand();
-  const won = q < winChance(ratio);
-  const margin = ratio * (1 + C.luck - q * 2 * C.luck);
-  const lossK = TUNING.raidLossBase * cutDeaths(state, mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
-  const share = marginLoss(lossK, margin, won);
+  const margin = def.total / Math.max(1e-9, attack);
+  const won = beats(margin);
+  const share = marginLoss(evenLoss(state), margin);
   const out: DefenceOutcome = {
     won,
     margin,
@@ -147,18 +169,13 @@ export function defendHome(
   // defenders fall at the raid rate; kit halves it
   const back = noGear();
   const fall = (n: number, gear: Gear) => {
-    let lost = 0;
-    for (const x of GRADES) back[x] += gear[x];
-    for (let i = 0; i < n; i++) {
-      const grade = gradeOf(gear, i);
-      if (rand() < share * (grade ? TUNING.gearLoss : 1)) {
-        lost++;
-        if (grade) back[grade] -= 1;
-        const line = recordDeath(state, pickCause(causes, rand), foe, t);
-        if (line) out.lines.push(line);
-      }
+    const fell = fallen(n, gear, share);
+    for (const x of GRADES) back[x] += gear[x] - fell.gear[x];
+    for (let i = 0; i < fell.total; i++) {
+      const line = recordDeath(state, pickCause(causes, rand), foe, t);
+      if (line) out.lines.push(line);
     }
-    return lost;
+    return fell.total;
   };
   const guardsLost = fall(def.guards, def.guardGear);
   const idleLost = fall(def.idleKobolds, def.idleGear);
@@ -166,7 +183,7 @@ export function defendHome(
   out.idleLost = idleLost;
   state.idle = Math.max(0, state.idle - idleLost);
   // some of the gear that came through needs mending
-  const { ready, damaged } = damageGear(state, back, damageShare(margin, won), rand);
+  const { ready, damaged } = damageGear(state, back, damageShare(margin));
   out.damaged = damaged;
   for (const x of GRADES) state.gear[x] += ready[x] - def.guardGear[x] - def.idleGear[x];
   // the trained fall in the same share as those beside them

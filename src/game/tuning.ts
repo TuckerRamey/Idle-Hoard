@@ -492,15 +492,17 @@ export const TUNING = {
     trained: 1.5,
     /** Kobolds ×this for each gift or adaptation rank the line holds. */
     hardiness: 1.04,
-    /** Each fight rolls luck between 1 − luck and 1 + luck; margin = our strength ÷ theirs × luck. Win at 1 or more. */
-    luck: 0.2,
-    /** A win brings home lootAtEven of the loot at a margin of 1, all of it at 1 + (1 − lootAtEven) ÷ lootPerMargin. */
+    /**
+     * No luck in a fight: margin = our strength ÷ theirs, and 1 or more beats them (plans/raids-no-luck.md).
+     * The dragon's raids can go from a margin of `weakest`, and bring home lootAtWeakest of the loot there.
+     */
+    weakest: 0.5,
+    lootAtWeakest: 0.15,
+    /** Loot at a margin of 1, rising evenly to it from the weakest, then to all of it at 1 + (1 − lootAtEven) ÷ lootPerMargin. */
     lootAtEven: 0.5,
     lootPerMargin: 1,
     /** The dragon is hurt when a fight's margin is under this. */
     hurtBelow: 0.8,
-    /** A lost fight kills this many times as many kobolds. */
-    lostFightLoss: 1.5,
     /** Carrying home: weight a pace of dragon, a kobold, a kobold in kit. */
     dragonCarry: 40,
     koboldCarry: 100,
@@ -522,13 +524,13 @@ export const TUNING = {
     /** The dragonslayer crusade: × the king's castle × the era's danger (dangerPerEra ^ (era − 1)) × returnGrowth ^ times it came before. */
     crusade: { castle: 1.2, dangerPerEra: 1.15, returnGrowth: 1.5 },
   },
-  /** Share of the kobolds who go that are lost at a margin of 1 (÷ margin² otherwise, up to 95%). */
+  /** Share of the kobolds who go that are lost at a margin of 1 (÷ margin² above it, ÷ margin below, up to 95%). */
   raidLossBase: 0.3,
   /** Kobolds with gear are lost at this share of the rate of those without. */
   gearLoss: 0.5,
   /**
-   * After a fight, this share of the gear that came through (÷ margin², × combat.lostFightLoss
-   * if it was lost, never over `most`) is damaged and sits out until the makers mend it.
+   * After a fight, this share of the gear that came through (÷ margin²,
+   * never over `most`) is damaged and sits out until the makers mend it.
    */
   gearDamage: { base: 0.3, most: 0.5 },
   /** Hours the dragon rests after a raid, and after a bad one (× how badly it was outmatched). */

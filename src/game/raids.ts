@@ -1,10 +1,11 @@
 // Raids. Once the dragon is big enough it can be sent against the settlements
 // above, with kobolds along if you like. Its power comes from its size and
-// the hoard's worth, plus the kobolds who go (more with gear). The panel shows
-// the odds and the likely losses before it goes; some of the kobolds who go
-// don't come back, more the closer the fight. A raid too close to the
-// dragon's power can fail and hurt it, and it has to rest. The guarded places in
-// the terrors are the kobolds' own to raid, without it (terror-raids.ts).
+// the hoard's worth, plus the kobolds who go (more with gear). There's no luck in
+// it: strength against strength settles the loot and the losses, and the panel
+// shows them before anyone goes. At equal strength the place is beaten; weaker
+// than that they grab some loot and run, and a raid under half as strong can't
+// be sent. The guarded places in the terrors are the kobolds' own to raid,
+// without the dragon, and need equal strength (terror-raids.ts).
 
 import { backsCarry, clawsMight, cutDeaths } from './traits';
 import { GEMS, placeName, TARGETS, targetDef, type TargetDef } from './data';
@@ -197,39 +198,48 @@ export function fighterParts(state: GameState, grade: Grade | 'none', trained: b
   return parts.filter(([, n], i) => i === 0 || Math.abs(n - 1) > 1e-9);
 }
 
-/**
- * After a fight, some of the gear that came through is damaged: more the
- * closer it was, and more after a loss.
- */
-export function damageShare(margin: number, won: boolean): number {
+/** After a fight, some of the gear that came through is damaged: more the closer it was, and more still when outmatched. */
+export function damageShare(margin: number): number {
   const D = TUNING.gearDamage;
-  return Math.min(D.most, (D.base / Math.max(0.05, margin) ** 2) * (won ? 1 : C.lostFightLoss));
+  return Math.min(D.most, D.base / Math.max(0.05, margin) ** 2);
+}
+
+/**
+ * Split a rounded total over groups: each is [how many, the share of them].
+ * The counts are whole, never more than a group holds, and add up to the
+ * whole total rounded, so nothing is left to luck.
+ */
+export function shareOut(groups: [number, number][]): number[] {
+  let sum = 0;
+  return groups.map(([n, share]) => {
+    const before = Math.round(sum - 1e-9);
+    sum += n * share;
+    return Math.round(sum - 1e-9) - before;
+  });
+}
+
+/** Of `sent` kobolds in this gear, how many fall at this share (those in gear at gearLoss of it): by grade, and those with none. */
+export function fallen(sent: number, gear: Gear, share: number): { gear: Gear; none: number; total: number } {
+  const counts = shareOut([...GRADES.map((g): [number, number] => [gear[g], share * TUNING.gearLoss]), [sent - countGear(gear), share]]);
+  const out = noGear();
+  GRADES.forEach((g, i) => (out[g] = nth(counts, i)));
+  return { gear: out, none: nth(counts, GRADES.length), total: counts.reduce((a, n) => a + n, 0) };
 }
 
 /** Set `share` of these sets aside for mending. Returns the ones still ready, and how many aren't. */
-export function damageGear(state: GameState, sets: Gear, share: number, rand: () => number): { ready: Gear; damaged: number } {
+export function damageGear(state: GameState, sets: Gear, share: number): { ready: Gear; damaged: number } {
   // with no workshop to mend it, nothing is set aside
   if (!unlocked(state, 'crafter')) return { ready: sets, damaged: 0 };
   const ready = noGear();
   let damaged = 0;
-  for (const g of GRADES) {
-    // whole sets, with the odd part of one left to luck
-    const n = sets[g] > 0 ? Math.min(sets[g], Math.floor(sets[g] * share + rand())) : 0;
+  const counts = shareOut(GRADES.map((g) => [sets[g], share]));
+  for (const [i, g] of GRADES.entries()) {
+    const n = nth(counts, i);
     state.mending.sets[g] += n;
     ready[g] = sets[g] - n;
     damaged += n;
   }
   return { ready, damaged };
-}
-
-/** Which grade the `i`th kobold of a band wears: the best go first, and those past the end have none. */
-export function gradeOf(gear: Gear, i: number): Grade | null {
-  let n = i;
-  for (const g of GRADES) {
-    if (n < gear[g]) return g;
-    n -= gear[g];
-  }
-  return null;
 }
 
 /** "12 sets of gear need mending." for the end of a fight's line, or nothing. */
@@ -257,28 +267,35 @@ export function bandPower(state: GameState, sent: number, gear = gearSent(state,
   return bandMight(state, sent, gear, trained) * raidBoost(state);
 }
 
+/** What a raid would do, known before it goes. */
 export interface RaidOdds {
   power: number;
   /** Their power ÷ ours. */
   odds: number;
-  chance: number;
-  /** Share of the kobolds without gear expected to be lost (those with gear lose less). */
+  /** As strong as them or more: the place is beaten. */
+  beats: boolean;
+  /** Too weak to be sent at all, and the strength it takes to go. */
+  tooWeak: boolean;
+  need: number;
+  /** Share of the loot it can take, before what it can carry. */
+  loot: number;
+  /** Share of the kobolds without gear lost (those with gear lose less). */
   lossShare: number;
-  /** Losses before the margin: lossShare = this ÷ margin². */
+  /** Losses in an even fight, which lossShare follows from (marginLoss). */
   lossK: number;
-  /** Likely losses, low and high. */
-  lossLow: number;
-  lossHigh: number;
+  /** Kobolds lost. */
+  lost: number;
+  /** Kobolds in gear who fall, and their gear with them unless a Forge dragon made it. */
+  lostGeared: number;
   geared: number;
   gear: Gear;
-  /** The likely result, worst and best luck. */
-  worst: FightResult;
-  best: FightResult;
+  /** The dragon comes home hurt, and how long it rests. */
+  hurt: boolean;
+  restHours: number;
 }
 
 export type FightResult = 'rout' | 'beaten back' | 'narrow win' | 'clean win' | 'crushing win';
 
-/** A fight's result by its margin (our strength ÷ theirs × luck). */
 /** A result as a noun, after "it was" or in brackets: "a rout", "a loss", "a narrow win". */
 export function resultWords(r: FightResult): string {
   return r === 'beaten back' ? 'a loss' : aOrAn(r);
@@ -292,47 +309,67 @@ export function fightResult(margin: number): FightResult {
   return 'crushing win';
 }
 
-/** Chance to win: luck is even between 1 − luck and 1 + luck. */
-export function winChance(ratio: number): number {
-  const lo = 1 - C.luck;
-  const hi = 1 + C.luck;
-  return Math.max(0, Math.min(1, (hi - 1 / Math.max(1e-9, ratio)) / (hi - lo)));
+/** At this margin (our strength ÷ theirs), do we win? At equal strength, yes. */
+export function beats(margin: number): boolean {
+  return margin >= 1 - 1e-9;
 }
 
-/** Share of the loot a win brings home, by margin. */
+/** Share of the loot a raid can take: lootAtWeakest at the weakest that can go, lootAtEven at equal strength, all of it a little further on. */
 export function lootShare(margin: number): number {
-  return Math.max(C.lootAtEven, Math.min(1, C.lootAtEven + C.lootPerMargin * (margin - 1)));
+  if (beats(margin)) return Math.max(C.lootAtEven, Math.min(1, C.lootAtEven + C.lootPerMargin * (margin - 1)));
+  const up = Math.max(0, (margin - C.weakest) / (1 - C.weakest));
+  return C.lootAtWeakest + (C.lootAtEven - C.lootAtWeakest) * up;
 }
 
-/** Share of the kobolds without kit lost, by margin. */
-export function marginLoss(lossK: number, margin: number, won: boolean): number {
-  return Math.min(0.95, (lossK / Math.max(0.05, margin) ** 2) * (won ? 1 : C.lostFightLoss));
+/** Share of the kobolds without kit lost: lossK ÷ margin² when ahead, lossK ÷ margin when behind. */
+export function marginLoss(lossK: number, margin: number): number {
+  const m = Math.max(0.05, margin);
+  return Math.min(0.95, beats(m) ? lossK / m ** 2 : lossK / m);
+}
+
+/** Hours the dragon rests after a raid at this margin: longer when it comes home hurt. */
+export function raidRest(margin: number): number {
+  return margin < C.hurtBelow ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours;
+}
+
+/** Losses in an even fight, after everything that cuts them. */
+export function evenLoss(state: GameState): number {
+  return TUNING.raidLossBase * cutDeaths(state, mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
+}
+
+/** Sets of gear lost with the kobolds who fell in them: a Forge dragon's gear often survives the one wearing it. */
+function gearFallen(state: GameState, fell: Gear): Gear {
+  const out = noGear();
+  const share = hasTrueForm(state, 'forge') ? TUNING.trueForms.forgeGearLost : 1;
+  shareOut(GRADES.map((g) => [fell[g], share])).forEach((n, i) => (out[nth(GRADES, i)] = n));
+  return out;
 }
 
 export function raidOdds(state: GameState, target: TargetDef, sent: number): RaidOdds {
   const gear = gearSent(state, sent);
-  const geared = countGear(gear);
   const power = (target.guarded ? bandPower : raidPower)(state, sent, gear, trainedSent(state, sent));
-  const odds = targetPower(state, target) / Math.max(1e-9, power);
-  const ratio = 1 / Math.max(1e-9, odds);
-  const chance = winChance(ratio);
-  const lossK = TUNING.raidLossBase * cutDeaths(state, mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
-  const lossShare = marginLoss(lossK, ratio, true);
-  const expected = (sent - geared) * lossShare + geared * lossShare * TUNING.gearLoss;
-  // most of the time losses land in this range
-  const spread = Math.sqrt(Math.max(expected, 0.25));
+  const theirs = targetPower(state, target);
+  const ratio = power / Math.max(1e-9, theirs);
+  // a secret in the terrors can't be split, so there's no grabbing some of it
+  const weakest = target.guarded ? 1 : C.weakest;
+  const lossK = evenLoss(state);
+  const lossShare = marginLoss(lossK, ratio);
+  const fell = fallen(sent, gear, lossShare);
   return {
     power,
-    odds,
-    chance,
+    odds: theirs / Math.max(1e-9, power),
+    beats: beats(ratio),
+    tooWeak: ratio < weakest - 1e-9,
+    need: weakest * theirs,
+    loot: lootShare(ratio),
     lossShare,
     lossK,
-    lossLow: Math.max(0, Math.floor(expected - spread)),
-    lossHigh: Math.min(sent, Math.ceil(expected + spread)),
-    geared,
+    lost: fell.total,
+    lostGeared: countGear(gearFallen(state, fell.gear)),
+    geared: countGear(gear),
     gear,
-    worst: fightResult(ratio * (1 - C.luck)),
-    best: fightResult(ratio * (1 + C.luck)),
+    hurt: !target.guarded && ratio < C.hurtBelow,
+    restHours: raidRest(ratio),
   };
 }
 
@@ -399,7 +436,7 @@ export function raidBlocked(state: GameState, target: TargetDef, t: number): str
   return null;
 }
 
-/** Up to `sent` idle kobolds take their gear and go, back at `until`. The odds are fixed as they leave. */
+/** Up to `sent` idle kobolds take their gear and go, back at `until`. How it goes is fixed as they leave. */
 export function bandLeaves(state: GameState, target: TargetDef, sent: number, until: number): RaidState {
   const n = Math.max(0, Math.min(Math.floor(sent), state.idle));
   const o = raidOdds(state, target, n);
@@ -416,23 +453,23 @@ export function bandLeaves(state: GameState, target: TargetDef, sent: number, un
     geared: o.geared,
     gear: o.gear,
     trained,
-    chance: o.chance,
-    lossShare: o.lossShare,
     lossK: o.lossK,
     odds: o.odds,
   };
 }
 
-/** Send the dragon, with `sent` kobolds from Idle. */
+/** Send the dragon, with `sent` kobolds from Idle. A raid that's too weak stays home. */
 export function sendRaid(state: GameState, id: string, sent: number, t: number): boolean {
   const target = targetDef(id);
   if (!target || raidBlocked(state, target, t)) return false;
+  if (raidOdds(state, target, Math.max(0, Math.min(Math.floor(sent), state.idle))).tooWeak) return false;
   state.dragon.raid = bandLeaves(state, target, sent, t + tripHours(state, target) * HOUR * 1000);
   state.dragon.why = 'away';
   return true;
 }
 
 export interface BandHome {
+  /** They were at least as strong as the place: it's beaten. */
   won: boolean;
   margin: number;
   lost: number;
@@ -447,19 +484,16 @@ export interface BandHome {
 
 /** The band comes home, from a dragon's raid or one of their own: who won, by how much, who was lost and what needs mending. */
 export function bandHome(state: GameState, raid: RaidState, target: TargetDef, t: number, rand: () => number, lines: string[]): BandHome {
-  // luck: the roll decides the win (at the chance shown when it set out) and how wide the margin was
-  const q = rand();
-  const won = q < raid.chance;
+  // strength settles it, as the panel said when they left. A dragon's raid under way from before there was a weakest
+  // that could go counts as that.
   const ratio = 1 / Math.max(1e-9, raid.odds);
-  const margin = ratio * (1 + C.luck - q * 2 * C.luck);
-  const lossK = raid.lossK ?? raid.lossShare * ratio * ratio;
-  const share = marginLoss(lossK, margin, won);
+  const margin = target.guarded ? ratio : Math.max(C.weakest, ratio);
+  const won = beats(margin);
+  const fell = fallen(raid.sent, raid.gear, marginLoss(raid.lossK ?? evenLoss(state), margin));
   let lost = 0;
-  let lostGeared = 0;
-  const back = { ...raid.gear };
-  for (let i = 0; i < raid.sent; i++) {
-    const grade = gradeOf(raid.gear, i);
-    if (rand() < share * (grade ? TUNING.gearLoss : 1)) {
+  const dead = noGear();
+  for (const g of [...GRADES, 'none'] as const) {
+    for (let i = 0; i < (g === 'none' ? fell.none : fell.gear[g]); i++) {
       const cause = pickCause(target.fears, rand);
       const saved = kogoatStare(state, cause, t);
       if (saved) {
@@ -467,18 +501,17 @@ export function bandHome(state: GameState, raid: RaidState, target: TargetDef, t
         continue;
       }
       lost++;
-      // a Forge dragon's gear often survives the one wearing it
-      if (grade && (!hasTrueForm(state, 'forge') || rand() < TUNING.trueForms.forgeGearLost)) {
-        lostGeared++;
-        back[grade] -= 1;
-      }
+      if (g !== 'none') dead[g]++;
       const line = recordDeath(state, cause, target.name, t);
       if (line) lines.push(line);
     }
   }
+  const gone = gearFallen(state, dead);
+  const back = lessGear(raid.gear, gone);
+  const lostGeared = countGear(gone);
   const home = raid.sent - lost;
   state.idle += home;
-  const { ready, damaged } = damageGear(state, back, damageShare(margin, won), rand);
+  const { ready, damaged } = damageGear(state, back, damageShare(margin));
   for (const g of GRADES) state.gear[g] += ready[g];
   // the trained come home in the same share as everyone else
   if (raid.trained && raid.sent) state.trained += raid.trained * (home / raid.sent);
@@ -491,7 +524,7 @@ export function bandHome(state: GameState, raid: RaidState, target: TargetDef, t
   return { won, margin, lost, lostGeared, home, mended, tail: `${losses}${mendingWords(damaged)}` };
 }
 
-/** The dragon comes home: loot, losses, and maybe a hurt dragon. */
+/** The dragon comes home: loot, losses, and maybe a hurt dragon. Everything else a raid can bring hangs on beating the place. */
 export function raidReturn(state: GameState, t: number, rand: () => number): { lines: string[]; died: number } {
   const out = { lines: [] as string[], died: 0 };
   const raid = state.dragon.raid;
@@ -501,14 +534,15 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
   const { won, margin, lost, lostGeared, home, mended, tail } = bandHome(state, raid, target, t, rand, out.lines);
   out.died = lost;
   state.dragon.raided[target.id] = (state.dragon.raided[target.id] ?? 0) + 1;
+  const loot = takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
+  const hurt = margin < C.hurtBelow;
+  state.dragon.restUntil = t + raidRest(margin) * HOUR * 1000;
+  state.dragon.lastRaid = { target: target.id, at: t, won, loot, hurt, sent: raid.sent, lost, ...mended };
   if (won) {
-    const loot = takeLoot(state, target, rand, lootShare(margin), carryWeight(state, home, raid.geared - lostGeared));
     state.dragon.wins[target.id] = winsAt(state, target.id) + 1;
-    state.dragon.restUntil = t + TUNING.raidRestHours * HOUR * 1000;
     const rec = state.oddities['raid-banners'];
     if (rec) rec.count++;
     else state.oddities['raid-banners'] = { count: 1, firstAt: t };
-    state.dragon.lastRaid = { target: target.id, at: t, won: true, loot, hurt: false, sent: raid.sent, lost, ...mended };
     out.lines.push(`${WIN_LINE[fightResult(margin)] ?? 'The dragon'} came back from the ${placeName(target)} with ${loot}.${tail}`);
     const knew = state.legacy.beaten.includes(TUNING.alloys.mithrilFrom);
     out.lines.push(...noteRaidWin(state, target.id, t));
@@ -517,12 +551,8 @@ export function raidReturn(state: GameState, t: number, rand: () => number): { l
     out.lines.push(...findNext(state, target.id));
     out.lines.push(...loreFromRaid(state, target.id, t, rand));
   } else {
-    const hurt = margin < C.hurtBelow;
-    state.dragon.lastRaid = { target: target.id, at: t, won: false, loot: '', hurt, sent: raid.sent, lost, ...mended };
-    state.dragon.restUntil =
-      t + (hurt ? TUNING.hurtRestHours * Math.max(1, 1 / Math.max(0.1, margin)) : TUNING.raidRestHours) * HOUR * 1000;
     out.lines.push(
-      `The raid on the ${placeName(target)} went badly.${hurt ? ' The dragon came home hurt and needs to rest.' : ' The dragon came home empty-handed.'}${tail}`,
+      `The dragon grabbed what it could from the ${placeName(target)} and ran: ${loot}.${hurt ? ' It came home hurt and needs to rest.' : ''}${tail}`,
     );
   }
   // they rebuild: longer the more often they've been hit
@@ -556,9 +586,8 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
   let heavy = false;
   let noRoom = 0;
   const loot = targetLoot(state, target);
-  const order = ['platinum', 'gems', 'arms', 'gold', 'silver', 'copper', 'eggs', 'iron', 'oil', 'wood', 'greens'] as const;
   const D = TUNING.depths;
-  for (const k of order) {
+  for (const k of LOOT_ORDER) {
     const found = Math.floor((loot[k] ?? 0) * share);
     // eggs the warren has no room for stay where they were, and weigh nothing
     const n = k === 'eggs' ? Math.min(found, eggRoom(state)) : found;
@@ -566,7 +595,7 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
     if (!n) continue;
     // the Depths' loot: giant-forged arms are as good as adamantite, eggs hatch if there's a bed or wait for one, oil goes in the lamps
     if (k === 'arms' || k === 'eggs' || k === 'oil' || k === 'wood' || k === 'greens') {
-      const w = k === 'arms' ? D.armsWeight : k === 'eggs' ? D.eggWeight : D.storeWeight;
+      const w = lootWeight(k);
       const lift = Math.min(n, Math.floor(left / w));
       if (lift < n) heavy = true;
       if (lift <= 0) continue;
@@ -615,7 +644,7 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
       if (count) parts.push(`${count} gem${count === 1 ? '' : 's'}`);
       continue;
     }
-    const w = k === 'iron' ? C.weight.iron : C.weight.coin;
+    const w = lootWeight(k);
     const lift = Math.min(n, Math.floor(left / w));
     if (lift < n) heavy = true;
     if (lift <= 0) continue;
@@ -637,6 +666,41 @@ export function takeLoot(state: GameState, target: TargetDef, rand: () => number
       ? ` (${noRoom.toLocaleString('en-US')} kobold egg${noRoom === 1 ? '' : 's'} left behind: no bed to hatch into, and no room to wait)`
       : '')
   );
+}
+
+/**
+ * What takeLoot would bring home of each thing, for the raid panel: the same
+ * order and weights. Gems are in worth and count as weighing nothing, since
+ * which ones they find is a surprise (they weigh next to nothing anyway).
+ */
+export function lootHome(state: GameState, target: TargetDef, share: number, carry: number): { loot: TargetDef['loot']; heavy: boolean } {
+  const all = targetLoot(state, target);
+  const loot: TargetDef['loot'] = {};
+  let left = carry;
+  let heavy = false;
+  for (const k of LOOT_ORDER) {
+    const found = Math.floor((all[k] ?? 0) * share);
+    const n = k === 'eggs' ? Math.min(found, eggRoom(state)) : found;
+    const w = lootWeight(k);
+    const lift = w > 0 ? Math.min(n, Math.floor(left / w)) : n;
+    if (lift < n) heavy = true;
+    left -= lift * w;
+    if (lift > 0) loot[k] = lift;
+  }
+  return { loot, heavy };
+}
+
+/** Best worth for its weight first. */
+const LOOT_ORDER = ['platinum', 'gems', 'arms', 'gold', 'silver', 'copper', 'eggs', 'iron', 'oil', 'wood', 'greens'] as const;
+
+/** Weight of one of these. Gems are counted in worth here, so none. */
+function lootWeight(k: (typeof LOOT_ORDER)[number]): number {
+  const D = TUNING.depths;
+  if (k === 'gems') return 0;
+  if (k === 'arms') return D.armsWeight;
+  if (k === 'eggs') return D.eggWeight;
+  if (k === 'oil' || k === 'wood' || k === 'greens') return D.storeWeight;
+  return k === 'iron' ? C.weight.iron : C.weight.coin;
 }
 
 const formatAmount = (n: number) => Math.floor(n).toLocaleString('en-US');

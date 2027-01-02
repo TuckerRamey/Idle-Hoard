@@ -2,13 +2,14 @@
 // noise: the more kobolds, hoard and digging, the louder. Something comes up
 // out of the dark about every raidEvery hours ÷ noise, heard an hour ahead
 // ("drums in the deep"), as strong as raidBase × the depth's danger × noise.
-// It's fought as defence at home (defence.ts): the dragon if it's home, the
-// Watch, and the idle. Beaten off, it leaves trophies and maybe a page of From
+// Its strength is fixed when the drums are heard, so there's a number to reach.
+// It's fought as defence at home (defence.ts), with no luck: the dragon if it's
+// home, the Watch, and the idle. Beaten off, it leaves trophies and maybe a page of From
 // below; lost, it carries off stores and a slice of the hoard.
 
 import { nth } from './dice';
 import { DEEP_TARGETS, placeName, RESOURCES, type TargetDef } from './data';
-import { defendHome } from './defence';
+import { defendHome, homeDefence } from './defence';
 import { bandOf, depthDanger, layerSource } from './depths';
 import { depthOf } from './state';
 import { hoardValue } from './economy';
@@ -49,6 +50,12 @@ export function deepRaidStrength(state: GameState): number {
   return D.raidBase * depthDanger(state) * noise(state);
 }
 
+/** The defence the warren needs for the next one: fixed once the drums are heard, before that a forecast at today's noise. */
+export function defenceNeeded(state: GameState): number {
+  const dr = state.deepRaid;
+  return dr.warned && dr.strength > 0 ? dr.strength : deepRaidStrength(state);
+}
+
 const FOES = ["the fungus court's spearmen", 'eel-folk from the black water', 'ghouls from the buried streets', "the fire-giants' hounds"];
 
 /** Who comes up out of the dark in this band. */
@@ -72,6 +79,7 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   if (!depthOf(state) || !state.dragon.hatched) {
     dr.at = 0;
     dr.warned = false;
+    dr.strength = 0;
     return out;
   }
   if (!(dr.at > 0)) {
@@ -80,14 +88,17 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   }
   if (!dr.warned && t >= dr.at - D.warnHours * HOUR * 1000) {
     dr.warned = true;
+    dr.strength = deepRaidStrength(state);
+    const home = homeDefence(state, t);
+    const n = (x: number) => Math.floor(x).toLocaleString('en-US');
     out.lines.push(
-      `Drums in the deep. Something heard the warren, and it's coming up: ${deepFoe(state)}, about an hour away. Put kobolds on the Watch, or keep the dragon home.`,
+      `Drums in the deep. Something heard the warren, and it's coming up: ${deepFoe(state)}, about an hour away. It takes a defence of ${Math.ceil(dr.strength).toLocaleString('en-US')} to hold them. The warren has ${n(home.watch + home.idle + home.dragonHome)} with the dragon home, and ${n(home.watch + home.idle)} without it.`,
     );
   }
   if (t < dr.at) return out;
   const foe = deepFoe(state);
   const src = trophySource(state);
-  const strength = deepRaidStrength(state);
+  const strength = defenceNeeded(state);
   const o = defendHome(state, strength, foe, src.fears, t, rand);
   out.lines.push(...o.lines);
   if (o.guardsLost) state.crews.watch = Math.max(0, (state.crews.watch ?? 0) - o.guardsLost);
@@ -112,5 +123,6 @@ export function deepRaidStep(state: GameState, t: number, rand: () => number): {
   }
   dr.at = t + raidEvery(state) * HOUR * 1000;
   dr.warned = false;
+  dr.strength = 0;
   return out;
 }

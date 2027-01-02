@@ -32,12 +32,12 @@ function lootWorth(s: GameState, t: TargetDef, sent: number, geared: number): nu
 
 /** The fewest kobolds that reach the odds wanted, or null if everyone who can go isn't enough. */
 export function bandFor(s: GameState, t: TargetDef, most: number, odds: number): number | null {
-  if (raidOdds(s, t, most).chance < odds) return null;
+  if (raidOdds(s, t, most).loot < odds || raidOdds(s, t, most).tooWeak) return null;
   let lo = 0;
   let hi = most;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (raidOdds(s, t, mid).chance >= odds) hi = mid;
+    if (raidOdds(s, t, mid).loot >= odds) hi = mid;
     else lo = mid + 1;
   }
   return lo;
@@ -55,13 +55,13 @@ function pays(c: Ctx, t: TargetDef, n: number): number {
   const { s, knobs: k } = c;
   const o = raidOdds(s, t, n);
   const hoard = hoardValue(s);
-  const more = lootWorth(s, t, n, o.geared) * shine(s) * o.chance * 0.8;
+  const more = lootWorth(s, t, n, o.geared) * shine(s) * o.loot;
   const gain = sizeForHoard(hoard + more) - sizeForHoard(hoard);
   // a hoard far ahead of the dragon's size is no hurry
   const ahead = hoard / Math.max(1, hoardNeed(s.dragon.size + growRate(s) * 48));
   const trip = tripHours(s, t);
   const missed = s.dragon.why === 'hoard' || s.dragon.why === 'lair' ? 0 : growRate(s) * trip;
-  const work = 150 * findSize(s) * (k.lossHours * (o.lossLow + o.lossHigh) * 0.5 + n * trip * 0.5);
+  const work = 150 * findSize(s) * (k.lossHours * o.lost + n * trip * 0.5);
   const cost = sizeForHoard(hoard + work * shine(s)) - sizeForHoard(hoard);
   return gain * (ahead > 1 ? 1 / Math.sqrt(ahead) : 1) - missed - cost;
 }
@@ -83,7 +83,7 @@ export const raids: Skill = {
       const n = bandFor(s, t, most, k.firstOdds);
       if (n === null) continue;
       const band = Math.min(most, Math.max(n, Math.ceil(n * 1.15)));
-      const odds = raidOdds(s, t, band).chance;
+      const odds = raidOdds(s, t, band).loot;
       if (sendRaid(s, t.id, band, now))
         note(c, `First raid on ${t.name.toLowerCase()} with ${band || 'no'} kobolds (${Math.round(odds * 100)}% odds)`);
       return;

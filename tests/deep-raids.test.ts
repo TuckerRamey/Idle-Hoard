@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { nextJob } from '../src/game/craft';
 import { DEEP_TARGETS, targetDef, TARGETS } from '../src/game/data';
-import { deepRaidStep, deepRaidStrength, noise, raidEvery } from '../src/game/deep-raids';
-import { homeDefence } from '../src/game/defence';
+import { deepRaidStep, defenceNeeded, deepRaidStrength, noise, raidEvery } from '../src/game/deep-raids';
+import { guardsShort, homeDefence } from '../src/game/defence';
 import { deepPlaces, depthDanger, stairCost, stairStep } from '../src/game/depths';
 import { moveDown, stairLosses, watchFull } from '../src/game/descend';
 import { assign } from '../src/game/economy';
@@ -154,8 +154,14 @@ describe('noise and deep raids', () => {
     expect(at).toBeCloseTo(t + raidEvery(s) * HOUR * 1000, -3);
     expect(deepRaidStep(s, at - 2 * HOUR * 1000, () => 0.5).lines).toEqual([]);
     expect(deepRaidStep(s, at - 0.5 * HOUR * 1000, () => 0.5).lines.join()).toContain('Drums in the deep');
+    // what it takes is settled now, however loud the warren gets
+    const need = defenceNeeded(s);
+    s.idle += 500;
+    expect(deepRaidStrength(s)).toBeGreaterThan(need);
+    expect(defenceNeeded(s)).toBe(need);
+    s.idle -= 500;
     const greens = s.res.greens;
-    const r = deepRaidStep(s, at, () => 0); // a 300-pace dragon at home: a sure win
+    const r = deepRaidStep(s, at, () => 0); // a 300-pace dragon at home holds it
     expect(r.lines.join()).toContain('beaten back');
     expect(s.res.greens).toBeGreaterThan(greens);
     expect(s.deepRaid.at).toBeGreaterThan(at);
@@ -173,10 +179,28 @@ describe('noise and deep raids', () => {
     s.deepRaid.at = T0 + DAY;
     s.deepRaid.warned = true;
     for (const r of ['wood', 'stone'] as const) s.res[r] = 1000;
-    const r = deepRaidStep(s, T0 + DAY, () => 0.999); // bad luck
+    const r = deepRaidStep(s, T0 + DAY, () => 0);
     expect(r.lines.join()).toContain("couldn't hold them");
     expect(s.res.wood).toBeLessThan(1000);
     expect(s.crews.watch).toBe(10 - (r.died - (40 - 10 - s.idle)));
+  });
+
+  it('the guards it says are missing are just enough, and equal strength holds', () => {
+    const s = withWatch(deep(5), 1000);
+    s.idle = 60;
+    assign(s, 'watch', 10);
+    s.dragon.restUntil = Infinity;
+    const t = T0 + DAY;
+    const need = defenceNeeded(s);
+    const more = guardsShort(s, t, need);
+    expect(more).toBeGreaterThan(0);
+    const total = (n: number) => homeDefence(s, t, 10 + n, s.idle - n).total;
+    expect(total(more)).toBeGreaterThanOrEqual(need);
+    expect(total(more - 1)).toBeLessThan(need);
+    const even = homeDefence(s, t).total;
+    expect(guardsShort(s, t, even)).toBe(0);
+    s.deepRaid = { at: t, warned: true, strength: even };
+    expect(deepRaidStep(s, t, () => 0.999).lines.join()).toContain('beaten back');
   });
 
   it('nothing comes up on the surface, or before the egg hatches', () => {
@@ -217,8 +241,8 @@ describe('the Watch and the stair', () => {
   it('saves keep adamantite gear and the next deep raid', () => {
     const s = deep(1);
     s.gear.adamantite = 4;
-    s.deepRaid = { at: 123, warned: true };
+    s.deepRaid = { at: 123, warned: true, strength: 450 };
     const b = normalize(JSON.parse(JSON.stringify(s)), T0);
-    expect([b.gear.adamantite, b.deepRaid]).toEqual([4, { at: 123, warned: true }]);
+    expect([b.gear.adamantite, b.deepRaid]).toEqual([4, { at: 123, warned: true, strength: 450 }]);
   });
 });

@@ -11,7 +11,7 @@ import { guardedHolds } from '../game/guarded';
 import { bandPower, raidOdds } from '../game/raids';
 import { sendTerrorRaid, terrorRaidBlocked, terrorTripHours } from '../game/terror-raids';
 import { gameNow } from '../game/clock';
-import { gearWords, goingWords, lastRaidBox, oddsWords } from './raid-words';
+import { bandWords, gearWords, goingWords, lastRaidBox } from './raid-words';
 import { guardedTargets } from '../game/snoop';
 import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
@@ -101,7 +101,7 @@ export class ExpeditionsView {
     );
   }
 
-  /** Guarded places for the kobolds to raid on their own: who goes, the band that's out, how the last one went, and each place's odds. */
+  /** Guarded places for the kobolds to raid on their own: who goes, the band that's out, how the last one went, and what each place would take. */
   private showSecrets(s: GameState) {
     const list = guardedTargets(s);
     const ex = s.explore;
@@ -147,10 +147,10 @@ export class ExpeditionsView {
             : blocked
               ? `Guards: ${formatNumber(t.power)}. ${blocked}`
               : this.band
-                ? `Guards: ${formatNumber(t.power)} vs ${formatNumber(o.power)}. ${oddsWords(o, this.band)}`
+                ? `Guards: ${formatNumber(t.power)} vs ${formatNumber(o.power)}. ${bandWords(o, this.band)}`
                 : `Guards: ${formatNumber(t.power)}. Every idle kobold together: ${formatNumber(bandPower(s, s.idle))}.`,
         );
-        setDisabled(el.querySelector('.go')!, !!blocked || !this.band);
+        setDisabled(el.querySelector('.go')!, !!blocked || !this.band || o.tooWeak);
       },
     );
   }

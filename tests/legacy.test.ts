@@ -23,8 +23,12 @@ function settle(s: ReturnType<typeof game>) {
 function win(s: ReturnType<typeof game>, target: string, t = T0) {
   s.dragon.restUntil = 0;
   s.dragon.cooldowns = {};
+  // big enough to be let go, whatever the place
+  const size = s.dragon.size;
+  s.dragon.size = 1e5;
   expect(sendRaid(s, target, 0, t)).toBe(true);
-  s.dragon.raid!.chance = 1;
+  s.dragon.size = size;
+  s.dragon.raid!.odds = 1;
   return raidReturn(s, t + H, () => 0.5);
 }
 

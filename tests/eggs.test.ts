@@ -77,7 +77,7 @@ describe('kobold eggs', () => {
     const s = city(20);
     s.dragon.size = 5000; // sure to win
     for (let i = 1; i <= 30; i++) {
-      s.deepRaid = { at: T0 + i * H, warned: true };
+      s.deepRaid = { at: T0 + i * H, warned: true, strength: 0 };
       deepRaidStep(s, T0 + i * H, () => 0.1);
       hatchWaiting(s);
       expect(population(s)).toBeLessThanOrEqual(beds(s));
