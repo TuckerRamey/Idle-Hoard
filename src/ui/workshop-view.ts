@@ -1,8 +1,13 @@
 // The workshop's controls, on its card in the Rooms tab: a row for each line
-// (made first, on or off, how many to keep, Auto) and one setting for the
-// iron the makers leave alone.
+// (made first, on or off, how many to keep, Auto), one for the hoard pieces
+// they make in their spare time (only on or off), and one setting for the iron
+// the makers leave alone.
 
+import { ART_IDS, ART_NAMES, artCost, artCount, type ArtId, artKind, artTotal, artWorth } from '../game/art';
+import { resourceDef } from '../game/data';
+import { lairFree } from '../game/economy';
 import {
+  artNow,
   craftCost,
   craftRate,
   held,
@@ -17,10 +22,12 @@ import {
   jobHours,
   type Job,
   metalNow,
+  nextArt,
   nextJob,
   pileFull,
   nudgeKeep,
   type Piece,
+  setArtOn,
   setIronReserve,
   setLineAuto,
   setLineOn,
@@ -48,6 +55,13 @@ function doing(j: Job): string {
       : `Beating ${GRADE[j.piece]} out of the pile`;
 }
 
+/** "one every 1.7 h", or "4 an hour". */
+function pace(hours: number): string {
+  return hours >= 1 ? `one every ${formatNumber(Math.round(hours * 10) / 10)} h` : `${formatNumber(Math.round(1 / hours))} an hour`;
+}
+
+const aName = (id: ArtId) => `${/^[aeiou]/.test(ART_NAMES[id]) ? 'an' : 'a'} ${ART_NAMES[id]}`;
+
 /** The card's note: what the makers are doing. */
 export function workshopLine(s: GameState): string {
   const broken = toMend(s);
@@ -62,17 +76,18 @@ export function workshopLine(s: GameState): string {
   const on = workingOn(s);
   if (on) {
     const job = nextJob(s, on)!;
-    const hours = jobHours(job) / craftRate(s);
-    const each = hours >= 1 ? `one every ${formatNumber(Math.round(hours * 10) / 10)} h` : `${formatNumber(Math.round(1 / hours))} an hour`;
-    return `${doing(job)}, about ${each}.`;
+    return `${doing(job)}, about ${pace(jobHours(job) / craftRate(s))}.`;
   }
+  const art = artNow(s);
+  if (art)
+    return `Nothing else to do, so they're making ${aName(art)} for the hoard, about ${pace(TUNING.craft.art.hours[artKind(art)] / craftRate(s))}.`;
   if (lineOrder(s).some((l) => lineStatus(s, l).kind === 'fire')) return 'The makers are resting: the pile is waiting for the dragon.';
   const metal = lineOrder(s)
     .map((l) => lineStatus(s, l))
     .find((st) => st.kind === 'metal');
   if (metal?.kind === 'metal' && !lineOrder(s).some((l) => lineStatus(s, l).kind === 'waiting'))
     return `The makers are resting until ${metal.short === 'dust' ? `there's ${metal.metal} dust` : `the dragon is hot enough for ${metal.metal}`}.`;
-  return lineOrder(s).some((l) => ['waiting', 'metal', 'swap'].includes(lineStatus(s, l).kind))
+  return s.craft.art.on || lineOrder(s).some((l) => ['waiting', 'metal', 'swap'].includes(lineStatus(s, l).kind))
     ? 'The makers are resting: they are short of something.'
     : 'The makers are resting: there is nothing to make.';
 }
@@ -95,6 +110,15 @@ export function workshopBox(getState: () => GameState, onChange: () => void): HT
     on('.auto', (s) => setLineAuto(s, id));
     box.append(row);
   }
+  const art = html(
+    `<div class="craft-art"><div class="craft-top"><b>Hoard pieces</b><button type="button" class="small on" aria-label="Make hoard pieces"></button></div><div class="desc have"></div><div class="desc next"></div></div>`,
+  );
+  art.querySelector('.on')!.addEventListener('click', () => {
+    const s = getState();
+    setArtOn(s, !s.craft.art.on);
+    onChange();
+  });
+  box.append(art);
   const iron = html(
     `<div><div class="step-row"><label for="iron-reserve" class="desc">Leave this much iron alone</label><select id="iron-reserve"></select></div><div class="desc iron-left"></div></div>`,
   );
@@ -145,15 +169,45 @@ export function fillWorkshop(box: HTMLElement, s: GameState) {
     setHidden(el, !line);
     setText(el, line);
   }
+  fillArt(box.querySelector<HTMLElement>('.craft-art')!, s);
   const pick = box.querySelector('select')!;
   const v = String(Math.round(s.craft.reserve * 100));
   if (pick.value !== v) pick.value = v;
   setText(
     box.querySelector('.iron-left')!,
     s.craft.reserve > 0
-      ? `The makers never touch the last ${formatNumber(Math.ceil(ironFloor(s)))} iron, so research has some.`
+      ? `The makers never touch the last ${formatNumber(Math.ceil(ironFloor(s)))} iron, so research has some. Hoard pieces leave the same share of the wood and stone.`
       : 'The makers use all the iron they need.',
   );
+}
+
+/** The hoard pieces' row: what's been made, and what's next. */
+function fillArt(row: HTMLElement, s: GameState) {
+  const on = row.querySelector<HTMLButtonElement>('.on')!;
+  setText(on, s.craft.art.on ? 'On' : 'Off');
+  on.setAttribute('aria-pressed', String(s.craft.art.on));
+  const { made } = s.craft.art;
+  const list = ART_IDS.filter((id) => made[id]).map((id) => `${formatNumber(made[id])} ${ART_NAMES[id]}${made[id] === 1 ? '' : 's'}`);
+  setText(
+    row.querySelector('.have')!,
+    artCount(s)
+      ? `${list.join(', ')}. Worth ${formatNumber(artTotal(s))} on the hoard, before shine.`
+      : 'Treasures for the hoard, made only when the makers have nothing else to do.',
+  );
+  setText(row.querySelector('.next')!, nextArtLine(s));
+}
+
+function nextArtLine(s: GameState): string {
+  if (!s.craft.art.on) return 'Switched off: makers with nothing to do rest.';
+  const id = nextArt(s);
+  if (!id)
+    return lairFree(s) * TUNING.hoardSpace.gemsPerPace < 1
+      ? 'The hoard has no room for more. Dig the lair bigger.'
+      : `Short of materials${s.craft.reserve > 0 ? `: the makers leave ${Math.round(s.craft.reserve * 100)}% of the wood, stone and iron stores alone` : ''}.`;
+  const cost = Object.entries(artCost(id)).map(
+    ([r, n]) => `${formatNumber(n)} ${r === 'wood' ? 'mushroom wood' : resourceDef(r as 'stone').name.toLowerCase()}`,
+  );
+  return `Next: ${aName(id)}, from ${cost.join(' and ')}. Worth ${formatNumber(artWorth(id))}.`;
 }
 
 /** "81 of 100: 21 mithril, 60 iron. Waiting for 40 more iron." */

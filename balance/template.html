@@ -113,6 +113,13 @@ code{font-size:13px}
   <div class="tbl"><table id="t-mending"><thead><tr><th class="l">Fight (margin)</th><th>Lost</th><th>To mend</th><th>Ready</th><th>Makers, iron</th><th>+ lost</th><th>Makers, mithril</th><th>+ lost</th><th>Makers, adamantite</th><th>+ lost</th></tr></thead><tbody></tbody></table></div>
   <p class="note">100 kobolds sent, all in gear, with no research or gifts that cut losses. Lost sets go with the fallen. Makers are how many keep the mending up with one such fight every 8 hours, and + lost is how many also replace the lost sets, with no elder or forge, before food. Mending takes no iron. Replacing a mithril or adamantite set counts the iron set it takes the place of, but not the dust or the fire.</p>
 
+  <h2>Hoard pieces: what idle makers add in a day</h2>
+  <div class="legend" id="lg-art"></div>
+  <div class="chart"><canvas id="c-art" aria-label="Hoard worth added in a day by idle makers, explorers and copper miners, by how many there are"></canvas></div>
+  <div class="tbl"><table id="t-art"><thead><tr><th class="l">Piece</th><th>Maker-hours</th><th class="l">Made of</th><th>Worth</th><th>Added to the hoard</th><th>Added an hour, each maker</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl"><table id="t-artneed"><thead><tr><th>Dragon, paces</th><th>Hoard it wants</th><th>10 idle makers, a day</th><th>Share of it</th><th>Cesrium from it</th><th>10 days of pieces</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="n-art"></p>
+
   <h2>The special metals: how hot the dragon gets</h2>
   <div class="legend" id="lg-heat"></div>
   <div class="chart"><canvas id="c-heat" aria-label="The dragon's heat by its size, against what mithril and adamantite need"></canvas></div>
@@ -405,6 +412,8 @@ legend('lg-hoard',D.hoard.map(s=>s.label+' (shine ×'+s.shine+')'),['Gate size '
 legend('lg-gates',D.gates.map(s=>s.label+', run '+s.run+' ('+n0(s.power)+' power)'));
 legend('lg-fight',D.fight.map(s=>s.label));
 const fill=(id,rows,left)=>rows.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(left.includes(i))td.className='l';td.textContent=typeof v==='number'?n0(v):v;tr.append(td)});document.querySelector('#'+id+' tbody').append(tr)});
+legend('lg-art',D.art.sets.map(s=>s.label));fill('t-art',D.art.rows,[0,2]);fill('t-artneed',D.art.need,[]);
+document.getElementById('n-art').textContent='Worth before shine, before food and research. Makers only make these when every line is full, off or short of something. Taking turns at all four kinds adds '+D.art.hour+' an hour for each maker. Once '+Math.round(D.art.metalShare*100)+'% of the hoard\'s worth is metal shut away in pieces they stop using metal, and the other three add '+D.art.plainHour+'. An elder with no tricks and a full dwarf forge make the crew '+D.art.led+' times as fast, so '+D.art.ledHour+' an hour each. Explorers also find things, and explorers and miners have their own elder and research, which aren\'t counted here.';
 legend('lg-heat',D.alloys.heat.map(s=>s.label));
 fill('t-alloys',D.alloys.needs,[0,4]);fill('t-fires',D.alloys.fires,[]);
 document.getElementById('n-alloys').textContent='Heat is the dragon\'s size × '+D.alloys.degrees+' × its stage ('+D.alloys.stages+' paces), ×'+D.alloys.kiln+' with firebrick lining. A won raid brings '+D.alloys.winPinches+' pinches of dust while it\'s wanted, each enough for '+D.alloys.pinch+' sets, and '+Math.round(D.alloys.pocket*100)+'% of the explorers\' finds are then a pinch. The makers do '+Math.round(D.alloys.stack*100)+'% of the work stacking the pile and the rest beating the metal; the dragon breathes on each pile for '+D.alloys.fireHours+' hour, at home, fed and rested.';
@@ -630,6 +639,7 @@ function build(){
   make('c-might',D.might,{log:true,xtitle:'Dragon size (paces)',xtip:paces,tip:v=>n0(v),y:{min:30,max:1e4}});
   make('c-fight',D.fight,{xtitle:'Strength ratio (ours ÷ theirs)',ytitle:'%',xtip:x=>'×'+x.toFixed(2),tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-heat',D.alloys.heat,{xtitle:'Dragon, paces',ytitle:'Degrees',xtip:x=>x+' paces',tip:v=>n0(v)+'°'});
+  make('c-art',D.art.sets,{xtitle:'Kobolds at it',ytitle:'Worth a day',xtip:x=>x+' kobolds',tip:v=>n0(v)+' worth a day',y:{min:0}});
   make('c-workshop',D.workshop.sets,{log:true,xtitle:'Makers in the workshop',ytitle:'Hours',xtip:x=>x+' makers',tip:v=>v+' h',y:{min:1,max:1000}});
   make('c-kogoat',D.kogoat.sets,{xtitle:'Wins there in one run',ytitle:'% of its pile',xtip:x=>x+' wins',tip:v=>v.toFixed(0)+'%',y:{min:0,max:100}});
   make('c-crusade',D.crusade.sets,{xtitle:'Dragon size on the day (paces)',ytitle:'Watch guards',xtip:paces,tip:v=>n0(v)+' guards',y:{min:0}});

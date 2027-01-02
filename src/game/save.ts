@@ -9,6 +9,7 @@
 // `normalize` fills in defaults.
 
 import type { Chief } from './chief';
+import { ART_IDS, ART_KINDS } from './art';
 import { chiefPerkDef, perkDef } from './perks';
 import { type Focus, FOCUSES, SITE_KINDS } from './colony-sites';
 import { DISCOVERY_KINDS, GEMS, METALS, RESOURCES, ROOMS, roomDef } from './data';
@@ -660,6 +661,11 @@ function normalizeCraft(v: unknown, dragon: DragonState): CraftState {
       stage: p.stage,
       fire: Math.min(TUNING.alloys.fireHours, num(p.fire, 0)),
     };
+  const a = obj(c.art);
+  out.art.on = a.on !== false;
+  out.art.work = Math.min(Math.max(...Object.values(TUNING.craft.art.hours)), num(a.work, 0));
+  out.art.turn = Math.floor(num(a.turn, 0)) % ART_KINDS.length;
+  for (const id of ART_IDS) out.art.made[id] = Math.floor(num(obj(a.made)[id], 0));
   return out;
 }
 

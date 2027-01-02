@@ -51,6 +51,8 @@ export class AwayCard {
       items.push(
         `${gems(r.gemsLost)} from the gem vein ${r.gemsLost === 1 ? 'was' : 'were'} left behind: the hoard had no room. Dig the lair bigger.`,
       );
+    if (r.pieces > 0)
+      items.push(`The makers had time to spare, and made ${formatNumber(r.pieces)} hoard piece${r.pieces === 1 ? '' : 's'}.`);
     if (r.arrived > 0) items.push(`${r.arrived} new kobold${r.arrived === 1 ? '' : 's'} moved in.`);
     if (r.hatched) items.push('The egg hatched!');
     if (r.found.length) items.push(`The explorers made ${r.found.length} discover${r.found.length === 1 ? 'y' : 'ies'}.`);

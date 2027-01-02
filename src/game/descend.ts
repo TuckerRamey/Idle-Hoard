@@ -5,6 +5,7 @@
 // hoard goes best worth for its weight first; the player sets a share of the
 // kobolds' loads for stores instead. A few kobolds are lost on the stair.
 
+import { artTotal } from './art';
 import { GEMS, METALS, RESOURCES, type ResourceId } from './data';
 import { bandOf, BANDS, depthDanger, depthDone, digDepthRooms } from './depths';
 import { guardedTarget } from './snoop';
@@ -69,11 +70,13 @@ export function carryPlan(state: GameState): CarryPlan {
     if (it.kind === 'metal') plan.metals[it.id as ResourceId] = take;
     else plan.gems[it.id] = take;
   }
-  // artifacts always come: the kobolds would sooner leave the Chief
+  // artifacts and the makers' pieces always come: the kobolds would sooner leave the Chief
   for (const a of state.artifacts) {
     plan.hoard += a.worth;
     plan.worth += a.worth;
   }
+  plan.hoard += artTotal(state);
+  plan.worth += artTotal(state);
   // stores: the share of the kobolds' load, plus whatever the hoard left over, in proportion to what's held
   const room = l.kobolds * share + left;
   const held = STORES.reduce((a, r) => a + state.res[r] * storeWeight(r), 0);

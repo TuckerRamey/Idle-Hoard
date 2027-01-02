@@ -763,7 +763,8 @@ button.star[aria-pressed='true']:hover:not(:disabled) {
   display: grid;
   gap: 10px;
 }
-.craft-line {
+.craft-line,
+.craft-art {
   display: grid;
   gap: 2px;
 }

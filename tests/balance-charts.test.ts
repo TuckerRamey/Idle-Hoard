@@ -9,6 +9,7 @@
 // (War chief, Dragon-friend and so on) are left out, since how many a player
 // buys depends on their points. Where a formula needs game state, it is
 // written out here from TUNING; keep those in step with the rules if they change.
+import { ART_KINDS } from '../src/game/art';
 import { fireHolds, heatAt, sizeFor } from '../src/game/alloys';
 import { ALLOYS, type Grade } from '../src/game/state';
 import { it } from 'vitest';
@@ -1334,6 +1335,54 @@ export function balanceData() {
     autoGear: CR.autoGear,
   };
 
+  // hoard pieces (plans/crafting.md 2d): what idle makers add, against other work and the hoard a dragon wants
+  const AR = CR.art;
+  const artGain = (k: (typeof ART_KINDS)[number]) => AR.worth[k] - (k === 'metal' ? AR.metalWorth : 0);
+  const sum = (f: (k: (typeof ART_KINDS)[number]) => number) => ART_KINDS.reduce((a, k) => a + f(k), 0);
+  // all four kinds in turn, and the three that take no hoard metal
+  const artHour = sum(artGain) / sum((k) => AR.hours[k]);
+  const plainHour = (sum(artGain) - artGain('metal')) / (sum((k) => AR.hours[k]) - AR.hours.metal);
+  const copperSeam = DISCOVERY_KINDS.find((k) => k.gives === 'copper')!.rate;
+  const aDay = (perHour: number) => range(0, 40, 2).map((n) => [n, Math.round(n * 24 * perHour)]);
+  const art = {
+    sets: [
+      { label: 'Idle makers', pts: aDay(artHour) },
+      { label: 'Idle makers, elder and full forge', pts: aDay(artHour * led) },
+      { label: 'Explorers (copper only)', pts: aDay(TUNING.perWorkerPerHour.shinies) },
+      { label: 'Copper miners', pts: aDay(copperSeam) },
+    ],
+    rows: ART_KINDS.map((k) => [
+      { portrait: 'Kobold portrait', idol: 'Stone idol', chalice: 'Iron chalice', metal: 'Metal piece' }[k],
+      AR.hours[k],
+      k === 'metal'
+        ? `${AR.metalWorth.toLocaleString('en-US')} worth of one hoard metal`
+        : Object.entries(AR.cost[k])
+            .map(([r, n]) => `${n} ${r}`)
+            .join(', '),
+      AR.worth[k],
+      artGain(k),
+      artGain(k) / AR.hours[k],
+    ]),
+    // ten idle makers, no elder or forge: a day against the hoard wanted, and what ten days of it adds to the run's cesrium
+    need: [100, 200, 400, 600, 1000].map((size) => {
+      const need = hoardNeed(size);
+      const day = 10 * 24 * artHour;
+      return [
+        size,
+        need,
+        day,
+        `${round((day / need) * 100, 2)}%`,
+        round(hoardCesrium(need), 1).toFixed(1),
+        `+${round(hoardCesrium(need + 10 * day) - hoardCesrium(need), 2).toFixed(2)}`,
+      ];
+    }),
+    hour: round(artHour),
+    plainHour: round(plainHour),
+    ledHour: round(artHour * led),
+    led: round(led, 2),
+    metalShare: AR.metalShare,
+  };
+
   // the special metals: the dragon's heat by size, and what each metal takes
   const AL = TUNING.alloys;
   const kiln = RESEARCH.flatMap((p) => p.effects).reduce((k, e) => (e.kind === 'kiln' ? k * e.mult : k), 1);
@@ -1464,6 +1513,7 @@ export function balanceData() {
   return {
     alloys,
     workshop,
+    art,
     kogoat,
     shop,
     made: new Date().toISOString().slice(0, 10),

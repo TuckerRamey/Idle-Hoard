@@ -218,7 +218,8 @@ export const ROOMS: RoomDef[] = [
     id: 'crafter',
     name: 'Workshop',
     worker: 'maker',
-    description: 'Makers hammer iron and wood into kits for the explorers and war gear for the fighters. The crafting elder leads them.',
+    description:
+      'Makers hammer iron and wood into kits for the explorers and war gear for the fighters, and treasures for the hoard when nothing else needs making. The crafting elder leads them.',
     makes: 'craft',
     requires: 'crafting-elder',
     seat: true,

@@ -1,5 +1,6 @@
 // Everything that is saved. Keep it plain JSON.
 
+import type { ArtId } from './art';
 import type { Chief } from './chief';
 import type { Focus } from './colony-sites';
 import { type MetalId, type ResourceId, ROOMS } from './data';
@@ -172,6 +173,18 @@ export interface CraftState {
   /** Dust for each special metal, as the sets it's enough for. */
   dust: Record<Alloy, number>;
   pile: PileState | null;
+  art: ArtState;
+}
+
+/** Hoard pieces, made when nothing else needs making. */
+export interface ArtState {
+  on: boolean;
+  /** Maker-hours put into the next one. */
+  work: number;
+  /** Whose turn it is, as a place in ART_KINDS. */
+  turn: number;
+  /** Pieces on the hoard, by kind. */
+  made: Record<ArtId, number>;
 }
 
 export function newCraft(): CraftState {
@@ -183,6 +196,7 @@ export function newCraft(): CraftState {
     band: 0,
     dust: { mithril: 0, adamantite: 0 },
     pile: null,
+    art: { on: true, work: 0, turn: 0, made: { portrait: 0, idol: 0, chalice: 0, copper: 0, silver: 0, gold: 0, platinum: 0 } },
   };
 }
 

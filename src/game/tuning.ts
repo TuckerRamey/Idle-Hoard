@@ -435,6 +435,21 @@ export const TUNING = {
     autoGear: 10,
     /** The most of a line the player can ask to keep. */
     keepMax: 9900,
+    /**
+     * Hoard pieces, made when nothing else needs making (plans/crafting.md 2d).
+     * Hoard metal is allowed here (T, 26 Dec), and about 100 worth a maker-hour
+     * is where T starts it, to judge by playing (29 Dec).
+     */
+    art: {
+      /** Maker-hours each takes. */
+      hours: { portrait: 5, idol: 5, chalice: 5, metal: 5 },
+      /** What each is worth on the hoard, before shine. */
+      worth: { portrait: 500, idol: 500, chalice: 600, metal: 1_800 },
+      cost: { portrait: { wood: 20 }, idol: { stone: 20 }, chalice: { iron: 5, stone: 10 } },
+      /** Worth of one hoard metal in a metal piece, and the most of the hoard's worth that can be shut away like that. */
+      metalWorth: 1_200,
+      metalShare: 0.1,
+    },
     /** The share of the iron store the makers leave alone, to start with, and the setting's steps. */
     reserveStart: 0.3,
     reserveStep: 0.1,
