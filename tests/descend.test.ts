@@ -13,7 +13,7 @@ import {
   stairStep,
 } from '../src/game/depths';
 import { carryPlan, loads, moveDown, stairLosses } from '../src/game/descend';
-import { newRun, newRunInDepths } from '../src/game/legacy';
+import { headHome, hoardCesrium, newRun, newRunInDepths, newRunsOpen } from '../src/game/legacy';
 import { hardiness } from '../src/game/raids';
 import { population } from '../src/game/rooms';
 import { sitesStep } from '../src/game/sites-step';
@@ -147,6 +147,22 @@ describe('going down', () => {
     const m = newRun(s, T0 + 2 * DAY);
     expect(m.legacy.depth).toBe(6);
     expect(m.legacy.line.at(-1)?.cleared).toBe(true);
+  });
+
+  it('the Kogoat can always take the egg home: no gate, the cesrium kept, and an unpassed gate still to do', () => {
+    const s = deep(3);
+    s.legacy.gate = 1;
+    s.legacy.nextSite = 'depths';
+    s.legacy.peakHoard = 8_000_000;
+    const points = s.legacy.points;
+    expect(newRunsOpen(s)).toBe(true);
+    headHome(s);
+    expect(s.legacy.site).toBe('depths');
+    const n = newRun(s, T0 + 2 * DAY);
+    expect(n.legacy.site).toBe('old-cave');
+    expect(n.legacy.points).toBeCloseTo(points + hoardCesrium(8_000_000) * (1 + 3 * D.pointsPerDepth));
+    expect(n.legacy.gate).toBe(1);
+    expect(newRunsOpen(n)).toBe(false);
   });
 
   it('saves keep the stair, the carry share and the relics', () => {
