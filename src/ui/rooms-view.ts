@@ -63,7 +63,7 @@ import { flooded, litShare, oilMade, oilNeed } from '../game/light';
 import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
 import { homeDefence } from '../game/defence';
 import { gearList, strengthWords } from './strength';
-import { countGear } from '../game/state';
+import { countGear, raidersOut } from '../game/state';
 import { watchFull } from '../game/descend';
 import { elderOf, fullName, roomOpen } from '../game/named';
 import type { GameState } from '../game/state';
@@ -171,7 +171,7 @@ export class RoomsView {
         .map((r) => r.id),
     ]);
     const open = ROOMS.filter((r) => roomOpen(s, r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    const away = onDiscoveries(s) + (s.dragon.raid?.sent ?? 0);
+    const away = onDiscoveries(s) + raidersOut(s);
     setText(
       this.pop,
       `${formatNumber(population(s))} kobolds, ${formatNumber(beds(s))} beds. ${s.idle ? `${formatNumber(s.idle)} idle. ` : ''}${away ? `${formatNumber(away)} out at discoveries or raiding. ` : ''}${s.eggs ? `${formatNumber(s.eggs)} egg${s.eggs === 1 ? '' : 's'} waiting for a bed (the den keeps up to ${formatNumber(eggCap(s))} warm). ` : ''}`,

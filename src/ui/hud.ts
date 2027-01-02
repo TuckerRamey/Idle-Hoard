@@ -4,7 +4,7 @@
 import { artCount } from '../game/art';
 import { gameNow } from '../game/clock';
 import { colonyIncome } from '../game/colonies';
-import { GEMS, METALS, placeName, resourceDef } from '../game/data';
+import { GEMS, METALS, placeName, resourceDef, targetDef } from '../game/data';
 import { hoardNeed, look, meatGrowing, meatNow, researchPacesLeft } from '../game/dragon';
 import { growRate } from '../game/dragon-step';
 import {
@@ -25,7 +25,7 @@ import {
 import { formatHours } from '../game/format-time';
 import { nextGoal } from '../game/goals';
 import { hoardShare } from '../game/kogoat';
-import { raidTarget } from '../game/raids';
+
 import type { GameState } from '../game/state';
 import { TUNING } from '../game/tuning';
 import { $, HoldHeight, setBar, setHidden, setText, syncList } from './dom';
@@ -184,7 +184,7 @@ export function dragonLine(s: GameState, now: number): string {
   const d = s.dragon;
   if (d.raid)
     return `Away raiding the ${(() => {
-      const x = raidTarget(s, d.raid.target);
+      const x = targetDef(d.raid.target);
       return x ? placeName(x) : 'neighbours';
     })()}, back in ${formatHours((d.raid.until - now) / 1000)}.`;
   const meat = `eats ${formatNumber(meatNow(s))} meat an hour`;

@@ -214,7 +214,7 @@ function nextArtLine(s: GameState): string {
 function haveLine(s: GameState, id: CraftLine, keep: number): string {
   const st = lineStatus(s, id);
   const have = held(s, id);
-  const away = id === 'gear' ? (s.dragon.raid?.geared ?? 0) : 0;
+  const away = id === 'gear' ? (s.dragon.raid?.geared ?? 0) + (s.explore.raid?.geared ?? 0) : 0;
   const mend = id === 'gear' ? toMend(s) : 0;
   const parts =
     id === 'gear' && (countGear(s.gear) > s.gear.iron || away || mend)

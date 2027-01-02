@@ -4,9 +4,9 @@
 import { eggRoom } from '../game/eggs';
 import { roomFor } from '../game/rooms';
 import { gameNow } from '../game/clock';
-import { GEMS, METALS, resourceDef, type TargetDef, targetDef, TARGETS } from '../game/data';
+import { GEMS, METALS, resourceDef, type TargetDef, TARGETS } from '../game/data';
 import { deepPlaces } from '../game/depths';
-import { countGear, depthOf, GRADES } from '../game/state';
+import { depthOf } from '../game/state';
 import { growBoost, hoardNeed, isAdult, isJewelled, jewels, look, meatGrowing, meatNeed, seasonCost, seasoningNow } from '../game/dragon';
 import { adultGrow, garnishOn, garnishPerDay, growRate } from '../game/dragon-step';
 import { unlocked } from '../game/research';
@@ -23,11 +23,7 @@ import {
   raidOdds,
   raidPower,
   raidsOpen,
-  spareForRaid,
-  trainedSent,
-  gearSent,
   rebuildHours,
-  resultWords,
   sendRaid,
   targetLoot,
   targetPower,
@@ -35,14 +31,11 @@ import {
   winsAt,
 } from '../game/raids';
 import { recipeKnown } from '../game/alloys';
-import { raidDust, toMend } from '../game/craft';
+import { raidDust } from '../game/craft';
 import { TUNING } from '../game/tuning';
-import { guardedHolds } from '../game/guarded';
-import { guardedTargets } from '../game/snoop';
-import { terrorName } from '../game/terrors';
 import { $, html, setDisabled, setHidden, setText, syncList } from './dom';
 import { formatNumber } from './format';
-import { gearList, strengthWords } from './strength';
+import { gearWords, goingWords, lastRaidBox, oddsWords } from './raid-words';
 
 export class DragonView {
   private facts = $('#dragon-facts');
@@ -157,10 +150,10 @@ export class DragonView {
         `Kobolds who go along come from Idle (${formatNumber(s.idle)} idle) and add power, more with war gear (${gearWords(s)}). Some may not come back.${depthOf(s) ? " Down here the dragon raids deep places: its own depth's and those above it in this band." : foundPlaces(s).length < TARGETS.length ? ' There are more places out there. Word of them will come as the warren grows stronger, or with what a raid brings home.' : ''}`,
       );
     this.showStrength(s, open);
-    this.lastRaid(now);
+    lastRaidBox(this.last, d.lastRaid, now);
     syncList(
       this.list,
-      open ? [...guardedTargets(s), ...(depthOf(s) ? deepPlaces(s) : foundPlaces(s))] : [],
+      open ? (depthOf(s) ? deepPlaces(s) : foundPlaces(s)) : [],
       (t) => t.id,
       (t) => this.row(t),
       (el, t) => this.fill(el, t, now),
@@ -172,17 +165,7 @@ export class DragonView {
     const n = this.n;
     setHidden(this.strength, !open || !n);
     if (!open || !n) return;
-    const gear = gearSent(s, n);
-    const geared = countGear(gear);
-    const trained = trainedSent(s, n);
-    const wear = [
-      ...GRADES.filter((g) => gear[g]).map((g) => `${formatNumber(gear[g])} in ${g} gear`),
-      geared < n ? `${formatNumber(n - geared)} without gear` : '',
-    ].filter(Boolean);
-    setText(
-      this.strength,
-      `Going: ${wear.join(', ')}${trained ? `; ${formatNumber(trained)} trained` : ''}. ${strengthWords(s, { n, gear, trained }, { one: 'Each one', best: 'The best of them' })}`,
-    );
+    setText(this.strength, goingWords(s, n));
   }
 
   /** The garnish switch, once Jewelled feasts is done. */
@@ -217,39 +200,6 @@ export class DragonView {
     if (this.season.value !== s.dragon.seasoning && document.activeElement !== this.season) this.season.value = s.dragon.seasoning;
   }
 
-  private lastRaid(now: number) {
-    const r = this.getState().dragon.lastRaid;
-    setHidden(this.last, !r);
-    if (!r) return;
-    const place = r.place ?? targetDef(r.target)?.name ?? 'somewhere';
-    const ago = Math.max(0, now - r.at) / 1000;
-    const head = `Last raid: ${r.won ? 'won' : 'lost'}`;
-    const where = `${place}, ${ago < 60 ? 'just now' : `${formatHours(ago)} ago`}`;
-    const lines = [r.won ? `Brought home ${r.loot}.` : 'Brought home nothing.'];
-    if (r.hurt) lines.push('The dragon was hurt.');
-    if (r.damaged) lines.push(`${r.damaged} set${r.damaged === 1 ? '' : 's'} of gear came home needing mending.`);
-    if (r.lost) lines.push(`${r.lost} of ${r.sent} kobold${r.sent === 1 ? '' : 's'} died.`);
-    // built from elements and textContent: the loot and place come from the save, which may have been shared
-    const key = [head, where, ...lines].join('\n');
-    if (this.last.dataset.text === key) return;
-    this.last.dataset.text = key;
-    const top = document.createElement('div');
-    const b = document.createElement('b');
-    b.textContent = head;
-    const span = document.createElement('span');
-    span.className = 'desc';
-    span.textContent = where;
-    top.append(b, ' ', span);
-    this.last.replaceChildren(
-      top,
-      ...lines.map((l) => {
-        const div = document.createElement('div');
-        div.textContent = l;
-        return div;
-      }),
-    );
-  }
-
   private row(t: TargetDef): HTMLElement {
     const li = html(
       `<li><div class="row-main"><div><b></b></div><div class="desc loot"></div><div class="sub odds"></div></div><button type="button" class="small go">Raid</button></li>`,
@@ -276,19 +226,10 @@ export class DragonView {
       .join(', ');
     setText(
       li.querySelector('.loot')!,
-      t.guarded
-        ? `Snooped out in ${terrorName(t.guarded.terror)}. ${guardedHolds(t.guarded)}. ${formatHours(tripHours(s, t) * 3600)} there and back.`
-        : `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
+      `${loot}${dust ? `, and ${dust} dust for ${A.winPinches * A.setsPerPinch} sets` : ''}.${t.id === A.mithrilFrom && !recipeKnown(s, 'mithril') ? ' Beating it teaches the kobolds to make mithril.' : ''} ${formatHours(tripHours(s, t) * 3600)} there and back; ${formatHours(rebuildHours(s, t) * 3600)} to rebuild after.${w ? ` Beaten ${w} time${w === 1 ? '' : 's'} this run: richer and better guarded each time.` : ''}`,
     );
     const def = targetPower(s, t);
-    const losses = this.n
-      ? o.lossHigh === 0
-        ? ' Likely nobody lost.'
-        : ` Likely ${o.lossLow === o.lossHigh ? o.lossLow : `${o.lossLow} to ${o.lossHigh}`} of ${this.n} lost.`
-      : '';
     const hurt = o.worst === 'rout' ? ' If it goes badly the dragon will be hurt.' : '';
-    const likely =
-      o.worst === o.best ? ` Likely ${resultWords(o.worst)}.` : ` Likely anywhere from ${resultWords(o.worst)} to ${resultWords(o.best)}.`;
     const W = TUNING.combat.weight;
     const L = targetLoot(s, t);
     const DP = TUNING.depths;
@@ -307,24 +248,10 @@ export class DragonView {
       li.querySelector('.odds')!,
       blocked && !blocked.startsWith('The dragon')
         ? `Defences: ${formatNumber(def)}. ${blocked}`
-        : `${split} ${winText(o.chance)}${likely}${losses}${hurt}${carry}`,
+        : `${split} ${oddsWords(o, this.n)}${hurt}${carry}`,
     );
     setDisabled(li.querySelector('.go')!, !!blocked);
   }
-}
-
-/** The gear there is for a raid: "81 sets ready (21 adamantite, 60 iron), the best worn first; 12 being mended; the Watch keeps 5". */
-function gearWords(s: GameState): string {
-  const spare = spareForRaid(s);
-  const n = countGear(spare.gear);
-  const mend = toMend(s);
-  return [
-    `${formatNumber(n)} set${n === 1 ? '' : 's'} ready${n > spare.gear.iron ? ` (${gearList(spare.gear)}), the best worn first` : ''}`,
-    mend ? `${formatNumber(mend)} being mended` : '',
-    spare.kept ? `the Watch keeps ${formatNumber(spare.kept)} more` : '',
-  ]
-    .filter(Boolean)
-    .join('; ');
 }
 
 const LOOT_WORDS: Record<string, string> = {
@@ -334,11 +261,3 @@ const LOOT_WORDS: Record<string, string> = {
   eggs: "kobold eggs (they hatch once there's a bed)",
   arms: 'sets of giant-forged arms (as good as adamantite)',
 };
-
-/** "62% to win", never rounding a slim chance to 0% or a near-sure one to 100%. */
-function winText(chance: number): string {
-  if (chance <= 0) return 'No chance to win.';
-  if (chance >= 1) return 'A sure win.';
-  const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
-  return `${pct}% to win.`;
-}

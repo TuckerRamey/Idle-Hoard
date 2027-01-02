@@ -86,7 +86,7 @@ const changed = () => {
 };
 const hud = new Hud(getState);
 const roomsView = new RoomsView(getState, changed);
-const expeditionsView = new ExpeditionsView(getState, changed, () => tabs.choose('dragon'));
+const expeditionsView = new ExpeditionsView(getState, changed);
 const coloniesView = new ColoniesView(getState, changed);
 const dragonView = new DragonView(getState, changed);
 const researchView = new ResearchView(getState, changed);

@@ -5,16 +5,21 @@ import { hoardPaces, rawHoardValue } from '../src/game/economy';
 import { exploreStep, findSize, pointsForNext } from '../src/game/expeditions';
 import { ARTIFACTS, artifactWorth, ruinPoints, takeGuarded } from '../src/game/guarded';
 import { newRun } from '../src/game/legacy';
-import { raidBlocked, raidReturn, raidTarget, sendRaid } from '../src/game/raids';
+import { raidOdds, raidPower, raidsOpen, sendRaid } from '../src/game/raids';
+import { population } from '../src/game/rooms';
+import { sendTerrorRaid, terrorRaidBlocked, terrorRaidStep, terrorTarget, terrorTripHours } from '../src/game/terror-raids';
 import { deserialize, serialize } from '../src/game/save';
 import { guardedTarget, guardedTargets, guardPower, snoop } from '../src/game/snoop';
 import { type GameState, type Guarded, rng } from '../src/game/state';
+import { advanceTo } from '../src/game/tick';
 import { terrorNow, terrorSize } from '../src/game/terrors';
 import { TUNING } from '../src/game/tuning';
 import { H, T0, game, hatched, finishLayer } from './helpers';
 
-function withPlace(kind: Guarded['kind'], terror = 1, size = 400): GameState {
-  const s = hatched(game(), size);
+/** A guarded place, and 2,000 idle kobolds. The dragon is still an egg: it has no part in this. */
+function withPlace(kind: Guarded['kind'], terror = 1): GameState {
+  const s = game();
+  s.idle = 2_000;
   s.explore.guarded = [{ id: 50, kind, terror, ...(kind === 'vein' ? { seam: 'silver-seam' } : {}) }];
   s.nextDiscoveryId = 51;
   return s;
@@ -22,8 +27,8 @@ function withPlace(kind: Guarded['kind'], terror = 1, size = 400): GameState {
 
 /** Raid it, with a roll of 0: the best luck. */
 function raid(s: GameState, roll = 0) {
-  expect(sendRaid(s, 'guarded:50', 0, T0)).toBe(true);
-  return raidReturn(s, T0 + 10 * H, () => roll);
+  expect(sendTerrorRaid(s, 'guarded:50', s.idle, T0)).toBe(true);
+  return terrorRaidStep(s, T0 + 10 * H, () => roll);
 }
 
 describe('snooping', () => {
@@ -58,8 +63,8 @@ describe('snooping', () => {
   });
 
   it('guards are ×1.8 stronger a terror out, and every place has a name and fears', () => {
-    expect(guardPower(1)).toBe(150);
-    expect(guardPower(4)).toBe(Math.round(150 * 1.8 ** 3));
+    expect(guardPower(1)).toBe(40);
+    expect(guardPower(4)).toBe(Math.round(40 * 1.8 ** 3));
     const names = new Set<string>();
     for (let terror = 1; terror <= 9; terror++)
       for (const kind of ['ruin', 'vault', 'vein'] as const) {
@@ -93,20 +98,68 @@ describe('taking a guarded place', () => {
     expect(rawHoardValue(s) - worth).toBe(artifactWorth(3));
     expect(hoardPaces(s) - paces).toBeCloseTo(1 / TUNING.hoardSpace.gemsPerPace, 9);
     expect(s.explore.guarded).toEqual([]);
-    expect(raidTarget(s, 'guarded:50')).toBeUndefined();
-    expect(s.dragon.lastRaid?.place).toBe('The sealed tomb');
+    expect(terrorTarget(s, 'guarded:50')).toBeUndefined();
+    expect(s.explore.lastRaid?.place).toBe('The sealed tomb');
     expect(s.legacy.beaten).not.toContain('guarded:50');
-    expect(s.dragon.cooldowns['guarded:50']).toBeUndefined();
+    // the dragon had no part in it
+    expect(s.dragon.raided).toEqual({});
+    expect(s.dragon.lastRaid).toBeNull();
+    expect(raidsOpen(s)).toBe(false);
   });
 
   it('losing leaves it there to try again later', () => {
-    const s = withPlace('vault', 9, 60);
+    const s = withPlace('vault', 9);
     const r = raid(s, 0.99);
-    expect(s.dragon.lastRaid?.won).toBe(false);
+    expect(s.explore.lastRaid?.won).toBe(false);
     expect(r.lines.join(' ')).toContain('went badly');
     expect(s.artifacts).toEqual([]);
+    expect(s.explore.guarded).toHaveLength(1);
+    expect(terrorRaidBlocked(s)).toBeNull();
+  });
+
+  it('only the kobolds count, whatever the dragon is or is doing', () => {
+    const s = hatched(withPlace('vein'), 400);
     const t = guardedTargets(s)[0]!;
-    expect(raidBlocked(s, t, s.dragon.restUntil + 1000 * H)).toBeNull();
+    expect(raidOdds(s, t, 30).power).toBe(raidPower(s, 30) - raidPower(s, 0));
+    expect(raidOdds(s, t, 50).chance).toBe(1);
+    expect(raidOdds(s, t, 30).chance).toBe(0);
+    expect(terrorTripHours(s, t)).toBe(TUNING.guarded.hours);
+    // it can't be sent there, and a band goes while it is out
+    expect(sendRaid(s, 'guarded:50', 50, T0)).toBe(false);
+    expect(sendRaid(s, 'farmstead', 10, T0)).toBe(true);
+    expect(sendTerrorRaid(s, 'guarded:50', 0, T0)).toBe(false);
+    expect(sendTerrorRaid(s, 'guarded:50', 50, T0)).toBe(true);
+    expect(s.craft.band).toBe(60);
+    expect([s.idle, population(s)]).toEqual([1_940, 2_000]);
+    // one band at a time
+    expect(sendTerrorRaid(s, 'guarded:50', 50, T0)).toBe(false);
+  });
+
+  it('the band comes home by itself, before the egg has hatched', () => {
+    const s = withPlace('ruin');
+    sendTerrorRaid(s, 'guarded:50', 2_000, T0);
+    expect(terrorRaidStep(s, T0 + H, () => 0).lines).toEqual([]);
+    expect(s.explore.raid).not.toBeNull();
+    const r = advanceTo(s, T0 + 2 * H);
+    expect(s.explore.raid).toBeNull();
+    expect(s.explore.lastRaid?.won).toBe(true);
+    expect(r.events.join(' ')).toContain('the kobolds came back from the den with the light on');
+  });
+
+  it("a dragon's raid on a guarded place in an older save comes home as the kobolds' own", () => {
+    const s = hatched(withPlace('vault'), 100);
+    sendTerrorRaid(s, 'guarded:50', 60, T0);
+    const raw = JSON.parse(serialize(s, T0)) as { state: GameState };
+    raw.state.dragon.raid = raw.state.explore.raid;
+    raw.state.dragon.lastRaid = { target: 'guarded:9', place: 'x', at: T0, won: false, loot: '', hurt: true, sent: 1, lost: 1 };
+    delete (raw.state.explore as Partial<GameState['explore']>).raid;
+    delete (raw.state.explore as Partial<GameState['explore']>).lastRaid;
+    const back = deserialize(JSON.stringify(raw), T0);
+    expect([back.dragon.raid, back.dragon.lastRaid]).toEqual([null, null]);
+    expect(back.explore.lastRaid?.place).toBe('x');
+    expect(population(back)).toBe(population(s));
+    terrorRaidStep(back, T0 + 10 * H, () => 0);
+    expect(back.artifacts).toHaveLength(1);
   });
 
   it('no artifact twice, and a vault with none left holds a vein', () => {
@@ -142,11 +195,11 @@ describe('taking a guarded place', () => {
     const s = withPlace('vault', 2);
     s.explore.secrets = { terror: 1, left: 1, found: 1, kind: 'vault' };
     s.artifacts = [{ name: 'a crystal foot', worth: 20_000, foundAt: T0 }];
-    sendRaid(s, 'guarded:50', 0, T0);
+    sendTerrorRaid(s, 'guarded:50', 100, T0);
     const back = deserialize(serialize(s, T0), T0);
     expect(back.explore).toEqual(s.explore);
     expect(back.artifacts).toEqual(s.artifacts);
-    raidReturn(back, T0 + 10 * H, () => 0);
+    terrorRaidStep(back, T0 + 10 * H, () => 0);
     expect(back.artifacts).toHaveLength(2);
   });
 
@@ -171,7 +224,7 @@ describe('taking a guarded place', () => {
     s.legacy.depth = 1;
     finishLayer(s);
     // raiding out there from the Depths is fine, since that's where they were found
-    expect(raidBlocked(s, guardedTargets(s)[0]!, T0)).toBeNull();
+    expect(terrorRaidBlocked(s)).toBeNull();
     expect(moveDown(s, T0).length).toBeGreaterThan(0);
     expect(s.explore.guarded).toEqual([]);
     expect(s.artifacts).toHaveLength(1);

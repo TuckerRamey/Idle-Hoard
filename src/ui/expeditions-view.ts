@@ -8,7 +8,10 @@ import { roomOutput, food, lairFree } from '../game/economy';
 import { TUNING } from '../game/tuning';
 import { assignDiscovery, danger, dangerLabel, mineRate, pointsForNext } from '../game/expeditions';
 import { guardedHolds } from '../game/guarded';
-import { raidPower, raidsOpen } from '../game/raids';
+import { bandPower, raidOdds } from '../game/raids';
+import { sendTerrorRaid, terrorRaidBlocked, terrorTripHours } from '../game/terror-raids';
+import { gameNow } from '../game/clock';
+import { gearWords, goingWords, lastRaidBox, oddsWords } from './raid-words';
 import { guardedTargets } from '../game/snoop';
 import { terrorNow } from '../game/terrors';
 import { formatHours } from '../game/format-time';
@@ -19,6 +22,8 @@ import { depthOf } from '../game/state';
 import { formatNumber } from './format';
 import { stepPicker, stepSize } from './step';
 
+const lowerFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+
 export class ExpeditionsView {
   private terrorTitle = $('#terror-title');
   private terrorBar = $('#terror-bar');
@@ -27,6 +32,13 @@ export class ExpeditionsView {
   private secretsBox = $('#secrets-box');
   private secretsLine = $('#secrets-line');
   private secrets = $('#secrets');
+  private bandRow = $('#band-row');
+  private bandN = $('#band-n');
+  private bandOut = $('#band-out');
+  private bandStrength = $('#band-strength');
+  private bandLast = $('#band-last');
+  /** Kobolds picked to go to the next secret. */
+  private band = 0;
   private list = $('#discoveries');
   private empty = $('#disc-empty');
   private broughtBox = $('#brought-box');
@@ -40,9 +52,13 @@ export class ExpeditionsView {
   constructor(
     private getState: () => GameState,
     private onChange: () => void,
-    private toRaids: () => void,
   ) {
     stepPicker($('#disc-step'));
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-band]'))
+      b.addEventListener('click', () => {
+        this.band = Math.max(0, Math.min(this.getState().idle, this.band + Number(b.dataset.band)));
+        this.update();
+      });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-founders]'))
       b.addEventListener('click', () => {
         if (setFounders(this.getState(), Number(b.dataset.founders))) this.onChange();
@@ -85,38 +101,72 @@ export class ExpeditionsView {
     );
   }
 
-  /** Guarded places waiting to be raided, each with what it holds and how strong its guards are. */
+  /** Guarded places for the kobolds to raid on their own: who goes, the band that's out, how the last one went, and each place's odds. */
   private showSecrets(s: GameState) {
     const list = guardedTargets(s);
-    const here = s.explore.secrets;
-    const n = here && here.terror === terrorNow(s).n ? here.found : 0;
-    setHidden(this.secretsBox, !list.length);
+    const ex = s.explore;
+    const now = gameNow(s);
+    const here = ex.secrets;
+    const found = here && here.terror === terrorNow(s).n ? here.found : 0;
+    setHidden(this.secretsBox, !list.length && !ex.lastRaid);
+    setHidden(this.bandRow, !list.length);
+    this.band = Math.min(this.band, s.idle);
+    setText(this.bandN, String(this.band));
+    const out = ex.raid && list.find((t) => t.id === ex.raid!.target);
     setText(
       this.secretsLine,
-      `${n ? `${n} snooped out in this terror so far. ` : ''}Each is guarded, and the dragon has to take it in a raid${raidsOpen(s) ? '' : `, once it reaches ${TUNING.raidSize} paces`}.`,
+      !list.length
+        ? 'None waiting right now. The explorers are still snooping.'
+        : `${found ? `${found} snooped out in this terror so far. ` : ''}Each is guarded, and can be won once. The dragon doesn't fit down the tunnels, so the kobolds have to handle these themselves. They go from Idle (${formatNumber(s.idle)} idle, ${gearWords(s)}), whatever the dragon is doing.`,
     );
+    setHidden(this.bandOut, !ex.raid);
+    if (ex.raid)
+      setText(
+        this.bandOut,
+        `${formatNumber(ex.raid.sent)} kobold${ex.raid.sent === 1 ? ' is' : 's are'} out at ${out ? lowerFirst(out.name) : 'a secret'}, back in ${formatHours((ex.raid.until - now) / 1000)}.`,
+      );
+    setHidden(this.bandStrength, !list.length || !this.band);
+    if (list.length && this.band) setText(this.bandStrength, goingWords(s, this.band));
+    lastRaidBox(this.bandLast, ex.lastRaid, now);
+    const blocked = terrorRaidBlocked(s);
     syncList(
       this.secrets,
       list,
       (t) => t.id,
       (t) => this.secretRow(t),
       (el, t) => {
-        setText(el.querySelector('.desc')!, `${guardedHolds(t.guarded!)}.`);
+        setText(
+          el.querySelector('.desc')!,
+          `Terror ${t.guarded!.terror}. ${guardedHolds(t.guarded!)}. ${formatHours(terrorTripHours(s, t) * 3600)} there and back.`,
+        );
+        const o = raidOdds(s, t, this.band);
         setText(
           el.querySelector('.sub')!,
-          `Guards: ${formatNumber(t.power)}. ${s.dragon.raid?.target === t.id ? 'The dragon is there now.' : `The dragon and every idle kobold: ${formatNumber(raidPower(s, s.idle))}.`}`,
+          ex.raid?.target === t.id
+            ? `Guards: ${formatNumber(t.power)}. The band is there now.`
+            : blocked
+              ? `Guards: ${formatNumber(t.power)}. ${blocked}`
+              : this.band
+                ? `Guards: ${formatNumber(t.power)} vs ${formatNumber(o.power)}. ${oddsWords(o, this.band)}`
+                : `Guards: ${formatNumber(t.power)}. Every idle kobold together: ${formatNumber(bandPower(s, s.idle))}.`,
         );
-        setHidden(el.querySelector('.go')!, !raidsOpen(s));
+        setDisabled(el.querySelector('.go')!, !!blocked || !this.band);
       },
     );
   }
 
   private secretRow(t: TargetDef): HTMLElement {
     const li = html(
-      `<li><div class="row-main"><div><b></b></div><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Plan raid</button></li>`,
+      `<li><div class="row-main"><div><b></b></div><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Raid</button></li>`,
     );
     li.querySelector('b')!.textContent = t.name;
-    li.querySelector('.go')!.addEventListener('click', () => this.toRaids());
+    li.querySelector('.go')!.addEventListener('click', () => {
+      const s = this.getState();
+      if (sendTerrorRaid(s, t.id, this.band, gameNow(s))) {
+        this.band = 0;
+        this.onChange();
+      }
+    });
     return li;
   }
 

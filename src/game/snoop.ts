@@ -1,8 +1,8 @@
 // Snooping: every terror hides one or two secrets besides its finds, places
 // with something in them worth fighting for and something living there that
 // agrees. They turn up while the terror is explored, cost no exploring and
-// don't count toward it. The dragon takes them in a raid like any other
-// (raids.ts), once each; what winning gives is in guarded.ts.
+// don't count toward it. The dragon doesn't fit down there, so the kobolds take
+// them in raids of their own (terror-raids.ts), once each; what winning gives is in guarded.ts.
 
 import { pick } from './dice';
 import type { DiscoveryKind, TargetDef } from './data';
@@ -117,7 +117,7 @@ export function snoop(state: GameState, n: number, toGo: number, kinds: Discover
   if (kind === 'vein') g.seam = pickSeam(seams, n, rand).id;
   state.explore.guarded.push(g);
   const t = guardedTarget(g);
-  return `The explorers were snooping in ${terrorName(n)} and found a secret: ${t.name.charAt(0).toLowerCase() + t.name.slice(1)}. Something is guarding it, so they snooped back out again. The dragon could take it in a raid.`;
+  return `The explorers were snooping in ${terrorName(n)} and found a secret: ${t.name.charAt(0).toLowerCase() + t.name.slice(1)}. Something is guarding it, so they snooped back out again. The dragon won't fit down there, so the kobolds will have to take it themselves.`;
 }
 
 function pickSeam(seams: DiscoveryKind[], n: number, rand: () => number): DiscoveryKind {

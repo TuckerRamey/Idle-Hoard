@@ -1,4 +1,4 @@
-// What the dragon and its kobolds bring home from a guarded place (snoop.ts):
+// What the kobolds bring home from a guarded place (snoop.ts):
 // ruins hold pages and research, vaults an artifact for the hoard, and rich
 // veins a seam to send kobolds to.
 

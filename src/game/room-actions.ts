@@ -32,7 +32,7 @@ import {
 import { fullName, roomOpen } from './named';
 import { siteDef } from './sites';
 import { shuffleSnails } from './snails';
-import type { GameState } from './state';
+import { type GameState, raidersOut } from './state';
 import { HOUR, TUNING } from './tuning';
 import { aRoom, bareRoom } from './words';
 
@@ -221,6 +221,6 @@ export function roomsStep(state: GameState, h: number, f: number, at: number, ke
     }
   }
   // the training pit: never more trained than there are kobolds at home
-  state.trained = Math.min(state.trained + trainRate(state) * f * h, Math.max(0, population(state) - (state.dragon.raid?.sent ?? 0)));
+  state.trained = Math.min(state.trained + trainRate(state) * f * h, Math.max(0, population(state) - raidersOut(state)));
   return out;
 }

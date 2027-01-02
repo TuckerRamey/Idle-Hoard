@@ -304,12 +304,12 @@ export const TUNING = {
   terrorFinds: 4,
   /** How much more (or less) often a kind of find turns up, each terror further out. Kinds not here stay the same. */
   terrorOdds: { 'copper-seam': 0.8, 'platinum-seam': 1.15, 'gem-vein': 1.15 } as Record<string, number>,
-  /** Guarded places: the secrets snooped out in each terror, taken by raids (plans/exploration.md). */
+  /** Guarded places: the secrets snooped out in each terror, taken by the kobolds' own raids, without the dragon (plans/exploration.md). */
   guarded: {
     /** Every terror hides one; this is the chance of a second. */
     second: 0.5,
     /** The guards' strength in the first terror, and how many times stronger a terror further out. */
-    power: 150,
+    power: 40,
     powerRise: 1.8,
     /** Hours there and back in the first terror, and how many more each one out. */
     hours: 1.5,
