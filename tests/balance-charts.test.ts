@@ -1423,6 +1423,24 @@ export function balanceData() {
     items: SHOP.map((x) => [x.name, x.shelf, shopPrice(x) / TUNING.shop.perTier, shopPrice(x)]),
     C: L.cesrium,
     perTier: TUNING.shop.perTier,
+    // kobold traits: level n is open after n layers first finished; price and effect by level, all in one trait
+    traits: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((n) => {
+      const TR = TUNING.traits;
+      let total = 0;
+      for (let i = 0; i < n; i++) total += Math.round(TR.price * TR.rise ** i);
+      const x = (v: number) => '×' + v.toFixed(2);
+      return [
+        n,
+        Math.round(TR.price * TR.rise ** (n - 1)),
+        total,
+        x(Math.max(1 - TR.cap, TR.scalesDeaths ** n)),
+        `+${Math.round(TR.eyesExplore * n * 100)}%, light ${x(Math.max(1 - TR.cap, TR.eyesLight ** n))}`,
+        `${x(TR.clawsMight ** n)}, dig +${Math.round(TR.clawsDig * n * 100)}%`,
+        `+${Math.round(TR.backsCarry * n * 100)}%`,
+        x(TUNING.depths.relicMight ** n * TR.clawsMight ** n),
+        x(1.1 ** n),
+      ];
+    }),
   };
   const kogoat = {
     share: K.takeShare,

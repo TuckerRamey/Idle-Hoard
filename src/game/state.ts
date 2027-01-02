@@ -399,6 +399,8 @@ export interface Keepsakes {
  * the Chieftain's legacy, and the Line of past runs. The per-run counters at
  * the bottom start over with each run.
  */
+export type TraitId = 'scales' | 'eyes' | 'claws' | 'backs';
+
 export interface Legacy {
   /** 1 for the first warren. */
   run: number;
@@ -424,6 +426,12 @@ export interface Legacy {
   /** The shop of ages: items earned (they show on their shelf) and items bought (kept for good). */
   shopEarned: string[];
   shopBought: string[];
+  /** Kobold trait levels bought (lasting; in effect from the next warren). */
+  traits: Partial<Record<TraitId, number>>;
+  /** Trait levels in effect for this warren. */
+  traitsNow: Partial<Record<TraitId, number>>;
+  /** Free trait levels given to old saves (one a depth finished before traits). */
+  traitGift: number;
   // ---- this run ----
   peakKobolds: number;
   /** The biggest the hoard got this run (worth before shine): the run's cesrium comes from it. */
@@ -516,6 +524,9 @@ export function newLegacy(): Legacy {
     snails: newSnailLegacy(),
     shopEarned: [],
     shopBought: [],
+    traits: {},
+    traitsNow: {},
+    traitGift: 0,
     peakKobolds: 0,
     peakHoard: 0,
     founders: 0,

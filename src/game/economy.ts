@@ -2,6 +2,7 @@
 // digging and kobolds arriving. Pure functions over GameState. Who is in
 // which room is in rooms.ts; time passing (the tick) is in tick.ts.
 
+import { clawsDig, eyesExplore } from './traits';
 import { colonyIncome } from './colonies';
 import { GEMS, kindOf, type ResourceId, RESOURCES, roomDef } from './data';
 import { depthEat } from './depths';
@@ -169,7 +170,7 @@ export function roomMult(state: GameState, id: string, now = state.lastTick): nu
   if (target) m *= mult(state, 'mult', target) * siteRes(state, target);
   if (room === 'lab') m *= notebookResearch(state) * (1 + archiveBoost(state)) * (1 + adaptBonus(state, 'rune-marked'));
   if (room === 'fields') m *= keepsakeMult(state, 'greens') * (hasTrueForm(state, 'moss') ? TUNING.trueForms.mossGreens : 1);
-  if (room === 'expedition') m *= keepsakeMult(state, 'explore');
+  if (room === 'expedition') m *= keepsakeMult(state, 'explore') * eyesExplore(state);
   if (room === 'shrine' && hasForm(state, 'silver')) m *= TUNING.forms.silverRefine;
   if (room === 'shrine') m *= 1 + giftBonus(state, 'gold-hungry');
   // the Depths: light, and Moss terraces only where it's lit
@@ -405,7 +406,8 @@ export function digRate(state: GameState, room: string): number {
     (1 + TUNING.perk.tunneler * perkCount(state, room, 'tunneler')) *
     chiefBonus(state, 'hard-taskmaster', TUNING.chiefPerk.hardTaskmaster) *
     (siteIs(state, 'fire-vent') ? TUNING.sites.ventDig : 1) *
-    (adaptBonus(state, 'lava-blooded') || 1)
+    (adaptBonus(state, 'lava-blooded') || 1) *
+    clawsDig(state)
   );
 }
 

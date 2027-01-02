@@ -127,6 +127,9 @@ code{font-size:13px}
   <div class="tbl"><table id="t-boosts"><thead><tr><th class="l">The Chieftain's boosts</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th><th>Most ranks</th></tr></thead><tbody></tbody></table></div>
   <div class="tbl"><table id="t-shop"><thead><tr><th class="l">From the ages</th><th class="l">Shelf</th><th>Tier in the tree</th><th>Cesrium</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="n-shop"></p>
+  <h2>Kobold traits, by level</h2>
+  <div class="tbl"><table id="t-traits"><thead><tr><th>Level (layers first finished)</th><th>Price of that level</th><th>Cesrium, all levels</th><th>Scales: deaths</th><th>Eyes: finds, light</th><th>Claws: might, dig</th><th>Strong backs: carry</th><th>Relics × claws, all in claws</th><th>Old relics (×1.1 each)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Each layer of the Depths finished for the first time ever opens one trait level, spent on any trait. Each column shows all the levels put into that one trait. Deaths and light needed are never cut by more than 75% in all. Relics now give ×1.05 might each, so a player who puts every level into claws ends above the old ×1.1 relics; one who puts none there ends below it.</p>
 </section>
 
 <section>
@@ -411,7 +414,7 @@ legend('lg-workshop',D.workshop.sets.map(s=>s.label));
 D.workshop.rows.forEach(r=>{const tr=document.createElement('tr');[r.name,r.hours,r.mend,r.iron,r.wood,r.ironHour,r.fight].forEach((v,i)=>{const td=document.createElement("td");if(!i)td.className="l";td.textContent=v;tr.append(td)});document.querySelector('#t-workshop tbody').append(tr)});
 D.workshop.mending.forEach(r=>{const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');if(!i)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-mending tbody').append(tr)});
 document.getElementById('n-workshop').textContent='With enough iron and wood, before food. An elder with no tricks and a full dwarf forge make a crew '+D.workshop.led+' times as fast. The makers leave '+Math.round(D.workshop.reserve*100)+'% of the iron store alone unless told otherwise. On Auto they keep '+D.workshop.autoKits+' kits, and a set for each guard plus the biggest band sent raiding (at least '+D.workshop.autoGear+').';
-fill('t-cesrium',D.shop.cesrium,[]);fill('t-boosts',D.shop.boosts,[0]);fill('t-shop',D.shop.items,[0,1]);
+fill('t-cesrium',D.shop.cesrium,[]);fill('t-boosts',D.shop.boosts,[0]);fill('t-shop',D.shop.items,[0,1]);fill('t-traits',D.shop.traits||[],[]);
 document.getElementById('n-shop').textContent='A run\'s cesrium is '+D.shop.C.scale+' × (its biggest hoard, worth before shine, ÷ '+n0(D.shop.C.per)+') to the power '+(+D.shop.C.power.toFixed(3))+', so each tenfold of hoard brings about '+(10**D.shop.C.power).toFixed(2)+' times as much. Milestones and challenges add their own the first time, and the Depths multiply it. Research from the ages costs '+D.shop.perTier+' cesrium a tier of where it sits in the main tree.';
 legend('lg-kogoat',D.kogoat.sets.map(s=>s.label));
 D.kogoat.rows.forEach(r=>{const tr=document.createElement('tr'),gem=r.kind==='gems';[r.kind[0].toUpperCase()+r.kind.slice(1),n0(r.need)+(gem?' worth':''),n0(r.come)+(gem?' worth':''),fmt(r.worth),r.shamanHours?n0(r.shamanHours):'-',r.places.map(p=>p.name+' ×'+p.wins).join(', ')].forEach((v,i)=>{const td=document.createElement('td');if(!i||i===5)td.className='l';td.textContent=v;tr.append(td)});document.querySelector('#t-kogoat tbody').append(tr)});

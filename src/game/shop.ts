@@ -6,7 +6,8 @@
 
 import { spendablePoints } from './legacy';
 import { researchDef, tierOf } from './research';
-import type { GameState } from './state';
+import type { GameState, TraitId } from './state';
+import { traitPrice, traitsOpen } from './traits';
 import { TUNING } from './tuning';
 
 export type ShelfId = 'depths' | 'dragons' | 'cataclysm';
@@ -91,4 +92,14 @@ export function shopStep(state: GameState): void {
 /** Shelves with something on them (earned or not): a shelf shows once anything on it can be earned. */
 export function shelvesShown(): ShelfId[] {
   return SHELVES.map((s) => s.id).filter((id) => SHOP.some((x) => x.shelf === id));
+}
+
+/** Buy a level of a kobold trait (B3), if a level is open. */
+export function buyTrait(state: GameState, id: TraitId): boolean {
+  if (traitsOpen(state) <= 0) return false;
+  const c = traitPrice(state);
+  if (spendablePoints(state) < c - 1e-9) return false;
+  state.legacy.points -= c;
+  state.legacy.traits[id] = (state.legacy.traits[id] ?? 0) + 1;
+  return true;
 }

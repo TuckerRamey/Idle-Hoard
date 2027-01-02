@@ -615,6 +615,19 @@ export const TUNING = {
 
   /** The shop of ages: research bought for every warren costs this much cesrium a tier of where it sits in the tree (T, 1 Jan: price by tier). */
   shop: { perTier: 5 },
+  /** Kobold traits (B3): each layer first finished ever opens a level; price × rise a level paid for. */
+  traits: {
+    price: 20,
+    rise: 1.5,
+    scalesDeaths: 0.92,
+    eyesExplore: 0.1,
+    eyesLight: 0.9,
+    clawsMight: 1.05,
+    clawsDig: 0.05,
+    backsCarry: 0.25,
+    /** No mix cuts deaths or light needed by more than this. */
+    cap: 0.75,
+  },
 
   // ---------- keepsakes: special oddities that come along to the next warren ----------
   keepsakes: {
@@ -752,7 +765,7 @@ export const TUNING = {
     seamsSize: 0.25,
     seamsSpeed: 0.1,
     /** Each depth finished for the first time ever is a relic: every line's kobolds ×this in a fight. */
-    relicMight: 1.1,
+    relicMight: 1.05,
     /** The relic for finishing this depth (or any deeper one) teaches adamantite. */
     adamantiteDepth: 2,
     /** Depths in a band. */

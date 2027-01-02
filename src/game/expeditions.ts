@@ -5,6 +5,7 @@
 // Every find is its own place (finds stopped merging on 9 Dec); wood and
 // stone finds are supply caches, carried home at once.
 
+import { cutDeaths } from './traits';
 import { rollSite } from './colonies';
 import { perkCount } from './perks';
 import { DISCOVERY_KINDS, GEMS, discoveryKind, type DiscoveryKind, type ResourceId } from './data';
@@ -46,7 +47,7 @@ export function findSize(state: GameState, terror = terrorNow(state).n): number 
 
 /** A discovery's danger right now, with research. Deaths per kobold-hour. */
 export function danger(state: GameState, d: Discovery): number {
-  return d.danger * mult(state, 'danger') * keepsakeMult(state, 'danger') * siteDanger(state, d.kind);
+  return d.danger * cutDeaths(state, mult(state, 'danger') * keepsakeMult(state, 'danger')) * siteDanger(state, d.kind);
 }
 
 /** "Low", "Risky"... for a danger, with how many kobold-hours per death. */

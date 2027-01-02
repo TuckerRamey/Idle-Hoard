@@ -43,7 +43,8 @@ import type { MetalId } from '../game/data';
 import { aOrAn } from '../game/words';
 import { gameNow } from '../game/clock';
 import { shine } from '../game/economy';
-import { buyShopItem, SHELVES, SHOP, shelvesShown, shopEarned, shopOwned, shopPrice } from '../game/shop';
+import { buyShopItem, buyTrait, SHELVES, SHOP, shelvesShown, shopEarned, shopOwned, shopPrice } from '../game/shop';
+import { TRAITS, traitLevel, traitPrice, traitsOpen } from '../game/traits';
 import { deepestTier, KEYS, keysHeld } from '../game/research';
 import {
   BOOSTS,
@@ -715,6 +716,17 @@ export class LineageView {
           });
           ul.append(li);
         }
+        if (id === 'depths')
+          for (const t of TRAITS) {
+            const li = html(
+              '<li><div class="row-main"><b></b><div class="desc"></div><div class="sub"></div></div><button type="button" class="small go">Buy a level</button></li>',
+            );
+            li.dataset.trait = t.id;
+            li.querySelector('.go')!.addEventListener('click', () => {
+              if (buyTrait(this.getState(), t.id)) this.onChange();
+            });
+            ul.append(li);
+          }
         this.shelves.append(sec);
       }
     }
@@ -730,6 +742,23 @@ export class LineageView {
       const go = li.querySelector('.go') as HTMLButtonElement;
       setHidden(go, owned || !earned);
       setDisabled(go, spend < cost);
+    }
+    const open = traitsOpen(s);
+    const price = traitPrice(s);
+    for (const t of TRAITS) {
+      const li = this.shelves.querySelector<HTMLElement>(`[data-trait="${t.id}"]`);
+      if (!li) continue;
+      const now = traitLevel(s, t.id);
+      const bought = s.legacy.traits[t.id] ?? 0;
+      setText(li.querySelector('b')!, `${t.name}${now ? `, level ${now}` : ''}`);
+      setText(li.querySelector('.desc')!, `A kobold trait. ${t.text}`);
+      setText(
+        li.querySelector('.sub')!,
+        `${bought > now ? `Level ${bought} from the next warren. ` : ''}${open ? `${open} level${open === 1 ? '' : 's'} open to buy, ${price ? `${formatNumber(price)} cesrium` : 'free'} for the next.` : 'Finish a new layer of the Depths to open another level.'}`,
+      );
+      const go = li.querySelector('.go') as HTMLButtonElement;
+      setHidden(go, !open);
+      setDisabled(go, spend < price);
     }
   }
 

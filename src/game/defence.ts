@@ -5,6 +5,7 @@
 // line's hardiness, through the same raid boosts. The fight uses the same
 // margin scale as raids: luck of ±combat.luck, and close fights cost more.
 
+import { cutDeaths } from './traits';
 import { GEMS, TARGETS, type ResourceId } from './data';
 import { hoardValue } from './economy';
 import { pickCause, recordDeath } from './fears';
@@ -128,7 +129,7 @@ export function defendHome(
   const q = rand();
   const won = q < winChance(ratio);
   const margin = ratio * (1 + C.luck - q * 2 * C.luck);
-  const lossK = TUNING.raidLossBase * mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides'));
+  const lossK = TUNING.raidLossBase * cutDeaths(state, mult(state, 'raidLoss') * (1 - giftBonus(state, 'tough-hides')));
   const share = marginLoss(lossK, margin, won);
   const out: DefenceOutcome = {
     won,

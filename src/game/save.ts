@@ -48,6 +48,7 @@ import {
   type LoreFind,
   type RoomState,
   type WorkProgress,
+  type TraitId,
 } from './state';
 import { workDef } from './works';
 
@@ -420,6 +421,15 @@ function normalizeLegacy(v: unknown): Legacy {
       ),
     ],
     shopBought: [...new Set(strs(l.shopBought))],
+    traits: traitLevels(l.traits),
+    traitsNow: traitLevels(l.traitsNow),
+    // saves from before traits: one free level for each depth already finished
+    traitGift:
+      l.traits && typeof l.traits === 'object'
+        ? Math.max(0, Math.floor(num(l.traitGift, 0)))
+        : Array.isArray(l.relics)
+          ? new Set(l.relics).size
+          : 0,
     beaten: strs(l.beaten),
     // older saves: the first three, and every place already beaten or won a milestone at
     found: Array.isArray(l.found)
@@ -988,4 +998,14 @@ export function importSave(text: string, now: number): GameState {
     throw new SaveError('That does not look like an exported save');
   }
   return deserialize(json, now);
+}
+
+function traitLevels(x: unknown): Partial<Record<TraitId, number>> {
+  const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
+  const out: Partial<Record<TraitId, number>> = {};
+  for (const id of ['scales', 'eyes', 'claws', 'backs'] as const) {
+    const n = Math.max(0, Math.floor(num(o[id], 0)));
+    if (n) out[id] = n;
+  }
+  return out;
 }
