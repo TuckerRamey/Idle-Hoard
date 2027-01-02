@@ -211,12 +211,9 @@ export interface RaidState {
   gear: Gear;
   /** How many who went were trained in the pit. */
   trained?: number;
-  /** Fixed when it set out, so what happens matches what was shown. */
-  chance: number;
-  lossShare: number;
-  /** Losses before the margin (share = this ÷ margin²). */
+  /** Losses in an even fight (marginLoss). Fixed when it set out, so what happens matches what was shown. */
   lossK?: number;
-  /** How outmatched it was: their power ÷ ours. */
+  /** How outmatched it was: their power ÷ ours. Fixed when it set out too. */
   odds: number;
 }
 
@@ -269,8 +266,9 @@ export interface LastRaid {
   /** The place's name, when it was a guarded one (it leaves the list once taken). */
   place?: string;
   at: number;
+  /** The place was beaten. If not, the dragon grabbed some loot and ran. */
   won: boolean;
-  /** What came home, as text ("2,000 copper, 3 gems"), or '' after a defeat. */
+  /** What came home, as text ("2,000 copper, 3 gems"), or '' for nothing. */
   loot: string;
   hurt: boolean;
   sent: number;
@@ -639,8 +637,8 @@ export interface GameState {
   oil: number;
   /** Sets of war gear ready to wear. The best are worn first. */
   gear: Gear;
-  /** The Depths: when something next comes up out of the dark, and whether the drums have been heard. */
-  deepRaid: { at: number; warned: boolean };
+  /** The Depths: when something next comes up out of the dark, whether the drums have been heard, and its strength (fixed when they are; 0 before). */
+  deepRaid: { at: number; warned: boolean; strength: number };
   /** Gear damaged in a fight, by grade: it sits out until the makers mend it. `work` is maker-hours into the next mend. */
   mending: { sets: Gear; work: number };
   /** Kobolds the training pit has trained: they fight ×combat.trained as hard. */
@@ -745,7 +743,7 @@ export function newGame(now: number): GameState {
     oil: 0,
     gear: noGear(),
     mending: { sets: noGear(), work: 0 },
-    deepRaid: { at: 0, warned: false },
+    deepRaid: { at: 0, warned: false, strength: 0 },
     trained: 0,
     clutch: false,
     dragon: newDragon(),

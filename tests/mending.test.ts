@@ -9,7 +9,6 @@ import type { GameState } from '../src/game/state';
 import { TUNING } from '../src/game/tuning';
 import { gear, game, H, hatched, T0 } from './helpers';
 
-const C = TUNING.combat;
 const CR = TUNING.craft;
 const farm = TARGETS[0]!;
 
@@ -77,12 +76,12 @@ describe('the Watch keeps its gear', () => {
 });
 
 describe('mending', () => {
-  it('a close fight damages more gear, a lost one more still, never over half', () => {
+  it('a close fight damages more gear, one while outmatched more still, never over half', () => {
     const D = TUNING.gearDamage;
-    expect(damageShare(1, true)).toBeCloseTo(D.base);
-    expect(damageShare(2, true)).toBeCloseTo(D.base / 4);
-    expect(damageShare(0.95, false)).toBeCloseTo(Math.min(D.most, (D.base / 0.95 ** 2) * C.lostFightLoss));
-    expect(damageShare(0.3, false)).toBe(D.most);
+    expect(damageShare(1)).toBeCloseTo(D.base);
+    expect(damageShare(2)).toBeCloseTo(D.base / 4);
+    expect(damageShare(0.9)).toBeCloseTo(D.base / 0.81);
+    expect(damageShare(0.3)).toBe(D.most);
   });
 
   it('a raid sets some gear aside; it still counts as owned but cannot go out again', () => {
@@ -93,12 +92,12 @@ describe('mending', () => {
     sendRaid(s, farm.id, 40, T0);
     // a middling fight
     s.dragon.raid!.odds = 1;
-    s.dragon.raid!.chance = 1;
     const r = raidReturn(s, T0 + H, () => 0.5);
-    const share = damageShare(1, true);
-    expect(s.mending.sets.iron).toBe(Math.floor(40 * share + 0.5));
-    expect(s.gear.iron + s.mending.sets.iron).toBe(40);
-    expect(held(s, 'gear')).toBe(40);
+    // an even fight in gear: 15% of 40 fall with theirs, and 30% of the other 34 sets are damaged
+    expect(r.died).toBe(6);
+    expect(s.mending.sets.iron).toBe(10);
+    expect(s.gear.iron + s.mending.sets.iron).toBe(34);
+    expect(held(s, 'gear')).toBe(34);
     expect(spareForRaid(s).gear.iron).toBe(s.gear.iron);
     expect(s.dragon.lastRaid!.damaged).toBe(s.mending.sets.iron);
     expect(r.lines.join(' ')).toMatch(/sets of gear need mending/);
@@ -110,9 +109,9 @@ describe('mending', () => {
     s.gear.adamantite = 10;
     sendRaid(s, farm.id, 10, T0);
     s.dragon.raid!.odds = 1;
-    s.dragon.raid!.chance = 1;
     raidReturn(s, T0 + H, () => 0.5);
-    expect([toMend(s), s.gear.adamantite]).toEqual([0, 10]);
+    // 15% of 10 is 1.5, and a half rounds down
+    expect([toMend(s), s.gear.adamantite]).toEqual([0, 9]);
   });
 
   it('makers mend first, best grade first, for no iron, even with war gear switched off', () => {
@@ -167,10 +166,7 @@ describe('defending the warren', () => {
     s.trained = 20;
     s.dragon.restUntil = T0 + H;
     const attack = homeDefence(s, T0).total;
-    // an even roll loses the fight, then ordinary dice for who falls
-    let x = 0;
-    const dice = () => (x++ ? (x * 0.618034) % 1 : 0.5);
-    const o = defendHome(s, attack * 1.1, 'the deep', ['the dark'], T0, dice);
+    const o = defendHome(s, attack * 1.1, 'the deep', ['the dark'], T0, () => 0);
     expect(o.won).toBe(false);
     expect(o.guardsLost).toBeGreaterThan(0);
     expect(s.trained).toBeCloseTo(20 - o.guardsLost);

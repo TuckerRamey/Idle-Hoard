@@ -60,8 +60,8 @@ import { onDiscoveries } from '../game/expeditions';
 import { addChronicle, depthOf } from '../game/state';
 import { eggCap } from '../game/eggs';
 import { flooded, litShare, oilMade, oilNeed } from '../game/light';
-import { deepRaidStrength, noise, noiseWord, raidEvery } from '../game/deep-raids';
-import { homeDefence } from '../game/defence';
+import { defenceNeeded, noise, noiseWord, raidEvery } from '../game/deep-raids';
+import { guardsShort, homeDefence } from '../game/defence';
 import { gearList, strengthWords } from './strength';
 import { countGear, raidersOut } from '../game/state';
 import { watchFull } from '../game/descend';
@@ -210,11 +210,16 @@ export class RoomsView {
     if (flooded(s))
       t += ` The sunless sea is getting in: every room but the pumps works at ${Math.round(TUNING.depths.flooded * 100)}% until ${TUNING.depths.pumpers} pumpers work the pumps.`;
     const n = noise(s);
-    t += ` The warren is ${noiseWord(n)} (noise ${n.toFixed(2)}): something comes up out of the dark about every ${formatNumber(raidEvery(s))} h, about ${formatNumber(deepRaidStrength(s))} strong.`;
+    t += ` The warren is ${noiseWord(n)} (noise ${n.toFixed(2)}): something comes up out of the dark about every ${formatNumber(raidEvery(s))} h.`;
     if (s.deepRaid.at > 0) {
-      const home = homeDefence(s, s.lastTick);
-      const h = Math.max(0, (s.deepRaid.at - s.lastTick) / 3_600_000);
-      t += ` Next in about ${h < 1 ? 'under an hour' : `${formatNumber(Math.ceil(h))} h`}; the warren would defend at ${formatNumber(home.total)} (Watch ${formatNumber(home.watch)}, idle ${formatNumber(home.idle)}, dragon ${formatNumber(home.dragon)}).`;
+      const now = s.lastTick;
+      const home = homeDefence(s, now);
+      const h = Math.max(0, (s.deepRaid.at - now) / 3_600_000);
+      const need = defenceNeeded(s);
+      const away = home.watch + home.idle;
+      const have = (n: number) => `${formatNumber(Math.floor(n))}${n < need ? ' (not enough)' : ''}`;
+      const short = guardsShort(s, now, need);
+      t += ` The next is in about ${h < 1 ? 'under an hour' : `${formatNumber(Math.ceil(h))} h`}. Defence needed: ${formatNumber(Math.ceil(need))}${s.deepRaid.warned ? '' : ', if the warren gets no louder; it is settled when the drums sound'}. Defence you have: ${have(away + home.dragonHome)} with the dragon home and rested, ${have(away)} without it (Watch ${formatNumber(home.watch)}, idle ${formatNumber(home.idle)}).${short ? ` ${formatNumber(short)} more on the Watch would hold it without the dragon.` : ''}`;
     }
     setText(this.lightLine, t);
   }

@@ -41,7 +41,7 @@ describe("the hoard's room in the lair", () => {
     expect(store(s, 'copper', 100)).toBe(0);
     const before = s.res.copper;
     sendRaid(s, 'farmstead', 0, T0);
-    s.dragon.raid!.chance = 1;
+    s.dragon.raid!.odds = 1;
     const r = raidReturn(s, T0 + H, () => 0.5);
     expect(s.res.copper).toBe(before);
     expect(r.lines.join(' ')).toMatch(/too full/);

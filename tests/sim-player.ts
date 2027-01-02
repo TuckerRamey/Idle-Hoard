@@ -110,11 +110,11 @@ export function play(s: GameState, now: number, log: SimReport, start: number) {
       for (const d of s.discoveries) assignDiscovery(s, d.id, -d.n);
       for (const room of ['grove', 'quarry', 'expedition', 'lab', 'shrine', 'den', 'lair']) assign(s, room, -(s.crews[room] ?? 0));
       const all = Math.min(s.idle, 150);
-      if (raidOdds(s, goal, all).chance >= 0.5) sendRaid(s, goal.id, all, now);
+      if (raidOdds(s, goal, all).beats) sendRaid(s, goal.id, all, now);
       else arrange(s);
     }
     const n = Math.min(Math.max(5, countGear(s.gear)), 40, s.idle);
-    const best = s.dragon.raid ? undefined : [...TARGETS].reverse().find((t) => !raidBlocked(s, t, now) && raidOdds(s, t, n).chance >= 0.8);
+    const best = s.dragon.raid ? undefined : [...TARGETS].reverse().find((t) => !raidBlocked(s, t, now) && raidOdds(s, t, n).beats);
     if (best) sendRaid(s, best.id, n, now);
   }
 }
